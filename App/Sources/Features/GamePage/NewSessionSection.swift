@@ -1,0 +1,72 @@
+import SwiftUI
+
+/// New Session on the game page (S13): the game's books as a sideways row of same-size covers, ending with ＋ Add,
+/// then Start Session. Core books are always in play; tap an add-on to tick it. The ticks start from the last
+/// session, so Start is usually one tap. `bookMenu` is each cover's long-press menu.
+struct NewSessionSection<BookMenu: View>: View {
+    var books: [GamePageContent.Book]
+    var covers: [String: UIImage]
+    var startTitle: String
+    var isOpening: Bool
+    var startConfirmation: (title: String, message: String)?
+    var onToggle: (String) -> Void
+    var onStart: () -> Void
+    var onAdd: () -> Void
+    @ViewBuilder var bookMenu: (GamePageContent.Book) -> BookMenu
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.l) {
+            PageHeading("New Session").padding(.horizontal, theme.spacing.sheetMargin)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: theme.spacing.l) {
+                    ForEach(books) { book in
+                        BookTile(book: book, cover: covers[book.fileName]) { onToggle(book.fileName) }
+                            .contextMenu { bookMenu(book) }
+                            .tileWidth(theme)
+                    }
+                    AddBookTile(action: onAdd).tileWidth(theme)
+                }
+                .padding(.horizontal, theme.spacing.sheetMargin)
+                // Room for the covers' shadows, which the scroll view would clip.
+                .padding(.vertical, theme.spacing.m)
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+            .accessibilityIdentifier("newSessionBooks")
+            StartSessionButton(title: startTitle, isOpening: isOpening, confirmation: startConfirmation, action: onStart)
+                .padding(.horizontal, theme.spacing.sheetMargin)
+        }
+    }
+}
+
+private extension View {
+    /// Every tile the same width: the theme's (it grows with text), at most a fraction of the row.
+    func tileWidth(_ theme: Theme) -> some View {
+        containerRelativeFrame(.horizontal) { width, _ in
+            min(theme.size.tileCoverWidth, width * theme.layout.tileCoverFraction)
+        }
+    }
+}
+
+#Preview("Ticks") {
+    ScrollView {
+        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Start Session · 3 books",
+                          isOpening: false, startConfirmation: nil, onToggle: { _ in }, onStart: {}, onAdd: {}) { _ in
+            Button("Rename…") {}
+        }
+    }
+    .themeBackground(\.groupedBackground)
+    .themed()
+}
+#Preview("Opening, AX5, dark") {
+    ScrollView {
+        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Start Session · 3 books",
+                          isOpening: true, startConfirmation: nil, onToggle: { _ in }, onStart: {}, onAdd: {}) { _ in
+            EmptyView()
+        }
+    }
+    .themeBackground(\.groupedBackground)
+    .themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
+}

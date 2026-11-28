@@ -6,16 +6,25 @@ import AckshuallyCore
 /// and Past Sessions. Swipe a book → Remove (undoable; the game's only book asks "Delete <game>?" first), long-press
 /// → Make Core / Make Add-on, Rename; ＋ Add Rulebooks under the list (S14). Start Session while a session is ongoing
 /// asks first in an action sheet. The title menu renames the game; ⋯ exports it (S11).
+/// S13 · Game page, pushed from My Games (Back and the edge swipe return). While a session is ongoing, a hero on
+/// top: its books as a pile of covers, Continue and End. New Session: the books as a sideways row of covers (tap an
+/// add-on to tick it; long-press → Make Core / Make Add-on, Rename…, Remove), ＋ Add (S14), then Start Session. Then
+/// Good Answers (the 👍 ones) and Past Sessions. Removing a book is undoable; the game's only book asks "Delete
+/// <game>?" first. Start Session while a session is ongoing asks first in an action sheet. The title menu renames the
+/// game; the share button exports it (S11).
 struct GamePageView: View {
     var content: GamePageContent
     var actions: GamePageActions
     /// ⋯ → Export Game (nil in previews).
     var export: GameExport? = nil
+    /// Rendered first pages, by file name; `loadCover` renders a missing one (file name, pixel width, scale).
+    var covers: [String: UIImage] = [:]
+    var loadCover: (String, Int, CGFloat) async -> Void = { _, _, _ in }
     @Environment(\.theme) private var theme
+    @Environment(\.displayScale) private var displayScale
     @State private var renaming: Renaming?
     @State private var newName = ""
     @State private var confirmingDeleteGame = false
-    @State private var confirmingStart = false
 
     /// What the rename alert renames.
     private enum Renaming: Equatable {
@@ -23,64 +32,39 @@ struct GamePageView: View {
         case book(String)
     }
 
+    /// Covers are rendered at the pile's width (the largest they are shown), a bit over so text-size changes reuse them.
+    private var coverPixelWidth: Int { Int(max(theme.size.pileCoverWidth, theme.size.tileCoverWidth) * displayScale * 1.2) }
+
     var body: some View {
-        List {
-            if let ongoing = content.ongoing {
-                Section("Continue") {
-                    SessionRow(day: ongoing.day, detail: ongoing.detail, isOpening: content.isOpening, action: actions.continueSession)
-                        .accessibilityIdentifier("continueSession")
-                    Button("End Session", systemImage: "stop.circle", action: actions.endSession)
-                        .accessibilityIdentifier("endSession")
+        ScrollView {
+            VStack(spacing: theme.spacing.xxl) {
+                if let ongoing = content.ongoing {
+                    SessionHero(session: ongoing, covers: ongoing.pileBooks.map { covers[$0] }, isOpening: content.isOpening,
+                                onContinue: actions.continueSession, onEnd: actions.endSession)
                 }
-                .listRowBackground(theme.colors.card)
-            }
-            Section {
-                ForEach(content.books) { row($0) }
-                startRow
-            } header: {
-                Text("New Session")
-            } footer: {
-                if let footer = content.startFooter { Text(footer) }
-            }
-            .listRowBackground(theme.colors.card)
-            Section {
-                Button("Add Rulebooks", systemImage: "plus", action: actions.addBooks)
-                    .accessibilityIdentifier("addBook")
-            } footer: {
-                Text("Add expansions, FAQs or errata. Long-press a book to rename it or make it core or an add-on.")
-            }
-            .listRowBackground(theme.colors.card)
-            if !content.goodAnswers.isEmpty {
-                Section {
-                    ForEach(content.goodAnswers) { a in
-                        AnswerRow(verdict: a.verdict, question: a.question, detail: a.day) { actions.openAnswer(a) }
-                            .accessibilityIdentifier("goodAnswer-\(a.turnID)")
-                    }
-                } header: {
-                    Text("Good Answers")
-                } footer: {
-                    Text("Answers you gave a thumbs up, from every session.")
+                VStack(spacing: theme.spacing.xxl) {
+                    newSession
+                    goodAnswers
+                    pastSessions
                 }
-                .listRowBackground(theme.colors.card)
+                .frame(maxWidth: theme.layout.pageMaxWidth)
+                .padding(.top, content.ongoing == nil ? theme.spacing.l : 0)
+                .padding(.bottom, theme.spacing.xxl)
             }
-            if !content.past.isEmpty {
-                Section("Past Sessions") {
-                    ForEach(content.past) { s in
-                        SessionRow(day: s.day, detail: s.detail) { actions.openSession(s.id) }
-                            .accessibilityIdentifier("pastSession-\(s.id)")
-                    }
-                }
-                .listRowBackground(theme.colors.card)
-            }
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
         .background(theme.colors.groupedBackground)
         .navigationTitle(content.gameTitle)
         .navigationBarTitleDisplayMode(.inline)
+        // White title and buttons over the hero's backdrop.
+        .toolbarColorScheme(content.ongoing == nil ? nil : .dark, for: .navigationBar)
         .toolbarTitleMenu {
             Button("Rename Game…", systemImage: "pencil") { startRenaming(.game, current: content.gameTitle) }
         }
         .toolbar { toolbar }
+        .task(id: TaskKey(files: content.books.map(\.fileName), pixelWidth: coverPixelWidth)) {
+            for b in content.books { await loadCover(b.fileName, coverPixelWidth, displayScale) }
+        }
         .confirmationDialog("Delete \(content.gameTitle)?", isPresented: $confirmingDeleteGame, titleVisibility: .visible) {
             Button("Delete Game", role: .destructive, action: actions.deleteGame)
                 .accessibilityIdentifier("confirmDeleteGame")
@@ -95,6 +79,77 @@ struct GamePageView: View {
         .accessibilityIdentifier("gamePage")
     }
 
+    private struct TaskKey: Equatable {
+        var files: [String]
+        var pixelWidth: Int
+    }
+
+    private var newSession: some View {
+        NewSessionSection(books: content.books, covers: covers, startTitle: content.startTitle,
+                          isOpening: content.isOpening, startConfirmation: startConfirmation,
+                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks) { book in
+            bookMenu(book)
+        }
+    }
+
+    @ViewBuilder private var goodAnswers: some View {
+        if !content.goodAnswers.isEmpty {
+            VStack(alignment: .leading, spacing: theme.spacing.m) {
+                PageHeading("Good Answers").padding(.horizontal, theme.spacing.sheetMargin)
+                GroupedSection(footer: "Answers you gave a thumbs up, from every session.") {
+                    ForEach(content.goodAnswers) { a in
+                        AnswerRow(verdict: a.verdict, question: a.question, detail: a.day) { actions.openAnswer(a) }
+                            .accessibilityIdentifier("goodAnswer-\(a.turnID)")
+                    }
+                }
+                .padding(.horizontal, theme.spacing.sheetMargin)
+            }
+        }
+    }
+
+    @ViewBuilder private var pastSessions: some View {
+        if !content.past.isEmpty {
+            VStack(alignment: .leading, spacing: theme.spacing.m) {
+                PageHeading("Past Sessions").padding(.horizontal, theme.spacing.sheetMargin)
+                GroupedSection {
+                    ForEach(content.past) { s in
+                        SessionRow(day: s.day, detail: s.detail) { actions.openSession(s.id) }
+                            .accessibilityIdentifier("pastSession-\(s.id)")
+                    }
+                }
+                .padding(.horizontal, theme.spacing.sheetMargin)
+            }
+        }
+    }
+
+    /// One ongoing session per game: Start asks first when it would end one.
+    private var startConfirmation: (title: String, message: String)? {
+        guard content.startEndsOngoing else { return nil }
+        let n = content.ongoing?.questionCount ?? 0
+        return ("End \(content.ongoing?.day ?? "This")'s Session?",
+                n == 0 ? "A game has one session at a time. The new one starts with the books ticked."
+                    : "Its \(n == 1 ? "question moves" : "\(n) questions move") to Past Sessions.")
+    }
+
+    /// A cover's long-press menu: Make Core / Make Add-on, Rename…, and Remove (a book goes at once, undoable; the
+    /// only book asks first; the last core book of a game with add-ons has none).
+    @ViewBuilder private func bookMenu(_ book: GamePageContent.Book) -> some View {
+        if book.role == .addOn {
+            Button("Make Core", systemImage: "books.vertical") { actions.setRole(book.fileName, .core) }
+        } else if !book.isLastCore {
+            Button("Make Add-on", systemImage: "puzzlepiece.extension") { actions.setRole(book.fileName, .addOn) }
+        }
+        Button("Rename…", systemImage: "pencil") { startRenaming(.book(book.fileName), current: book.title) }
+        switch book.removal {
+        case .none:
+            EmptyView()
+        case .undoable:
+            Button("Remove", systemImage: "trash", role: .destructive) { actions.remove(book.fileName) }
+        case .asksToDeleteGame:
+            Button("Remove", systemImage: "trash", role: .destructive) { confirmingDeleteGame = true }
+        }
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if let export {
             ToolbarItem(placement: .primaryAction) {
@@ -104,67 +159,6 @@ struct GamePageView: View {
                 .accessibilityIdentifier("exportGame")
             }
         }
-    }
-
-    @ViewBuilder private var startRow: some View {
-        if content.isOpening, content.ongoing == nil {
-            HStack {
-                Text("Start Session").foregroundStyle(theme.colors.secondaryLabel)
-                Spacer()
-                ProgressView().accessibilityLabel("Opening the rulebooks")
-            }
-        } else {
-            Button(action: start) {
-                Label("Start Session", systemImage: "play.fill").fontWeight(.semibold)
-            }
-            .disabled(content.isOpening)
-            .accessibilityIdentifier("startSession")
-            // Ending something: an action sheet from the button, not an alert (HIG), like "Delete Root…?".
-            .confirmationDialog(endOngoingTitle, isPresented: $confirmingStart, titleVisibility: .visible) {
-                Button("End and Start New", action: actions.startSession)
-                    .accessibilityIdentifier("confirmStartSession")
-            } message: {
-                Text(endOngoingMessage)
-            }
-        }
-    }
-
-    /// One ongoing session per game: Start asks first when it would end one.
-    private func start() {
-        if content.startEndsOngoing { confirmingStart = true } else { actions.startSession() }
-    }
-
-    private var endOngoingTitle: String { "End \(content.ongoing?.day ?? "This")'s Session?" }
-
-    private var endOngoingMessage: String {
-        let n = content.ongoing?.questionCount ?? 0
-        return n == 0 ? "A game has one session at a time. The new one starts with the books ticked."
-            : "Its \(n == 1 ? "question moves" : "\(n) questions move") to Past Sessions."
-    }
-
-    private func row(_ book: GamePageContent.Book) -> some View {
-        BookRow(book: book) { actions.toggle(book.fileName) }
-            // One red Remove for every row: a book goes at once (undoable); the only book asks first.
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                switch book.removal {
-                case .none:
-                    EmptyView()
-                case .undoable:
-                    Button("Remove", systemImage: "trash", role: .destructive) { actions.remove(book.fileName) }
-                        .tint(theme.colors.destructive)
-                case .asksToDeleteGame:
-                    Button("Remove", systemImage: "trash", role: .destructive) { confirmingDeleteGame = true }
-                        .tint(theme.colors.destructive)
-                }
-            }
-            .contextMenu {
-                if book.role == .addOn {
-                    Button("Make Core", systemImage: "books.vertical") { actions.setRole(book.fileName, .core) }
-                } else if !book.isLastCore {
-                    Button("Make Add-on", systemImage: "puzzlepiece.extension") { actions.setRole(book.fileName, .addOn) }
-                }
-                Button("Rename…", systemImage: "pencil") { startRenaming(.book(book.fileName), current: book.title) }
-            }
     }
 
     private var renameTitle: String {
@@ -186,12 +180,17 @@ struct GamePageView: View {
 
 #Preview("Ongoing, past") { GamePageFixtures.page(GamePageFixtures.ongoing).themed() }
 #Preview("No sessions yet") { GamePageFixtures.page(GamePageFixtures.fresh).themed() }
+#Preview("Six books, +2") { GamePageFixtures.page(GamePageFixtures.manyBooks).themed() }
 #Preview("One book") { GamePageFixtures.page(GamePageFixtures.oneBook).themed() }
 #Preview("Opening") { GamePageFixtures.page(GamePageFixtures.opening).themed() }
 #Preview("AX5") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().dynamicTypeSize(.accessibility5) }
+#Preview("AX5, no session") { GamePageFixtures.page(GamePageFixtures.fresh).themed().dynamicTypeSize(.accessibility5) }
 #Preview("Dark") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().preferredColorScheme(.dark) }
 #Preview("13 mini", traits: .fixedLayout(width: 375, height: 812)) { GamePageFixtures.page(GamePageFixtures.ongoing).themed() }
 #Preview("iPad", traits: .fixedLayout(width: 1024, height: 1366)) {
     GamePageFixtures.page(GamePageFixtures.ongoing).themed().environment(\.horizontalSizeClass, .regular)
 }
 #Preview("Landscape", traits: .landscapeLeft) { GamePageFixtures.page(GamePageFixtures.ongoing).themed() }
+#Preview("Small iPhone, no session", traits: .fixedLayout(width: 320, height: 568)) {
+    GamePageFixtures.page(GamePageFixtures.fresh).themed()
+}
