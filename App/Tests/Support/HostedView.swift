@@ -4,8 +4,8 @@ import SwiftUI
 /// A SwiftUI view in its own window at a fixed size, in-process (no app launch, no XCUITest runner):
 /// the theme, text size and appearance are set like the app sets them, animations are off, and
 /// `settle()` runs layout until geometry-driven state (shelf height, "More", detent metrics) stops
-/// changing. Layout tests read element frames by accessibility identifier; snapshot tests render
-/// the window.
+/// changing. Layout tests read element frames by accessibility identifier, and a few render the
+/// window to measure pixels (luma, glass show-through).
 @MainActor
 final class HostedView {
     let window: UIWindow
