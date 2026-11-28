@@ -3,6 +3,11 @@ description: >-
   Selects Xcode, restores main's build cache, builds the app and its tests, then boots the simulator and launches
   the app once, so the first test run doesn't pay for a cold simulator. Sets UDID and BUILD_CACHE_ARGS.
 
+inputs:
+  cache:
+    description: restore (GitHub runners, main's cache) | namespace (Namespace cache volume)
+    default: restore
+
 runs:
   using: composite
   steps:
@@ -10,7 +15,7 @@ runs:
 
     - uses: ./.github/actions/build-cache
       with:
-        mode: restore
+        mode: ${{ inputs.cache }}
 
     # Before the simulator boots: a first boot keeps the runner's 3 cores busy for minutes, and building next to
     # it was several times slower.
