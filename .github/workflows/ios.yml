@@ -1,9 +1,10 @@
 name: iOS
 
-# The full checks for every app or Core change on a branch: Core's tests, the app's Unit plan (unit, layout,
-# snapshot tests) and the console check (Smoke UI tests + the app's console). Agents run targeted tests locally
-# and merge on green (CLAUDE.md). One job, so one runner per PR. The build starts from main's compilation cache
-# (build-cache.yml). No secrets: tests use stubs and fake tokens. See docs/m2-notes.md › CI.
+# The full checks for every app or Core change on a branch, in two parallel jobs: Core's tests + the app's Unit
+# plan (unit, layout, snapshot tests), and the console check (Smoke UI tests + the app's console), which only
+# runs when the app (App/, .github/) changed. Agents run targeted tests locally and merge on green (CLAUDE.md).
+# Builds start from main's compilation cache (build-cache.yml). No secrets: tests use stubs and fake tokens.
+# See docs/m2-notes.md › CI.
 on:
   push:
     branches-ignore: [main]
@@ -25,50 +26,78 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Core, Unit, console check
-    # A branch push already runs these checks on the same commit; a pull_request run only adds a fork's PRs.
+  # Does this branch change the app itself? Core-only changes skip the UI tests (Core's and the Unit plan's tests
+  # cover them). Linux: a few seconds, no macOS runner.
+  changes:
+    name: What changed
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        run: |
+          base=$(git merge-base origin/main HEAD)
+          if [ "${{ github.event_name }}" = workflow_dispatch ] || git diff --name-only "$base" HEAD | grep -qE '^(App/|\.github/)'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+          git diff --name-only "$base" HEAD | head -50
+
+  unit:
+    name: Core and Unit
+    needs: changes
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/xcode-setup
-
-      - uses: ./.github/actions/build-cache
-        with:
-          mode: restore
-
-      # Before the simulator boots: a first boot keeps the runner's 3 cores busy for 2–4 minutes.
-      - name: Build the app and its tests
-        id: build
-        run: |
-          mkdir -p "$RUNNER_TEMP/results"
-          xcodebuild build-for-testing -quiet -project App/Ackshually.xcodeproj -scheme Ackshually \
-            -destination "id=$UDID" $BUILD_CACHE_ARGS
-
+      # First, before anything else keeps the cores busy.
       - name: Core tests
         working-directory: Core
         run: swift test --parallel
 
-      # Alone: booting next to a build or Core's tests slowed both several times over on the 3-core runner.
-      - name: Boot the simulator
-        run: xcrun simctl bootstatus "$UDID" -b > /dev/null
+      - uses: ./.github/actions/app-test-setup
 
       - name: Unit plan (unit, layout, snapshot tests)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           xcodebuild test-without-building -project App/Ackshually.xcodeproj -scheme Ackshually -testPlan Unit \
             -destination "id=$UDID" $BUILD_CACHE_ARGS \
             -resultBundlePath "$RUNNER_TEMP/results/Unit.xcresult" | xcbeautify --renderer github-actions
 
+      - name: Upload results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-results-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+
+  console:
+    name: Console check (Smoke)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/app-test-setup
+
       # The app writes its own console (the runner's `log show` can't decode system messages), and an
       # AttributeGraph cycle crashes it, failing the test outright.
       - name: Console check (Smoke UI tests + the app's console)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
           CONSOLE_CHECK_SOURCE: app
           CONSOLE_CHECK_ACTION: test-without-building
@@ -81,6 +110,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ github.run_attempt }}
+          name: console-results-${{ github.run_attempt }}
           path: ${{ runner.temp }}/results
           retention-days: 14

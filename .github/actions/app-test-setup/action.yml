@@ -1,0 +1,32 @@
+name: App test setup
+description: >-
+  Selects Xcode, restores main's build cache, builds the app and its tests, then boots the simulator and launches
+  the app once, so the first test run doesn't pay for a cold simulator. Sets UDID and BUILD_CACHE_ARGS.
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/xcode-setup
+
+    - uses: ./.github/actions/build-cache
+      with:
+        mode: restore
+
+    # Before the simulator boots: a first boot keeps the runner's 3 cores busy for minutes, and building next to
+    # it was several times slower.
+    - name: Build the app and its tests
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/results"
+        xcodebuild build-for-testing -quiet -project App/Ackshually.xcodeproj -scheme Ackshually \
+          -destination "id=$UDID" $BUILD_CACHE_ARGS
+
+    - name: Boot the simulator and warm it up
+      shell: bash
+      run: |
+        xcrun simctl bootstatus "$UDID" -b > /dev/null
+        app="$HOME/DerivedData/Build/Products/Debug-iphonesimulator/Ackshually.app"
+        xcrun simctl install "$UDID" "$app"
+        xcrun simctl launch "$UDID" app.ackshually.viewer -emptyLibrary YES > /dev/null
+        sleep 10
+        xcrun simctl terminate "$UDID" app.ackshually.viewer || true
