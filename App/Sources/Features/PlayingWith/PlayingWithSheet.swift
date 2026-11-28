@@ -2,7 +2,7 @@ import SwiftUI
 import AckshuallyCore
 
 /// S13 · Playing with: the game's rulebooks, core books (always on) and add-ons ticked for tonight. Shown every
-/// time a game with add-ons is opened from My Games (Play opens it) and from the viewer's title (Done).
+/// time a game with add-ons is opened from My Games (Play opens it, ✕ goes back) and from the viewer's title (✕).
 /// Swipe left on a book → Remove, at once and undoable (the game's only book: "Delete <game>?" first); long-press → Make Core / Make Add-on,
 /// Rename; ＋ Add Rulebooks at the bottom (S14, this game suggested).
 struct PlayingWithSheet: View {
@@ -15,7 +15,7 @@ struct PlayingWithSheet: View {
     /// Remove on the game's only book, confirmed: the game goes.
     var onDeleteGame: () -> Void = {}
     var onAdd: () -> Void
-    /// Play (from My Games) or Done (from the viewer).
+    /// Play (from My Games), or ✕ from the viewer (hands the open game its books).
     var onConfirm: () -> Void
     /// Close without playing (My Games only).
     var onClose: () -> Void
@@ -84,18 +84,21 @@ struct PlayingWithSheet: View {
         .accessibilityIdentifier("playingWith")
     }
 
+    /// ✕ closes; from My Games, Play commits (opens the game). From the viewer the ticks apply as they're made, so
+    /// ✕ is all there is (#34).
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if content.purpose == .play {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close", systemImage: "xmark", role: .close, action: onClose)
-            }
+        ToolbarItem(placement: .cancellationAction) {
+            Button(role: .close, action: content.purpose == .play ? onClose : onConfirm)
+                .accessibilityIdentifier("playingWithClose")
         }
-        ToolbarItem(placement: .confirmationAction) {
-            if content.isOpening {
-                ProgressView().accessibilityLabel("Opening the rulebooks")
-            } else {
-                Button(content.purpose == .play ? "Play" : "Done", role: .confirm, action: onConfirm)
-                    .accessibilityIdentifier("playingWithConfirm")
+        if content.purpose == .play {
+            ToolbarItem(placement: .confirmationAction) {
+                if content.isOpening {
+                    ProgressView().accessibilityLabel("Opening the rulebooks")
+                } else {
+                    Button("Play", role: .confirm, action: onConfirm)
+                        .accessibilityIdentifier("playingWithConfirm")
+                }
             }
         }
     }

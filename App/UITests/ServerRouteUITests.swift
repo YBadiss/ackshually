@@ -68,7 +68,7 @@ final class ServerRouteUITests: UITestCase {
         let route = app.staticTexts["answerRoute"]
         XCTAssertTrue(route.waitForExistence(timeout: 3))
         XCTAssertTrue(route.label.hasSuffix("ackshually server · 127.0.0.1"), route.label)
-        app.buttons["Done"].tap()
+        app.buttons["closeAnswerDetails"].tap()
 
         app.buttons["closeAnswer"].tap()
         // Settings lives on My Games (S1): Back, then the gear.
@@ -102,7 +102,7 @@ final class ServerRouteUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["activeRoute"].label, "Answers by ackshually server")
         XCTAssertEqual(app.staticTexts["activeRouteDetail"].label, "Developer token · 127.0.0.1")
         XCTAssertTrue(app.buttons["tokenOverrideField.remove"].exists)
-        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.buttons["closeSettings"].tap()
 
         // The question was kept in the ask field: send it.
         let send = app.buttons["send"]

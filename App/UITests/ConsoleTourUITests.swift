@@ -56,12 +56,13 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 10))
         XCTAssertTrue(waitForCard("Card 1 of 3"))
 
-        // Playing with from the viewer's title (the sheet at medium stays): tick the add-on again, Done.
+        // Playing with from the viewer's title (the sheet at medium stays): tick the add-on again, ✕.
+        let close = app.buttons["playingWithClose"]
         app.buttons["gameTitleButton"].tap()
-        XCTAssertTrue(confirm.waitForExistence(timeout: 3))
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
         solar.tap()
-        confirm.tap()
-        XCTAssertTrue(wait(confirm, "exists == false", timeout: 3))
+        close.tap()
+        XCTAssertTrue(wait(close, "exists == false", timeout: 3))
 
         // Each detent: collapsed, expanded (type a follow-up there; the keyboard comes up over the sheet).
         func dragUntil(_ y: CGFloat, _ done: () -> Bool) {
@@ -82,7 +83,7 @@ final class ConsoleTourUITests: UITestCase {
         backToMyGames()
         app.buttons["settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))
-        app.navigationBars["Settings"].buttons.firstMatch.tap()
+        app.buttons["closeSettings"].tap()
         XCTAssertTrue(wait(app.navigationBars["Settings"], "exists == false", timeout: 3))
         XCTAssertTrue(row.waitForExistence(timeout: 3))
     }

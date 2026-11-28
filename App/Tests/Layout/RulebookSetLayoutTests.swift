@@ -42,10 +42,11 @@ final class RulebookSetLayoutTests: XCTestCase {
         XCTAssertNotNil(h.frame("addBook"), "＋ Add Rulebooks at the bottom")
     }
 
-    func testFromTheViewerItSaysDoneAndWhileOpeningItShowsProgress() async throws {
+    /// From the viewer the ticks apply as they're made: ✕ is the way out (#34; it said Done before).
+    func testFromTheViewerItClosesWithXAndWhileOpeningItShowsProgress() async throws {
         var h = await hosted { PlayingWithFixtures.sheet(PlayingWithFixtures.oneBook) }
-        XCTAssertEqual(h.element("playingWithConfirm")?.label, "Done")
-        XCTAssertFalse(h.elements.contains { $0.label == "Close" }, "no Close from the viewer: Done is the way out")
+        XCTAssertEqual(h.element("playingWithClose")?.label, "Close")
+        XCTAssertNil(h.element("playingWithConfirm"), "no Done or ✓ from the viewer")
         h = await hosted { PlayingWithFixtures.sheet(PlayingWithFixtures.opening) }
         XCTAssertNil(h.frame("playingWithConfirm"), "Play is replaced by progress while the books are joined")
         XCTAssertTrue(h.elements.contains { $0.label == "Opening the rulebooks" })
