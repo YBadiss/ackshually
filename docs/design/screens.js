@@ -14,20 +14,27 @@ const c2 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>2 · E
 const c3 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>3 · Your 3 energy</b><span>p.14</span></div>2 stay on the Battery, 1 goes back to the supply.</div>`;
 // Follow-up + thumbs: their own row under the shelf (2026-11-21), not a closing "Result" card.
 const footer = `<div class="fb" style="margin:6px 11px 0"><span style="flex:4;text-align:left;padding-left:8px;color:var(--muted)">Ask a follow-up</span><span>👍</span><span>👎</span></div>`;
+// Grouped list rows for the game page and session mockups (S1, S12, S13).
+const lrow = (left, right='', o={}) => `<div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:3px${o.style||''}"><span style="flex:1;min-width:0${o.lstyle||''}">${left}</span>${right}</div>`;
+const tick = (on, core) => `<span style="width:10px;color:${core?'var(--muted)':'var(--accent)'};font-weight:700">${on?'✓':''}</span>`;
+const crow = (l, r='') => lrow(l, r, {style:';padding:3px 8px;margin-bottom:2px'});
+const chev = `<span style="color:var(--muted)">›</span>`;
+const two = (a, b) => `<b style="font-weight:600;display:block">${a}</b><span style="color:var(--muted);font-size:8px">${b}</span>`;
 const dots = n => `<div class="dots">${[0,1,2].map(i=>`<i${i===n?' class="on"':''}></i>`).join('')}</div>`;
 
 const S = [
- {t:'1 · My Games', ms:'Home · M2 (sessions + export in M3)', li:['App <b>opens here</b>; most recently used first','<b>Tap a game</b> → viewer, Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete · <b>Select</b> → several, trash'],
+ {t:'1 · My Games', ms:'Home · M2 (Playing + export in M3)', li:['<b>Playing</b>: the ongoing sessions on top, <b>tap</b> → the viewer in one tap, <b>swipe</b> → End Session','<b>Tap a game</b> → its game page (S13), Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete · <b>Select</b> → several, trash'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="home">
    <div style="display:flex;justify-content:space-between;color:var(--accent);font-size:13px;margin:2px 0 4px"><span>⚙︎</span><span>Select &nbsp; ＋</span></div>
-   <div style="font-size:19px;font-weight:700;margin-bottom:8px">My Games</div>
+   <div style="font-size:19px;font-weight:700;margin-bottom:4px">My Games</div>
+   <div class="sect">Playing</div>
+   <div class="game" style="padding-right:56px"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div><b>Root</b><span>Tonight · 6 questions</span></div><div class="swipeacts"><span style="background:#8a735c">End</span></div></div>
+   <div class="sect">Games</div>
+   <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Root</b><span>7 rulebooks</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Power plant rush</b><span>Opened 2 minutes ago</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Azul</b><span>Opened yesterday</span></div><span style="color:var(--muted)">›</span></div>
-   <div class="game" style="padding-right:56px"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div><b>Root</b><span>7 rulebooks</span></div><div class="swipeacts"><span style="background:#a2412b">Delete</span></div></div>
-   <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Dune Imperium</b><span>Opened 3 weeks ago</span></div><span style="color:var(--muted)">›</span></div>
    </div>
-   <div class="gest" style="top:232px;left:56px">← swipe</div>`},
-
+   <div class="gest" style="top:150px;left:120px">← swipe</div>`},
  {t:'2 · New game, preparing', ms:'M2 basic · M3 background OCR', li:['PDF <b>readable instantly</b>','Asking is <b>never blocked</b>','Status line only if pages need OCR'],
   h:`${chrome('Azul')}<div class="page"><h5>Overview</h5><p>Introduced by the Moors, azulejos were tile works…</p><div class="fig" style="height:90px"></div><p>Players take turns drafting tiles from the factory displays…</p></div>
    <div style="position:absolute;left:12px;right:12px;bottom:52px;z-index:6;font-size:8.5px;color:var(--muted);display:flex;align-items:center;gap:6px"><span style="flex:1;height:3px;border-radius:2px;background:var(--line);overflow:hidden"><i style="display:block;width:38%;height:100%;background:var(--accent)"></i></span>Reading scanned pages 3/8</div>
@@ -95,34 +102,39 @@ const S = [
     <div class="note">Note (optional)…</div>
     <div style="text-align:right;margin-top:8px"><span class="btn">Send</span></div></div>`},
 
- {t:'12 · Sessions', ms:'⋯ → Sessions · M3', li:['<b>Tap a question</b> → reopens it at step 1','<b>New</b> = new game night, clears context'],
+ {t:'12 · Sessions', ms:'Viewer ⋯ → Questions · M3', li:['The session\'s <b>kept rulings</b>, then its <b>questions</b> in order','<b>Tap a question</b> → its answer on the sheet','Follow-ups continue the session','<b>End Session</b> → Past Sessions, back to the game page'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
-   <div class="nav"><span class="a">‹ Power Grid</span><b>Sessions</b><span class="a">New</span></div>
-   <div class="home" style="top:52px">
-    <div class="sect">Tonight</div>
-    <div class="qrow"><div>Energy with a Battery at end of turn?</div><div>Keep 2, discard 1 · 👍</div></div>
-    <div class="qrow"><div>Can I buy a plant I can't power?</div><div>Yes, but you must discard one · 👎</div></div>
-    <div class="sect">Nov 14</div>
-    <div class="qrow"><div>When does step 3 start?</div><div>When the Step 3 card is drawn</div></div>
-    <div class="qrow"><div>Ties in turn order?</div><div>Highest plant number goes first</div></div></div>
-   <div class="tap" style="top:24px;right:2px;width:34px"></div>`}
-,
- {t:'13 · Playing with', ms:'Opening a game with add-ons · M3', li:['Shows <b>every time</b> a game has add-ons','Core books always on; <b>tap</b> an add-on to tick it','Starts from last time: <b>Play</b> is one tap','<b>Swipe left</b> → Remove (the last book: delete the game?) · long-press → Make Core / Add-on, Rename','Viewer title button changes it mid-game'],
-  h:`${chrome('My Games')}
+   <div class="nav"><span class="a">‹ Root</span><span style="text-align:center;line-height:1.05"><b>Root ⌄</b><br><span style="color:var(--muted);font-size:7.5px">Riverfolk, Underworld</span></span><span class="a">⋯</span></div>
    <div class="sheet" style="top:58px;padding:10px 12px">
-    <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><span style="text-align:center;line-height:1.1"><b style="font-size:12px">Root</b><br><span style="color:var(--muted);font-size:8.5px">Playing with</span></span><span class="btn">Play</span></div>
-    <div class="sect">Core</div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Law of Root</span><span style="width:10px;color:var(--muted);font-weight:700">✓</span></div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Learning to Play</span><span style="width:10px;color:var(--muted);font-weight:700">✓</span></div>
-    <div class="sect">Add-ons</div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Riverfolk</span><span style="width:10px;color:var(--accent);font-weight:700">✓</span></div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Underworld</span><span style="width:10px;color:var(--accent);font-weight:700"></span></div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Marauder</span><span style="width:10px;color:var(--accent);font-weight:700"></span></div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Homeland</span><span style="width:10px;color:var(--accent);font-weight:700"></span></div>
-    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:4px"><span style="flex:1">Law of Rootbotics</span><span style="width:10px;color:var(--accent);font-weight:700">✓</span></div>
-    <div class="qrow" style="padding:5px 8px;color:var(--accent)">＋ Add a Rulebook</div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><span style="text-align:center;line-height:1.1"><b style="font-size:12px">Questions</b><br><span style="color:var(--muted);font-size:8.5px">Tonight · 21:04</span></span><span class="a" style="font-size:9px">End Session</span></div>
+    <div class="sect">Kept Rulings</div>
+    ${lrow(two('Riverfolk may buy services at any time on their turn.','Can I buy a service mid-battle?'), '<span class="a">🔖</span>')}
+    <div class="sect">Questions</div>
+    ${lrow(two('Can I buy a service mid-battle?','Yes, during your turn · 👍'), '<span class="a">🔖</span>')}
+    ${lrow(two('Does the Ferry count as a building?','No, it\'s a token · Law of Root p.31'), chev)}
+    ${lrow(two('Tunnels and the Lake map?','Only adjacent clearings · Underworld p.4'), chev, {style:';box-shadow:inset 0 0 0 1.5px var(--accent)'})}
+    ${lrow(two('Can moles dig under the river?','Yes, tunnels ignore rivers · 👎'), chev)}
     </div>
-   <div class="tap" style="top:186px;right:10px;width:26px"></div>`}
+   <div class="tap" style="top:222px;left:40px;width:60px"></div>`}
+,
+ {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['<b>Continue</b> the ongoing session, or <b>End Session</b>','<b>New Session</b>: core books always on, <b>tap</b> an add-on, <b>Start Session</b>','Start while one is ongoing: <b>action sheet</b> first','<b>Swipe left</b> → Remove · long-press → Make Core / Add-on, Rename','<b>Kept Rulings</b> and <b>Past Sessions</b> below','Back / edge swipe → My Games'],
+  h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+   <div class="nav"><span class="a">‹ My Games</span><b>Root ⌄</b><span class="a">⋯</span></div>
+   <div class="home" style="top:50px">
+    <div class="sect" style="margin:4px 0 2px">Continue</div>
+    ${crow(two('Tonight','Riverfolk, Underworld · 6 questions'), chev)}
+    ${crow('<span class="a">End Session</span>')}
+    <div class="sect" style="margin:4px 0 2px">New Session</div>
+    ${crow('Law of Root', tick(true,true))}
+    ${crow('Riverfolk', tick(true))}
+    ${crow('Underworld', tick(false))}
+    ${crow('<b class="a">▶ Start Session</b>')}
+    <div class="sect" style="margin:4px 0 2px">Kept Rulings</div>
+    ${crow(two('Services: any time.','Mid-battle? · Tonight'))}
+    <div class="sect" style="margin:4px 0 2px">Past Sessions</div>
+    ${crow(two('Saturday','Riverfolk · 3 questions'), chev)}
+    </div>
+   <div class="tap" style="top:172px;right:12px;width:26px"></div>`}
 ,
  {t:'14 · Adding rulebooks', ms:'＋ with several PDFs · M3', li:['<b>＋</b> → pick <b>several PDFs</b> (Mac: drop them on My Games)','Sheet opens at once; files move from <b>Sorting…</b> into games','<b>Drag</b> a book to another game, or <b>long-press → Move to…</b>','Core / Add-on menu per book; tap a name to rename','Nothing is saved until <b>Add</b>'],
   h:`${chrome('My Games')}
