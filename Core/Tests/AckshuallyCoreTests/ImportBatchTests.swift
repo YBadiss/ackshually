@@ -43,6 +43,22 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertEqual(Set(b.fileNames).count, 6)
     }
 
+    /// PDFs shared while the sheet is open (#55): they join under Sorting… and the groups already made stay.
+    func testAddedFilesSortIntoTheOpenBatch() {
+        var b = batch(["azul.pdf"])
+        b.apply([suggestion("azul.pdf", .new(name: "Azul"), .core)], games: [root])
+        b.renameGroup(b.groups[0].id, to: "Azul (2nd)")
+        b.add(files: [("azul-faq.pdf", "azul-faq"), ("azul.pdf", "again")])
+        XCTAssertEqual(b.sorting.map(\.fileName), ["azul-faq.pdf"], "a file already in the batch is ignored")
+        XCTAssertTrue(b.isSorting)
+        XCTAssertEqual(b.groups.map(\.name), ["Azul (2nd)"], "the groups already made stay")
+        b.apply([suggestion("azul-faq.pdf", .new(name: "Azul (2nd)"))], games: [root])
+        XCTAssertFalse(b.isSorting)
+        XCTAssertEqual(b.groups.count, 1)
+        XCTAssertEqual(b.groups[0].books.map(\.fileName), ["azul.pdf", "azul-faq.pdf"])
+        XCTAssertTrue(b.hasEdits, "the rename still counts")
+    }
+
     func testUnsortedIsOneGamePerFileOrThePreferredGame() {
         var b = batch(["a.pdf", "b.pdf"])
         b.leaveUnsorted(games: [root])

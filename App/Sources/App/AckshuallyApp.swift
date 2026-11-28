@@ -20,6 +20,10 @@ struct AckshuallyApp: App {
             LibraryScreen(library: library, voice: voice)
                 .environment(\.dependencies, dependencies)
                 .themed()
+                // PDFs shared from Files, Safari, Mail, Messages or AirDrop (#55): into "Add N Rulebooks" (S14),
+                // over whatever is showing. On a cold launch they wait for the library index.
+                .onOpenURL { library.receiveShared([$0]) }
+                .sharedRulebooksSheet(library)
                 .task {
                     await library.load()
                     LaunchOptions.apply(to: library)

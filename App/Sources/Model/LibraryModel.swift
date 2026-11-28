@@ -47,6 +47,14 @@ final class LibraryModel {
     var error: String?
     /// S14: picked PDFs (copied, not in the index yet) grouped into games for review. Nothing is saved until Add.
     private(set) var review: ImportBatch?
+    /// The open review was started by files shared to the app (#55): it shows over whatever is on screen
+    /// (`sharedRulebooksSheet`), not from My Games or a game.
+    private(set) var reviewIsShared = false
+    /// The shared review's sheet is up; set to false (a swipe down) cancels it.
+    var showsSharedReview: Bool {
+        get { review != nil && reviewIsShared }
+        set { if !newValue && reviewIsShared { cancelReview() } }
+    }
     /// Asked before deleting (Edit → Delete, or a swipe on a game with several books).
     var pendingDeletion: Deletion?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
@@ -66,6 +74,10 @@ final class LibraryModel {
     @ObservationIgnored private var sortTask: Task<Void, Never>?
     /// What happens once the review sheet is gone (one sheet can't present while another dismisses).
     @ObservationIgnored private var afterReview: (@MainActor () -> Void)?
+    /// Files shared to the app, waiting for the index (cold launch) or for the end of this turn, so the files
+    /// iOS hands over together (several selected in Files) make one batch.
+    @ObservationIgnored private var shared: [URL] = []
+    @ObservationIgnored private var sharedFlush: Task<Void, Never>?
 
     /// False until the index is read; the list shows nothing (not "No Games Yet") until then.
     private(set) var isLoaded: Bool
@@ -92,6 +104,7 @@ final class LibraryModel {
         index = await Task.detached(priority: .userInitiated) { storage.loadIndex() }.value
         await sessions.load()
         isLoaded = true
+        flushShared()
         await storage.purgePending()
     }
 
@@ -347,9 +360,22 @@ final class LibraryModel {
         guard review == nil else { return }
         error = nil
         undoBar = nil
+        startReview(picked, gameID: gameID, shared: false)
+    }
+
+    private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {
         let target = gameID.flatMap { index.entry(id: $0) }
+        let copied = copyIn(urls, target: target)
+        guard !copied.isEmpty else { return }
+        review = ImportBatch(files: copied, preferredGameID: target?.id)
+        reviewIsShared = shared
+        sortTask = Task { await sortReview() }
+    }
+
+    /// Copies the PDFs among `urls` into the library folder (security-scoped URLs included), titled for `target`.
+    private func copyIn(_ urls: [URL], target: LibraryEntry?) -> [(fileName: String, title: String)] {
         var copied: [(fileName: String, title: String)] = []
-        for url in picked where url.pathExtension.lowercased() == "pdf" {
+        for url in urls where Self.isPDF(url) {
             do {
                 let copy = try storage.importPDF(from: url)
                 let title = storage.title(of: copy)
@@ -358,9 +384,49 @@ final class LibraryModel {
                 self.error = "Import failed: \(error.localizedDescription)"
             }
         }
-        guard !copied.isEmpty else { return }
-        review = ImportBatch(files: copied, preferredGameID: target?.id)
-        sortTask = Task { await sortReview() }
+        return copied
+    }
+
+    private static func isPDF(_ url: URL) -> Bool { url.pathExtension.lowercased() == "pdf" }
+
+    /// PDFs shared to the app (#55: Files, Safari, Mail, Messages or AirDrop → Share → ackshually; `onOpenURL`).
+    /// The same path as ＋: copied into the library, then the review (S14) with the suggestion sorting them;
+    /// if a review is already open, they join it. Before the index has loaded (a cold launch) they wait for it.
+    /// iOS's copies in `Documents/Inbox` are deleted once copied. A file that isn't a PDF gets the usual error.
+    func receiveShared(_ urls: [URL]) {
+        shared += urls
+        guard isLoaded, sharedFlush == nil else { return }
+        sharedFlush = Task { [weak self] in self?.flushShared() }
+    }
+
+    /// Unit tests: the shared files have reached the review.
+    func sharedFilesHandled() async { await sharedFlush?.value }
+
+    private func flushShared() {
+        sharedFlush = nil
+        let urls = shared.filter(\.isFileURL)
+        shared = []
+        guard !urls.isEmpty else { return }
+        defer { urls.forEach(storage.discardInboxCopy) }
+        undoBar = nil
+        if review != nil {
+            let copied = copyIn(urls, target: review?.preferredGameID.flatMap { index.entry(id: $0) })
+            if !copied.isEmpty {
+                review?.add(files: copied)
+                // Sort everything still under Sorting… again, in one call (a sort in flight is dropped).
+                sortTask?.cancel()
+                sortTask = Task { await sortReview() }
+            }
+        } else {
+            error = nil
+            startReview(urls, gameID: nil, shared: true)
+        }
+        let refused = urls.filter { !Self.isPDF($0) }
+        if refused.count == 1 {
+            error = "Couldn't open \(refused[0].lastPathComponent) as a PDF."
+        } else if refused.count > 1 {
+            error = "Couldn't open \(refused.count) of the shared files as PDFs."
+        }
     }
 
     private func sortReview() async {
@@ -424,10 +490,12 @@ final class LibraryModel {
         for name in batch.fileNames { Task { await storage.delete(fileName: name) } }
     }
 
-    func reviewDismissed() {
+    /// The review sheet is gone: one new game opens now (`open` false: the shared review closed over another
+    /// sheet, which stays, so nothing opens under it).
+    func reviewDismissed(open: Bool = true) {
         let next = afterReview
         afterReview = nil
-        next?()
+        if open { next?() }
     }
 
     /// A new game just added: its page.

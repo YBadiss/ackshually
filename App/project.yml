@@ -42,6 +42,12 @@ targets:
         NSMicrophoneUsageDescription: Hold the mic to ask a rules question out loud.
         NSSpeechRecognitionUsageDescription: Your spoken question is transcribed so it can be sent to the rules referee.
         LSSupportsOpeningDocumentsInPlace: true
+        # Share sheet → ackshually for PDFs (#55). Alternate: it never becomes the default PDF viewer.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PDF
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
         UIFileSharingEnabled: true
         AckshuallyServerURL: $(ACKSHUALLY_SERVER_URL)
         AckshuallyAppToken: $(ACKSHUALLY_APP_TOKEN)
