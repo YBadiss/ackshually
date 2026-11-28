@@ -28,6 +28,9 @@ struct Theme: Sendable, Equatable {
         var canvas: Color
         /// Answer sheet / inspector background (warm, a shade off the page).
         var sheet: Color
+        /// Under the content of glass controls over the PDF: the sheet colour, mostly opaque, so page text doesn't
+        /// read through the glass (#48).
+        var glassScrim: Color
         /// Grouped backgrounds outside the sheet (empty state, settings).
         var groupedBackground: Color
         /// Step cards and grouped rows on the sheet.
@@ -186,6 +189,7 @@ extension Theme {
             chromeSeparator: Color(light: 0xC9B79E, dark: 0x3A332C),
             canvas: Color(light: 0xF3ECE1, dark: 0x1C1916),
             sheet: Color(light: 0xF6EFE4, dark: 0x221E1A),
+            glassScrim: Color(light: 0xF6EFE4, dark: 0x221E1A, alpha: 0.94),
             groupedBackground: Color(light: 0xF3ECE1, dark: 0x14110F),
             card: Color(light: 0xFFFDF9, dark: 0x2F2A25),
             fieldFill: Color(light: 0xEDE3D4, dark: 0x3A342D),

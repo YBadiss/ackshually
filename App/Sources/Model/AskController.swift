@@ -104,6 +104,9 @@ final class AskController {
         if mode == .dictating { mode = .idle }
     }
 
+    /// Previews and snapshots: the field as it looks while dictating, without starting speech recognition.
+    func showDictatingForPreview() { mode = .dictating }
+
     func stopDictation() {
         if mode == .dictating { speech.stop(); mode = .idle }
     }

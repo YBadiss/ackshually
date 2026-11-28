@@ -41,7 +41,7 @@ struct HighlightOverlay: View {
                 .font(theme.font.footnote)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, theme.spacing.l).padding(.vertical, theme.spacing.s)
-                .glassEffect(.regular, in: .rect(cornerRadius: theme.radius.note))
+                .legibleGlass(in: .rect(cornerRadius: theme.radius.note))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(note)
                 .accessibilityIdentifier("highlightNote")

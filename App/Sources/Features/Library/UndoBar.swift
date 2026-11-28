@@ -26,7 +26,7 @@ struct UndoBar: View {
         }
         .padding(.horizontal, theme.spacing.xl)
         .padding(.vertical, theme.spacing.xs)
-        .glassEffect(.regular, in: .capsule)
+        .legibleGlass(in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("undoBar")
         .onAppear { AccessibilityNotification.Announcement("\(message). Undo available.").post() }

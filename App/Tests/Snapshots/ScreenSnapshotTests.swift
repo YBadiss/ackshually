@@ -64,15 +64,21 @@ final class ScreenSnapshotTests: XCTestCase {
 
     // MARK: Ask (S3)
 
-    /// The floating ask field over a page: its symbol (#35) and its legibility on Liquid Glass.
+    /// The floating ask field over a dense page: its symbol (#35) and its legibility on Liquid Glass (#48), idle
+    /// and dictating (where interactive glass used to light an oval across the field), light and dark.
     func testAskField() async throws {
         for dark in [false, true] {
-            try await snap(dark ? "floating-dark" : "floating", size: CGSize(width: 402, height: 220), dark: dark) {
-                AskField(text: .constant(""), voice: AskController(), style: .floating) { _ in }
-                    .padding(.horizontal, 16)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 24)
-                    .background(Fixtures.pageBackdrop)
+            for dictating in [false, true] {
+                let voice = AskController()
+                if dictating { voice.showDictatingForPreview() }
+                let name = (dictating ? "dictating" : "floating") + (dark ? "-dark" : "")
+                try await snap(name, size: CGSize(width: 402, height: 220), dark: dark) {
+                    AskField(text: .constant(""), voice: voice, style: .floating) { _ in }
+                        .padding(.horizontal, 16)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 24)
+                        .background(Fixtures.busyBackdrop)
+                }
             }
         }
     }
