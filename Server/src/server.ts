@@ -1,13 +1,21 @@
+import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
+import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { authenticate } from './auth.ts'
+import { Devices } from './devices.ts'
+import { Sessions, type Session } from './sessions.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import type { Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
 import { filterBetas, validate, ValidationError } from './validate.ts'
 
+// Every API route takes one credential, a session token from an exchange endpoint (/v1/auth/*, auth-routes.ts),
+// checked by `authorize` below; routes only see the session's subject. See README.md › How a client authenticates.
+//
 // The app's ClaudeProvider talks to this server exactly as it would to api.anthropic.com (same path, body and
-// SSE stream), with an app token instead of the API key. Requests are checked, forwarded with the real key, and
+// SSE stream), with a session token instead of the API key. Requests are checked, forwarded with the real key, and
 // the upstream stream is piped back byte for byte while its usage is recorded.
 //
 // Raw fetch rather than the Anthropic SDK: this is a transparent pass-through, and the client parses the
@@ -37,13 +45,89 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
 
 const log = (fields: Record<string, unknown>): void => console.log(JSON.stringify({ ts: new Date().toISOString(), ...fields }))
 
-export function createApp(config: Config, store: Store, limiter = new RateLimiter(config.requestsPerMinute)): Server {
+export interface AppOptions {
+  limiter?: RateLimiter
+  /** App Attest's root CA (tests pass their own) and the clock (sessions, challenges, certificate dates). */
+  rootCA?: X509Certificate
+  now?: () => number
+  /** Tests: fixed challenges, which their App Attest fixtures signed. */
+  newChallenge?: () => string
+}
+
+async function readJSON(req: IncomingMessage, max: number): Promise<Record<string, unknown>> {
+  let body: Buffer
+  try {
+    body = await readBody(req, max)
+  } catch (e) {
+    if (e instanceof TooLarge) throw new HttpError(413, 'request_too_large', 'Request is too large')
+    throw e
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(body.toString('utf8'))
+  } catch {
+    throw new HttpError(400, 'invalid_request_error', 'Body is not valid JSON')
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new HttpError(400, 'invalid_request_error', 'Body must be a JSON object')
+  return parsed as Record<string, unknown>
+}
+
+export function createApp(config: Config, store: Store, options: AppOptions = {}): Server {
+  const limiter = options.limiter ?? new RateLimiter(config.requestsPerMinute)
+  const now = options.now ?? Date.now
+  const sessions = new Sessions(store.db, now)
+  sessions.keepDevSubjects(config.tokens.values())
+  const auth = new AuthRoutes({
+    config,
+    sessions,
+    devices: new Devices(store.db),
+    rootCA: options.rootCA ?? new X509Certificate(APPLE_APP_ATTEST_ROOT_CA),
+    now,
+    log,
+    newChallenge: options.newChallenge,
+  })
   const engine = new EngineRoutes({ config, record: (r) => store.record(r), log })
 
-  /** Engine routes (Engine/): same token, per-minute limit and daily caps as /v1/messages. */
+  /**
+   * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
+   * one says so (`App token expired`): the client exchanges its proof again and retries.
+   */
+  function authorize(req: IncomingMessage, res: ServerResponse): Session | undefined {
+    const token = req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
+    const check = token?.startsWith('acks_') ? sessions.check(token) : undefined
+    if (check && 'subject' in check) return check
+    if (check?.expired) {
+      sendError(res, 401, 'authentication_error', 'App token expired', { 'www-authenticate': 'Bearer error="invalid_token"' })
+      return undefined
+    }
+    // Rollout only (#7): builds from before session tokens send their developer app token directly. Treated as an
+    // implicit /v1/auth/dev exchange. Removed once every build in use exchanges it.
+    const name = authenticate(req.headers.authorization, config.tokens)
+    if (name) return { subject: `dev:${name}`, platform: 'dev', expiresAt: Infinity }
+    sendError(res, 401, 'authentication_error', 'Missing or unknown app token')
+    return undefined
+  }
+
+  async function authRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+    const ip = clientIP(req)
+    const wait = auth.limit(ip)
+    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
+    try {
+      const body = await auth.handle(path, () => readJSON(req, 64 * 1024), ip)
+      if (!body) return sendError(res, 404, 'not_found_error', 'Not found')
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(body))
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message)
+      throw e
+    }
+  }
+
+  /** Engine routes (Engine/): same session, per-minute limit and daily caps as /v1/messages. */
   async function engineRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
-    const client = authenticate(req.headers.authorization, config.tokens)
-    if (!client) return sendError(res, 401, 'authentication_error', 'Missing or unknown app token')
+    const session = authorize(req, res)
+    if (!session) return
+    const client = session.subject
     // Checking for a rulebook is free; uploads, answers and highlights count against the per-minute limit.
     if (req.method !== 'HEAD' && req.method !== 'GET') {
       const wait = limiter.take(client)
@@ -63,8 +147,9 @@ export function createApp(config: Config, store: Store, limiter = new RateLimite
 
   async function messages(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const started = Date.now()
-    const client = authenticate(req.headers.authorization, config.tokens)
-    if (!client) return sendError(res, 401, 'authentication_error', 'Missing or unknown app token')
+    const session = authorize(req, res)
+    if (!session) return
+    const client = session.subject
 
     const wait = limiter.take(client)
     if (wait > 0) {
@@ -153,6 +238,13 @@ export function createApp(config: Config, store: Store, limiter = new RateLimite
     }
     if (path === '/v1/answer' || path === '/v1/highlight' || path.startsWith('/v1/rulebooks')) {
       engineRoute(req, res, path).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
+    }
+    if (req.method === 'POST' && AUTH_PATHS.has(path)) {
+      authRoute(req, res, path).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')
       })

@@ -20,13 +20,13 @@ set -euo pipefail
 env_file=$1
 node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error(`Node ${process.version} is too old: need >= 24`); process.exit(1) }'
 [ -f "$env_file" ] || { echo "Env file $env_file not found (see Server/.env.example)" >&2; exit 1; }
-for v in ANTHROPIC_API_KEY APP_TOKENS; do
+for v in ANTHROPIC_API_KEY; do
   grep -qE "^$v=." "$env_file" || { echo "$v is not set in $env_file" >&2; exit 1; }
 done
 CHECK
 
 ssh "$SERVER" "mkdir -p $DIR/Server $DIR/Engine $BASE/data"
-scp -rq src package.json "$SERVER:$DIR/Server/"
+scp -rq src scripts package.json "$SERVER:$DIR/Server/"
 scp -rq ../Engine/src ../Engine/package.json ../Engine/package-lock.json "$SERVER:$DIR/Engine/"
 ssh "$SERVER" "cd $DIR/Engine && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error"
 ssh "$SERVER" "ln -s $ENV_FILE $DIR/Server/.env && ln -sfn $DIR/Server $BASE/server"

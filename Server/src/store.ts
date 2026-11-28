@@ -14,7 +14,8 @@ export interface RequestRecord {
 
 /** One row per forwarded request (no prompt or answer content), and daily spend sums for the caps. */
 export class Store {
-  private readonly db: DatabaseSync
+  /** Shared with `Devices` (same file). */
+  readonly db: DatabaseSync
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(join(path, '..'), { recursive: true })
