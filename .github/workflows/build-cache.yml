@@ -5,7 +5,7 @@ name: Build cache
 # so PR builds start warm. Starts empty each time, so the cache holds only the current code (~400 MB).
 on:
   push:
-    branches: [main, t3/ci]
+    branches: [main]
     paths-ignore: ['Server/**', 'evals/**', 'docs/**', '**/*.md']
   workflow_dispatch:
 
