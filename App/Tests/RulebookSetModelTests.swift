@@ -38,7 +38,9 @@ final class RulebookSetModelTests: XCTestCase {
     private func openWithPlay() async throws -> ViewerModel {
         library.navigationPath = [route]
         library.play(id)
-        await eventually("the game opens") { library.path == [route] }
+        // The path holds the game from the tap (#47); it's open once its books are joined.
+        await eventually("the game opens") { library.current != nil }
+        XCTAssertEqual(library.path, [route])
         return try XCTUnwrap(library.current)
     }
 
@@ -46,17 +48,38 @@ final class RulebookSetModelTests: XCTestCase {
 
     func testAGameWithAddOnsAsksFirstAndPlayOpensTheTickedBooksJoined() async throws {
         library.navigationPath = [route]
-        XCTAssertTrue(library.path.isEmpty, "not pushed yet")
+        XCTAssertEqual(library.path, [route], "the row's push is kept, so the screen and the model agree (#47)")
+        XCTAssertNil(library.current, "the game isn't open yet")
         XCTAssertEqual(library.checklist?.id, id, "Playing with comes first")
 
         library.play(id)
-        await eventually("the game opens") { library.path == [route] }
+        await eventually("the game opens") { library.current != nil }
+        XCTAssertEqual(library.path, [route])
         XCTAssertNil(library.checklist)
         let v = try XCTUnwrap(library.current)
         XCTAssertEqual(v.rulebook.contents.parts.map(\.title), ["Power plant rush", "Solar Expansion"])
         XCTAssertEqual(v.rulebook.contents.parts.map(\.role), [.core, .addOn])
         XCTAssertEqual(v.rulebook.pdf.pageCount, 6, "both books, one after another")
         XCTAssertEqual(v.rulebook.matcher.pageCount, 6)
+    }
+
+    /// #47 (owner, 13 mini): swiping the opening "Playing with" sheet down (or ✕) without Play stranded the user on
+    /// a pushed, empty "Rulebook Removed" viewer. Dismissing it is Cancel: back on My Games, nothing pushed, the
+    /// ticks as last set.
+    func testDismissingTheOpeningChecklistWithoutPlayGoesBackToTheList() async throws {
+        library.navigationPath = [route]
+        library.toggle(solar, in: id)
+        library.checklist = nil
+        XCTAssertTrue(library.path.isEmpty, "back on My Games")
+        XCTAssertNil(library.current)
+        XCTAssertEqual(library.game(id)?.book(solar)?.ticked, false, "ticks stay as set (saved as they're ticked)")
+
+        // Play, then the sheet goes: the game stays open.
+        library.navigationPath = [route]
+        library.play(id)
+        await eventually("the game opens") { library.current != nil }
+        XCTAssertEqual(library.path, [route])
+        XCTAssertNil(library.checklist)
     }
 
     func testEveryOpenAsksAgainAndTheTicksStartFromLastTime() async throws {
