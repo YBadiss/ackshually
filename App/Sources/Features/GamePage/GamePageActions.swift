@@ -19,6 +19,8 @@ struct GamePageActions {
     var renameBook: (String, String) -> Void
     var renameGame: (String) -> Void
     var addBooks: () -> Void
+    /// Scan Pages (#56); nil without a document camera.
+    var scanPages: (() -> Void)? = nil
 
     @MainActor static let none = GamePageActions(continueSession: {}, endSession: {}, startSession: {}, openSession: { _ in },
                                                  openAnswer: { _ in }, toggle: { _ in }, remove: { _ in }, deleteGame: {},

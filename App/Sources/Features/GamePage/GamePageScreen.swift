@@ -8,6 +8,7 @@ struct GamePageScreen: View {
     var gameID: String
     @Environment(LibraryModel.self) private var library: LibraryModel?
     @State private var importing = false
+    @State private var scanning = false
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
@@ -19,6 +20,7 @@ struct GamePageScreen: View {
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
                     if case .success(let urls) = result { library.addRulebooks(urls, to: gameID) }
                 }
+                .documentScanner(isPresented: $scanning) { library.addScan($0, to: gameID) }
                 // S14 with this game suggested.
                 .addRulebooksSheet(library, from: gameID)
                 // "Removed Riverfolk · Undo" (#29: removing a book doesn't ask).
@@ -42,7 +44,8 @@ struct GamePageScreen: View {
             setRole: { library.setRole($0, in: id, to: $1) },
             renameBook: { library.renameBook($0, in: id, to: $1) },
             renameGame: { library.renameGame(id, to: $0) },
-            addBooks: { importing = true })
+            addBooks: { importing = true },
+            scanPages: DocumentScanner.isSupported ? { scanning = true } : nil)
     }
 }
 

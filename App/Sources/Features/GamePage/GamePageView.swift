@@ -87,7 +87,7 @@ struct GamePageView: View {
     private var newSession: some View {
         NewSessionSection(books: content.books, covers: covers, startTitle: content.startTitle,
                           isOpening: content.isOpening, startConfirmation: startConfirmation,
-                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks) { book in
+                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks, onScan: actions.scanPages) { book in
             bookMenu(book)
         }
     }

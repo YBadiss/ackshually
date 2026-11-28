@@ -383,6 +383,27 @@ final class LibraryModel {
         startReview(picked, gameID: gameID, shared: false)
     }
 
+    /// Scan Pages (#56): the scanned pages become one PDF ("Scan 28 Nov"), which goes to the server at once (it
+    /// reads the pages while the user reviews) and then into the same review as picked files.
+    func addScan(_ images: [UIImage], to gameID: String? = nil) {
+        guard !images.isEmpty, review == nil else { return }
+        let title = ScannedPDF.title()
+        let folder = URL.temporaryDirectory.appending(path: "Scans", directoryHint: .isDirectory)
+        let preparation = preparation
+        Task {
+            let url = await Task.detached(priority: .userInitiated) { try? ScannedPDF.write(images, title: title, in: folder) }.value
+            guard let url else {
+                error = "Couldn't save the scanned pages."
+                return
+            }
+            if preparation.isAvailable, let data = try? Data(contentsOf: url) {
+                Task.detached(priority: .utility) { try? await preparation.upload(data) }
+            }
+            addRulebooks([url], to: gameID)
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {
         let target = gameID.flatMap { index.entry(id: $0) }
         let copied = copyIn(urls, target: target)

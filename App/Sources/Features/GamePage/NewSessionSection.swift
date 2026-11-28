@@ -12,6 +12,8 @@ struct NewSessionSection<BookMenu: View>: View {
     var onToggle: (String) -> Void
     var onStart: () -> Void
     var onAdd: () -> Void
+    /// Scan Pages (#56); nil without a document camera.
+    var onScan: (() -> Void)? = nil
     @ViewBuilder var bookMenu: (GamePageContent.Book) -> BookMenu
     @Environment(\.theme) private var theme
 
@@ -25,7 +27,7 @@ struct NewSessionSection<BookMenu: View>: View {
                             .contextMenu { bookMenu(book) }
                             .tileWidth(theme)
                     }
-                    AddBookTile(action: onAdd).tileWidth(theme)
+                    AddBookTile(onChooseFiles: onAdd, onScan: onScan).tileWidth(theme)
                 }
                 .padding(.horizontal, theme.spacing.sheetMargin)
                 // Room for the covers' shadows, which the scroll view would clip.

@@ -3,11 +3,16 @@ import SwiftUI
 /// The last tile of the New Session row (S13): a dashed page with ＋, "Add". Opens Add Rulebooks (S14) with this game
 /// suggested.
 struct AddBookTile: View {
-    var action: () -> Void
+    var onChooseFiles: () -> Void
+    /// nil without a document camera.
+    var onScan: (() -> Void)? = nil
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Button(action: action) {
+        // ＋ is a menu (#56): Choose Files, Scan Pages.
+        Menu {
+            AddRulebooksMenuItems(onChooseFiles: onChooseFiles, onScan: onScan)
+        } label: {
             VStack(spacing: theme.spacing.s) {
                 RoundedRectangle(cornerRadius: theme.radius.largeCover)
                     .strokeBorder(theme.colors.tint, style: StrokeStyle(lineWidth: 1.5, dash: [5]))
@@ -18,6 +23,7 @@ struct AddBookTile: View {
             .foregroundStyle(theme.colors.tint)
             .contentShape(.rect)
         }
+        .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Add Rulebooks")
         .accessibilityIdentifier("addBook")
@@ -25,8 +31,8 @@ struct AddBookTile: View {
 }
 
 #Preview {
-    AddBookTile {}.frame(width: 112).padding().themed()
+    AddBookTile(onChooseFiles: {}, onScan: {}).frame(width: 112).padding().themed()
 }
 #Preview("AX5, dark") {
-    AddBookTile {}.frame(width: 170).padding().themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
+    AddBookTile(onChooseFiles: {}).frame(width: 170).padding().themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }
