@@ -5,7 +5,13 @@ import SwiftUI
 /// - `.floating`: the bottom field over the PDF, Liquid Glass (like the iOS 26 bottom search field).
 /// - `.inline`: the follow-up field on the answer sheet (filled, no glass on the sheet).
 struct AskField: View {
-    enum Style { case floating, inline }
+    enum Style {
+        case floating, inline
+
+        /// Both fields ask the rules referee, so both start with the same ask symbol; a magnifying glass reads as
+        /// "search the PDF", which this isn't (#35).
+        var symbol: String { "text.bubble" }
+    }
 
     @Binding var text: String
     var voice: AskController
@@ -29,7 +35,7 @@ struct AskField: View {
                     Spacer()
                     Waveform(level: voice.level)
                 } else {
-                    Image(systemName: style == .floating ? "magnifyingglass" : "text.bubble")
+                    Image(systemName: style.symbol)
                         .foregroundStyle(theme.colors.secondaryLabel)
                         .accessibilityHidden(true)
                     field
