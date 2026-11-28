@@ -478,3 +478,7 @@ Leaf views take plain values (`HeaderContent`, `StepCardContent`, `CardItem`, `S
 - Restyle: check the sheet's detent heights and the glass field on the owner's iPhone (simulator only so far), and the step-1 latency with the v2 contract on a real rulebook.
 - `scrollPosition(id:)` ignores its initial value, so the carousel scrolls to it on appear (`ScrollViewReader`). It works, but watch for it on iOS 18 changes.
 - Evidence on a page that `QuoteMatcher` scrambles (Root multi-column) falls back to the whole page until the layout-tolerant matcher lands in Core.
+
+## Phone builds
+
+`App/deploy-phone.sh <udid>` builds `origin/main` in its own detached worktree (`~/.t3/deploy/ackshually-phone`, never your checkout), at background priority, and installs it on a paired iPhone with `devicectl`; `--force` rebuilds now. It records the installed commit, so it only builds when `main` moves, and retries later when the phone is locked or out of reach. Needs the paid team in the git-ignored `App/Config/Secrets.xcconfig` (`DEVELOPMENT_TEAM`), the phone in Developer Mode and, for Wi-Fi, "Connect via network" in Xcode → Devices. On the owner's Mac a launchd agent (`~/Library/LaunchAgents/xyz.badyass.ackshually.deploy-phone.plist`) runs it every 5 minutes; log in `~/.t3/deploy/ackshually-phone.log`, and a macOS notification after each install or failed build. Stop it with `launchctl bootout gui/$(id -u)/xyz.badyass.ackshually.deploy-phone`.
