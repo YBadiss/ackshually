@@ -62,11 +62,15 @@ func call(_ method: String, _ path: String, body: JSON? = nil) async throws -> J
 
 func items(_ json: JSON) -> [JSON] { json["data"] as? [JSON] ?? [] }
 func attributes(_ item: JSON) -> JSON { item["attributes"] as? JSON ?? [:] }
-func q(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics)! }
+// Query values here are bundle IDs and version numbers: keep letters, digits, dots and dashes as they are.
+func q(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_"))! }
 
 func run() async throws {
     guard let app = items(try await call("GET", "/v1/apps?filter[bundleId]=\(q(bundleID))")).first,
-          let appID = app["id"] as? String else { fail("no App Store Connect app for \(bundleID)") }
+          let appID = app["id"] as? String else {
+        let visible = items(try await call("GET", "/v1/apps?limit=50")).compactMap { attributes($0)["bundleId"] as? String }
+        fail("no App Store Connect app for \(bundleID); this key sees: \(visible.isEmpty ? "no apps" : visible.joined(separator: ", "))")
+    }
 
     // 1. Wait for the uploaded build to show up and finish processing (usually 5–15 minutes).
     let deadline = Date().addingTimeInterval(40 * 60)
