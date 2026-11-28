@@ -29,7 +29,7 @@ runs:
     - name: Boot the simulator and warm it up
       shell: bash
       run: |
-        xcrun simctl bootstatus "$UDID" -b > /dev/null
+        sw_vers && xcrun simctl bootstatus "$UDID" -b > /dev/null
         app="$HOME/DerivedData/Build/Products/Debug-iphonesimulator/Ackshually.app"
         xcrun simctl install "$UDID" "$app"
         xcrun simctl launch "$UDID" app.ackshually.viewer -emptyLibrary YES > /dev/null
