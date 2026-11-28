@@ -1,7 +1,7 @@
 name: iOS
 
 # The full checks for every app or Core change on a branch, in two parallel jobs: Core's tests + the app's Unit
-# plan (unit, layout, snapshot tests), and the console check (Smoke UI tests + the app's console), which only
+# plan (unit and layout tests), and the console check (Smoke UI tests + the app's console), which only
 # runs when the app (App/, .github/) changed. Agents run targeted tests locally and merge on green (CLAUDE.md).
 # Builds start from main's compilation cache (build-cache.yml). No secrets: tests use stubs and fake tokens.
 # See docs/m2-notes.md › CI.
@@ -68,7 +68,7 @@ jobs:
 
       - uses: ./.github/actions/app-test-setup
 
-      - name: Unit plan (unit, layout, snapshot tests)
+      - name: Unit plan (unit and layout tests)
         run: |
           xcodebuild test-without-building -project App/Ackshually.xcodeproj -scheme Ackshually -testPlan Unit \
             -destination "id=$UDID" $BUILD_CACHE_ARGS \

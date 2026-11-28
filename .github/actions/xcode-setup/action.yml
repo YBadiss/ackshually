@@ -4,7 +4,7 @@ description: Selects Xcode 27.2, installs the pinned XcodeGen and generates App/
 runs:
   using: composite
   steps:
-    # The xcode-27 image defaults to Xcode 27.1; the app, the snapshots and the console allowlist are on 27.2.
+    # The xcode-27 image defaults to Xcode 27.1; the app and the console allowlist are on 27.2.
     - name: Select Xcode 27.2
       shell: bash
       run: |
