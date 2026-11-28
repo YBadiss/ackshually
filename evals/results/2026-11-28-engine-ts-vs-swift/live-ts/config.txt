@@ -1,0 +1,7 @@
+engine: TypeScript (Engine/, PDFium)
+model: claude-sonnet-5-5
+mode: json
+effort: low
+questions: questions/m1.json
+pages: {"kind":"full"}
+judge: (bench judge)

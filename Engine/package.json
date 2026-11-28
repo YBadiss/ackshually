@@ -1,0 +1,22 @@
+{
+  "name": "ackshually-engine",
+  "version": "0.1.0",
+  "description": "Prototype of the answer engine in TypeScript (server side): PDF text layer via PDFium, retrieval, Claude streaming, quote → highlight matching",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "engine": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "test": "node --test --disable-warning=ExperimentalWarning 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hyzyla/pdfium": "3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

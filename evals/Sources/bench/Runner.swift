@@ -89,6 +89,9 @@ struct Record: Codable {
     var tVerdict: Double?
     var tFirstEvidence: Double?
     var tFirstStep: Double?
+    /// Step 1's highlight is ready (runs of Engine/, which highlights in the answer stream; bench's app path
+    /// matches after the step, on the device). Kept so `bench judge` doesn't drop it.
+    var tFirstHighlight: Double?
     var tTotal: Double?
     var usage: TokenUsage?
     var costUSD: Double?

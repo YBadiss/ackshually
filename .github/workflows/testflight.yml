@@ -6,7 +6,7 @@ name: TestFlight
 on:
   push:
     branches: [main]
-    paths-ignore: ['Server/**', 'evals/**', 'docs/**', '**/*.md']
+    paths-ignore: ['Server/**', 'Engine/**', 'evals/**', 'docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
