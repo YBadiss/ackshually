@@ -16,8 +16,9 @@ on:
 permissions:
   contents: read
 
-# Trial: branch pushes (this repo's own code) run on the owner's Namespace runners; fork pull requests never do,
-# they stay on GitHub's free runners. TestFlight and Build cache stay on GitHub.
+# Branch pushes (this repo's own code) run on the owner's Namespace runners (profile ackshually-macos: 6 vCPU
+# M4, macOS 27.2, Xcode 27.2, cache volume); fork pull requests never do, they stay on GitHub's free runners.
+# TestFlight, Build cache and the What changed job stay on GitHub.
 env:
   CACHE_MODE: ${{ github.event_name == 'pull_request' && 'restore' || 'namespace' }}
 

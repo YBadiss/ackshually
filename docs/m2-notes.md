@@ -55,6 +55,19 @@ open App/Ackshually.xcodeproj  # scheme "Ackshually", iOS 27+, iPhone first; run
 
 For comparison, the first cold runs (no cache, simulator booting during the build) spent 12–15 min in the Unit step alone. A merge's `TestFlight` and `Build cache` runs don't block anyone.
 
+**Namespace runners (2026-11-28, trial account, then switched on).** Branch pushes run `iOS` on the owner's Namespace profile `ackshually-macos` (6 vCPU / 14 GB, Apple M4 Pro or better, macOS 27.2 with Xcode 27.2 and the iOS 27.2 runtime 24B8117 preinstalled). A cache volume keeps `~/ci-cache` (compilation cache, packages), `~/DerivedData` and `Core/.build` between runs (`nscloud-cache-action`). Fork PRs never run there: `pull_request` runs (forks only) stay on GitHub's `xcode-27` runners with `main`'s GitHub cache. TestFlight, Build cache and the Linux "What changed" job stay on GitHub. One cold and three warm runs (seconds):
+
+| | GitHub `xcode-27` | Namespace 6 vCPU |
+|---|---|---|
+| Setup: build from cache, boot, warm-up | 270–350 per job | 57–71 per job |
+| Core tests | 45–82 | 17 |
+| Unit plan | 141 | 58–62 (147 on the first warm run) |
+| Smoke + console check | 387 | 147–153 |
+| Core + Unit job / Smoke job | ~490 / ~760 | ~165 / ~230 |
+| Wall time per push | ~770 | 446–579 (trial: one Mac at a time, so the jobs queued); ~240 with two Macs at once |
+
+Billed: ~6½ Mac-minutes per push at $0.06 (prepaid) – $0.09/min: $0.42–0.63 per push; at the owner's pace (~18 runs a day, 2 days a week, ~155 runs a month) $65–100 a month. The Team plan ($100/month, 100,000 unit minutes ≈ 1,650 Mac-minutes ≈ 250 runs, 24 vCPU ⇒ 4 Macs at once) covers it and runs both jobs in parallel. `ProductVersion` 27.2 (26B123). `testSheetNeverHidesWhileStreaming` failed once on the faster machine (passed on the re-runs): timing-sensitive.
+
 **Local policy** (CLAUDE.md, "Which tests when"): agents run only the tests for what they touched (`-only-testing:`, `swift test --filter`), push, and merge on green; full local runs only to debug a CI failure. Debug builds share one compilation cache across worktrees (`COMPILATION_CACHE_CAS_PATH` in `project.yml`, `~/Library/Developer/Xcode/CompilationCache.noindex/ackshually`): a new agent worktree's first build reuses what the others compiled (84% of compile tasks above). It has no size limit; delete the folder if it grows too big.
 
 **The console check on CI reads the app's own console.** On the runner, `log show` can't decode messages from system frameworks: every SwiftUI, UIKit or AttributeGraph line reads `<compose failure [shared UUID]>`, on iOS 27.0 and 27.2 alike, from the simulator or as a `.logarchive` read on the host (the simulator never writes its `uuidtext/dsc` file there; on this Mac it does). Those are the messages the check exists for. So on CI the UI tests launch the app with `OS_ACTIVITY_DT_MODE=YES`, which prints every log message to stderr decoded in the process (what Xcode's console shows), and `CONSOLE_LOG_PATH`, which the app's Debug build redirects stderr to (`LaunchOptions.captureConsoleIfRequested`); `console-check.sh` checks that file like a console copied from Xcode (`CONSOLE_CHECK_SOURCE=app`). CI also sets `AG_TRAP_CYCLES=1`, so an AttributeGraph cycle crashes the app and fails the test without reading any log. Locally the check still reads the unified log.
