@@ -1,56 +1,10 @@
 import XCTest
 
-/// The answer sheet on screen (S4–S9): what only the running system sheet shows, its gestures, detents
-/// and the sheet holding still while an answer streams. Its layout (margins, what each detent shows,
-/// cards, the verdict cap, branch rows) is checked in-process by `AnswerLayoutTests` and its looks by
-/// `ScreenSnapshotTests`; answer logic by the model unit tests.
+/// The answer sheet on screen (S4–S9): the sheet holding still while an answer streams. Its layout (margins,
+/// what each detent shows, cards, the verdict cap, branch rows) is checked in-process by `AnswerLayoutTests`;
+/// card and branch selection by the model unit tests. The gesture tour (card swipes, peek tap, branch rows,
+/// dragging between detents) was removed in #66: it couldn't be made reliable on a loaded Mac.
 final class AnswerSheetUITests: UITestCase {
-    /// S5–S9 gestures on the system sheet: swipe between cards and tap the right peek for the next one;
-    /// a branch row and Main Answer are tappable rows; the sheet drags between all three detents; a step
-    /// row in the expanded answer jumps back to its card at medium.
-    /// Hardened (it flaked once): every drag waits for the detent's content instead of sleeping, and
-    /// retries once if the simulator dropped the drag.
-    func testSwipeBranchAndDetents() {
-        launchSample(["-present", "YES"])
-        XCTAssertTrue(verdict.waitForExistence(timeout: 5))
-        let carousel = app.scrollViews["carousel"]
-        XCTAssertTrue(carousel.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitForCard("Step 1 of 3"))
-        carousel.swipeLeft()
-        // A simulator swipe right after the sheet settles occasionally doesn't register: retry once.
-        if !waitForCard("Step 2 of 3") { carousel.swipeLeft() }
-        XCTAssertTrue(waitForCard("Step 2 of 3"))
-        shot("s6-step2")
-        carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
-        XCTAssertTrue(waitForCard("Step 3 of 3"))
-        let branch = app.buttons["branch-0"]
-        XCTAssertTrue(waitHittable(branch))
-        branch.tap()
-        XCTAssertTrue(app.buttons["mainAnswer"].waitForExistence(timeout: 2))
-        XCTAssertTrue(waitForCard("Step 1 of 1"))
-        shot("s9-branch")
-        app.buttons["mainAnswer"].tap()
-        XCTAssertTrue(waitForCard("Step 1 of 3"))
-
-        func dragUntil(_ y: CGFloat, _ done: () -> Bool) {
-            for _ in 0..<2 where !done() { drag(verdict, toY: y) }
-        }
-        // Collapsed: the cards and branches go off screen, the verdict stays.
-        dragUntil(0.98) { waitHittable(branch, false) }
-        XCTAssertFalse(branch.isHittable)
-        XCTAssertTrue(verdict.isHittable)
-        shot("s7-collapsed")
-        // Medium, then large (all steps).
-        dragUntil(0.55) { waitHittable(branch) }
-        XCTAssertTrue(branch.isHittable)
-        let lastRow = app.buttons["stepRow-2"]
-        dragUntil(0.05) { waitHittable(lastRow) }
-        XCTAssertTrue(lastRow.isHittable)
-        shot("s9-expanded")
-        app.buttons["stepRow-1"].tap()
-        XCTAssertTrue(waitForCard("Step 2 of 3"))
-    }
-
     /// While an answer streams, the sheet stays put: content fills in place. Before the fix the detents
     /// were re-measured on every streamed event, so the sheet shrank under the verdict and grew back each
     /// time (the "panel hides and reappears" bug). This is the one UI test that watches a stream.
