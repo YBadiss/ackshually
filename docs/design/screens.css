@@ -1,4 +1,4 @@
-/* ackshually app mockup styles: shared by screens.html and ../spec.html */
+/* ackshually app mockup styles: shared by every spec page (../spec/) that shows a mockup */
   /* ---- app tokens: warm palette, one font (SF) ---- */
   .phone{--bg:#efe4d0;--paper:#fbf5e9;--ink:#33261b;--muted:#8a735c;--line:#d8c6a8;--sheet:#f4e9d5;--card:#fffaf0;--accent:#a2412b;--accent-ink:#fff7ec;
     --hl:rgba(242,177,52,.42);--hlb:#d39320;--ok-bg:#e3efd9;--ok:#3f6b2a;--warn:#a2412b;

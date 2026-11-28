@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · Visual style</title>
+<link rel="stylesheet" href="../design/screens.css">
+<link rel="stylesheet" href="spec.css">
+</head><body><main>
+<script src="nav.js"></script>
+
+<h2 id="style">3 · Visual style</h2>
+<p><b>Direction (2026-11-21): native iOS, warm.</b> Use standard components and let the warm palette tint them. Reference: <a href="../design/native-ios.html">design/native-ios.html</a>. It overrides the visual treatment of the screen mockups, which still define layout and interactions.</p>
+<ul>
+<li><b>System components first:</b> system sheet with detents, navigation bar with a standard ⋯ menu, an answer column on wide screens, grouped rows (like Settings), SF Symbols, native page/scroll behavior, Liquid Glass for controls floating over the PDF (ask field, passage pager, close/stop), made legible over busy pages: plain (not interactive) glass with a mostly opaque scrim of the sheet colour under the content, placeholder in secondary label; with Reduce Transparency or Increase Contrast, an opaque fill with a hairline. No custom pills, outlined chips or boxed web-style cards.</li>
+<li><b>Text hierarchy instead of decoration:</b> bold verdict (title3), then one secondary line of proof ("checkmark.seal Stated in the rules · p.3, p.4"; inferred: exclamationmark.triangle, not covered: questionmark.circle). The restated question shows only while waiting and in the expanded view. "Demo answer" is a footnote in the expanded view and a note in the ⋯ menu, never on the verdict.</li>
+<li><b>Step cards keep the peek</b>, styled as system cards (App Store / Music shelves): rounded, no borders or shadows; caption = step title + page.</li>
+<li><b>Branches, steps, feedback</b> are standard rows with chevrons / values.</li>
+<li><b>Warm, but restrained:</b> brick red as the app tint, warm sheet and grouped backgrounds, a <b>clearly darker warm navigation bar</b> with a hairline under it (and between the PDF and the answer column), so bar, PDF and answer panel read as three surfaces. Evidence is a <b>spotlight</b> (dimmed page, brick outline), not a highlighter. Not plain white; not beige everywhere.</li>
+</ul>
+<h3>Tokens</h3>
+<p>All tokens live in <code>App/Sources/DesignSystem/Theme.swift</code> as light/dark pairs. Text, secondary text and separators are the system's own (<code>label</code>, <code>secondaryLabel</code>, <code>separator</code>) so hierarchy reads as iOS.</p>
+<div class="tbl"><table>
+  <tr><th>Token</th><th>Light</th><th>Dark</th><th>Use</th></tr>
+  <tr><td>tint</td><td><span class="swatch" style="background:#a2412b"></span><code>#a2412b</code></td><td><span class="swatch" style="background:#e2775c"></span><code>#e2775c</code></td><td>App tint (brick): buttons, symbols, selection</td></tr>
+  <tr><td>navigationBar</td><td><span class="swatch" style="background:#e2d3bd"></span><code>#e2d3bd</code></td><td><span class="swatch" style="background:#0e0c0a"></span><code>#0e0c0a</code></td><td>Navigation bar: darker than sheet and canvas</td></tr>
+  <tr><td>chromeSeparator</td><td><span class="swatch" style="background:#c9b79e"></span><code>#c9b79e</code></td><td><span class="swatch" style="background:#3a332c"></span><code>#3a332c</code></td><td>Hairline under the bar and between the PDF and the answer column</td></tr>
+  <tr><td>canvas</td><td><span class="swatch" style="background:#f3ece1"></span><code>#f3ece1</code></td><td><span class="swatch" style="background:#1c1916"></span><code>#1c1916</code></td><td>Canvas around the PDF pages</td></tr>
+  <tr><td>sheet</td><td><span class="swatch" style="background:#f6efe4"></span><code>#f6efe4</code></td><td><span class="swatch" style="background:#221e1a"></span><code>#221e1a</code></td><td>Answer sheet / inspector; a shade off the page so app and rulebook never blend</td></tr>
+  <tr><td>groupedBackground</td><td><span class="swatch" style="background:#f3ece1"></span><code>#f3ece1</code></td><td><span class="swatch" style="background:#14110f"></span><code>#14110f</code></td><td>Empty state, Settings</td></tr>
+  <tr><td>card</td><td><span class="swatch" style="background:#fffdf9"></span><code>#fffdf9</code></td><td><span class="swatch" style="background:#2f2a25"></span><code>#2f2a25</code></td><td>Step cards, grouped rows</td></tr>
+  <tr><td>fieldFill</td><td><span class="swatch" style="background:#ede3d4"></span><code>#ede3d4</code></td><td><span class="swatch" style="background:#3a342d"></span><code>#3a342d</code></td><td>Follow-up field on the sheet (the floating ask field is Liquid Glass)</td></tr>
+  <tr><td>stated / inferred / not covered</td><td colspan="2">systemGreen / systemOrange / secondaryLabel</td><td>Proof-line symbol</td></tr>
+  <tr><td>spotlightDim</td><td><span class="swatch" style="background:#1a1410;opacity:.34"></span><code>#1a1410</code> 34%</td><td><span class="swatch" style="background:#000;opacity:.34"></span><code>#000000</code> 34%</td><td>Dims the evidence page outside the cited passage</td></tr>
+  <tr><td>glassScrim</td><td colspan="2">sheet colour at 94%</td><td>Under Liquid Glass controls over the PDF (<code>LegibleGlass</code>)</td></tr>
+  <tr><td>heroFallback</td><td colspan="2"><span class="swatch" style="background:#8e3825"></span><code>#8e3825</code></td><td>Game page hero when the top cover is grey or white (S13)</td></tr>
+  <tr><td>highlightOutline</td><td><span class="swatch" style="background:#a2412b"></span><code>#a2412b</code></td><td><span class="swatch" style="background:#e2775c"></span><code>#e2775c</code></td><td>Outline of the cited lines (1.6 pt) / figure box (2.4 pt), in page points</td></tr>
+</table></div>
+<ul><li><b>One font:</b> SF (system) everywhere, Dynamic Type text styles. The rulebook keeps its own fonts.</li>
+<li><b>Sheet margins:</b> answer content sits <code>sheetMargin</code> (20 pt) from the sheet's sides and starts <code>sheetTop</code> (28 pt) below its top edge, so the verdict and the close button clear the grabber and the rounded corner (16 pt in the inspector, which has no grabber). Only the step shelf runs edge to edge, its first card aligned with the text. Both scale a little with Dynamic Type.</li>
+<li><b>Corners:</b> step cards 18 · grouped sections 22 · follow-up field 20 · PDF note 16 (continuous); the sheet, buttons and glass use the system's shapes.</li>
+<li><b>Voice:</b> short, precise, a little nerdy, never smug: "Well, according to p.14…", "Stated in the rules · p.12, p.14", "Not covered by the rules", "Designer disagrees", "Reading the rulebook…".</li>
+<li><b>Dark mode:</b> every token has a dark variant (warm near-black chrome, lighter brick tint); see the dark screenshots in <a href="../m2-screenshots/restyle/">m2-screenshots/restyle/</a>.</li></ul>
+<p>Earlier explorations (grey wireframes, three style directions, sheet v2) are kept in <a href="../design/explorations/">design/explorations/</a> for reference only.</p>
+
+</main>
+
+</body></html>

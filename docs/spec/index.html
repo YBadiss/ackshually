@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec</title>
+<link rel="stylesheet" href="../design/screens.css">
+<link rel="stylesheet" href="spec.css">
+</head><body><main>
+<script src="nav.js"></script>
+
+<!--
+  HOW TO UPDATE THIS SPEC
+  - One page per section; shared styles in spec.css, the nav in nav.js. Works opened from disk (open docs/spec/index.html).
+  - Screens: one page per screen in screens/sN.html; its mockup is docs/design/screens/sN.js,
+    inserted with <div class="shot" data-screen="sN"></div>.
+  - New decision → add a file to docs/decisions/, then fix the pages it affects.
+-->
+<h1>ackshually</h1>
+<p class="lede">Settle a board-game rules dispute mid-game. Ask about the rulebook PDF, get the ruling at once, and swipe through the highlighted evidence when someone pushes back.</p>
+
+<div class="docmeta">
+  <b>Status</b><span>M1 and M2 done. M3 in progress: game page, sessions and adding rulebooks are built; OCR (#56) and App Attest (#7) are in progress. See <a href="milestones.html">milestones</a>.</span>
+  <b>Platform</b><span>iOS (SwiftUI), also runs on Mac. The owner's iPhone is the target; every merge to <code>main</code> ships to TestFlight.</span>
+  <b>Engine</b><span>Runs on our server (<code>Engine/</code>): Claude Sonnet 5.5, quotes written by the model, effort low. The app holds no API key.</span>
+  <b>Origins</b><span><a href="../original/app-concept.md">App concept</a> · <a href="../original/technical-test-plan.md">Technical test plan</a> · <a href="screens.html">All screens</a></span>
+</div>
+
+<h2 id="product">1 · Product</h2>
+
+<h3>The moment</h3>
+<p>Mid-game, someone asks "wait, can I do that?" and the table is waiting. <b>Speed and trust beat depth.</b> Anyone at the table may ask, and the phone often gets handed to the skeptic.</p>
+
+<h3>Principles</h3>
+<ol class="principles">
+  <li><b>Ruling first, proof on demand.</b> The verdict shows immediately; the evidence is one swipe away.</li>
+  <li><b>The source is the star.</b> The rulebook page stays on screen; the app never hides what the rule actually says.</li>
+  <li><b>Never confidently wrong.</b> Every answer is labeled <i>Stated</i>, <i>Inferred</i> or <i>Not covered</i>. External sources are always labeled.</li>
+  <li><b>Never block the table.</b> No waiting to upload, prepare or confirm before asking.</li>
+  <li><b>Neutral referee.</b> Verdicts are plain and fair; personality lives in the name, labels and empty states.</li>
+</ol>
+
+<div class="two">
+  <div><h4>In scope now</h4><ul>
+    <li>Rulebooks the user adds (＋, share sheet). A game holds one or more: core books (always on) and add-ons (expansions, FAQs, errata) ticked when a session starts (S13).</li>
+    <li>Ask by typing or push-to-talk. Answers on screen, optional read-aloud.</li>
+    <li>Branches when the outcome depends on something unstated.</li>
+    <li>Sessions (S12): one ongoing session per game, holding every question, answer and 👍/👎; it is the conversation context. Saved on the device.</li>
+    <li>👍/👎 per answer; export a game's data as JSON.</li>
+    <li><i>Planned:</i> OCR for scanned PDFs and Scan Pages (#56, M3), Find Online (#57), web fallback (S10, M4), read-aloud (M4), memories per game (#51).</li></ul></div>
+  <div><h4>Not now</h4><ul>
+    <li>Asking clarifying questions.</li>
+    <li>Curated rulebook library.</li>
+    <li>Accounts, Android, web, iCloud sync. (The server's auth is built so new clients only add an exchange route, #7.)</li></ul></div>
+</div>
+
+<h2 id="decisions">7 · Decisions</h2>
+<p>One file per decision in <a href="../decisions/">docs/decisions/</a>, named <code>YYYY-MM-DD-short-slug.md</code>, so the folder lists them in date order. Add a file for a new decision, then fix the pages it affects.</p>
+
+</main>
+
+</body></html>

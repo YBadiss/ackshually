@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · S1 · My Games</title>
+<link rel="stylesheet" href="../../design/screens.css">
+<link rel="stylesheet" href="../spec.css">
+</head><body><main>
+<script src="../nav.js"></script>
+
+<p class="crumb"><a href="../screens.html">2 · Screens</a></p>
+<section class="screen" id="s1"><div>
+  <h3>S1 · My Games <span class="mtag">M2</span></h3>
+  <p>The app opens here. A standard list of imported rulebooks, most recently used first: cover (the PDF's first page), game name, "Opened 2 days ago". Settings and ＋ Add Rulebooks are in the toolbar, with an inline title. No Select mode and no Playing section: an ongoing session is continued from the game page.</p>
+  <ul><li><b>Tap a game</b> → its game page (S13, pushed; Back or the edge swipe returns to the list), like an album in Music or a folder in Settings. The game page continues or starts a session.</li>
+  <li><b>＋</b> → iOS file picker, several PDFs at once (on a Mac, PDFs can also be dropped on the list) → the copies go to the review sheet (S14), where the app suggests which game each belongs to and the user confirms. One PDF takes the same path. PDFs can also be <b>shared</b> to the app (Files, Safari, Mail, Messages, AirDrop → Share → ackshually): the same review sheet opens over whatever is showing.</li>
+  <li>A game with several rulebooks says so under its name ("7 rulebooks"); the cover is its first core book.</li>
+  <li><b>Long press</b> a game → Open, Rename…, Delete.</li>
+  <li><b>Swipe left</b> → Delete, like Mail and Notes: system red, the row keeps its rounded shape as it slides (the system draws the row background), and a full swipe removes the game at once, with the system animation, whatever its number of rulebooks; no question (the long-press menu's Delete too). <b>Undoable:</b> a "Deleted Root · Undo" bar shows at the bottom for a few seconds (until the next action), and shake / three-finger swipe undoes until the app goes to the background; only then are the PDFs deleted. The game's sessions go with it (and come back with Undo).</li>
+  <li>Settings → Developer → <b>Remove All Games</b> empties My Games after a confirmation. No multi-select.</li>
+  <li>No games yet: "Add a Rulebook" or "Try the Sample".</li>
+  <li>iPad / wide: the same stack; the viewer keeps its answer column.</li></ul>
+</div><div class="shot" data-screen="s1"></div></section>
+
+</main>
+<script src="../../design/screens/base.js"></script>
+<script src="../../design/screens/s1.js"></script>
+</body></html>

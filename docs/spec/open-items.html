@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · Open items</title>
+<link rel="stylesheet" href="../design/screens.css">
+<link rel="stylesheet" href="spec.css">
+</head><body><main>
+<script src="nav.js"></script>
+
+<h2 id="open">8 · Open items</h2>
+<!-- One item per line, no blank lines inside the list: this file merges with git's union driver (docs/spec/.gitattributes). -->
+<ul class="todo">
+  <li>Draw <code>expected_box</code> for the Azul figure questions (az-04, az-06).</li>
+  <li>Photograph a few Azul pages for the scanned variant (M3).</li>
+  <li>Bench run with the v2 contract (titles + branch steps): check step-1 latency and accuracy didn't move.</li>
+  <li>Set a cost ceiling per question (M1: Sonnet ≈ $0.01 per question after the first).</li>
+  <li>Add a question whose answer exists only in a diagram (assumption 4 barely tested).</li>
+  <li>App Attest rollout (#7): the server issues session tokens (done, #88); the app attests and exchanges (in progress); once a TestFlight build is confirmed on the owner's phone, TestFlight stops bundling the app token, the rollout path (an app token sent directly) goes, and that token is revoked.</li>
+  <li>Several rulebooks are slow sent whole: Law of Root + Learning to Play is 56 pages, ~163k tokens, step 1 ≈ 25 s even with a warm cache; with page selection the same 12 questions reach step 1 in 4.9 s median with no accuracy loss (<a href="../../evals/results/README.md">root-sets runs</a>, 2026-11-24). Decide: page-select every document with several books (today only those over 22 MB).</li>
+  <li>The "not in play" flag lives in the answer's assumptions, which only the expanded sheet shows: consider showing it on the proof line or verdict when an answer relies on an unticked add-on.</li>
+  <li>Root's books, checked 2026-11-24: the Law of Root (Oct 2025) covers every faction of Riverfolk (§10–11), Underworld (§12–13, Lake and Mountain maps M.3–M.4), Marauder (§14–15, hirelings App. H) and Homeland (§16–18, Knave captains App. K, Marsh and Gorge maps M.5–M.6, landmarks App. L), plus their vagabonds (App. V); the expansions' Learning to Play booklets add examples, not rules. The bots (Clockwork) are only in the Law of Rootbotics (the Law of Root just points to it, A.3). So for Root: Law of Root and Learning to Play core, each expansion booklet and the Law of Rootbotics an add-on.</li>
+  <li>S14: the sorter bench has 13 files (4 games + 2 non-rulebooks). Add a game whose books don't share a name prefix and a second edition of a game already in My Games.</li>
+  <li>Bench through the deployed server to measure the latency it adds on step 1 (the engine comparison measured answers and highlights, not latency).</li>
+  <li>Sessions: record timings per answer (first token, step 1, total) for the export (S11); the 👎 reason (S11) is not built yet, so a rating is only up/down.</li>
+  <li>Sessions: deleting a past session, and a cap or archive for old ones (each turn is a few KB with its raw output).</li>
+  <li>Sessions: a past session whose books were later removed reopens with the books still there; its evidence pages can then point into the wrong book. Store evidence as (book, page) if it bites.</li>
+  <li>#51: distil an ended session into memories for the game (rulings from 👍 answers, house rules, corrections), shown read-only on the game page.</li>
+</ul>
+
+</main>
+
+</body></html>

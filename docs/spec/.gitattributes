@@ -1,0 +1,2 @@
+# The open items list is one <li> per line: keep both sides of concurrent appends.
+open-items.html merge=union
