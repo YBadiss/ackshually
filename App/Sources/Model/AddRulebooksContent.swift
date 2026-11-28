@@ -35,6 +35,15 @@ struct AddRulebooksContent: Equatable {
         a.batch == b.batch && a.games.map(\.id) == b.games.map(\.id) && a.games.map(\.title) == b.games.map(\.title)
     }
 
+    /// Cancel asks first (and the sheet can't be swiped away) once something was changed here (#31).
+    var asksBeforeDiscarding: Bool { batch.hasEdits }
+
+    /// "Discard 13 Rulebooks", "Discard the Rulebook": the confirmation's destructive button.
+    var discardTitle: String {
+        let n = batch.fileNames.count
+        return n == 1 ? "Discard the Rulebook" : "Discard \(n) Rulebooks"
+    }
+
     /// "Add 13 Rulebooks", "Add a Rulebook".
     var title: String {
         let n = batch.fileNames.count

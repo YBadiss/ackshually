@@ -4,7 +4,8 @@ import AckshuallyCore
 /// S14 · Add N Rulebooks: the picked PDFs grouped into games, for review. Files wait under "Sorting…" until the
 /// suggestion arrives. Each game shows its name (a new one can be renamed) and whether it is new; each book its
 /// cover, title (tap to rename) and a Core / Add-on menu. Drag a book onto another game, or long-press → Move to…
-/// Nothing is saved until Add; Cancel discards the copies.
+/// Nothing is saved until Add; Cancel discards the copies, asking first once something was changed here (Mail's
+/// "Discard Changes"), and before that a swipe down cancels too.
 struct AddRulebooksSheet: View {
     var content: AddRulebooksContent
     var covers: [String: UIImage]
@@ -14,6 +15,7 @@ struct AddRulebooksSheet: View {
     @Environment(\.displayScale) private var displayScale
     @State private var renaming: Renaming?
     @State private var newName = ""
+    @State private var confirmingDiscard = false
 
     private enum Renaming: Identifiable, Equatable {
         case group(String)
@@ -76,13 +78,21 @@ struct AddRulebooksSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel, action: actions.cancel)
+                    Button("Cancel", role: .cancel, action: cancel)
+                        .accessibilityIdentifier("addRulebooksCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add", role: .confirm, action: actions.add)
                         .disabled(!content.canAdd)
                         .accessibilityIdentifier("addRulebooksConfirm")
                 }
+            }
+            .confirmationDialog("Discard These Rulebooks?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button(content.discardTitle, role: .destructive, action: actions.cancel)
+                    .accessibilityIdentifier("discardRulebooks")
+                Button("Keep Editing", role: .cancel) {}
+            } message: {
+                Text("Your changes to the games and names are lost, and the copies are removed.")
             }
             .alert(renaming.map(renameTitle) ?? "", item: $renaming) { target in
                 TextField("Name", text: $newName)
@@ -91,6 +101,10 @@ struct AddRulebooksSheet: View {
             }
         }
         .accessibilityIdentifier("addRulebooksSheet")
+    }
+
+    private func cancel() {
+        if content.asksBeforeDiscarding { confirmingDiscard = true } else { actions.cancel() }
     }
 
     private func row(_ book: ImportBatch.Book, in group: ImportBatch.Group) -> some View {
@@ -136,6 +150,7 @@ struct AddRulebooksSheet: View {
 #Preview("Suggested") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested).themed() }
 #Preview("Sorting") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.sorting).themed() }
 #Preview("Unsorted") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.unsorted).themed() }
+#Preview("Edited (Cancel asks)") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.edited).themed() }
 #Preview("AX5") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested).themed().dynamicTypeSize(.accessibility5) }
 #Preview("Dark") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested).themed().preferredColorScheme(.dark) }
 #Preview("iPhone SE", traits: .fixedLayout(width: 375, height: 667)) {

@@ -56,6 +56,20 @@ final class AddRulebooksModelTests: XCTestCase {
         XCTAssertEqual(l.path, [.game(id: "tile-garden.pdf")])
     }
 
+    /// #31: Cancel discards at once (and a swipe down is allowed) until something is changed in the sheet; then
+    /// it asks first, and its button names what goes.
+    func testCancelAsksOnlyAfterAnEdit() async throws {
+        let l = library()
+        l.addRulebooks(try picked("tile-garden.pdf", "spice-desert.pdf"))
+        await eventually("unsorted") { l.review?.isSorting == false }
+        var content = AddRulebooksContent(batch: try XCTUnwrap(l.review), games: l.games)
+        XCTAssertFalse(content.asksBeforeDiscarding, "just picked: nothing to lose")
+        l.renameReviewBook("tile-garden.pdf", to: "Tile Garden (2nd edition)")
+        content = AddRulebooksContent(batch: try XCTUnwrap(l.review), games: l.games)
+        XCTAssertTrue(content.asksBeforeDiscarding)
+        XCTAssertEqual(content.discardTitle, "Discard 2 Rulebooks")
+    }
+
     func testSuggestionsGroupTheFilesAndAddSkipsTheFlaggedOnes() async throws {
         let l = library(ScriptedSuggestions(reply: .success([
             .init(fileName: "garden-rules.pdf", target: .new(name: "Tile Garden"), role: .core, title: "Rulebook",
