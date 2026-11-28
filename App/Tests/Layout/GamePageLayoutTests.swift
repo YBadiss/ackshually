@@ -3,7 +3,7 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// The game page (S13) and My Games' Playing section (S1), hosted at the owner's iPhone 13 mini size: the hero for
+/// The game page (S13), hosted at the owner's iPhone 13 mini size: the hero for
 /// an ongoing session, the row of covers and Start, past sessions; the largest text size, landscape and iPad.
 @MainActor
 final class GamePageLayoutTests: XCTestCase {
@@ -139,36 +139,5 @@ final class GamePageLayoutTests: XCTestCase {
         let start = try XCTUnwrap(h.frame("startSession"))
         XCTAssertLessThanOrEqual(start.width, Theme.warm.layout.pageMaxWidth)
         XCTAssertEqual(start.midX, size.width / 2, accuracy: 1)
-    }
-
-    // MARK: My Games (S1)
-
-    func testPlayingSectionSitsAboveTheGames() async throws {
-        for typeSize in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(typeSize: typeSize) {
-                NavigationStack {
-                    GameList(games: LibraryFixtures.games, playing: LibraryFixtures.playing, covers: [:], selection: .constant([]),
-                             loadCover: { _, _, _ in }, onDelete: { _ in })
-                }
-            }
-            let playing = try XCTUnwrap(h.element("playing-power-plant-rush.pdf"), "\(typeSize)")
-            XCTAssertTrue(playing.label.contains("Tonight · 6 questions"), playing.label)
-            XCTAssertLessThanOrEqual(playing.frame.maxX, Self.mini.width + 0.5)
-            if let game = h.frame("game-tile-garden.pdf") {
-                XCTAssertGreaterThan(game.minY, playing.frame.maxY, "the games come after Playing (\(typeSize))")
-            }
-        }
-    }
-
-    func testPlayingSectionIsHiddenWhileSelecting() async throws {
-        let h = await hosted {
-            NavigationStack {
-                GameList(games: LibraryFixtures.games, playing: LibraryFixtures.playing, covers: [:], selection: .constant([]),
-                         loadCover: { _, _, _ in }, onDelete: { _ in })
-                    .environment(\.editMode, .constant(.active))
-            }
-        }
-        XCTAssertNil(h.frame("playing-power-plant-rush.pdf"))
-        XCTAssertNotNil(h.frame("game-tile-garden.pdf"))
     }
 }

@@ -22,13 +22,9 @@ const two = (a, b) => `<b style="font-weight:600;display:block">${a}</b><span st
 const dots = n => `<div class="dots">${[0,1,2].map(i=>`<i${i===n?' class="on"':''}></i>`).join('')}</div>`;
 
 const S = [
- {t:'1 · My Games', ms:'Home · M2 (Playing + export in M3)', li:['<b>Playing</b>: the ongoing sessions on top, <b>tap</b> → the viewer in one tap, <b>swipe</b> → End Session','<b>Tap a game</b> → its game page (S13), Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete · <b>Select</b> → several, trash'],
+ {t:'1 · My Games', ms:'Home · M2 (export in M3)', li:['<b>Tap a game</b> → its game page (S13), Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete (undoable)'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="home">
-   <div style="display:flex;justify-content:space-between;color:var(--accent);font-size:13px;margin:2px 0 4px"><span>⚙︎</span><span>Select &nbsp; ＋</span></div>
-   <div style="font-size:19px;font-weight:700;margin-bottom:4px">My Games</div>
-   <div class="sect">Playing</div>
-   <div class="game" style="padding-right:56px"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div><b>Root</b><span>Tonight · 6 questions</span></div><div class="swipeacts"><span style="background:#8a735c">End</span></div></div>
-   <div class="sect">Games</div>
+   <div style="display:flex;justify-content:space-between;color:var(--accent);font-size:13px;margin:2px 0 4px"><span>⚙︎</span><b style="color:var(--fg,#222)">My Games</b><span>＋</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Root</b><span>7 rulebooks</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Power plant rush</b><span>Opened 2 minutes ago</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Azul</b><span>Opened yesterday</span></div><span style="color:var(--muted)">›</span></div>

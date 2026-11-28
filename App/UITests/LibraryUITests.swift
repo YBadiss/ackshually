@@ -60,19 +60,19 @@ final class LibraryUITests: UITestCase {
         edgeSwipeBack()
         XCTAssertTrue(onMyGames())
 
-        // My Games' Playing row resumes in one tap, still above the game page.
-        let playing = app.buttons["playing-power-plant-rush.pdf"]
-        XCTAssertTrue(playing.waitForExistence(timeout: 3))
-        playing.tap()
+        // The session is resumed from its game page (My Games has no Playing section, #70), above the page.
+        sampleRow.tap()
+        let resume = app.buttons["continueSession"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 3))
+        resume.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
-        // The edge swipe from the viewer too: an interactive pop between two screens with one trailing glass
-        // button each logged "glassEffect() tried to update multiple times per frame".
+        // The edge swipe from the viewer too (an interactive pop; SwiftUI's toolbar-glass fault, allow-listed in #80).
         edgeSwipeBack()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "a Playing row's viewer also sits above the game page")
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "the resumed viewer also sits above the game page")
     }
 
-    /// Empty list → Try the Sample opens its game page → Start Session → ask; back to the list (the game is in it,
-    /// and Playing); its row resumes the session with its answer.
+    /// Empty list → Try the Sample opens its game page → Start Session → ask; back to the list (the game is in it);
+    /// its row → Continue resumes the session with its answer.
     func testTrySampleOpenGoBackAndResume() {
         launch(["-emptyLibrary", "YES"])
         XCTAssertTrue(listBar.waitForExistence(timeout: 5), "the app opens on My Games")
@@ -95,10 +95,11 @@ final class LibraryUITests: UITestCase {
         XCTAssertFalse(pdf.exists)
         XCTAssertTrue(sampleRow.waitForExistence(timeout: 3))
         XCTAssertTrue(sampleRow.label.contains("Opened"), "row shows when it was last used: \(sampleRow.label)")
-        let playing = app.buttons["playing-power-plant-rush.pdf"]
-        XCTAssertTrue(playing.label.contains("1 question"), playing.label)
         shot("02-list")
-        playing.tap()
+        sampleRow.tap()
+        let resume = app.buttons["continueSession"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 3))
+        resume.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
         app.navigationBars.buttons["More"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 2), "the answer is still there")
