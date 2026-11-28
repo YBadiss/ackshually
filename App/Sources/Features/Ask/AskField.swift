@@ -56,6 +56,10 @@ struct AskField: View {
         }
         .onChange(of: voice.transcript) { _, _ in if let t = voice.dictatedText() { text = t } }
         .onChange(of: voice.speech.isRecording) { _, rec in if !rec { voice.recordingStopped() } }
+        // Haptics (#30): the hold turns into recording, a slide arms or disarms cancel, release sends or cancels.
+        .sensoryFeedback(.impact(weight: .light), trigger: holding) { _, now in now }
+        .sensoryFeedback(.selection, trigger: voice.cancelArmed) { _, _ in holding }
+        .sensoryFeedback(trigger: voice.holdEnded) { _, end in Haptics.holdEnded(end) }
     }
 
     private var field: some View {

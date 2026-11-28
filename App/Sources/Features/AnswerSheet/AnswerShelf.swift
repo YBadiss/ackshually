@@ -14,6 +14,8 @@ struct AnswerShelf: View {
                     .id(ShelfKey(answer: model.session.answer?.id, branch: model.navigator.activeBranch))
                 CardDots(count: items.count, index: items.firstIndex { $0.id == model.navigator.currentCard } ?? 0)
             }
+            // A tick when the shelf snaps to another card (#30).
+            .sensoryFeedback(.selection, trigger: model.navigator.currentCard) { Haptics.cardSnapped(from: $0, to: $1) }
         }
     }
 

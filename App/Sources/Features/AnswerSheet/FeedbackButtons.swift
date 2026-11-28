@@ -13,6 +13,7 @@ struct FeedbackButtons: View {
         }
         .font(theme.font.feedback)
         .buttonStyle(.borderless)
+        .sensoryFeedback(.selection, trigger: rating)
     }
 
     private func button(up: Bool) -> some View {

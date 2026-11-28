@@ -9,8 +9,24 @@ import Observation
 final class AskController {
     enum Mode: Equatable { case idle, holding, dictating }
 
+    /// How the last hold ended; a new value per release, so each one triggers its haptic.
+    struct HoldEnd: Equatable {
+        enum Outcome: Equatable {
+            case sent, cancelled
+
+            /// Slid left to cancel, or nothing was heard: cancelled.
+            init(cancelArmed: Bool, said: String) {
+                self = cancelArmed || said.isEmpty ? .cancelled : .sent
+            }
+        }
+
+        var outcome: Outcome
+        let id = UUID()
+    }
+
     private(set) var mode: Mode = .idle
     private(set) var cancelArmed = false
+    private(set) var holdEnded: HoldEnd?
     let speech: SpeechInput
 
     private var pressed = false
@@ -51,8 +67,13 @@ final class AskController {
         case .holding:
             mode = .idle
             defer { cancelArmed = false }
-            if cancelArmed { speech.cancel(); return nil }
+            if cancelArmed {
+                speech.cancel()
+                holdEnded = HoldEnd(outcome: .cancelled)
+                return nil
+            }
             let said = speech.stop().trimmingCharacters(in: .whitespacesAndNewlines)
+            holdEnded = HoldEnd(outcome: .init(cancelArmed: false, said: said))
             return said.isEmpty ? nil : said
         case .dictating, .idle:
             toggleDictation(currentText: currentText)
