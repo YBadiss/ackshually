@@ -13,6 +13,7 @@
       "selectedTests": [
         "ConsoleTourUITests/testTourEveryScreen()",
         "LibraryUITests/testGamePageBackByButtonAndEdgeSwipe()",
+        "LibraryUITests/testPoppingTheViewerTakesTheAnswerSheetWithIt()",
         "LibraryUITests/testTrySampleOpenGoBackAndResume()",
         "ServerRouteUITests/testBundledTokenAnswersThroughServer()"
       ],

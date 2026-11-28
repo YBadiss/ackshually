@@ -16,4 +16,8 @@ final class ViewerPresentation {
     var questions = false
     /// Set by the viewer layout while the compact answer sheet is presented.
     var answerSheetPresented = false
+    /// The viewer is no longer on top of the stack (popped, #69): its answer sheet shows nothing while the system
+    /// dismisses it. A popped view is no longer updated, so its `.sheet` binding doesn't change, and UIKit only
+    /// dismisses a presentation once the pop transition has finished: without this the sheet stayed up after Back.
+    var sheetLeaving = false
 }

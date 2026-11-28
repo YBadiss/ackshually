@@ -36,7 +36,15 @@ final class LibraryModel {
     }
 
     private(set) var index: LibraryIndex
-    private(set) var path: [GameRoute] = []
+    private(set) var path: [GameRoute] = [] {
+        // #69: a viewer that is no longer on top hides its answer sheet at once, so the sheet leaves with the pop.
+        // Written only when it changes: every write notifies its observers.
+        didSet {
+            for v in viewers where v.presentation.sheetLeaving != (v.route != path.last) {
+                v.presentation.sheetLeaving = v.route != path.last
+            }
+        }
+    }
     /// Keyed by the cover book's file name.
     private(set) var covers: [String: UIImage] = [:]
     /// Viewers of the sessions (and files) opened lately, least recently opened first.
@@ -117,6 +125,7 @@ final class LibraryModel {
 
     /// The viewer on top of the stack.
     var current: ViewerModel? { path.last.flatMap(viewer(for:)) }
+
 
     private func keep(_ v: ViewerModel) {
         viewers.removeAll { $0 === v }
