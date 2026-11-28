@@ -36,7 +36,7 @@ struct LibraryScreen: View {
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in
                     ViewerScreen(model: library.session(for: route), voice: voice, windowSize: windowSize,
-                                 title: library.playingTitle(for: route))
+                                 title: library.playingTitle(for: route), isWaiting: library.isWaitingToOpen(route))
                 }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }

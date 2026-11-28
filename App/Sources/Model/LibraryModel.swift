@@ -47,8 +47,23 @@ final class LibraryModel {
     private(set) var sessions: [ViewerModel] = []
     /// Shown on the list (an import or open that failed).
     var error: String?
-    /// S13: a game with add-ons asks what you play with every time it is opened from My Games.
-    var checklist: Checklist?
+    /// S13: a game with add-ons asks what you play with every time it is opened from My Games. The row's push is
+    /// kept while it asks (the screen pushes it anyway); closing it without the game opening (swipe down, ✕) pops
+    /// back to My Games instead of leaving an empty viewer pushed (#47).
+    var checklist: Checklist? {
+        didSet {
+            guard let old = oldValue, checklist?.id != old.id else { return }
+            let route = GameRoute.game(id: old.id)
+            if session(for: route) == nil, opening != old.id { path.removeAll { $0 == route } }
+        }
+    }
+
+    /// The pushed game is waiting behind its "Playing with" list (or joining its books): the viewer shows a blank
+    /// page rather than "Rulebook Removed".
+    func isWaitingToOpen(_ route: GameRoute) -> Bool {
+        guard session(for: route) == nil, case .game(let id) = route else { return false }
+        return checklist?.id == id || opening == id
+    }
     /// S14: picked PDFs (copied, not in the index yet) grouped into games for review. Nothing is saved until Add.
     private(set) var review: ImportBatch?
     /// Asked before deleting (Edit → Delete, or a swipe on a game with several books).
@@ -151,7 +166,7 @@ final class LibraryModel {
             guard let game = index.entry(id: id) else { return false }
             if game.hasAddOns {
                 checklist = Checklist(id: id)
-                return false
+                return true
             }
             return open(game)
         }

@@ -12,10 +12,16 @@ struct ViewerScreen: View {
     /// A library game's title with its ticked add-ons ("Root · Riverfolk"): shown as a button that opens
     /// "Playing with" (S13). nil for a file opened outside the library (plain title).
     var title: String? = nil
+    /// The game is pushed but not open yet: its "Playing with" list is up, or its books are being joined.
+    var isWaiting = false
 
     var body: some View {
         if let model {
             LoadedViewerScreen(model: model, voice: voice, windowSize: windowSize, title: title)
+        } else if isWaiting {
+            Color.clear
+                .navigationBarTitleDisplayMode(.inline)
+                .viewerChrome()
         } else {
             ContentUnavailableView("Rulebook Removed", systemImage: "book.closed")
                 .navigationBarTitleDisplayMode(.inline)
