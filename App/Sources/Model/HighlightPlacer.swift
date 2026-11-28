@@ -12,11 +12,16 @@ enum HighlightPlacer {
     /// Spec §4 order, M2 subset: quote match (continuous, then fragments, then partial) → box (if
     /// sane) → whole page, with a note saying which. Vision OCR and the repair call are later work.
     static func place(_ e: Evidence, matcher: QuoteMatcher) -> Highlight {
-        let pageCount = max(matcher.pageCount, 1)
-        let page = min(max(e.page, 1), pageCount)
+        let page = min(max(e.page, 1), max(matcher.pageCount, 1))
+        let quote = e.quote.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        return place(e, outcome: quote.map { matcher.match(quote: $0, page: page) }, pageCount: matcher.pageCount)
+    }
+
+    /// The same, from a match outcome computed elsewhere (the server's answer engine). nil: no quote to match.
+    static func place(_ e: Evidence, outcome: MatchOutcome?, pageCount: Int) -> Highlight {
+        let page = min(max(e.page, 1), max(pageCount, 1))
         var quoteInfo: MatchInfo?
-        if let q = e.quote, !q.trimmingCharacters(in: .whitespaces).isEmpty {
-            let outcome = matcher.match(quote: q, page: page)
+        if let outcome {
             if let m = outcome.match {
                 var info = MatchInfo(result: m.layout == .partial ? .partial : m.page == page ? .matched : .matchedOtherPage,
                                      detail: outcome.label, matchedPage: m.page, errorRate: m.errorRate, geometryScore: m.geometryScore,

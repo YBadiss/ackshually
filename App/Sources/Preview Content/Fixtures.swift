@@ -67,7 +67,6 @@ enum Fixtures {
 
     static let routeBundled = RouteStatus(active: .bundledToken, serverHost: "ackshually.badyass.xyz")
     static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.badyass.xyz", tokenOverrideSaved: true)
-    static let routeAPIKey = RouteStatus(active: .apiKey(fromEnvironment: false), serverHost: "ackshually.badyass.xyz", apiKeySaved: true)
     static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
 
     static let tokenRejected = "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings."

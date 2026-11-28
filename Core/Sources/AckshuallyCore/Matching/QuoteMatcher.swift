@@ -66,7 +66,7 @@ public struct MatchFragment: Sendable, Codable, Equatable {
     }
 }
 
-public struct QuoteMatch: Sendable, Codable {
+public struct QuoteMatch: Sendable, Codable, Equatable {
     /// Page where it matched (1-based).
     public var page: Int
     /// 0 = exact after normalization, otherwise edit distance / quote length. For fragments:
@@ -128,7 +128,7 @@ public struct QuoteMatch: Sendable, Codable {
     }
 }
 
-public enum MatchOutcome: Sendable, Codable {
+public enum MatchOutcome: Sendable, Codable, Equatable {
     case matched(QuoteMatch)
     /// Found, but not on the page the model said.
     case matchedOtherPage(QuoteMatch, claimedPage: Int)

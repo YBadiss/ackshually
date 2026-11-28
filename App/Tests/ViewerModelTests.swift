@@ -124,9 +124,39 @@ final class ViewerModelTests: XCTestCase {
         XCTAssertGreaterThan(m.pdfFocus.focus?.token ?? 0, token)
     }
 
-    func testHighlightsAreResolvedOnceAndFocusedWhenTheyLand() async {
+    /// The server's engine places every quote it streams: shown as sent, nothing matched on the device.
+    func testServerHighlightsAreUsedWithoutLocalMatching() async {
         await ask(viewer, batteryQuestion, provider)
         provider.send(contentsOf: ScriptedProvider.events(for: battery))
+        await until("done") { viewer.session.phase == .done }
+        let all = battery.steps.flatMap(\.evidence) + battery.branches.flatMap(\.steps).flatMap(\.evidence)
+        await until("placed") { all.allSatisfy { viewer.highlights[$0] != nil } }
+        for e in all { XCTAssertEqual(placer.count(e), 0, "matched on the device: \(e.quote ?? "")") }
+        viewer.navigator.selectStep(1)
+        viewer.navigator.selectStep(0)
+        for e in all { XCTAssertEqual(placer.count(e), 0, e.quote ?? "") }
+        let first = battery.steps[0].evidence[0]
+        XCTAssertEqual(viewer.highlights[first]?.kind, .words([NormalizedBox(x: 0.1, y: 0.2, w: 0.6, h: 0.03)]))
+        XCTAssertEqual(viewer.highlights[first]?.match.result, .matched)
+        XCTAssertEqual(viewer.pdfFocus.focus?.highlight.page, first.page)
+    }
+
+    /// The server's placement wins over a local one that finishes after it (a card shown early, a past answer).
+    func testServerPlacementWinsOverALateLocalOne() async {
+        let e = battery.steps[0].evidence[0]
+        let store = HighlightStore(place: { _ in Highlight(page: 1, kind: .wholePage) })
+        store.resolve(e)
+        store.record(e, outcome: serverOutcome(e), pageCount: 6)
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(store[e]?.kind, .words([NormalizedBox(x: 0.1, y: 0.2, w: 0.6, h: 0.03)]))
+    }
+
+    /// Demo answers (and past answers) carry no placements: matched on the device, once per passage.
+    func testHighlightsAreResolvedOnceAndFocusedWhenTheyLand() async {
+        providers = ScriptedProviders(route: .demo)
+        viewer = makeViewer(providers, placer: placer)
+        await ask(viewer, batteryQuestion, provider)
+        provider.send(contentsOf: ScriptedProvider.events(for: battery, highlights: false))
         await until("done") { viewer.session.phase == .done }
         let all = battery.steps.flatMap(\.evidence) + battery.branches.flatMap(\.steps).flatMap(\.evidence)
         await until("placed") { battery.steps.flatMap(\.evidence).allSatisfy { viewer.highlights[$0] != nil } }

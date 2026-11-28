@@ -52,7 +52,7 @@ struct CredentialField: View {
     Form {
         CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: false, fieldID: "tokenOverrideField",
                         onSave: { _ in }, onRemove: {})
-        CredentialField(title: "Anthropic API Key", prompt: "sk-ant-…", isSaved: true, fieldID: "apiKeyField",
+        CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: true, fieldID: "savedTokenField",
                         onSave: { _ in }, onRemove: {})
     }
     .themed()
@@ -60,7 +60,7 @@ struct CredentialField: View {
 
 #Preview("Dark, AX5") {
     Form {
-        CredentialField(title: "Anthropic API Key", prompt: "sk-ant-…", isSaved: true, fieldID: "apiKeyField",
+        CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: true, fieldID: "tokenOverrideField",
                         onSave: { _ in }, onRemove: {})
     }
     .themed()

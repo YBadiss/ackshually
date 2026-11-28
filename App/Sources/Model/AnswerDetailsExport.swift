@@ -4,7 +4,7 @@ import AckshuallyCore
 /// What "Copy JSON" copies: the raw answer plus how each quote matched.
 struct AnswerDetailsExport: Encodable {
     var question: String
-    /// server | direct | demo
+    /// server | demo
     var route: AnswerRoute.Kind?
     var answer: Answer?
     /// The model's literal output, when the answer came from Claude.

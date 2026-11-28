@@ -15,15 +15,14 @@ final class InMemoryCredentials: CredentialAccess {
 
     var route: AnswerRoute? {
         let s = saved.withLock { $0 }
-        return AnswerRoute.resolve(bundledToken: bundledToken, tokenOverride: s[.tokenOverride], apiKey: s[.apiKey], serverURL: serverURL)
+        return AnswerRoute.resolve(bundledToken: bundledToken, tokenOverride: s[.tokenOverride], serverURL: serverURL)
     }
 
     var status: RouteStatus {
         let s = saved.withLock { $0 }
         let active: ActiveCredential = bundledToken != nil ? .bundledToken
-            : s[.tokenOverride] != nil ? .tokenOverride : s[.apiKey] != nil ? .apiKey(fromEnvironment: false) : .none
-        return RouteStatus(active: active, serverHost: serverURL.host() ?? "", tokenOverrideSaved: s[.tokenOverride] != nil,
-                           apiKeySaved: s[.apiKey] != nil)
+            : s[.tokenOverride] != nil ? .tokenOverride : .none
+        return RouteStatus(active: active, serverHost: serverURL.host() ?? "", tokenOverrideSaved: s[.tokenOverride] != nil)
     }
 
     func save(_ value: String?, for item: CredentialItem) {

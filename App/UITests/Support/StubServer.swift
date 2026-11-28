@@ -1,11 +1,13 @@
 import Foundation
 import Network
 
-/// A local stand-in for the ackshually server, so UI tests never reach the real one. It listens on
-/// 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
-/// `POST /v1/messages` according to the fake token:
-///   fake-ok → a streamed answer (`answerJSON`) · fake-revoked → 401 · fake-busy → 429 with retry-after 30
-///   · fake-daily → 429 without retry-after (the daily cap). Error bodies use Anthropic's shape, like the server.
+/// A local stand-in for the ackshually server's answer engine, so UI tests never reach the real one. It listens
+/// on 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
+/// `POST /v1/answer` according to the fake token:
+///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
+///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
+///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
+///   (the daily cap). Error bodies use Anthropic's shape, like the server.
 final class StubServer: @unchecked Sendable {
     struct Request { var method: String; var path: String; var headers: [String: String] }
 
@@ -13,6 +15,7 @@ final class StubServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "stub-server")
     private let lock = NSLock()
     private var requests: [Request] = []
+    private var uploaded = false
     private let answerJSON: String
 
     var seen: [Request] { lock.withLock { requests } }
@@ -70,14 +73,23 @@ final class StubServer: @unchecked Sendable {
     private func respond(_ c: NWConnection, to req: Request) {
         let token = req.headers["authorization"]?.replacingOccurrences(of: "Bearer ", with: "")
         let response: String
+        let uploaded = lock.withLock { self.uploaded }
         switch (req.method, req.path, token) {
-        case ("POST", "/v1/messages", "fake-ok"):
-            response = head(200, ["content-type": "text/event-stream"]) + sse()
-        case ("POST", "/v1/messages", "fake-busy"):
+        case ("HEAD", let p, "fake-ok") where p.hasPrefix("/v1/rulebooks/"):
+            response = head(uploaded ? 200 : 404, ["content-length": "0"])
+        case ("PUT", "/v1/rulebooks", "fake-ok"):
+            lock.withLock { self.uploaded = true }
+            let body = #"{"id":"stub","pages":1}"#
+            response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
+        case ("POST", "/v1/answer", "fake-ok") where !uploaded:
+            response = error(404, "not_found_error", "Unknown rulebook: upload it first")
+        case ("POST", "/v1/answer", "fake-ok"):
+            response = head(200, ["content-type": "application/x-ndjson"]) + ndjson()
+        case ("POST", "/v1/answer", "fake-busy"):
             response = error(429, "rate_limit_error", "Too many requests, try again shortly", ["retry-after": "30"])
-        case ("POST", "/v1/messages", "fake-daily"):
+        case ("POST", "/v1/answer", "fake-daily"):
             response = error(429, "rate_limit_error", "Today's usage limit is reached, try again tomorrow")
-        case ("POST", "/v1/messages", _):
+        case ("POST", "/v1/answer", _):
             response = error(401, "authentication_error", "Missing or unknown app token")
         default:
             response = error(404, "not_found_error", "Not found")
@@ -96,18 +108,32 @@ final class StubServer: @unchecked Sendable {
         return head(status, extra.merging(["content-type": "application/json", "content-length": "\(body.utf8.count)"]) { a, _ in a }) + body
     }
 
-    private func sse() -> String {
-        func event(_ obj: [String: Any]) -> String {
-            let d = try! JSONSerialization.data(withJSONObject: obj)
-            return "event: \(obj["type"]!)\ndata: \(String(decoding: d, as: UTF8.self))\n\n"
+    /// The engine's events for `answerJSON`, one JSON object per line; each quote placed as one line of text.
+    private func ndjson() -> String {
+        func line(_ obj: [String: Any]) -> String {
+            String(decoding: try! JSONSerialization.data(withJSONObject: obj), as: UTF8.self) + "\n"
         }
-        return [
-            event(["type": "message_start", "message": ["model": "claude-sonnet-5-5", "usage": ["input_tokens": 10, "output_tokens": 1]]]),
-            event(["type": "content_block_start", "index": 0, "content_block": ["type": "text", "text": ""]]),
-            event(["type": "content_block_delta", "index": 0, "delta": ["type": "text_delta", "text": answerJSON]]),
-            event(["type": "content_block_stop", "index": 0]),
-            event(["type": "message_delta", "delta": ["stop_reason": "end_turn"], "usage": ["output_tokens": 50]]),
-            event(["type": "message_stop"]),
-        ].joined()
+        let a = (try? JSONSerialization.jsonObject(with: Data(answerJSON.utf8)) as? [String: Any]) ?? [:]
+        var out = line(["type": "first_token"])
+        out += line(["type": "restated_question", "text": a["restated_question"] ?? ""])
+        out += line(["type": "verdict", "text": a["verdict"] ?? ""])
+        out += line(["type": "confidence", "confidence": a["confidence"] ?? "stated"])
+        for (i, step) in ((a["steps"] as? [[String: Any]]) ?? []).enumerated() {
+            for (j, e) in ((step["evidence"] as? [[String: Any]]) ?? []).enumerated() {
+                out += line(["type": "evidence", "step": i, "index": j, "evidence": e])
+                let match: [String: Any] = ["page": e["page"] ?? 1, "errorRate": 0, "matchedText": e["quote"] ?? "", "geometryScore": 1,
+                                            "rects": [["x": 0.12, "y": 0.09, "w": 0.4, "h": 0.02]], "layout": "continuous",
+                                            "coverage": 1, "fragments": [] as [Any], "layoutScore": NSNull()]
+                out += line(["type": "highlight", "target": ["kind": "step", "step": i, "index": j], "evidence": e,
+                             "outcome": ["kind": "matched", "match": match]])
+            }
+            out += line(["type": "step", "index": i, "step": step])
+        }
+        out += line(["type": "completed", "result": [
+            "answer": a, "rawText": answerJSON, "model": "claude-sonnet-5-5", "stopReason": "end_turn", "parseError": NSNull(),
+            "usage": ["inputTokens": 10, "outputTokens": 50, "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0,
+                      "cacheCreation1hInputTokens": 0],
+        ]])
+        return out
     }
 }

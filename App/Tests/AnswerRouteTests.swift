@@ -2,7 +2,7 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// Records each request and answers with a canned status and body (SSE for 200).
+/// Records each request and answers with a canned status and body (the engine's NDJSON for 200).
 final class RouteStubProtocol: URLProtocol {
     nonisolated(unsafe) static var seen: [URLRequest] = []
     nonisolated(unsafe) static var status = 200
@@ -13,10 +13,10 @@ final class RouteStubProtocol: URLProtocol {
         Self.seen.append(request)
         let ok = Self.status == 200
         let body = ok
-            ? #"data: {"type":"message_start","message":{"model":"m","usage":{"input_tokens":1,"output_tokens":1}}}"# + "\n\n"
+            ? #"{"type":"first_token"}"# + "\n"
             : #"{"type":"error","error":{"type":"authentication_error","message":"Missing or unknown app token"}}"#
         let resp = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil,
-                                   headerFields: ["content-type": ok ? "text/event-stream" : "application/json"])!
+                                   headerFields: ["content-type": ok ? "application/x-ndjson" : "application/json"])!
         client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
         client?.urlProtocolDidFinishLoading(self)
@@ -32,7 +32,8 @@ final class AnswerRouteTests: XCTestCase {
         RouteStubProtocol.status = status
         let c = URLSessionConfiguration.ephemeral
         c.protocolClasses = [RouteStubProtocol.self]
-        let p = ClaudeProvider(config: route.claudeConfig(model: "claude-sonnet-5-5"), session: URLSession(configuration: c))
+        guard case .server(let token, let url) = route else { return (nil, nil) }
+        let p = ServerEngineProvider(config: .init(baseURL: url, token: token), session: URLSession(configuration: c))
         var error: Error?
         do {
             for try await _ in p.answer(AnswerRequest(pdf: Data([1]), documentTitle: "T", question: "Q")) {}
@@ -42,19 +43,19 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Precedence
 
-    func testPrecedenceBundledThenOverrideThenKey() {
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "b", tokenOverride: "o", apiKey: "k", serverURL: server),
-                       .server(token: "b", url: server))
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "o", apiKey: "k", serverURL: server),
-                       .server(token: "o", url: server))
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "", tokenOverride: nil, apiKey: "k", serverURL: server),
-                       .direct(apiKey: "k"))
-        XCTAssertNil(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "", apiKey: nil, serverURL: server))
+    func testPrecedenceBundledThenOverride() {
+        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "b", tokenOverride: "o", serverURL: server), .server(token: "b", url: server))
+        XCTAssertEqual(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "o", serverURL: server), .server(token: "o", url: server))
+        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "", tokenOverride: "o", serverURL: server), .server(token: "o", url: server))
+        XCTAssertNil(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "", serverURL: server))
+    }
+
+    func testTheServerAnswersThroughItsEngine() {
+        XCTAssertTrue(AnswerRoute.server(token: "t", url: server).provider(model: "claude-sonnet-5-5") is ServerEngineProvider)
     }
 
     func testDescriptionNeverContainsTheCredential() {
         XCTAssertFalse(AnswerRoute.server(token: "ack_secret", url: server).description.contains("ack_secret"))
-        XCTAssertFalse(AnswerRoute.direct(apiKey: "sk-secret").description.contains("sk-secret"))
     }
 
     func testBuiltInServerURLComesFromInfoPlist() {
@@ -64,20 +65,12 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Requests
 
-    func testServerRouteSendsBearerToServerWithoutAPIKey() async throws {
+    func testServerRouteAsksTheEngineWithTheBearerToken() async throws {
         let (req, _) = await run(.server(token: "fake-token", url: server))
         let r = try XCTUnwrap(req)
-        XCTAssertEqual(r.url?.absoluteString, "https://server.test/v1/messages")
+        XCTAssertEqual(r.url?.absoluteString, "https://server.test/v1/answer")
         XCTAssertEqual(r.value(forHTTPHeaderField: "authorization"), "Bearer fake-token")
         XCTAssertNil(r.value(forHTTPHeaderField: "x-api-key"))
-    }
-
-    func testDirectRouteSendsAPIKeyToAnthropic() async throws {
-        let (req, _) = await run(.direct(apiKey: "sk-fake"))
-        let r = try XCTUnwrap(req)
-        XCTAssertEqual(r.url?.host(), "api.anthropic.com")
-        XCTAssertEqual(r.value(forHTTPHeaderField: "x-api-key"), "sk-fake")
-        XCTAssertNil(r.value(forHTTPHeaderField: "authorization"))
     }
 
     func testServer401BecomesSettingsMessage() async throws {
@@ -105,14 +98,13 @@ final class AnswerRouteTests: XCTestCase {
         XCTAssertEqual(daily.message, "Today's question limit is reached. Try again tomorrow.")
         XCTAssertFalse(daily.opensSettings)
 
-        let direct = AnswerFailure(ClaudeAPIError(status: 429, body: ""), route: .direct)
-        XCTAssertEqual(direct.message, "Too many questions at once. Try again in a moment.")
+        let burstNoWait = AnswerFailure(ClaudeAPIError(status: 429, body: ""), route: .demo)
+        XCTAssertEqual(burstNoWait.message, "Too many questions at once. Try again in a moment.")
     }
 
     func testOtherServerErrors() {
-        let key = AnswerFailure(ClaudeAPIError(status: 401, body: ""), route: .direct)
-        XCTAssertEqual(key.message, "Anthropic rejected your API key. Check it in Settings.")
-        XCTAssertTrue(key.opensSettings)
+        XCTAssertEqual(AnswerFailure(ClaudeAPIError(status: 422, body: ""), route: .server).message,
+                       "The server couldn't read this rulebook PDF.")
         XCTAssertEqual(AnswerFailure(ClaudeAPIError(status: 502, body: ""), route: .server).message,
                        "The server couldn't reach Claude. Try again in a moment.")
         XCTAssertEqual(AnswerFailure(URLError(.cannotConnectToHost), route: .server).message,

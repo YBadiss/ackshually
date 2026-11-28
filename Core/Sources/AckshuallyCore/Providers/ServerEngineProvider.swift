@@ -1,0 +1,204 @@
+import Foundation
+import CryptoKit
+
+/// Answers through the answer engine on the ackshually server (`Server/`, `Engine/`): the server holds the API
+/// key, joins the books, asks Claude and places each quote on its page, and streams the answer and its highlights
+/// as NDJSON (one event per line). Rulebooks are sent once: the server keeps them by sha256 for a while, and when
+/// it doesn't know one it answers 404 `not_found_error`; the provider then uploads what's missing and asks again.
+///
+/// Same `AnswerEvent`s as `ClaudeProvider`, plus `.highlight` after each evidence item. Errors before the stream
+/// starts come in Anthropic's shape, as `ClaudeAPIError`, so callers handle them the same way.
+public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
+    public struct Config: Sendable {
+        public var baseURL: URL
+        public var token: String
+        public var model: String
+        /// Idle timeout for the stream (and each upload).
+        public var requestTimeout: TimeInterval
+
+        public init(baseURL: URL, token: String, model: String = "claude-sonnet-5-5", requestTimeout: TimeInterval = 120) {
+            self.baseURL = baseURL
+            self.token = token
+            self.model = model
+            self.requestTimeout = requestTimeout
+        }
+    }
+
+    public let config: Config
+    private let session: URLSession
+
+    public init(config: Config, session: URLSession = .shared) {
+        self.config = config
+        self.session = session
+    }
+
+    /// A book as the server knows it: sha256 of its bytes, title and role.
+    struct Book {
+        var id: String
+        var source: RulebookSource
+    }
+
+    static func books(for r: AnswerRequest) -> [Book] {
+        let sources = r.sources ?? [RulebookSource(title: r.contents?.parts.first?.title ?? r.documentTitle, role: .core, pdf: r.pdf)]
+        return sources.map { Book(id: SHA256.hash(data: $0.pdf).map { String(format: "%02x", $0) }.joined(), source: $0) }
+    }
+
+    // MARK: Request
+
+    /// The `/v1/answer` body: the books by id, the game, the question and the conversation so far.
+    public func requestBody(for r: AnswerRequest) -> Data {
+        let books = Self.books(for: r)
+        var body: [String: Any] = [
+            "books": books.map { ["id": $0.id, "title": $0.source.title, "role": $0.source.role.rawValue] },
+            "gameTitle": r.contents?.gameTitle ?? r.documentTitle,
+            "notInPlay": r.contents?.notInPlay ?? [],
+            "question": r.question,
+            "model": config.model,
+            "history": r.history.map { t -> [String: Any] in
+                var h: [String: Any] = ["question": t.question, "rawAssistantText": t.rawAssistantText]
+                if let a = t.answer, let d = try? JSONEncoder().encode(a), let o = try? JSONSerialization.jsonObject(with: d) { h["answer"] = o }
+                return h
+            },
+        ]
+        if case .automatic = r.pageSelection { body["pages"] = "auto" }
+        return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
+    }
+
+    private func request(_ path: String, method: String) -> URLRequest {
+        var req = URLRequest(url: config.baseURL.appendingPathComponent(path))
+        req.httpMethod = method
+        req.timeoutInterval = config.requestTimeout
+        req.setValue("Bearer \(config.token)", forHTTPHeaderField: "authorization")
+        return req
+    }
+
+    // MARK: Streaming
+
+    public func answer(_ r: AnswerRequest) -> AsyncThrowingStream<AnswerEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    try await self.stream(r) { continuation.yield($0) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func stream(_ r: AnswerRequest, emit: (AnswerEvent) -> Void) async throws {
+        var req = request("v1/answer", method: "POST")
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = requestBody(for: r)
+        var attempt = 0
+        while true {
+            let (bytes, response) = try await session.bytes(for: req)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 {
+                var parser = NDJSONEventParser()
+                for try await line in bytes.lines {
+                    if Task.isCancelled { return }
+                    for e in try parser.consume(line) { emit(e) }
+                }
+                if !parser.completed { throw ClaudeAPIError(status: 0, body: "stream error: the answer ended early") }
+                return
+            }
+            var body = ""
+            for try await line in bytes.lines { body += line }
+            let retryAfter = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init)
+            let error = ClaudeAPIError(status: status, body: body, retryAfter: retryAfter)
+            // The server doesn't have (or no longer has) a book: send what's missing, then ask again, once.
+            guard status == 404, error.errorType == "not_found_error", attempt == 0 else { throw error }
+            attempt += 1
+            try await upload(Self.books(for: r))
+        }
+    }
+
+    /// Sends the books the server doesn't have (it checks by sha256 first, so an unchanged book is never resent).
+    func upload(_ books: [Book]) async throws {
+        for b in books {
+            let (_, head) = try await session.data(for: request("v1/rulebooks/\(b.id)", method: "HEAD"))
+            if (head as? HTTPURLResponse)?.statusCode == 200 { continue }
+            var put = request("v1/rulebooks", method: "PUT")
+            put.setValue("application/pdf", forHTTPHeaderField: "content-type")
+            let (data, resp) = try await session.upload(for: put, from: b.source.pdf)
+            let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else {
+                throw ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self),
+                                     retryAfter: (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init))
+            }
+        }
+    }
+}
+
+/// The server's NDJSON lines → `AnswerEvent`s. Separate from networking so it can be unit-tested.
+public struct NDJSONEventParser: Sendable {
+    public private(set) var completed = false
+
+    public init() {}
+
+    public mutating func consume(_ line: String) throws -> [AnswerEvent] {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, let obj = try? JSONSerialization.jsonObject(with: Data(trimmed.utf8)) as? [String: Any],
+              let type = obj["type"] as? String else { return [] }
+        func decode<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+            guard let v = obj[key], let d = try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed]) else { return nil }
+            return try? JSONDecoder().decode(T.self, from: d)
+        }
+        switch type {
+        case "first_token": return [.firstToken]
+        case "restated_question": return (obj["text"] as? String).map { [.restatedQuestion($0)] } ?? []
+        case "verdict": return (obj["text"] as? String).map { [.verdict($0)] } ?? []
+        case "confidence": return decode(Confidence.self, "confidence").map { [.confidence($0)] } ?? []
+        case "branch": return decode(Branch.self, "branch").map { [.branch($0)] } ?? []
+        case "evidence":
+            guard let s = obj["step"] as? Int, let i = obj["index"] as? Int, let e = decode(Evidence.self, "evidence") else { return [] }
+            return [.evidence(step: s, index: i, e.normalized())]
+        case "step":
+            guard let i = obj["index"] as? Int, var s = decode(Step.self, "step") else { return [] }
+            s.evidence = s.evidence.map { $0.normalized() }
+            return [.step(index: i, s)]
+        case "highlight":
+            guard let e = decode(Evidence.self, "evidence") else { return [] }
+            return [.highlight(e.normalized(), (obj["outcome"] as? [String: Any]).flatMap(Self.outcome))]
+        case "completed":
+            guard let r = obj["result"] as? [String: Any] else { return [] }
+            completed = true
+            var answer: Answer?
+            if let a = r["answer"], !(a is NSNull), let d = try? JSONSerialization.data(withJSONObject: a) {
+                if var a = try? JSONDecoder().decode(Answer.self, from: d) {
+                    a.steps = a.steps.map { $0.mapEvidence { $0.normalized() } }
+                    answer = a
+                }
+            }
+            var usage = TokenUsage()
+            if let u = r["usage"], let d = try? JSONSerialization.data(withJSONObject: u) { usage = (try? JSONDecoder().decode(TokenUsage.self, from: d)) ?? usage }
+            return [.completed(AnswerResult(answer: answer, rawText: r["rawText"] as? String ?? "", usage: usage,
+                                            model: r["model"] as? String ?? "", stopReason: r["stopReason"] as? String,
+                                            parseError: r["parseError"] as? String))]
+        case "error":
+            throw ClaudeAPIError(status: 0, body: "stream error: \(obj["message"] as? String ?? "unknown")")
+        default:
+            return []
+        }
+    }
+
+    /// The engine's match outcome (`{kind, match | bestErrorRate + reason, claimedPage}`) → Core's.
+    static func outcome(_ o: [String: Any]) -> MatchOutcome? {
+        func match() -> QuoteMatch? {
+            guard let m = o["match"], let d = try? JSONSerialization.data(withJSONObject: m) else { return nil }
+            return try? JSONDecoder().decode(QuoteMatch.self, from: d)
+        }
+        switch o["kind"] as? String {
+        case "matched": return match().map { .matched($0) }
+        case "matched_other_page":
+            guard let m = match(), let c = o["claimedPage"] as? Int else { return nil }
+            return .matchedOtherPage(m, claimedPage: c)
+        case "not_matched":
+            return .notMatched(bestErrorRate: o["bestErrorRate"] as? Double, reason: o["reason"] as? String ?? "not found")
+        default: return nil
+        }
+    }
+}

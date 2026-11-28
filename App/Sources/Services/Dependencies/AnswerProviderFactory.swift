@@ -1,7 +1,7 @@
 import Foundation
 import AckshuallyCore
 
-/// Who answers a question about a rulebook: Claude through the route the credentials give, the scripted demo,
+/// Who answers a question about a rulebook: the server's answer engine, the scripted demo,
 /// or nobody (a real rulebook without a credential: Settings opens). Live: `LiveAnswerProviders`; unit tests
 /// inject a scripted provider, previews the instant demo.
 protocol AnswerProviderFactory: Sendable {
@@ -14,10 +14,10 @@ protocol AnswerProviderFactory: Sendable {
     var serverHost: String { get }
 }
 
-/// Claude through the route the credentials give (token → server, else API key → direct); the scripted
-/// demo only for the sample rulebook (or Demo Answers / `-demo YES`).
+/// The server's answer engine with the token the credentials give; the scripted demo only for the sample
+/// rulebook (or Demo Answers / `-demo YES`).
 struct LiveAnswerProviders: AnswerProviderFactory {
-    /// The M1 answer config (`json` evidence, effort `low`, in `AnswerRoute.claudeConfig`).
+    /// The M1 answer config (`json` evidence, effort `low`: the server's engine defaults).
     static let model = "claude-sonnet-5-5"
     var credentials: any CredentialAccess
     var settings: any AppSettings
@@ -25,9 +25,9 @@ struct LiveAnswerProviders: AnswerProviderFactory {
     func provider(isSample: Bool) -> (provider: any AnswerProvider, route: AnswerRoute.Kind)? {
         let demo = settings.demoAnswers
         if !demo, let route = credentials.route {
-            // Page selection only steps in for a document too large to send whole (several joined books);
-            // everything else goes to Claude unchanged (full PDF).
-            return (PageSelectingProvider(base: ClaudeProvider(config: route.claudeConfig(model: Self.model))), route.kind)
+            // The server joins the books, picks pages when a set is too large to send whole, and places the
+            // highlights.
+            return (route.provider(model: Self.model), route.kind)
         }
         guard isSample || demo else { return nil }
         return (DemoProvider(answer: settings.demoAnswer ?? DemoProvider.batteryAnswer, pace: settings.demoPace), .demo)

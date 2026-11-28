@@ -27,9 +27,7 @@ struct AnswerFailure: Equatable {
         let server = route == .server
         switch e.status {
         case 401, 403:
-            return server
-                ? .init(message: "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.", opensSettings: true)
-                : .init(message: "Anthropic rejected your API key. Check it in Settings.", opensSettings: true)
+            return .init(message: "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.", opensSettings: true)
         case 429:
             if server, e.retryAfter == nil {
                 return .init(message: "Today's question limit is reached. Try again tomorrow.")
@@ -41,6 +39,8 @@ struct AnswerFailure: Equatable {
             return .init(message: "The server couldn't reach Claude. Try again in a moment.")
         case 413:
             return .init(message: "This rulebook is too large to send.")
+        case 422 where server:
+            return .init(message: "The server couldn't read this rulebook PDF.")
         default:
             if let m = e.message { return .init(message: "Something went wrong (HTTP \(e.status)): \(m)") }
             return .init(message: e.status == 0 ? e.body : "Something went wrong (HTTP \(e.status)).")

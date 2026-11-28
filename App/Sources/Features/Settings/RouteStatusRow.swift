@@ -30,7 +30,6 @@ struct RouteStatusRow: View {
     Form {
         RouteStatusRow(status: Fixtures.routeBundled)
         RouteStatusRow(status: Fixtures.routeOverride)
-        RouteStatusRow(status: Fixtures.routeAPIKey)
         RouteStatusRow(status: Fixtures.routeNone)
     }
     .themed()

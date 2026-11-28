@@ -111,7 +111,7 @@ final class ViewerLayoutTests: XCTestCase {
             }
             await h.settle()
             XCTAssertEqual(h.frame("tokenOverrideField") != nil, open, "\(status.active)")
-            XCTAssertEqual(h.frame("apiKeyField") != nil, open, "\(status.active)")
+            XCTAssertNil(h.frame("apiKeyField"), "no own-API-key mode")
             h.close()
         }
     }
