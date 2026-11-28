@@ -1,5 +1,5 @@
 // Mockup for spec screen S11 (docs/spec/screens/s11.html). Helpers: base.js.
-SCREENS.s11 = {t:'11 · 👎 feedback', ms:'Feedback row · M3', li:['<b>👍</b> saved silently','<b>👎</b>: one-tap reason, optional step + note','⋯ → <b>Export game</b> as JSON'],
+SCREENS.s11 = {t:'11 · 👎 feedback', ms:'Feedback row · 👎 reason not built yet', li:['<b>👍</b> saved silently','<b>👎</b>: one-tap reason, optional step + note','Game page share button → <b>Export Game</b> as JSON'],
  h:`${chrome('Power Grid')}${pageBattery()}<div class="dim"></div>
   <div class="modal"><div class="grab"></div><b style="font-size:11.5px">What was wrong?</b>
    <div class="opts" style="margin-top:4px"><span>Wrong verdict</span><span>Missed exception</span><span class="on">Wrong highlight</span><span>Wrong page</span><span>Too slow</span><span>Other</span></div>

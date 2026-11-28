@@ -18,9 +18,9 @@
 <p class="lede">Settle a board-game rules dispute mid-game. Ask about the rulebook PDF, get the ruling at once, and swipe through the highlighted evidence when someone pushes back.</p>
 
 <div class="docmeta">
-  <b>Status</b><span>M1 done (<a href="../m1-report.md">report</a>): accurate and cheap, not yet fast enough. Next: M2 + a page-selection speed experiment.</span>
-  <b>Platform</b><span>iOS (SwiftUI), also runs on Mac. The owner's iPhone is the only target device.</span>
-  <b>Model</b><span>Claude Sonnet 5.5 (from M1), behind a provider interface.</span>
+  <b>Status</b><span>M1 and M2 done. M3 in progress: game page, sessions and adding rulebooks are built; OCR (#56) and App Attest (#7) are in progress. See <a href="milestones.html">milestones</a>.</span>
+  <b>Platform</b><span>iOS (SwiftUI), also runs on Mac. The owner's iPhone is the target; every merge to <code>main</code> ships to TestFlight.</span>
+  <b>Engine</b><span>Runs on our server (<code>Engine/</code>): Claude Sonnet 5.5, quotes written by the model, effort low. The app holds no API key.</span>
   <b>Origins</b><span><a href="../original/app-concept.md">App concept</a> · <a href="../original/technical-test-plan.md">Technical test plan</a> · <a href="screens.html">All screens</a></span>
 </div>
 
@@ -40,21 +40,20 @@
 
 <div class="two">
   <div><h4>In scope now</h4><ul>
-    <li>Rulebooks uploaded by the user. A game holds one or more: core books (always on) and optional add-ons (expansions, FAQs, errata) ticked when a session starts (S13, M3).</li>
+    <li>Rulebooks the user adds (＋, share sheet). A game holds one or more: core books (always on) and add-ons (expansions, FAQs, errata) ticked when a session starts (S13).</li>
     <li>Ask by typing or push-to-talk. Answers on screen, optional read-aloud.</li>
     <li>Branches when the outcome depends on something unstated.</li>
-    <li>Sessions (S12): one ongoing session per game, with its books, every question and answer and the 👍/👎; the conversation context comes from it. Saved per game, on device; past sessions reopen read-only.</li>
-    <li>Web fallback (BGG / Reddit) when the rulebook doesn't settle it.</li>
-    <li>👍/👎 per answer; export a game's data as JSON.</li></ul></div>
+    <li>Sessions (S12): one ongoing session per game, holding every question, answer and 👍/👎; it is the conversation context. Saved on the device.</li>
+    <li>👍/👎 per answer; export a game's data as JSON.</li>
+    <li><i>Planned:</i> OCR for scanned PDFs and Scan Pages (#56, M3), Find Online (#57), web fallback (S10, M4), read-aloud (M4), memories per game (#51).</li></ul></div>
   <div><h4>Not now</h4><ul>
     <li>Asking clarifying questions.</li>
     <li>Curated rulebook library.</li>
-    <li>Distilling a session into memories for the game (#51: house rules, rulings from 👍 answers, corrections), and sending them to the model.</li>
-    <li>Server, other users, Android, iCloud sync.</li></ul></div>
+    <li>Accounts, Android, web, iCloud sync. (The server's auth is built so new clients only add an exchange route, #7.)</li></ul></div>
 </div>
 
 <h2 id="decisions">7 · Decisions</h2>
-<p>One file per decision in <a href="../../decisions/">docs/decisions/</a>, named <code>YYYY-MM-DD-short-slug.md</code>, so the folder lists them in date order. Add a file for a new decision, then fix the pages it affects.</p>
+<p>One file per decision in <a href="../decisions/">docs/decisions/</a>, named <code>YYYY-MM-DD-short-slug.md</code>, so the folder lists them in date order. Add a file for a new decision, then fix the pages it affects.</p>
 
 </main>
 

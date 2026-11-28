@@ -8,7 +8,7 @@
 <script src="nav.js"></script>
 
 <h2 id="style">3 · Visual style</h2>
-<p><b>Direction (2026-11-21): native iOS, warm.</b> Use standard components and let the warm palette tint them. Reference: <a href="../design/native-ios.html">design/native-ios.html</a>. It overrides the visual treatment of the S-mockups above (which still define layout and interactions) until they are redrawn.</p>
+<p><b>Direction (2026-11-21): native iOS, warm.</b> Use standard components and let the warm palette tint them. Reference: <a href="../design/native-ios.html">design/native-ios.html</a>. It overrides the visual treatment of the screen mockups, which still define layout and interactions.</p>
 <ul>
 <li><b>System components first:</b> system sheet with detents, navigation bar with a standard ⋯ menu, an answer column on wide screens, grouped rows (like Settings), SF Symbols, native page/scroll behavior, Liquid Glass for controls floating over the PDF (ask field, passage pager, close/stop), made legible over busy pages: plain (not interactive) glass with a mostly opaque scrim of the sheet colour under the content, placeholder in secondary label; with Reduce Transparency or Increase Contrast, an opaque fill with a hairline. No custom pills, outlined chips or boxed web-style cards.</li>
 <li><b>Text hierarchy instead of decoration:</b> bold verdict (title3), then one secondary line of proof ("checkmark.seal Stated in the rules · p.3, p.4"; inferred: exclamationmark.triangle, not covered: questionmark.circle). The restated question shows only while waiting and in the expanded view. "Demo answer" is a footnote in the expanded view and a note in the ⋯ menu, never on the verdict.</li>
@@ -30,6 +30,8 @@
   <tr><td>fieldFill</td><td><span class="swatch" style="background:#ede3d4"></span><code>#ede3d4</code></td><td><span class="swatch" style="background:#3a342d"></span><code>#3a342d</code></td><td>Follow-up field on the sheet (the floating ask field is Liquid Glass)</td></tr>
   <tr><td>stated / inferred / not covered</td><td colspan="2">systemGreen / systemOrange / secondaryLabel</td><td>Proof-line symbol</td></tr>
   <tr><td>spotlightDim</td><td><span class="swatch" style="background:#1a1410;opacity:.34"></span><code>#1a1410</code> 34%</td><td><span class="swatch" style="background:#000;opacity:.34"></span><code>#000000</code> 34%</td><td>Dims the evidence page outside the cited passage</td></tr>
+  <tr><td>glassScrim</td><td colspan="2">sheet colour at 94%</td><td>Under Liquid Glass controls over the PDF (<code>LegibleGlass</code>)</td></tr>
+  <tr><td>heroFallback</td><td colspan="2"><span class="swatch" style="background:#8e3825"></span><code>#8e3825</code></td><td>Game page hero when the top cover is grey or white (S13)</td></tr>
   <tr><td>highlightOutline</td><td><span class="swatch" style="background:#a2412b"></span><code>#a2412b</code></td><td><span class="swatch" style="background:#e2775c"></span><code>#e2775c</code></td><td>Outline of the cited lines (1.6 pt) / figure box (2.4 pt), in page points</td></tr>
 </table></div>
 <ul><li><b>One font:</b> SF (system) everywhere, Dynamic Type text styles. The rulebook keeps its own fonts.</li>
