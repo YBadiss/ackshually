@@ -4,12 +4,26 @@ description: Selects Xcode 27.2, installs the pinned XcodeGen and generates App/
 runs:
   using: composite
   steps:
-    # The xcode-27 image defaults to Xcode 27.1; the app and the console allowlist are on 27.2.
+    # GitHub's xcode-27 image defaults to Xcode 27.1 (27.2 is /Applications/Xcode_27.2.app); other runners
+    # (Namespace) name it differently. The app, the snapshots and the console allowlist are on 27.2.
     - name: Select Xcode 27.2
       shell: bash
       run: |
-        echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
-        DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer xcodebuild -version
+        for app in /Applications/Xcode_27.2.app /Applications/Xcode_27.2*.app /Applications/Xcode*.app; do
+          [ -d "$app" ] || continue
+          if DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version 2>/dev/null | grep -q '^Xcode 27\.2'; then
+            echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+            DEVELOPER_DIR="$app/Contents/Developer" xcrun simctl list runtimes | grep 'iOS 27.2' \
+              || { echo "::error::No iOS 27.2 simulator runtime on this runner"; exit 1; }
+            exit 0
+          fi
+        done
+        echo "::error::No Xcode 27.2 on this runner:"; ls -d /Applications/Xcode*.app; exit 1
+
+    - name: xcbeautify
+      shell: bash
+      run: command -v xcbeautify > /dev/null || brew install xcbeautify
 
     # A pinned release binary with its checksum: faster than `brew install` and can't move under us.
     - name: Install XcodeGen 2.48.0
@@ -19,7 +33,7 @@ runs:
         mkdir -p "$dir"
         curl -sSfL -o "$dir/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.48.0/xcodegen.zip
         echo "620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892  $dir/xcodegen.zip" | shasum -a 256 -c -
-        unzip -q "$dir/xcodegen.zip" -d "$dir"
+        unzip -oq "$dir/xcodegen.zip" -d "$dir"
         echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
 
     - name: Generate the Xcode project

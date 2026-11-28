@@ -7,7 +7,7 @@ description: >-
 
 inputs:
   mode:
-    description: restore | fresh
+    description: restore (main's GitHub cache) | fresh (empty, build-cache.yml saves it) | namespace (the runner's cache volume)
     required: true
 
 runs:
@@ -32,3 +32,13 @@ runs:
         path: ~/ci-cache
         key: build-cache-xcode27.2-${{ github.sha }}
         restore-keys: build-cache-xcode27.2-
+
+    # Namespace runners: the profile's cache volume keeps the same folders between runs (symlinked, nothing to
+    # upload). DerivedData too: with the compilation cache, a fresh checkout's rebuild is mostly cache hits.
+    - name: Attach the cache volume (Namespace)
+      if: inputs.mode == 'namespace'
+      uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+      with:
+        path: |
+          ~/ci-cache
+          ~/DerivedData

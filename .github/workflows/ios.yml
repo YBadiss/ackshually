@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# Branch pushes (this repo's own code) run on the owner's Namespace runners (profile ackshually-macos: 6 vCPU
+# M4, macOS 27.2, Xcode 27.2, cache volume); fork pull requests never do, they stay on GitHub's free runners.
+# TestFlight, Build cache and the What changed job stay on GitHub.
+env:
+  CACHE_MODE: ${{ github.event_name == 'pull_request' && 'restore' || 'namespace' }}
+
 defaults:
   run:
     shell: bash # -eo pipefail: a failing xcodebuild fails the step even when piped
@@ -52,14 +58,20 @@ jobs:
   unit:
     name: Core and Unit
     needs: changes
-    runs-on: xcode-27
+    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
     timeout-minutes: 40
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/xcode-setup
+
+      - name: Cache Core's build (Namespace)
+        if: env.CACHE_MODE == 'namespace'
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: Core/.build
 
       # First, before anything else keeps the cores busy.
       - name: Core tests
@@ -67,6 +79,8 @@ jobs:
         run: swift test --parallel
 
       - uses: ./.github/actions/app-test-setup
+        with:
+          cache: ${{ env.CACHE_MODE }}
 
       - name: Unit plan (unit and layout tests)
         run: |
@@ -86,7 +100,7 @@ jobs:
     name: Console check (Smoke)
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,6 +108,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/app-test-setup
+        with:
+          cache: ${{ env.CACHE_MODE }}
 
       # The app writes its own console (the runner's `log show` can't decode system messages), and an
       # AttributeGraph cycle crashes it, failing the test outright.
