@@ -25,6 +25,20 @@ import AckshuallyCore
 ///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real bundled token
 @MainActor
 enum LaunchOptions {
+    /// Debug builds, test runs: `CONSOLE_LOG_PATH=/abs/file` appends the app's stderr to that file. With
+    /// `OS_ACTIVITY_DT_MODE=YES` every log message goes to stderr, decoded in the app like Xcode's console, so
+    /// `console-check.sh` can read it where `log show` can't decode system messages (GitHub's macOS runners).
+    /// Called first thing in `AckshuallyApp.init`.
+    nonisolated static func captureConsoleIfRequested() {
+        #if DEBUG
+        guard let path = ProcessInfo.processInfo.environment["CONSOLE_LOG_PATH"], !path.isEmpty else { return }
+        let fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
+        guard fd >= 0 else { return }
+        dup2(fd, STDERR_FILENO)
+        close(fd)
+        #endif
+    }
+
     static func apply(to library: LibraryModel) {
         let d = UserDefaults.standard
         CredentialStore.resetIsolatedIfRequested()

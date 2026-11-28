@@ -1,0 +1,108 @@
+name: TestFlight
+
+# Every merge to main: archive the Release build, sign it (automatic signing through the App Store Connect API
+# key), upload it to TestFlight, then wait for processing and hand it to internal testers. See "CI" in
+# docs/m2-notes.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['Server/**', 'evals/**', 'docs/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+# One upload at a time, in merge order; a newer merge doesn't cancel an upload in progress.
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: app.ackshually.viewer
+  ARCHIVE: ${{ github.workspace }}/../Ackshually.xcarchive
+
+jobs:
+  upload:
+    name: Archive and upload
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/xcode-setup
+
+      # Secrets go to files only: the git-ignored Secrets.xcconfig (read by Config/Base.xcconfig) and the .p8 key
+      # in the runner's temp folder. GitHub masks secret values in the log; nothing here prints them.
+      - name: Write signing config and API key
+        env:
+          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+          ACKSHUALLY_APP_TOKEN: ${{ secrets.ACKSHUALLY_APP_TOKEN }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          for v in DEVELOPMENT_TEAM ACKSHUALLY_APP_TOKEN ASC_KEY_ID ASC_KEY_P8_BASE64; do
+            [ -n "${!v}" ] || { echo "::error::Repository secret $v is not set"; exit 1; }
+          done
+          umask 077
+          printf 'DEVELOPMENT_TEAM = %s\nACKSHUALLY_APP_TOKEN = %s\n' "$DEVELOPMENT_TEAM" "$ACKSHUALLY_APP_TOKEN" > App/Config/Secrets.xcconfig
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
+          grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::ASC_KEY_P8_BASE64 doesn't decode to a .p8 key"; exit 1; }
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+          # The build number: this workflow's run number, so every upload is newer than the last.
+          echo "BUILD_NUMBER=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"?/\1/p' App/project.yml)" >> "$GITHUB_ENV"
+
+      - name: Archive (Release)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          echo "Archiving $MARKETING_VERSION ($BUILD_NUMBER)"
+          xcodebuild archive -project App/Ackshually.xcodeproj -scheme Ackshually -configuration Release \
+            -destination generic/platform=iOS -archivePath "$ARCHIVE" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" | xcbeautify --renderer github-actions
+          # The bundled token must be in the build (Settings would otherwise ask testers for one).
+          token=$(/usr/libexec/PlistBuddy -c 'Print :AckshuallyAppToken' "$ARCHIVE/Products/Applications/Ackshually.app/Info.plist")
+          [ -n "$token" ] || { echo "::error::The archive has no bundled app token"; exit 1; }
+
+      - name: Export and upload to TestFlight
+        env:
+          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$DEVELOPMENT_TEAM</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Wait for processing, give it to internal testers
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: swift .github/scripts/testflight-build.swift "$BUNDLE_ID" "$MARKETING_VERSION" "$BUILD_NUMBER"
+
+      - name: Remove the key and secrets
+        if: always()
+        run: rm -f "$ASC_KEY_PATH" App/Config/Secrets.xcconfig "$RUNNER_TEMP/ExportOptions.plist"

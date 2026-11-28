@@ -19,6 +19,12 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
+  configs:
+    # One compilation cache for every worktree on the Mac (keyed on file contents): a new agent worktree's first
+    # build reuses what the others compiled. CI points it elsewhere (.github/actions/build-cache). Safe to delete.
+    Debug:
+      COMPILATION_CACHE_ENABLE_CACHING: YES
+      COMPILATION_CACHE_CAS_PATH: $(HOME)/Library/Developer/Xcode/CompilationCache.noindex/ackshually
 targets:
   Ackshually:
     type: application
@@ -35,6 +41,11 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: ackshually
+        # From the build settings, so CI can set the build number (CURRENT_PROJECT_VERSION) per TestFlight upload.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only HTTPS through the system (exempt): TestFlight builds don't wait on the export compliance question.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
