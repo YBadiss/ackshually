@@ -33,11 +33,15 @@ struct TruncatingText: View {
                 }
                 .accessibilityIdentifier("stepCardText")
             if truncated {
-                Button("More", action: onMore)
-                    .font(theme.font.cardCaption)
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: theme.size.minTapTarget * 0.6)
-                    .accessibilityHint("Shows the whole step")
+                // A full 44 pt target (#36: it was ~26 pt at the card's bottom edge); LoadingCardBody reserves the same row.
+                Button(action: onMore) {
+                    Text("More")
+                        .font(theme.font.cardCaption)
+                        .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget, alignment: .topLeading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityHint("Shows the whole step")
                     .accessibilityIdentifier("cardMore")
             }
         }

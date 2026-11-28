@@ -15,22 +15,22 @@ final class AnswerSheetUITests: UITestCase {
         XCTAssertTrue(verdict.waitForExistence(timeout: 5))
         let carousel = app.scrollViews["carousel"]
         XCTAssertTrue(carousel.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitForCard("Card 1 of 3"))
+        XCTAssertTrue(waitForCard("Step 1 of 3"))
         carousel.swipeLeft()
         // A simulator swipe right after the sheet settles occasionally doesn't register: retry once.
-        if !waitForCard("Card 2 of 3") { carousel.swipeLeft() }
-        XCTAssertTrue(waitForCard("Card 2 of 3"))
+        if !waitForCard("Step 2 of 3") { carousel.swipeLeft() }
+        XCTAssertTrue(waitForCard("Step 2 of 3"))
         shot("s6-step2")
         carousel.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
-        XCTAssertTrue(waitForCard("Card 3 of 3"))
+        XCTAssertTrue(waitForCard("Step 3 of 3"))
         let branch = app.buttons["branch-0"]
         XCTAssertTrue(waitHittable(branch))
         branch.tap()
         XCTAssertTrue(app.buttons["mainAnswer"].waitForExistence(timeout: 2))
-        XCTAssertTrue(waitForCard("Card 1 of 1"))
+        XCTAssertTrue(waitForCard("Step 1 of 1"))
         shot("s9-branch")
         app.buttons["mainAnswer"].tap()
-        XCTAssertTrue(waitForCard("Card 1 of 3"))
+        XCTAssertTrue(waitForCard("Step 1 of 3"))
 
         func dragUntil(_ y: CGFloat, _ done: () -> Bool) {
             for _ in 0..<2 where !done() { drag(verdict, toY: y) }
@@ -48,7 +48,7 @@ final class AnswerSheetUITests: UITestCase {
         XCTAssertTrue(lastRow.isHittable)
         shot("s9-expanded")
         app.buttons["stepRow-1"].tap()
-        XCTAssertTrue(waitForCard("Card 2 of 3"))
+        XCTAssertTrue(waitForCard("Step 2 of 3"))
     }
 
     /// While an answer streams, the sheet stays put: content fills in place. Before the fix the detents

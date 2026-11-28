@@ -54,7 +54,7 @@ final class ConsoleTourUITests: UITestCase {
         field.tap()
         field.typeText("what happens to my energy at end of turn if I have the battery\n")
         XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 10))
-        XCTAssertTrue(waitForCard("Card 1 of 3"))
+        XCTAssertTrue(waitForCard("Step 1 of 3"))
 
         // Playing with from the viewer's title (the sheet at medium stays): tick the add-on again, ✕.
         let close = app.buttons["playingWithClose"]

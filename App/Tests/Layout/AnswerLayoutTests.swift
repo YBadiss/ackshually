@@ -201,6 +201,36 @@ final class AnswerLayoutTests: XCTestCase {
                           "card \(cards[0].height) fits its 1-line text, not the placeholder \(loading.frame.height)")
     }
 
+    /// #36: "More" on a card is a 44 pt target (it was ~26 pt at the card's bottom edge), at default and AX sizes,
+    /// and the cards keep one height.
+    func testMoreIsAFullSizeTarget() async throws {
+        let a = answer(steps: [("Short", "Unused energy is discarded."), ("Long", Self.longText)])
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            let h = await column(presented(a), .sheet(.medium), typeSize: size)
+            let more = try XCTUnwrap(h.frame("cardMore"), "\(size)")
+            XCTAssertGreaterThanOrEqual(more.height + 0.5, 44, "More is \(more.height) pt tall (\(size))")
+            XCTAssertEqual(Set(h.frames("stepCard").map { Int($0.height.rounded()) }).count, 1, "one card height (\(size))")
+            h.close()
+        }
+    }
+
+    /// #36: the page dots are adjustable for VoiceOver ("Step 2 of 3", swipe up / down changes step), like
+    /// `UIPageControl`.
+    func testPageDotsAreAdjustable() async throws {
+        let m = presented()
+        let h = await column(m, .sheet(.medium))
+        let dots = try XCTUnwrap(h.element("cardDots"))
+        XCTAssertTrue(dots.traits.contains(.adjustable), "adjustable")
+        XCTAssertEqual(dots.value, "Step 1 of 3")
+        h.object("cardDots")?.accessibilityIncrement()
+        await h.settle()
+        XCTAssertEqual(m.navigator.currentCard, .step(1), "swipe up: next step")
+        XCTAssertEqual(h.element("cardDots")?.value, "Step 2 of 3")
+        h.object("cardDots")?.accessibilityDecrement()
+        await h.settle()
+        XCTAssertEqual(m.navigator.currentCard, .step(0), "swipe down: previous step")
+    }
+
     // MARK: Header
 
     /// A long verdict is capped at three lines on the sheet (owner: "5 bold lines"); expanded shows it
