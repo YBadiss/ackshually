@@ -71,6 +71,35 @@ final class LibraryUITests: UITestCase {
         XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "the resumed viewer also sits above the game page")
     }
 
+    /// #69 (owner, on device): going back from a session left its bottom section (the answer sheet, a separate
+    /// presentation) on screen for a few seconds after the pop. It must leave with the viewer, by Back and by the
+    /// edge swipe: nothing of it is left once the game page is up.
+    func testPoppingTheViewerTakesTheAnswerSheetWithIt() {
+        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
+        XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
+        sampleRow.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        start.tap()
+        let field = app.textFields["askField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("what happens to my energy at end of turn if I have the battery\n")
+        let close = app.buttons["closeAnswer"]
+        XCTAssertTrue(close.waitForExistence(timeout: 8), "the answer sheet is up")
+
+        for pop in [back, edgeSwipeBack] {
+            // The pop returns once the app is idle (the transition done): nothing of the viewer may be left then.
+            // UIKit removes the sheet only after the transition; its content must already be gone.
+            pop()
+            XCTAssertTrue(gamePage.exists, "back on the game page")
+            XCTAssertFalse(close.exists, "the answer sheet left with the viewer")
+            XCTAssertFalse(field.exists, "and the ask field")
+            // Continue: the session's latest answer is on the sheet again.
+            app.buttons["continueSession"].tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 5), "Continue shows the answer again")
+        }
+    }
+
     /// Empty list → Try the Sample opens its game page → Start Session → ask; back to the list (the game is in it);
     /// its row → Continue resumes the session with its answer.
     func testTrySampleOpenGoBackAndResume() {

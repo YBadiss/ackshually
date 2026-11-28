@@ -37,6 +37,8 @@ struct AnswerSheet: View {
     /// The selected detent from before its height last changed, kept for one transition.
     @State private var stale: PresentationDetent?
 
+    private var leaving: Bool { model.presentation.sheetLeaving }
+
     var body: some View {
         AnswerContent(model: model, voice: voice, placement: .sheet(model.detent)) { m in
             // The question line only shows when expanded; keep the smaller detents' sizes.
@@ -48,8 +50,11 @@ struct AnswerSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .presentationDetents(detents, selection: selection)
         .presentationBackgroundInteraction(.enabled(upThrough: medium))
-        .presentationBackground(theme.colors.sheet)
-        .presentationDragIndicator(.visible)
+        // #69: popped, the viewer's sheet disappears at once; UIKit only dismisses it once the pop has finished.
+        .opacity(leaving ? 0 : 1)
+        .accessibilityHidden(leaving)
+        .presentationBackground(leaving ? .clear : theme.colors.sheet)
+        .presentationDragIndicator(leaving ? .hidden : .visible)
         .presentationContentInteraction(.resizes)
         .interactiveDismissDisabled()
         .viewerDialogs(model: model, active: true)
