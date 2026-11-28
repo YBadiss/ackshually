@@ -14,6 +14,8 @@ struct Removal: Identifiable, Equatable {
     var kind: Kind
     /// Covers to put back, so the rows don't re-render them.
     var covers: [String: UIImage] = [:]
+    /// Deleted games' sessions (S12), saved again on Undo.
+    var sessions: [SessionLog] = []
 
     var fileNames: [String] {
         switch kind {

@@ -225,6 +225,33 @@ enum Library {
         for (f, _) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(keep) { try? FileManager.default.removeItem(at: f) }
     }
 
+    // MARK: Sessions (S12)
+
+    /// One JSON file per game (`SessionLog`), next to the index. Not a PDF, so an index rebuild skips it.
+    static func sessionsFolder(in folder: URL) -> URL { folder.appending(path: "Sessions", directoryHint: .isDirectory) }
+
+    /// A game's id is a file name; the log's file is named after it ("root.pdf.json"), with path separators replaced.
+    static func sessionsURL(gameID: String, in folder: URL = folder) -> URL {
+        let safe = gameID.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
+        return sessionsFolder(in: folder).appending(path: safe + ".json")
+    }
+
+    /// Every readable log; an unreadable one is skipped (and kept on disk, so nothing is lost by a bad decode).
+    static func loadSessions(in folder: URL = folder) -> [SessionLog] {
+        let dir = sessionsFolder(in: folder)
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.compactMap { try? SessionLog(data: Data(contentsOf: $0)) }
+    }
+
+    static func save(_ log: SessionLog, in folder: URL = folder) {
+        try? FileManager.default.createDirectory(at: sessionsFolder(in: folder), withIntermediateDirectories: true)
+        try? log.data().write(to: sessionsURL(gameID: log.gameID, in: folder), options: .atomic)
+    }
+
+    static func deleteSessions(gameID: String, in folder: URL = folder) {
+        try? FileManager.default.removeItem(at: sessionsURL(gameID: gameID, in: folder))
+    }
+
     // MARK: Index
 
     /// The saved index (games from before several books load as one core book each), minus books whose

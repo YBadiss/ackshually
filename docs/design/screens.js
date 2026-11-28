@@ -102,22 +102,20 @@ const S = [
     <div class="note">Note (optional)…</div>
     <div style="text-align:right;margin-top:8px"><span class="btn">Send</span></div></div>`},
 
- {t:'12 · Sessions', ms:'Viewer ⋯ → Questions · M3', li:['The session\'s <b>kept rulings</b>, then its <b>questions</b> in order','<b>Tap a question</b> → its answer on the sheet','Follow-ups continue the session','<b>End Session</b> → Past Sessions, back to the game page'],
+ {t:'12 · Sessions', ms:'Viewer ⋯ → Questions · M3', li:['The session\'s <b>questions</b> in order, with verdicts and 👍/👎','<b>Tap a question</b> → its answer on the sheet','Follow-ups continue the session','<b>End Session</b> → Past Sessions, back to the game page'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
    <div class="nav"><span class="a">‹ Root</span><span style="text-align:center;line-height:1.05"><b>Root ⌄</b><br><span style="color:var(--muted);font-size:7.5px">Riverfolk, Underworld</span></span><span class="a">⋯</span></div>
    <div class="sheet" style="top:58px;padding:10px 12px">
     <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><span style="text-align:center;line-height:1.1"><b style="font-size:12px">Questions</b><br><span style="color:var(--muted);font-size:8.5px">Tonight · 21:04</span></span><span class="a" style="font-size:9px">End Session</span></div>
-    <div class="sect">Kept Rulings</div>
-    ${lrow(two('Riverfolk may buy services at any time on their turn.','Can I buy a service mid-battle?'), '<span class="a">🔖</span>')}
     <div class="sect">Questions</div>
-    ${lrow(two('Can I buy a service mid-battle?','Yes, during your turn · 👍'), '<span class="a">🔖</span>')}
-    ${lrow(two('Does the Ferry count as a building?','No, it\'s a token · Law of Root p.31'), chev)}
-    ${lrow(two('Tunnels and the Lake map?','Only adjacent clearings · Underworld p.4'), chev, {style:';box-shadow:inset 0 0 0 1.5px var(--accent)'})}
-    ${lrow(two('Can moles dig under the river?','Yes, tunnels ignore rivers · 👎'), chev)}
+    ${lrow(two('Yes, during your turn.','👍 Can I buy a service mid-battle?'), chev)}
+    ${lrow(two('No, it\'s a token.','Does the Ferry count as a building?'), chev)}
+    ${lrow(two('Only adjacent clearings.','Tunnels and the Lake map?'), '<span class="a">✓</span>')}
+    ${lrow(two('Yes, tunnels ignore rivers.','👎 Can moles dig under the river?'), chev)}
     </div>
-   <div class="tap" style="top:222px;left:40px;width:60px"></div>`}
+   <div class="tap" style="top:150px;left:40px;width:60px"></div>`}
 ,
- {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['<b>Continue</b> the ongoing session, or <b>End Session</b>','<b>New Session</b>: core books always on, <b>tap</b> an add-on, <b>Start Session</b>','Start while one is ongoing: <b>action sheet</b> first','<b>Swipe left</b> → Remove · long-press → Make Core / Add-on, Rename','<b>Kept Rulings</b> and <b>Past Sessions</b> below','Back / edge swipe → My Games'],
+ {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['<b>Continue</b> the ongoing session, or <b>End Session</b>','<b>New Session</b>: core books always on, <b>tap</b> an add-on, <b>Start Session</b>','Start while one is ongoing: <b>action sheet</b> first','<b>Swipe left</b> → Remove · long-press → Make Core / Add-on, Rename','<b>Good Answers</b> (👍) and <b>Past Sessions</b> below','Back / edge swipe → My Games'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
    <div class="nav"><span class="a">‹ My Games</span><b>Root ⌄</b><span class="a">⋯</span></div>
    <div class="home" style="top:50px">
@@ -129,8 +127,8 @@ const S = [
     ${crow('Riverfolk', tick(true))}
     ${crow('Underworld', tick(false))}
     ${crow('<b class="a">▶ Start Session</b>')}
-    <div class="sect" style="margin:4px 0 2px">Kept Rulings</div>
-    ${crow(two('Services: any time.','Mid-battle? · Tonight'))}
+    <div class="sect" style="margin:4px 0 2px">Good Answers</div>
+    ${crow(two('Yes, during your turn.','Mid-battle? · Tonight'))}
     <div class="sect" style="margin:4px 0 2px">Past Sessions</div>
     ${crow(two('Saturday','Riverfolk · 3 questions'), chev)}
     </div>

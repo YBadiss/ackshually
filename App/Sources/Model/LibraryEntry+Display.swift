@@ -1,11 +1,15 @@
 import AckshuallyCore
-extension LibraryEntry {
-    /// "Root · Riverfolk, Rootbotics": the game and its ticked add-ons.
-    var playingTitle: String {
-        let ticked = addOns.filter(\.ticked).map(\.title)
-        return ticked.isEmpty ? title : "\(title) · \(ticked.joined(separator: ", "))"
-    }
 
+extension LibraryEntry {
     /// "7 rulebooks" under the name in My Games (nil for one book).
     var bookCountText: String? { books.count > 1 ? "\(books.count) rulebooks" : nil }
+
+    /// The game as `session` plays it: its core books and the add-ons ticked when the session started (S12). Book
+    /// names, roles and removals since then apply; an add-on added since isn't in play.
+    func playing(_ session: GameSession) -> LibraryEntry {
+        var game = self
+        let addOns = session.addOnFiles
+        for i in game.books.indices where game.books[i].role == .addOn { game.books[i].ticked = addOns.contains(game.books[i].fileName) }
+        return game
+    }
 }

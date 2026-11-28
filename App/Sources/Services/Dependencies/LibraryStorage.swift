@@ -2,7 +2,7 @@ import UIKit
 import AckshuallyCore
 
 /// The files behind My Games: the index, the imported PDFs, the joined documents of games with several books
-/// in play, and the covers. Live: `FileLibraryStorage` (Application Support/Rulebooks, Caches/Joined,
+/// in play, the covers, and each game's sessions (S12). Live: `FileLibraryStorage` (Application Support/Rulebooks, Caches/Joined,
 /// `CoverCache`); previews and tests: `InMemoryLibraryStorage`.
 protocol LibraryStorage: Sendable {
     func loadIndex() -> LibraryIndex
@@ -29,6 +29,11 @@ protocol LibraryStorage: Sendable {
     /// Deletes the pending copies and their cached covers (the app went to the background, or launched).
     func purgePending() async
     func title(of url: URL) -> String
+    /// Every game's sessions (one log per game; none for libraries from before sessions). Off the main thread.
+    func loadSessions() -> [SessionLog]
+    func save(_ sessions: SessionLog)
+    /// A game is deleted: its sessions go (Undo saves them again).
+    func deleteSessions(gameID: String)
     /// The first page `pixelWidth` pixels wide (scale 1), rendered off the main thread.
     func cover(for url: URL, pixelWidth: Int) async -> UIImage?
 }
@@ -43,6 +48,9 @@ struct FileLibraryStorage: LibraryStorage {
     func sampleRulebook() throws -> URL { try Library.sampleRulebook() }
     func sampleExpansion() throws -> URL { try Library.sampleExpansion() }
     func title(of url: URL) -> String { Library.title(of: url) }
+    func loadSessions() -> [SessionLog] { Library.loadSessions() }
+    func save(_ sessions: SessionLog) { Library.save(sessions) }
+    func deleteSessions(gameID: String) { Library.deleteSessions(gameID: gameID) }
 
     func delete(fileName: String) async {
         Library.deleteFile(named: fileName)

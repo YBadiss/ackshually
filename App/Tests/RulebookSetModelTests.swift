@@ -3,8 +3,8 @@ import PDFKit
 import AckshuallyCore
 @testable import Ackshually
 
-/// Several rulebooks per game (S13) in the app's models: the "Playing with" list before a game with add-ons
-/// opens (ticks start from last time), the joined document and its page map, a change of books applying from
+/// Several rulebooks per game (S13) in the app's models: the game page before a session (ticks start from last time,
+/// and apply to the next session), the joined document and its page map, a change of the document applying from
 /// the next question, and book names on cards and the pager. Adding books (S14): `AddRulebooksModelTests`.
 @MainActor
 final class RulebookSetModelTests: XCTestCase {
@@ -34,93 +34,84 @@ final class RulebookSetModelTests: XCTestCase {
         XCTFail("timed out waiting for \(what)", file: file, line: line)
     }
 
-    /// My Games → tap the game → Play.
-    private func openWithPlay() async throws -> ViewerModel {
+    /// My Games → the game's page → Start Session.
+    private func start() async throws -> ViewerModel {
         library.navigationPath = [route]
-        library.play(id)
-        // The path holds the game from the tap (#47); it's open once its books are joined.
-        await eventually("the game opens") { library.current != nil }
-        XCTAssertEqual(library.path, [route])
+        library.startSession(id)
+        await eventually("the session opens") { library.current != nil }
+        let session = try XCTUnwrap(library.sessions.ongoing(id))
+        XCTAssertEqual(library.path, [route, .session(gameID: id, id: session.id)], "the viewer sits above the game's page")
         return try XCTUnwrap(library.current)
     }
 
     // MARK: Opening
 
-    func testAGameWithAddOnsAsksFirstAndPlayOpensTheTickedBooksJoined() async throws {
+    /// Tapping a game pushes its page (S13), nothing else: no sheet, no viewer yet (#47).
+    func testTappingAGamePushesItsPageOnly() {
         library.navigationPath = [route]
-        XCTAssertEqual(library.path, [route], "the row's push is kept, so the screen and the model agree (#47)")
-        XCTAssertNil(library.current, "the game isn't open yet")
-        XCTAssertEqual(library.checklist?.id, id, "Playing with comes first")
-
-        library.play(id)
-        await eventually("the game opens") { library.current != nil }
         XCTAssertEqual(library.path, [route])
-        XCTAssertNil(library.checklist)
-        let v = try XCTUnwrap(library.current)
+        XCTAssertNil(library.current, "no viewer until a session starts")
+        XCTAssertNil(library.sessions.ongoing(id))
+    }
+
+    func testStartSessionOpensTheTickedBooksJoined() async throws {
+        let v = try await start()
         XCTAssertEqual(v.rulebook.contents.parts.map(\.title), ["Power plant rush", "Solar Expansion"])
         XCTAssertEqual(v.rulebook.contents.parts.map(\.role), [.core, .addOn])
         XCTAssertEqual(v.rulebook.pdf.pageCount, 6, "both books, one after another")
         XCTAssertEqual(v.rulebook.matcher.pageCount, 6)
+        XCTAssertEqual(library.sessions.ongoing(id)?.books.map(\.fileName), [id, solar], "the session records its books")
     }
 
-    /// #47 (owner, 13 mini): swiping the opening "Playing with" sheet down (or ✕) without Play stranded the user on
-    /// a pushed, empty "Rulebook Removed" viewer. Dismissing it is Cancel: back on My Games, nothing pushed, the
-    /// ticks as last set.
-    func testDismissingTheOpeningChecklistWithoutPlayGoesBackToTheList() async throws {
-        library.navigationPath = [route]
-        library.toggle(solar, in: id)
-        library.checklist = nil
-        XCTAssertTrue(library.path.isEmpty, "back on My Games")
-        XCTAssertNil(library.current)
-        XCTAssertEqual(library.game(id)?.book(solar)?.ticked, false, "ticks stay as set (saved as they're ticked)")
-
-        // Play, then the sheet goes: the game stays open.
-        library.navigationPath = [route]
-        library.play(id)
-        await eventually("the game opens") { library.current != nil }
-        XCTAssertEqual(library.path, [route])
-        XCTAssertNil(library.checklist)
-    }
-
-    func testEveryOpenAsksAgainAndTheTicksStartFromLastTime() async throws {
+    func testTheTicksAreSavedAndStartFromLastTime() async throws {
         library.toggle(solar, in: id)
         let next = LibraryModel(dependencies: .inMemory(library: storage, providers: providers))
         XCTAssertEqual(next.game(id)?.book(solar)?.ticked, false, "the ticks are saved")
         library = next
-
         library.navigationPath = [route]
-        XCTAssertEqual(library.checklist?.id, id, "asked every time: the table changes from night to night")
-        library.play(id)
-        XCTAssertEqual(library.path, [route], "one book in play opens at once")
-        let v = try XCTUnwrap(library.current)
+        library.startSession(id)
+        let v = try XCTUnwrap(library.current, "one book in play opens at once")
         XCTAssertEqual(v.rulebook.pdf.pageCount, 4)
         XCTAssertFalse(v.rulebook.contents.isJoined)
         XCTAssertEqual(v.rulebook.contents.notInPlay, ["Solar Expansion"], "still named as not in play")
     }
 
-    func testGamesWithOnlyCoreBooksSkipTheList() async throws {
+    func testGamesWithOnlyCoreBooksOpenBoth() async throws {
         library.setRole(solar, in: id, to: .core)
-        library.navigationPath = [route]
-        XCTAssertNil(library.checklist)
-        await eventually("the joined game opens") { library.path == [route] }
+        _ = try await start()
         XCTAssertEqual(library.current?.rulebook.contents.parts.map(\.role), [.core, .core])
     }
 
-    func testBackAndPlayAgainKeepsTheAnswer() async throws {
-        let v = try await openWithPlay()
+    func testBackAndContinueKeepsTheAnswer() async throws {
+        let v = try await start()
         v.present(LiveAnswer(question: "q", answer: Fixtures.solarAnswer), phase: .done)
-        library.navigationPath = []
         library.navigationPath = [route]
-        library.play(id)
-        XCTAssertTrue(library.current === v, "same books: the session (and its answer) is resumed")
+        XCTAssertNil(library.current, "back on the game page")
+        let session = try XCTUnwrap(library.sessions.ongoing(id))
+        library.open(id, session.id)
+        XCTAssertTrue(library.current === v, "Continue resumes the same viewer (and its answer)")
         XCTAssertNotNil(v.session.answer)
     }
 
     // MARK: Changing the books
 
-    /// S13: a change applies from the next question; the answer on screen stays (with its document).
-    func testChangingTheBooksAppliesFromTheNextQuestion() async throws {
-        let v = try await openWithPlay()
+    /// Ticking on the game page is for the next session: the ongoing one keeps the books it started with (S12).
+    func testTicksDuringASessionApplyToTheNextOne() async throws {
+        let v = try await start()
+        library.toggle(solar, in: id)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(v.session.staged, "the ongoing session keeps its books")
+        XCTAssertEqual(v.rulebook.pdf.pageCount, 6)
+        library.navigationPath = [route]
+        library.startSession(id)
+        XCTAssertEqual(library.current?.rulebook.pdf.pageCount, 4, "the next session plays without it")
+        XCTAssertFalse(library.current === v)
+    }
+
+    /// A book removed mid-session changes the document from the next question; the answer on screen stays (with
+    /// its document) and the conversation starts again.
+    func testRemovingABookAppliesFromTheNextQuestion() async throws {
+        let v = try await start()
         await ask(v, "battery with solar?", providers.provider)
         let first = try XCTUnwrap(providers.provider.requests.last)
         XCTAssertEqual(first.contents?.parts.map(\.title), ["Power plant rush", "Solar Expansion"], "the table of contents goes out")
@@ -129,8 +120,7 @@ final class RulebookSetModelTests: XCTestCase {
         await until("answered") { v.session.phase == .done }
         XCTAssertEqual(v.session.turns.count, 1)
 
-        library.toggle(solar, in: id)
-        library.booksChanged(id)
+        library.removeBook(solar, from: id)
         XCTAssertNotNil(v.session.staged)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(v.rulebook.pdf.pageCount, 6, "the answer on screen keeps its document")
@@ -139,25 +129,22 @@ final class RulebookSetModelTests: XCTestCase {
         await ask(v, "and without solar?", providers.provider)
         let second = try XCTUnwrap(providers.provider.requests.last)
         XCTAssertEqual(PDFDocument(data: second.pdf)?.pageCount, 4, "the next question uses the new books")
-        XCTAssertEqual(second.contents?.notInPlay, ["Solar Expansion"])
-        XCTAssertTrue(second.history.isEmpty, "a new set of books starts a new conversation")
+        XCTAssertTrue(second.history.isEmpty, "a new document starts a new conversation")
         XCTAssertEqual(v.rulebook.pdf.pageCount, 4, "and the viewer shows them")
         XCTAssertNil(v.session.staged)
     }
 
     func testWithNothingOnScreenTheNewBooksShowRightAway() async throws {
-        let v = try await openWithPlay()
-        library.toggle(solar, in: id)
-        library.booksChanged(id)
+        let v = try await start()
+        library.removeBook(solar, from: id)
         await eventually("the new document") { v.rulebook.pdf.pageCount == 4 }
-        library.booksChanged(id)
+        library.renameGame(id, to: "Power plant rush")
         XCTAssertNil(v.session.staged, "the same books are not staged again")
     }
 
     func testRenamingABookChangesTheLabelsFromTheNextQuestion() async throws {
-        let v = try await openWithPlay()
+        let v = try await start()
         library.renameBook(solar, in: id, to: "Solar")
-        library.booksChanged(id)
         await eventually("renamed") { v.rulebook.contents.parts.last?.title == "Solar" }
         XCTAssertEqual(v.rulebook.contents.reference(for: 6).label, "Solar p.2")
     }
@@ -188,7 +175,7 @@ final class RulebookSetModelTests: XCTestCase {
         XCTAssertEqual(v.answerDetails?.evidence.first?.location, "p.3")
     }
 
-    func testBookSwitcherJumpsToTheFirstPageOfTheBook() {
+    func testGoToBookJumpsToTheFirstPageOfTheBook() {
         let v = Fixtures.setModel()
         v.showBook(1)
         XCTAssertEqual(v.pdfFocus.focus?.highlight.page, 5, "Solar Expansion starts on page 5 of the joined document")
@@ -209,34 +196,35 @@ final class RulebookSetModelTests: XCTestCase {
         XCTAssertFalse(library.game(id)?.hasAddOns ?? true)
     }
 
-    func testRowAndTitleTexts() {
-        let game = library.game(id)
-        XCTAssertEqual(game?.bookCountText, "2 rulebooks")
-        XCTAssertEqual(game?.playingTitle, "Power plant rush · Solar Expansion")
-        XCTAssertEqual(library.playingTitle(for: route), "Power plant rush · Solar Expansion")
-        library.toggle(solar, in: id)
-        XCTAssertEqual(library.playingTitle(for: route), "Power plant rush", "unticked add-ons aren't in the title")
-        XCTAssertNil(library.playingTitle(for: .file(Fixtures.rulebookURL)), "files outside the library have a plain title")
+    func testRowAndTitleTexts() throws {
+        XCTAssertEqual(library.game(id)?.bookCountText, "2 rulebooks")
+        let game = try XCTUnwrap(library.game(id))
+        let session = library.sessions.start(game)
+        let info = ViewerSessionInfo(game: game, session: session, log: library.sessions.log(id))
+        XCTAssertEqual(info.gameTitle, "Power plant rush", "#37: the game is the title")
+        XCTAssertEqual(info.subtitle, "Solar Expansion", "and the add-ons in play the subtitle")
         library.renameGame(id, to: "Power Plant Rush")
         XCTAssertEqual(library.game(id)?.title, "Power Plant Rush")
     }
 
-    func testPlayingWithContentListsCoreAndAddOns() throws {
-        let c = PlayingWithContent(try XCTUnwrap(library.game(id)), purpose: .play)
+    func testGamePageContentListsCoreAndAddOns() throws {
+        let c = GamePageContent(try XCTUnwrap(library.game(id)), sessions: library.sessions.log(id))
         XCTAssertEqual(c.core.map(\.title), ["Power plant rush"])
         XCTAssertEqual(c.core.first?.isLastCore, true)
         XCTAssertEqual(c.addOns.map(\.title), ["Solar Expansion"])
         XCTAssertEqual(c.addOns.first?.inPlay, true)
+        XCTAssertEqual(c.startFooter, "Core books are always in play. Tick the add-ons on the table tonight.")
+        XCTAssertNil(GamePageFixtures.oneBook.startFooter, "nothing to tick: no footer")
     }
 
     /// #29: removing a book is undoable, so only the game's only book asks first (it deletes the game); the
     /// last core book of a game with add-ons can't be removed.
     func testWhichRowsRemoveAndWhichAsk() throws {
-        let c = PlayingWithContent(try XCTUnwrap(library.game(id)), purpose: .play)
+        let c = GamePageContent(try XCTUnwrap(library.game(id)), sessions: library.sessions.log(id))
         let core = try XCTUnwrap(c.core.first), solar = try XCTUnwrap(c.addOns.first)
         XCTAssertEqual(core.removal, .none, "the last core book stays")
         XCTAssertEqual(solar.removal, .undoable, "an add-on goes at once, with Undo")
-        let only = try XCTUnwrap(PlayingWithFixtures.oneBook.core.first)
+        let only = try XCTUnwrap(GamePageFixtures.oneBook.core.first)
         XCTAssertEqual(only.removal, .asksToDeleteGame, "the only book asks: it deletes the game")
     }
 

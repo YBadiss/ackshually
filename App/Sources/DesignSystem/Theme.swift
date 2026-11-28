@@ -133,12 +133,9 @@ struct Theme: Sendable, Equatable {
         var field = Font.body
         var waiting = Font.subheadline.weight(.semibold)
         var feedback = Font.title3
-        /// My Games rows: game name and "Opened …".
+        /// My Games and game page rows: game name or session day, and "Opened …" or the session detail.
         var gameTitle = Font.body.weight(.semibold)
         var gameDetail = Font.subheadline
-        /// The viewer's title button ("Root · Riverfolk ⌄", S13) and its chevron.
-        var titleButton = Font.headline
-        var titleChevron = Font.caption.weight(.bold)
         /// My Games' "Deleted Root · Undo" bar.
         var undoBar = Font.subheadline
     }

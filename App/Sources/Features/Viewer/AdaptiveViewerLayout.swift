@@ -15,6 +15,8 @@ struct AdaptiveViewerLayout: View {
     var document: PDFDocument
     /// The whole window (measured outside the answer column, so opening it can't flip the layout).
     var windowSize: CGSize
+    /// A past session (S12): Resume Session stands where the ask field is.
+    var onResume: (() -> Void)? = nil
     @Environment(\.theme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.displayScale) private var displayScale
@@ -158,7 +160,9 @@ struct AdaptiveViewerLayout: View {
     }
 
     @ViewBuilder private var askArea: some View {
-        if model.session.phase == .waiting, let q = model.session.answer?.question {
+        if model.session.isReadOnly, let onResume {
+            ResumeSessionButton(action: onResume)
+        } else if model.session.phase == .waiting, let q = model.session.answer?.question {
             WaitingBar(question: q) { model.session.stop() }
         } else {
             AskField(text: Bindable(model.session).draft, voice: voice) { model.session.ask($0) }

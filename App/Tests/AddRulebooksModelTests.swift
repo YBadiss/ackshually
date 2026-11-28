@@ -108,7 +108,7 @@ final class AddRulebooksModelTests: XCTestCase {
         XCTAssertEqual(AddRulebooksContent(batch: try XCTUnwrap(l.review), games: l.games).note?.hasPrefix("Sort these yourself"), true)
     }
 
-    func testFromPlayingWithTheFilesGoToThatGame() async throws {
+    func testFromTheGamePageTheFilesGoToThatGame() async throws {
         let l = library()
         l.addRulebooks(try picked("power-plant-rush-storms.pdf"), to: id)
         await eventually("unsorted") { l.review?.isSorting == false }
@@ -119,7 +119,7 @@ final class AddRulebooksModelTests: XCTestCase {
         l.confirmReview()
         l.reviewDismissed()
         XCTAssertEqual(l.game(id)?.bookCountText, "3 rulebooks")
-        XCTAssertTrue(l.path.isEmpty, "back to the game's list, which is still up")
+        XCTAssertTrue(l.path.isEmpty, "nothing new is pushed: back to the game's page, which is still up")
     }
 
     func testCancelRemovesEveryCopy() async throws {
@@ -139,7 +139,7 @@ final class AddRulebooksModelTests: XCTestCase {
         XCTAssertEqual(PDFDocument(url: storage.url(for: id))?.pageCount, 4, "the sample's file is untouched")
     }
 
-    func testANewGameWithAddOnsShowsItsListFirst() async throws {
+    func testOneNewGameOpensItsPage() async throws {
         let l = library(ScriptedSuggestions(reply: .success([
             .init(fileName: "x.pdf", target: .new(name: "X"), role: .core, title: "X", reason: "", notARulebook: false),
             .init(fileName: "x-faq.pdf", target: .new(name: "X"), role: .addOn, title: "FAQ", reason: "", notARulebook: false),
@@ -148,7 +148,8 @@ final class AddRulebooksModelTests: XCTestCase {
         await eventually("suggested") { l.review?.origin == .suggested }
         l.confirmReview()
         l.reviewDismissed()
-        XCTAssertEqual(l.checklist?.id, "x.pdf")
+        XCTAssertEqual(l.path, [.game(id: "x.pdf")], "its page, where its add-ons are ticked")
+        XCTAssertNil(l.current, "no viewer before a session starts")
     }
 
     // MARK: Removing
@@ -189,10 +190,10 @@ final class AddRulebooksModelTests: XCTestCase {
         storage = InMemoryLibraryStorage(index: LibraryIndex(entries: AddRulebooksFixtures.games))
         let m = LibraryModel(dependencies: .inMemory(library: storage))
         let game = try XCTUnwrap(m.game("tile-garden.pdf"))
-        let content = PlayingWithContent(game, purpose: .change)
+        let content = GamePageContent(game, sessions: m.sessions.log(game.id))
         XCTAssertEqual(content.core.first?.isOnlyBook, true)
         m.removeBook("tile-garden.pdf", from: "tile-garden.pdf")
-        XCTAssertNotNil(m.game("tile-garden.pdf"), "Remove alone doesn't delete the game: the sheet asks first")
+        XCTAssertNotNil(m.game("tile-garden.pdf"), "Remove alone doesn't delete the game: the page asks first")
         m.deleteGame("tile-garden.pdf")
         XCTAssertNil(m.game("tile-garden.pdf"))
     }

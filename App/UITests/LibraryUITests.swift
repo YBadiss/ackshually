@@ -1,8 +1,8 @@
 import XCTest
 
-/// S1 · My Games: navigation from the list into a game and back, on the running app. Adding, deleting
-/// and what a relaunch shows are unit-tested (`LibraryModelTests`), the empty state and the list's looks
-/// in-process (`ViewerLayoutTests`, `ScreenSnapshotTests`).
+/// S1 · My Games → S13 · a game's page → S12 · a session in the viewer, and back, on the running app. Adding,
+/// deleting, sessions and what a relaunch shows are unit-tested (`LibraryModelTests`, `SessionsModelTests`), the
+/// screens' layout and looks in-process (`GamePageLayoutTests`, `ScreenSnapshotTests`).
 final class LibraryUITests: UITestCase {
     private static let sampleRow = "game-power-plant-rush.pdf"
 
@@ -13,19 +13,71 @@ final class LibraryUITests: UITestCase {
 
     private var listBar: XCUIElement { app.navigationBars["My Games"] }
     private var sampleRow: XCUIElement { app.buttons[Self.sampleRow] }
+    private var gamePage: XCUIElement { any("gamePage") }
+    private var start: XCUIElement { app.buttons["startSession"] }
 
-    private func backToList() {
-        app.navigationBars.buttons["My Games"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["addRulebook"].waitForExistence(timeout: 3))
+    /// The navigation bar's Back button, whatever it is titled.
+    private func back() {
+        let bar = app.navigationBars.firstMatch
+        let id = bar.buttons["BackButton"]
+        (id.exists ? id : bar.buttons.element(boundBy: 0)).tap()
     }
 
-    /// Empty list → Try the Sample opens the new game; ask, go back to the list (the game is in it),
-    /// open it again: the same game resumes with its answer.
+    /// The system's interactive pop: a drag from the screen's leading edge.
+    private func edgeSwipeBack() {
+        let window = app.windows.firstMatch
+        let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
+    }
+
+    private func onMyGames() -> Bool { app.buttons["addRulebook"].waitForExistence(timeout: 3) && !gamePage.exists }
+
+    /// #47, the owner's priority: tapping a game pushes its full-screen page (no sheet), and both Back and the edge
+    /// swipe return to My Games. The viewer is only ever pushed above the game page: Back from it lands there.
+    func testGamePageBackByButtonAndEdgeSwipe() {
+        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
+        XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
+
+        sampleRow.tap()
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "a tap pushes the game page")
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+        XCTAssertFalse(pdf.exists, "no viewer until a session starts")
+        back()
+        XCTAssertTrue(onMyGames(), "Back returns to My Games")
+
+        sampleRow.tap()
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3))
+        edgeSwipeBack()
+        XCTAssertTrue(onMyGames(), "the edge swipe returns to My Games")
+
+        sampleRow.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        start.tap()
+        XCTAssertTrue(pdf.waitForExistence(timeout: 5), "Start Session pushes the viewer")
+        back()
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "Back from the viewer lands on the game page")
+        XCTAssertTrue(app.buttons["continueSession"].waitForExistence(timeout: 3), "with the session to continue")
+        edgeSwipeBack()
+        XCTAssertTrue(onMyGames())
+
+        // My Games' Playing row resumes in one tap, still above the game page.
+        let playing = app.buttons["playing-power-plant-rush.pdf"]
+        XCTAssertTrue(playing.waitForExistence(timeout: 3))
+        playing.tap()
+        XCTAssertTrue(pdf.waitForExistence(timeout: 5))
+        back()
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "a Playing row's viewer also sits above the game page")
+    }
+
+    /// Empty list → Try the Sample opens its game page → Start Session → ask; back to the list (the game is in it,
+    /// and Playing); its row resumes the session with its answer.
     func testTrySampleOpenGoBackAndResume() {
         launch(["-emptyLibrary", "YES"])
         XCTAssertTrue(listBar.waitForExistence(timeout: 5), "the app opens on My Games")
         XCTAssertTrue(app.buttons["trySample"].waitForExistence(timeout: 5))
         app.buttons["trySample"].tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the new game's page")
+        start.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Power plant rush"].exists)
         let field = app.textFields["askField"]
@@ -34,15 +86,21 @@ final class LibraryUITests: UITestCase {
         field.typeText("what happens to my energy at end of turn if I have the battery\n")
         XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 8))
         app.buttons["closeAnswer"].tap()
-        backToList()
+        back()
+        XCTAssertTrue(gamePage.waitForExistence(timeout: 3))
+        back()
+        XCTAssertTrue(onMyGames())
         XCTAssertFalse(pdf.exists)
         XCTAssertTrue(sampleRow.waitForExistence(timeout: 3))
         XCTAssertTrue(sampleRow.label.contains("Opened"), "row shows when it was last used: \(sampleRow.label)")
+        let playing = app.buttons["playing-power-plant-rush.pdf"]
+        XCTAssertTrue(playing.label.contains("1 question"), playing.label)
         shot("02-list")
-        sampleRow.tap()
+        playing.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
         app.navigationBars.buttons["More"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 2), "the answer is still there")
+        XCTAssertTrue(app.buttons["Questions"].exists)
         XCTAssertFalse(app.buttons["Settings"].exists, "Settings lives on My Games, not the viewer's ⋯")
     }
 }

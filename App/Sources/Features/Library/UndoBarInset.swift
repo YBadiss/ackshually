@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Shows the library's undo bar ("Deleted Root · Undo", "Removed Riverfolk · Undo") at the bottom of a screen
-/// (My Games, Playing with), and lets it go after `theme.layout.undoBarDuration`; the undo itself stays (shake)
+/// (My Games, a game page), and lets it go after `theme.layout.undoBarDuration`; the undo itself stays (shake)
 /// until the app goes to the background.
 struct UndoBarInset: ViewModifier {
     var library: LibraryModel

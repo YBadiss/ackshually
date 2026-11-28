@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// One rulebook in "Playing with" (S13): the title and a trailing checkmark when it is in play (a standard
-/// selection list). Core books are checked (dimmed: they can't be unticked); tapping an add-on ticks it.
+/// One rulebook on a game's page (S13, New Session): the title and a trailing checkmark when it is in play in the
+/// next session (a standard selection list). Core books are checked (dimmed: they can't be unticked); tapping an
+/// add-on ticks it.
 struct BookRow: View {
-    var book: PlayingWithContent.Book
+    var book: GamePageContent.Book
     var onToggle: () -> Void
     @Environment(\.theme) private var theme
 
@@ -15,7 +16,7 @@ struct BookRow: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(book.inPlay ? .isSelected : [])
                 .accessibilityValue(book.inPlay ? "Playing with" : "Not tonight")
-                .accessibilityHint("Ticks or unticks this add-on for tonight")
+                .accessibilityHint("Ticks or unticks this add-on for the next session")
         }
     }
 
@@ -39,12 +40,12 @@ struct BookRow: View {
 
 #Preview("States") {
     List {
-        BookRow(book: PlayingWithFixtures.content.core[0]) {}
-        ForEach(PlayingWithFixtures.content.addOns) { BookRow(book: $0) {} }
+        BookRow(book: GamePageFixtures.books[0]) {}
+        ForEach(GamePageFixtures.ongoing.addOns) { BookRow(book: $0) {} }
     }
     .themed()
 }
 #Preview("AX5, dark") {
-    List { ForEach(PlayingWithFixtures.content.addOns) { BookRow(book: $0) {} } }
+    List { ForEach(GamePageFixtures.ongoing.addOns) { BookRow(book: $0) {} } }
         .themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

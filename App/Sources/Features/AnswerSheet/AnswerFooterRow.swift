@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// Under the shelf (sheet below the large detent): the follow-up field and thumbs up/down, in their
-/// own row instead of inside a closing card. Stacks at accessibility text sizes.
+/// own row instead of inside a closing card. Stacks at accessibility text sizes. A past session (S12) keeps the thumbs
+/// but has no follow-up field (Resume Session first).
 struct AnswerFooterRow: View {
     @Binding var draft: String
     var voice: AskController
     var rating: Bool?
+    var showsField = true
     var onRate: (Bool) -> Void
     var onSend: (String) -> Void
     @Environment(\.theme) private var theme
@@ -16,7 +18,11 @@ struct AnswerFooterRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.spacing.s))
             : AnyLayout(HStackLayout(spacing: theme.spacing.s))
         layout {
-            AskField(text: $draft, voice: voice, placeholder: "Ask a follow-up", style: .inline, onSend: onSend)
+            if showsField {
+                AskField(text: $draft, voice: voice, placeholder: "Ask a follow-up", style: .inline, onSend: onSend)
+            } else {
+                Spacer(minLength: 0)
+            }
             FeedbackButtons(rating: rating, onRate: onRate)
                 .fixedSize()
         }

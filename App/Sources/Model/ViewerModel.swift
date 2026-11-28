@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// One game's viewer session (created per rulebook by `LibraryModel`, kept when you go back). A thin
+/// One session's viewer (created by `LibraryModel` for a game's session, S12, or a file; kept when you go back). A thin
 /// coordinator over its parts, which views use directly:
 /// - `session` (`AnswerSession`): asking, streaming, stop/retry, follow-ups, failures, feedback;
 /// - `navigator` (`CardNavigator`): cards, branches, the quote pager, "More";
@@ -193,11 +193,19 @@ final class ViewerModel {
         #endif
     }
 
+    // MARK: Session (S12)
+
+    /// A recorded answer of the session, on the sheet again (opening a session, ⋯ → Questions, a good answer).
+    func show(_ turn: SessionTurn) {
+        present(LiveAnswer(turn), phase: .done, route: nil)
+        detent = .medium
+    }
+
     // MARK: Previews / screenshots
 
-    /// Shows an answer without streaming (previews, `-present`). Highlights are placed synchronously.
-    func present(_ live: LiveAnswer, phase: AnswerPhase) {
-        session.present(live, phase: phase)
+    /// Shows an answer without streaming (previews, `-present`, a recorded answer). Highlights are placed synchronously.
+    func present(_ live: LiveAnswer, phase: AnswerPhase, route: AnswerRoute.Kind? = .demo) {
+        session.present(live, phase: phase, route: route)
         sheetClosed = false
         for e in (live.steps + live.branches.flatMap(\.steps)).flatMap(\.evidence) {
             if let h = highlights.placeNow(e) { logMatch(e, h) }
