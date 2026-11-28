@@ -19,8 +19,10 @@ permissions:
 # Branch pushes (this repo's own code) run on the owner's Namespace runners (profile ackshually-macos: 6 vCPU
 # M4, macOS 27.2, Xcode 27.2, cache volume); fork pull requests never do, they stay on GitHub's free runners.
 # TestFlight, Build cache and the What changed job stay on GitHub.
+# Off switch: the repository variable NAMESPACE_OFF=true sends every run back to GitHub's runners (e.g. when
+# Namespace has no Macs to hand out): `gh variable set NAMESPACE_OFF --body true`; delete it to switch back.
 env:
-  CACHE_MODE: ${{ github.event_name == 'pull_request' && 'restore' || 'namespace' }}
+  CACHE_MODE: ${{ (github.event_name == 'pull_request' || vars.NAMESPACE_OFF == 'true') && 'restore' || 'namespace' }}
 
 defaults:
   run:
@@ -58,7 +60,7 @@ jobs:
   unit:
     name: Core and Unit
     needs: changes
-    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
+    runs-on: ${{ (github.event_name == 'pull_request' || vars.NAMESPACE_OFF == 'true') && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,7 +102,7 @@ jobs:
     name: Console check (Smoke)
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
+    runs-on: ${{ (github.event_name == 'pull_request' || vars.NAMESPACE_OFF == 'true') && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
