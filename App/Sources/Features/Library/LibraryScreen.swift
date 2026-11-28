@@ -48,10 +48,6 @@ struct LibraryScreen: View {
         }
         // S14: ＋ → "Add N Rulebooks".
         .addRulebooksSheet(library)
-        .confirmationDialog(library.pendingDeletion?.question ?? "", item: $library.pendingDeletion, titleVisibility: .visible) { d in
-            Button(d.confirmTitle, role: .destructive, action: confirmDeletion)
-                .accessibilityIdentifier("confirmDelete")
-        } message: { Text($0.detail) }
         .alert("Rename Game", isPresented: $isRenaming, presenting: renaming) { game in
             TextField("Name", text: $newName)
                 .accessibilityIdentifier("renameGameField")
@@ -59,10 +55,6 @@ struct LibraryScreen: View {
             Button("Rename") { library.renameGame(game.id, to: newName) }
         }
         .environment(library)
-    }
-
-    private func confirmDeletion() {
-        library.confirmDeletion(undoManager: undoManager)
     }
 
     private func rename(_ game: LibraryEntry) {
@@ -81,7 +73,7 @@ struct LibraryScreen: View {
                      loadCover: { await library.loadCover(for: $0, pixelWidth: $1, scale: $2) },
                      onOpen: { library.navigationPath = [.game(id: $0.id)] },
                      onRename: rename,
-                     onDelete: { library.requestDelete($0, undoManager: undoManager) })
+                     onDelete: { library.swipeDelete($0, undoManager: undoManager) })
                 .alert("Couldn't Open the Rulebook", item: $library.error) { _ in } message: { Text($0) }
         }
     }

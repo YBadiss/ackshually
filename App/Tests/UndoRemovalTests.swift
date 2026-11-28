@@ -131,6 +131,16 @@ final class UndoRemovalTests: XCTestCase {
         XCTAssertNil(library.undoBar, "the bar times out")
     }
 
+    /// #72: a full swipe's row still reports a tap after the game is gone; that push opens nothing and must not
+    /// dismiss the bar (on the device the bar never showed after deleting by full swipe).
+    func testAPushForTheDeletedGameKeepsTheUndoBar() throws {
+        let game = try XCTUnwrap(library.game(id))
+        action { library.swipeDelete(game, undoManager: undo) }
+        library.navigationPath = [.game(id: id)]
+        XCTAssertTrue(library.path.isEmpty, "nothing opens")
+        XCTAssertNotNil(library.undoBar, "the bar stays")
+    }
+
     func testUndoBarUndoesTheLatestDeletion() throws {
         let game = try XCTUnwrap(library.game(id))
         action { library.delete([game], undoManager: undo) }

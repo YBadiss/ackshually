@@ -154,15 +154,13 @@ final class AddRulebooksModelTests: XCTestCase {
 
     // MARK: Removing
 
-    func testDeletingAGameWithSeveralBooksAsksFirst() async throws {
+    /// A game with several books goes at once too (#72); its files wait in the pending-deletion folder (Undo).
+    func testDeletingAGameWithSeveralBooksGoesAtOnce() async throws {
         let l = library()
         let game = try XCTUnwrap(l.game(id))
-        l.requestDelete([game])
-        XCTAssertEqual(l.pendingDeletion?.question, "Delete Power plant rush and its 2 rulebooks?")
-        XCTAssertNotNil(l.game(id), "not before the confirmation")
-        l.confirmDeletion()
+        l.swipeDelete(game)
         XCTAssertNil(l.game(id))
-        await eventually("files deleted") { !exists(id) && !exists(solar) }
+        await eventually("files moved out of the library") { !exists(id) && !exists(solar) }
     }
 
     func testEditDeleteSeveralAndRemoveAll() throws {
@@ -170,12 +168,9 @@ final class AddRulebooksModelTests: XCTestCase {
         storage = InMemoryLibraryStorage(index: index)
         let m = LibraryModel(dependencies: .inMemory(library: storage))
         let one = try XCTUnwrap(m.game("c.pdf"))
-        m.requestDelete([one])
-        XCTAssertNil(m.pendingDeletion, "one game with one book goes at once")
+        m.swipeDelete(one)
         XCTAssertNil(m.game("c.pdf"))
-        m.requestDelete(m.games)
-        XCTAssertEqual(m.pendingDeletion?.question, "Delete 2 games and their 2 rulebooks?")
-        m.confirmDeletion()
+        m.delete(m.games)
         XCTAssertTrue(m.games.isEmpty)
         XCTAssertTrue(storage.loadIndex().isEmpty, "saved")
 
