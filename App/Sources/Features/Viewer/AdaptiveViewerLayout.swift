@@ -145,6 +145,13 @@ struct AdaptiveViewerLayout: View {
 
     private var floatingControls: some View {
         VStack(spacing: theme.spacing.m) {
+            // S2: while the server reads scanned pages, just above the ask field (or the sheet).
+            if let p = model.preparation.progress {
+                ScanProgressLine(done: p.done, total: p.total, waiting: p.waiting)
+                    .frame(maxWidth: theme.layout.askFieldMaxWidth)
+                    .padding(.horizontal, theme.spacing.xl)
+                    .transition(.opacity)
+            }
             if showsAskField {
                 askArea
                     .frame(maxWidth: theme.layout.askFieldMaxWidth)
@@ -157,6 +164,7 @@ struct AdaptiveViewerLayout: View {
         // Above the sheet's top edge (the sheet is a separate presentation, not in this stack).
         .padding(.bottom, sheetPresented ? max(covered - container.safeBottom, 0) + theme.spacing.m : 0)
         .animation(theme.sheetAnimation, value: showsAskField)
+        .animation(.smooth, value: model.preparation.progress == nil)
     }
 
     @ViewBuilder private var askArea: some View {

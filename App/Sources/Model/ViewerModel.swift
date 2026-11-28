@@ -21,6 +21,8 @@ final class ViewerModel {
     let highlights: HighlightStore
     let pdfFocus = PDFFocusModel()
     let presentation = ViewerPresentation()
+    /// The books on the server: the scanned pages' reading progress (S2, #56).
+    let preparation: BookPreparationModel
     let providers: any AnswerProviderFactory
 
     /// The document on screen and asked about: the game's books in play (S13), joined.
@@ -36,8 +38,9 @@ final class ViewerModel {
     @ObservationIgnored private let placeOverride: HighlightStore.Placer?
 
     init(rulebook: LoadedRulebook, providers: any AnswerProviderFactory, route: GameRoute? = nil,
-         place: HighlightStore.Placer? = nil) {
+         place: HighlightStore.Placer? = nil, preparation: (any BookPreparation)? = nil) {
         self.route = route
+        self.preparation = BookPreparationModel(preparation: preparation ?? ScriptedPreparation())
         self.providers = providers
         placeOverride = place
         session = AnswerSession(rulebook: rulebook, providers: providers)
@@ -132,7 +135,9 @@ final class ViewerModel {
     var highlightChrome: HighlightChrome? {
         guard sheetVisible, pdfFocus.focus != nil else { return nil }
         let h = currentHighlight
-        let note = h?.note ?? (h?.kind == .wholePage ? HighlightPlacer.notFoundNote : nil)
+        // Scanned pages not read yet (S2): the whole page, and why.
+        let wholePageNote = preparation.progress != nil ? Self.readingNote : HighlightPlacer.notFoundNote
+        let note = h?.note ?? (h?.kind == .wholePage ? wholePageNote : nil)
         let count = navigator.currentStep?.evidence.count ?? 0
         guard note != nil || count > 1 else { return nil }
         // Several books: the pager says which book the passage is in ("Riverfolk p.4").
@@ -141,6 +146,8 @@ final class ViewerModel {
         return HighlightChrome(evidenceIndex: navigator.evidenceIndex, evidenceCount: count, note: note,
                                noteKind: h.map { HighlightNoteKind($0.match) } ?? .info, location: location)
     }
+
+    static let readingNote = "Still reading scanned pages: the whole page for now."
 
     func nextEvidence() {
         guard navigator.nextEvidence() else { return }

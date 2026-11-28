@@ -46,7 +46,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
 
     static func books(for r: AnswerRequest) -> [Book] {
         let sources = r.sources ?? [RulebookSource(title: r.contents?.parts.first?.title ?? r.documentTitle, role: .core, pdf: r.pdf)]
-        return sources.map { Book(id: SHA256.hash(data: $0.pdf).map { String(format: "%02x", $0) }.joined(), source: $0) }
+        return sources.map { Book(id: RulebookServer.id(of: $0.pdf), source: $0) }
     }
 
     // MARK: Request
@@ -137,18 +137,8 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
 
     /// Sends the books the server doesn't have (it checks by sha256 first, so an unchanged book is never resent).
     func upload(_ books: [Book]) async throws {
-        for b in books {
-            let (_, head) = try await authorized(request("v1/rulebooks/\(b.id)", method: "HEAD")) { try await session.data(for: $0) }
-            if (head as? HTTPURLResponse)?.statusCode == 200 { continue }
-            var put = request("v1/rulebooks", method: "PUT")
-            put.setValue("application/pdf", forHTTPHeaderField: "content-type")
-            let (data, resp) = try await authorized(put) { try await session.upload(for: $0, from: b.source.pdf) }
-            let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else {
-                throw ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self),
-                                     retryAfter: (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init))
-            }
-        }
+        let server = RulebookServer(baseURL: config.baseURL, auth: config.auth, timeout: config.requestTimeout, session: session)
+        for b in books { try await server.upload(b.source.pdf) }
     }
 }
 

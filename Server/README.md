@@ -95,13 +95,22 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`) → `{"id": sha256, "pages": n}` |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
+| `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done}}`: OCR progress; asking puts the book first in the OCR queue |
+| `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
+| `DELETE /v1/rulebooks/<sha256>` | forget the book and cancel its OCR (the user removed it) |
+
+**OCR (spec S2, #56):** each upload is checked page by page (`Engine/src/ocr/detect.ts`); pages with no real text
+layer are OCR'd in the background with tesseract.js (`OCR_WORKERS`, default 1; 0 turns OCR off) and written back
+into a copy of the PDF as invisible text, which replaces the upload under the same id. One book at a time, the
+one whose status was asked for last first. `ocr.state`: `checking`, `queued`, `reading`, `done`, `none` (nothing to
+read), `failed`, `off`. Like the PDFs, OCR results live in memory only.
 
 Rulebooks are kept in memory only, never on disk. Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
 again (it checks with `HEAD` first).
 
-Node 24 runs the TypeScript directly (type stripping), so there is no build step. The only runtime dependency is the
-engine's PDFium (WebAssembly). The deploy installs it on the droplet from `Engine/package-lock.json`, with install
+Node 24 runs the TypeScript directly (type stripping), so there is no build step. The runtime dependencies are the
+engine's PDFium and Tesseract (both WebAssembly, with the English OCR model from npm: nothing to apt-get). The deploy installs it on the droplet from `Engine/package-lock.json`, with install
 scripts off.
 
 ## Run locally

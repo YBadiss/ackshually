@@ -139,6 +139,14 @@ enum Library {
 
     static let sampleExpansionFileName = "solar-expansion.pdf"
 
+    /// The OCR'd copy (#56) takes the book's place, only while the book is still in the library (not removed
+    /// meanwhile). Atomic: a reader sees the old or the new file.
+    static func replaceFile(named fileName: String, with data: Data, in folder: URL = folder) {
+        let u = folder.appending(path: fileName)
+        guard FileManager.default.fileExists(atPath: u.path), PDFDocument(data: data) != nil else { return }
+        try? data.write(to: u, options: .atomic)
+    }
+
     static func deleteFile(named fileName: String) {
         try? FileManager.default.removeItem(at: url(for: fileName))
     }

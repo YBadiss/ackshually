@@ -1,0 +1,144 @@
+import Foundation
+import CryptoKit
+
+/// How far the server is with reading a book's scanned pages (spec S2, #56). The server OCRs a book once, when it
+/// is uploaded, for pages without a real text layer, and writes the words into a copy of the PDF as an invisible
+/// text layer; answers then read and highlight those pages like any other.
+public struct ServerOCRStatus: Codable, Equatable, Sendable {
+    public enum State: String, Codable, Sendable {
+        /// The server hasn't checked the pages yet.
+        case checking
+        /// Pages need reading; another book is being read first.
+        case queued
+        case reading
+        /// Read: `pages` pages got a text layer (the copy is at `/v1/rulebooks/<id>/pdf`).
+        case done
+        /// Every page has real text: nothing to read.
+        case none
+        case failed
+        /// OCR is off on the server.
+        case off
+        /// A state this app doesn't know (a newer server).
+        case unknown
+
+        public init(from decoder: Decoder) throws {
+            self = State(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+        }
+    }
+
+    public var state: State
+    /// Pages that need reading.
+    public var pages: Int
+    /// Of those, pages read so far.
+    public var done: Int
+
+    public init(state: State, pages: Int = 0, done: Int = 0) {
+        self.state = state
+        self.pages = pages
+        self.done = done
+    }
+
+    /// Still working: checking, queued or reading.
+    public var isWorking: Bool { state == .checking || state == .queued || state == .reading }
+
+    /// The copy with the text layer is worth fetching.
+    public var hasCopy: Bool { state == .done && pages > 0 }
+}
+
+/// The rulebook routes of the ackshually server (`Server/src/engine.ts`): books are known by the sha256 of their
+/// bytes. Used by `ServerEngineProvider` (upload what's missing) and by the app (OCR progress, the OCR'd copy,
+/// forgetting a removed book).
+public struct RulebookServer: Sendable {
+    public var baseURL: URL
+    /// The session token for every request; on a 401 it's invalidated and the request sent once more.
+    public var auth: any SessionTokenSource
+    public var timeout: TimeInterval
+    private let session: URLSession
+
+    public init(baseURL: URL, auth: any SessionTokenSource, timeout: TimeInterval = 120, session: URLSession = .shared) {
+        self.baseURL = baseURL
+        self.auth = auth
+        self.timeout = timeout
+        self.session = session
+    }
+
+    /// A fixed token (tests).
+    public init(baseURL: URL, token: String, timeout: TimeInterval = 120, session: URLSession = .shared) {
+        self.init(baseURL: baseURL, auth: StaticToken(token), timeout: timeout, session: session)
+    }
+
+    /// A book's id on the server.
+    public static func id(of pdf: Data) -> String {
+        SHA256.hash(data: pdf).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func request(_ path: String, method: String) -> URLRequest {
+        var req = URLRequest(url: baseURL.appendingPathComponent(path))
+        req.httpMethod = method
+        req.timeoutInterval = timeout
+        return req
+    }
+
+    /// Sends `req` with the session token; a 401 invalidates it, and the request goes once more with a new one.
+    private func authorized<T>(_ req: URLRequest, _ send: (URLRequest) async throws -> (T, URLResponse)) async throws -> (T, URLResponse) {
+        var req = req
+        let token = try await auth.token()
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        let first = try await send(req)
+        guard (first.1 as? HTTPURLResponse)?.statusCode == 401 else { return first }
+        await auth.invalidate(token)
+        let fresh = try await auth.token()
+        guard fresh != token else { return first }
+        req.setValue("Bearer \(fresh)", forHTTPHeaderField: "authorization")
+        return try await send(req)
+    }
+
+    private func data(_ path: String, method: String) async throws -> (Data, URLResponse) {
+        try await authorized(request(path, method: method)) { try await session.data(for: $0) }
+    }
+
+    private static func check(_ data: Data, _ response: URLResponse, ok: Set<Int> = [200]) throws {
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 0
+        guard ok.contains(status) else {
+            throw ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self),
+                                 retryAfter: http?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init))
+        }
+    }
+
+    /// Sends the book unless the server has it (checked by sha256 first, so an unchanged book is never resent).
+    public func upload(_ pdf: Data) async throws {
+        let (_, head) = try await data("v1/rulebooks/\(Self.id(of: pdf))", method: "HEAD")
+        if (head as? HTTPURLResponse)?.statusCode == 200 { return }
+        var put = request("v1/rulebooks", method: "PUT")
+        put.setValue("application/pdf", forHTTPHeaderField: "content-type")
+        let (reply, resp) = try await authorized(put) { try await session.upload(for: $0, from: pdf) }
+        try Self.check(reply, resp)
+    }
+
+    /// The book's OCR progress; nil when the server doesn't have it (never uploaded, or forgotten since). Asking
+    /// also tells the server this is the book on screen: it is read first.
+    public func status(id: String) async throws -> ServerOCRStatus? {
+        let (data, resp) = try await data("v1/rulebooks/\(id)", method: "GET")
+        if (resp as? HTTPURLResponse)?.statusCode == 404 { return nil }
+        try Self.check(data, resp)
+        struct Reply: Decodable { var present: Bool; var ocr: ServerOCRStatus? }
+        let r = try JSONDecoder().decode(Reply.self, from: data)
+        guard r.present else { return nil }
+        // An older server (no OCR) says nothing: nothing to read.
+        return r.ocr ?? ServerOCRStatus(state: .off)
+    }
+
+    /// The book as the server's engine reads it: once OCR is done, the copy with the invisible text layer.
+    public func copy(id: String) async throws -> Data {
+        let (data, resp) = try await data("v1/rulebooks/\(id)/pdf", method: "GET")
+        try Self.check(data, resp)
+        return data
+    }
+
+    /// The user removed the book: the server stops reading it and forgets it.
+    public func forget(id: String) async throws {
+        let (data, resp) = try await data("v1/rulebooks/\(id)", method: "DELETE")
+        try Self.check(data, resp, ok: [200, 204, 404])
+    }
+}

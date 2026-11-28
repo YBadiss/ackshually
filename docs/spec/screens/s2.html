@@ -9,9 +9,12 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s2"><div>
-  <h3>S2 · New game, preparing <span class="mtag">M2 · OCR: M3, #56</span></h3>
-  <ul><li>Built: the PDF is <b>readable and askable immediately</b>.</li>
-  <li><i>Planned (#56, in progress):</i> pages without text (scans, outlined text) are OCR'd on the server; a thin progress line shows only while that runs. Until then, highlights on those pages fall back to the whole page.</li></ul>
+  <h3>S2 · New game, preparing <span class="mtag">M2 · OCR on the server: #56</span></h3>
+  <ul><li>The PDF is <b>readable and askable immediately</b>.</li>
+  <li>Opening a book's viewer uploads it (only if the server doesn't have it). The server checks every page; pages with no real text layer (scans, photos, outlined text, mis-mapped glyphs) are OCR'd in the background, the book on screen first.</li>
+  <li>A thin progress line above the ask field says "Reading scanned pages 3/8" ("Waiting to read scanned pages" while another book goes first), only while pages are being read.</li>
+  <li><b>Asking before the pages are read</b> answers at once (the model still sees the page images); highlights on pages not read yet show the whole page, with "Still reading scanned pages: the whole page for now."</li>
+  <li>Once read, the OCR'd copy replaces the book in the library: search and selection work on the phone, and the server never reads it again. Removing a book stops its OCR.</li></ul>
 </div><div class="shot" data-screen="s2"></div></section>
 
 </main>

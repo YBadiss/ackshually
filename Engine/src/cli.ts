@@ -14,7 +14,8 @@ const usage = `usage (from Engine/):
   npm run engine -- match PDF PAGE "QUOTE"             one quote → highlight
   npm run engine -- render-diffs [--swift DIR] [--ts DIR]
                                                       crops where the engines disagree (red Swift, blue TS)
-  npm run engine -- run [options]                      live eval through this engine (see src/run.ts)`
+  npm run engine -- run [options]                      live eval through this engine (see src/run.ts)
+  npm run engine -- ocr-eval [--lang eng]             scanned variants of Azul / Power Grid, OCR'd, vs the text PDFs`
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const args = process.argv.slice(2)
@@ -60,6 +61,11 @@ switch (cmd) {
   case 'run': {
     const { run } = await import('./run.ts')
     await run(root, args)
+    break
+  }
+  case 'ocr-eval': {
+    const { ocrEval } = await import('./ocrEval.ts')
+    await ocrEval(root, args)
     break
   }
   default:

@@ -56,6 +56,9 @@ final class LibraryModel {
     @ObservationIgnored private let storage: any LibraryStorage
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private let suggestions: any RulebookSuggestions
+    @ObservationIgnored private let preparation: any BookPreparation
+    /// Books uploaded for a viewer, by file name → their id on the server, so removing one stops its OCR (#56).
+    @ObservationIgnored private var serverIDs: [String: String] = [:]
     @ObservationIgnored private var sortTask: Task<Void, Never>?
     /// What happens once the review sheet is gone (one sheet can't present while another dismisses).
     @ObservationIgnored private var afterReview: (@MainActor () -> Void)?
@@ -78,6 +81,7 @@ final class LibraryModel {
         storage = dependencies.library
         providers = dependencies.providers
         suggestions = dependencies.suggestions
+        preparation = dependencies.preparation
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
         isLoaded = loadIndex
@@ -112,9 +116,34 @@ final class LibraryModel {
 
     private func newViewer(_ rb: LoadedRulebook, route: GameRoute) -> ViewerModel {
         viewers.removeAll { $0.route == route }
-        let v = ViewerModel(rulebook: rb, providers: providers, route: route)
+        let v = ViewerModel(rulebook: rb, providers: providers, route: route, preparation: preparation)
         keep(v)
+        prepare(v)
         return v
+    }
+
+    /// Uploads the viewer's books so the server reads their scanned pages now (S2, #56); a library book's OCR'd
+    /// copy replaces its file, so its text layer stays on the device. Not the sample (demo answers).
+    private func prepare(_ v: ViewerModel) {
+        let rb = v.rulebook
+        guard !rb.isSample else { return }
+        let inLibrary: Bool = if case .session? = v.route { true } else { false }
+        let books = zip(rb.fileNames, rb.sources).map { BookPreparationModel.Book(fileName: inLibrary ? $0 : nil, pdf: $1.pdf) }
+        for b in books { if let name = b.fileName { serverIDs[name] = RulebookServer.id(of: b.pdf) } }
+        let storage = storage
+        v.preparation.start(books) { [weak self] name, data in
+            guard let self, self.index.game(containing: name) != nil else { return }
+            storage.replace(fileName: name, with: data)
+            self.serverIDs[name] = RulebookServer.id(of: data)
+        }
+    }
+
+    /// Removed books: the server stops reading them.
+    private func forgetOnServer(_ fileNames: [String]) {
+        let ids = fileNames.compactMap { serverIDs.removeValue(forKey: $0) }
+        guard !ids.isEmpty else { return }
+        let preparation = preparation
+        Task { for id in ids { await preparation.forget(id: id) } }
     }
 
     /// A file that stays out of the library (launch arguments): no session.
@@ -321,6 +350,7 @@ final class LibraryModel {
         var removal = Removal(kind: .book(game.books[position], gameID: id, position: position))
         removal.covers[fileName] = covers.removeValue(forKey: fileName)
         storage.moveToPending(fileName: fileName)
+        forgetOnServer([fileName])
         remember(removal, undoManager: undoManager)
         restageViewers(of: id)
     }
@@ -556,6 +586,7 @@ final class LibraryModel {
             storage.moveToPending(fileName: name)
         }
         removal.sessions = sessions.remove(removed.map(\.id))
+        forgetOnServer(removal.fileNames)
         forget(removed)
         remember(removal, undoManager: undoManager)
     }

@@ -5,6 +5,7 @@ import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { authenticate } from './auth.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
+import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import type { Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
@@ -86,7 +87,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     log,
     newChallenge: options.newChallenge,
   })
-  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log })
+  const ocr = config.ocrWorkers > 0 ? new TesseractJsEngine({ workers: config.ocrWorkers }) : null
+  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log, ocr })
 
   /**
    * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
@@ -128,8 +130,9 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const session = authorize(req, res)
     if (!session) return
     const client = session.subject
-    // Checking for a rulebook is free; uploads, answers and highlights count against the per-minute limit.
-    if (req.method !== 'HEAD' && req.method !== 'GET') {
+    // Checking for a rulebook (and its OCR progress) and forgetting one are free; uploads, answers and
+    // highlights count against the per-minute limit.
+    if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE') {
       const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
     }
@@ -230,7 +233,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
   }
 
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0] ?? '/'
     if (req.method === 'GET' && path === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' })
@@ -259,4 +262,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
     sendError(res, 404, 'not_found_error', 'Not found')
   })
+  // OCR workers are threads: stop them with the server.
+  server.on('close', () => void ocr?.close())
+  return server
 }

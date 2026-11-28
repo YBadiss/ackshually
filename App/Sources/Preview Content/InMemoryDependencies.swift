@@ -13,11 +13,45 @@ extension AppDependencies {
                          settings: InMemorySettings = InMemorySettings(),
                          library: InMemoryLibraryStorage = InMemoryLibraryStorage(),
                          providers: (any AnswerProviderFactory)? = nil,
-                         suggestions: (any RulebookSuggestions)? = nil) -> AppDependencies {
+                         suggestions: (any RulebookSuggestions)? = nil,
+                         preparation: (any BookPreparation)? = nil) -> AppDependencies {
         AppDependencies(credentials: credentials, settings: settings, library: library,
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
-                        suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials))
+                        suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
+                        preparation: preparation ?? ScriptedPreparation())
     }
+}
+
+/// The server's OCR for previews and tests (#56): each book's statuses in turn (the last one repeats), a fixed
+/// copy, and what was uploaded and forgotten. Unavailable (no server) by default.
+final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
+    let isAvailable: Bool
+    private let state: Mutex<(statuses: [ServerOCRStatus?], next: Int, uploads: Int, forgotten: [String])>
+    let copyData: Data
+
+    init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8)) {
+        isAvailable = available
+        state = Mutex((statuses, 0, 0, []))
+        copyData = copy
+    }
+
+    var uploads: Int { state.withLock { $0.uploads } }
+    var forgotten: [String] { state.withLock { $0.forgotten } }
+
+    func upload(_ pdf: Data) async throws { state.withLock { $0.uploads += 1 } }
+
+    func status(id: String) async throws -> ServerOCRStatus? {
+        state.withLock { s in
+            guard !s.statuses.isEmpty else { return ServerOCRStatus(state: .none) }
+            let i = min(s.next, s.statuses.count - 1)
+            s.next += 1
+            return s.statuses[i]
+        }
+    }
+
+    func copy(id: String) async throws -> Data { copyData }
+
+    func forget(id: String) async { state.withLock { $0.forgotten.append(id) } }
 }
 
 /// Suggestions for previews and tests: a fixed reply (or failure) after an optional delay; `nil` reply means

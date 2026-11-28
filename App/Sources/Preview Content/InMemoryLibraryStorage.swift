@@ -20,6 +20,7 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func reset() -> LibraryIndex { index.withLock { $0 = LibraryIndex(); return $0 } }
     func url(for fileName: String) -> URL { folder.appending(path: fileName) }
     func title(of url: URL) -> String { LoadedRulebook.prettyTitle(from: url, pdfTitle: nil) }
+    func replace(fileName: String, with data: Data) { Library.replaceFile(named: fileName, with: data, in: folder) }
     func delete(fileName: String) async { try? FileManager.default.removeItem(at: url(for: fileName)) }
     func moveToPending(fileName: String) { Library.moveToPending(fileName, in: folder) }
     func restoreFromPending(fileNames: [String]) -> Bool { Library.restoreFromPending(fileNames, in: folder) }

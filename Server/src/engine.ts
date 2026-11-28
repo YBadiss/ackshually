@@ -7,7 +7,9 @@ import { type BookRole, joinRulebooks, type RulebookContents } from '../../Engin
 import { matcherHighlighter, withHighlights } from '../../Engine/src/highlights.ts'
 import { defaultSelectionOptions, type PageSelectionMode } from '../../Engine/src/retrieval/pageIndex.ts'
 import type { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
+import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
+import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
@@ -15,7 +17,12 @@ import { costUSD, type Usage } from './usage.ts'
 // memory only, for `rulebookTTLMinutes` after their last use, up to `rulebookCacheBytes` in all.
 //
 //   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404
-//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n}
+//   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done}}: the book's OCR progress (S2); asking
+//                                 puts the book first in the OCR queue (it's the one on screen)
+//   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
+//                                 invisible text layer (the app keeps it, for PDFKit search and selection)
+//   DELETE /v1/rulebooks/<sha256> forget the book and cancel its OCR (the user removed it)
+//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}}
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?,
 //                                  pages?: "auto"} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
@@ -31,9 +38,12 @@ export class HttpError extends Error {
   }
 }
 
-/** Uploaded rulebooks by sha256, in memory, least recently used first out. */
+/** Uploaded rulebooks by sha256, in memory, least recently used first out. A book's bytes can be replaced under
+ *  the same id (its OCR'd copy); `version` counts the replacements. */
 export class RulebookStore {
-  private readonly entries = new Map<string, { pdf: Uint8Array; lastUsed: number }>()
+  private readonly entries = new Map<string, { pdf: Uint8Array; lastUsed: number; version: number }>()
+  /** Called for each book dropped (expired, evicted or deleted). */
+  onDrop: (id: string) => void = () => {}
   private bytes = 0
   private readonly maxBytes: number
   private readonly ttlMs: number
@@ -58,11 +68,31 @@ export class RulebookStore {
   put(pdf: Uint8Array): string {
     const id = createHash('sha256').update(pdf).digest('hex')
     if (!this.get(id)) {
-      this.entries.set(id, { pdf, lastUsed: this.now() })
+      this.entries.set(id, { pdf, lastUsed: this.now(), version: 0 })
       this.bytes += pdf.length
       while (this.bytes > this.maxBytes && this.entries.size > 1) this.drop(this.entries.keys().next().value!)
     }
     return id
+  }
+
+  /** New bytes for a book the store has (its OCR'd copy); false when it was dropped meanwhile. */
+  replace(id: string, pdf: Uint8Array): boolean {
+    const e = this.entries.get(id)
+    if (!e) return false
+    this.bytes += pdf.length - e.pdf.length
+    e.pdf = pdf
+    e.version++
+    return true
+  }
+
+  version(id: string): number {
+    return this.entries.get(id)?.version ?? -1
+  }
+
+  delete(id: string): boolean {
+    const had = this.entries.has(id)
+    this.drop(id)
+    return had
   }
 
   get size(): number {
@@ -79,6 +109,7 @@ export class RulebookStore {
     if (!e) return
     this.bytes -= e.pdf.length
     this.entries.delete(id)
+    this.onDrop(id)
   }
 }
 
@@ -161,10 +192,13 @@ export interface EngineDeps {
   /** Called once per answer with what it cost (also when the client hung up: what was seen so far). */
   record: (r: { client: string; status: number; durationMs: number; usage: Usage; costUSD: number }) => void
   log: (fields: Record<string, unknown>) => void
+  /** OCR for pages without a text layer; null turns it off. */
+  ocr?: OcrEngine | null
 }
 
 export class EngineRoutes {
   readonly rulebooks: RulebookStore
+  readonly ocr: OcrQueue
   private readonly parsed = new RulebookCache(8)
   private readonly providers = new Map<string, ClaudeProvider>()
   private readonly documents = new Map<string, Promise<{ pdf: Uint8Array; contents: RulebookContents; rulebook: RulebookIndex }>>()
@@ -173,6 +207,19 @@ export class EngineRoutes {
   constructor(deps: EngineDeps, now: () => number = Date.now) {
     this.deps = deps
     this.rulebooks = new RulebookStore(deps.config.rulebookCacheBytes, deps.config.rulebookTTLMinutes * 60_000, now)
+    this.ocr = new OcrQueue({
+      engine: deps.ocr ?? null,
+      log: deps.log,
+      // The OCR'd copy takes the upload's place; documents joined from the old bytes are rebuilt on next use.
+      onDone: (id, pdf) => {
+        this.rulebooks.replace(id, pdf)
+      },
+    })
+    this.rulebooks.onDrop = (id) => this.ocr.cancel(id)
+  }
+
+  private ocrStatus(id: string): OcrStatus {
+    return this.ocr.status(id)
   }
 
   private provider(model: string): ClaudeProvider {
@@ -190,7 +237,7 @@ export class EngineRoutes {
 
   /** The books joined (one book: its own bytes), parsed once per set and reused for the game's next questions. */
   private document(refs: BookRef[], gameTitle: string, notInPlay: string[]) {
-    const key = JSON.stringify([refs.map((b) => [b.id, b.title, b.role]), gameTitle, notInPlay])
+    const key = JSON.stringify([refs.map((b) => [b.id, this.rulebooks.version(b.id), b.title, b.role]), gameTitle, notInPlay])
     const pdfs = refs.map((b) => {
       const pdf = this.rulebooks.get(b.id)
       if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${b.id}: upload it first`)
@@ -214,9 +261,25 @@ export class EngineRoutes {
   async handle(req: IncomingMessage, res: ServerResponse, path: string, client: string): Promise<boolean> {
     const head = /^\/v1\/rulebooks\/([0-9a-f]{64})$/.exec(path)
     if ((req.method === 'HEAD' || req.method === 'GET') && head) {
-      const has = this.rulebooks.get(head[1]!) !== undefined
+      const id = head[1]!
+      const has = this.rulebooks.get(id) !== undefined
+      if (has && req.method === 'GET') this.ocr.want(id)
       res.writeHead(has ? 200 : 404, { 'content-type': 'application/json' })
-      res.end(req.method === 'GET' ? JSON.stringify({ id: head[1], present: has }) : undefined)
+      res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id) } : {}) }) : undefined)
+      return true
+    }
+    if (req.method === 'DELETE' && head) {
+      this.rulebooks.delete(head[1]!)
+      res.writeHead(204)
+      res.end()
+      return true
+    }
+    const file = /^\/v1\/rulebooks\/([0-9a-f]{64})\/pdf$/.exec(path)
+    if (req.method === 'GET' && file) {
+      const pdf = this.rulebooks.get(file[1]!)
+      if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${file[1]}: upload it first`)
+      res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(pdf.length), 'x-ocr-state': this.ocrStatus(file[1]!).state })
+      res.end(pdf)
       return true
     }
     if (req.method === 'PUT' && path === '/v1/rulebooks') {
@@ -228,9 +291,10 @@ export class EngineRoutes {
         throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
       }
       const id = this.rulebooks.put(pdf)
+      this.ocr.add(id, pdf)
       this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, pages })
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ id, pages }))
+      res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id) }))
       return true
     }
     if (req.method === 'POST' && path === '/v1/highlight') {
