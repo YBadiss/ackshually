@@ -30,7 +30,7 @@ final class DependenciesTests: XCTestCase {
         XCTAssertEqual(model.status.active, .none)
         model.save(" fake-override ", for: .tokenOverride)
         XCTAssertEqual(model.status.active, .tokenOverride)
-        XCTAssertEqual(credentials.route, .server(token: "fake-override", url: URL(string: "https://ackshually.badyass.xyz")!))
+        XCTAssertEqual(credentials.route, .server(proof: .token("fake-override"), url: URL(string: "https://ackshually.badyass.xyz")!))
         model.save(nil, for: .tokenOverride)
         XCTAssertEqual(model.status.active, .none)
         XCTAssertNil(credentials.route, "no token: no route (there is no direct-to-Anthropic mode)")

@@ -28,6 +28,8 @@ struct RouteStatusRow: View {
 
 #Preview {
     Form {
+        RouteStatusRow(status: Fixtures.routeAttested)
+        RouteStatusRow(status: Fixtures.routeAttestFellBack)
         RouteStatusRow(status: Fixtures.routeBundled)
         RouteStatusRow(status: Fixtures.routeOverride)
         RouteStatusRow(status: Fixtures.routeNone)

@@ -1,6 +1,7 @@
 import Foundation
 
-/// The ackshually server (`Server/`) and the app token that ships with the build. Both come from build
+/// The ackshually server (`Server/`) and the app token that ships with the build (the simulator's and DEBUG
+/// builds' credential, and App Attest's fallback during the rollout, #7). Both come from build
 /// settings (`App/Config/Base.xcconfig`, the token from the git-ignored `Secrets.xcconfig`) through
 /// Info.plist (`AckshuallyServerURL`, `AckshuallyAppToken`).
 ///

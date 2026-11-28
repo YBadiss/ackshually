@@ -115,6 +115,8 @@ public struct RulebookSorter: Sendable {
     public static let maxTokensCap = 4096
 
     public var credential: Credential
+    /// Through the ackshually server with a session token (the app); wins over `credential`.
+    public var auth: (any SessionTokenSource)?
     public var baseURL: URL
     public var model: String
     public var timeout: TimeInterval
@@ -127,6 +129,13 @@ public struct RulebookSorter: Sendable {
         self.model = model
         self.timeout = timeout
         self.session = session
+    }
+
+    /// Through the ackshually server with a session token, refreshed on a 401.
+    public init(auth: any SessionTokenSource, baseURL: URL, model: String = RulebookSorter.model, timeout: TimeInterval = 30,
+                session: URLSession = .shared) {
+        self.init(credential: .appToken(""), baseURL: baseURL, model: model, timeout: timeout, session: session)
+        self.auth = auth
     }
 
     // MARK: Sorting
@@ -153,9 +162,11 @@ public struct RulebookSorter: Sendable {
         req.httpMethod = "POST"
         req.timeoutInterval = timeout
         req.setValue("application/json", forHTTPHeaderField: "content-type")
-        switch credential {
-        case .apiKey(let key): req.setValue(key, forHTTPHeaderField: "x-api-key")
-        case .appToken(let token): req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        // With `auth`, `send` sets the session token.
+        switch (auth, credential) {
+        case (.some, _): break
+        case (nil, .apiKey(let key)): req.setValue(key, forHTTPHeaderField: "x-api-key")
+        case (nil, .appToken(let token)): req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         }
         req.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         req.httpBody = requestBody(files, games: games, preferredGameID: preferredGameID).data
@@ -177,7 +188,21 @@ public struct RulebookSorter: Sendable {
     }
 
     private func send(_ req: URLRequest) async throws -> String {
-        let (bytes, response) = try await session.bytes(for: req)
+        var req = req
+        var token: String?
+        if let auth {
+            token = try await auth.token()
+            req.setValue("Bearer \(token!)", forHTTPHeaderField: "authorization")
+        }
+        var (bytes, response) = try await session.bytes(for: req)
+        if let auth, let token, (response as? HTTPURLResponse)?.statusCode == 401 {
+            await auth.invalidate(token)
+            let fresh = try await auth.token()
+            if fresh != token {
+                req.setValue("Bearer \(fresh)", forHTTPHeaderField: "authorization")
+                (bytes, response) = try await session.bytes(for: req)
+            }
+        }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status != 200 {
             var body = ""

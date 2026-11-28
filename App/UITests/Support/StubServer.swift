@@ -3,13 +3,14 @@ import Network
 
 /// A local stand-in for the ackshually server's answer engine, so UI tests never reach the real one. It listens
 /// on 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
-/// `POST /v1/answer` according to the fake token:
+/// `POST /v1/auth/dev {token}` with the session `acks_<token>` (the simulator can't attest, so the app exchanges
+/// its developer token), then `POST /v1/answer` according to the token the session came from:
 ///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
 ///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
 ///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
 ///   (the daily cap). Error bodies use Anthropic's shape, like the server.
 final class StubServer: @unchecked Sendable {
-    struct Request { var method: String; var path: String; var headers: [String: String] }
+    struct Request { var method: String; var path: String; var headers: [String: String]; var body = "" }
 
     private let listener: NWListener
     private let queue = DispatchQueue(label: "stub-server")
@@ -50,6 +51,8 @@ final class StubServer: @unchecked Sendable {
                 let req = Self.parse(String(decoding: buf[..<head.lowerBound], as: UTF8.self))
                 let length = Int(req.headers["content-length"] ?? "0") ?? 0
                 if buf.count - head.upperBound >= length {
+                    var req = req
+                    req.body = String(decoding: buf[head.upperBound...], as: UTF8.self)
                     self.lock.withLock { self.requests.append(req) }
                     return self.respond(c, to: req)
                 }
@@ -71,8 +74,15 @@ final class StubServer: @unchecked Sendable {
     }
 
     private func respond(_ c: NWConnection, to req: Request) {
-        let token = req.headers["authorization"]?.replacingOccurrences(of: "Bearer ", with: "")
+        // A session token is acks_<the fake token it was exchanged for>.
+        let token = req.headers["authorization"]?.replacingOccurrences(of: "Bearer acks_", with: "")
         let response: String
+        if req.method == "POST", req.path == "/v1/auth/dev" {
+            let sent = (try? JSONSerialization.jsonObject(with: Data(req.body.utf8)) as? [String: String])?["token"] ?? ""
+            let body = #"{"token":"acks_\#(sent)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"dev:stub"}"#
+            response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
+            return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
+        }
         let uploaded = lock.withLock { self.uploaded }
         switch (req.method, req.path, token) {
         case ("HEAD", let p, "fake-ok") where p.hasPrefix("/v1/rulebooks/"):

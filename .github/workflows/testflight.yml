@@ -82,7 +82,8 @@ jobs:
 
       # Unsigned: signing happens once, at export, with Apple's cloud-managed distribution certificate (the API
       # key). Signing the archive made every fresh runner create an Apple Development certificate, until the
-      # account hit its limit. The app has no entitlements, so an unsigned archive loses nothing.
+      # account hit its limit. The App Attest entitlement isn't needed here: Apple runs TestFlight and App Store
+      # builds in the production environment whatever it says.
       - name: Archive (Release, unsigned)
         if: ${{ !inputs.list_certificates }}
         run: |
@@ -92,7 +93,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" ACKSHUALLY_COMMIT="$ACKSHUALLY_COMMIT" \
             ACKSHUALLY_BUILD_DATE="$ACKSHUALLY_BUILD_DATE" | xcbeautify --renderer github-actions
-          # The bundled token must be in the build (Settings would otherwise ask testers for one).
+          # The bundled token must be in the build: App Attest's fallback until a TestFlight build is confirmed
+          # attesting (#7); then this check and the token go.
           token=$(/usr/libexec/PlistBuddy -c 'Print :AckshuallyAppToken' "$ARCHIVE/Products/Applications/Ackshually.app/Info.plist")
           [ -n "$token" ] || { echo "::error::The archive has no bundled app token"; exit 1; }
 

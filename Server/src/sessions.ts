@@ -10,7 +10,7 @@ import { hashToken } from './auth.ts'
 export type Subject = string
 
 /** What the client says it is (logged; App Attest proves the app, not the platform). */
-export const PLATFORMS = ['ios', 'macos', 'android', 'web', 'dev'] as const
+export const PLATFORMS = ['ios', 'android', 'web', 'dev'] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 export interface Session {

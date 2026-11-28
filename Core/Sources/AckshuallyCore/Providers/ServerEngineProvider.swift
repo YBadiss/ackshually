@@ -11,16 +11,22 @@ import CryptoKit
 public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
     public struct Config: Sendable {
         public var baseURL: URL
-        public var token: String
+        /// The session token for every request; on a 401 it's invalidated and the request sent once more.
+        public var auth: any SessionTokenSource
         public var model: String
         /// Idle timeout for the stream (and each upload).
         public var requestTimeout: TimeInterval
 
-        public init(baseURL: URL, token: String, model: String = "claude-sonnet-5-5", requestTimeout: TimeInterval = 120) {
+        public init(baseURL: URL, auth: any SessionTokenSource, model: String = "claude-sonnet-5-5", requestTimeout: TimeInterval = 120) {
             self.baseURL = baseURL
-            self.token = token
+            self.auth = auth
             self.model = model
             self.requestTimeout = requestTimeout
+        }
+
+        /// A fixed token (tests).
+        public init(baseURL: URL, token: String, model: String = "claude-sonnet-5-5", requestTimeout: TimeInterval = 120) {
+            self.init(baseURL: baseURL, auth: StaticToken(token), model: model, requestTimeout: requestTimeout)
         }
     }
 
@@ -68,8 +74,21 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
         var req = URLRequest(url: config.baseURL.appendingPathComponent(path))
         req.httpMethod = method
         req.timeoutInterval = config.requestTimeout
-        req.setValue("Bearer \(config.token)", forHTTPHeaderField: "authorization")
         return req
+    }
+
+    /// Sends `req` with the session token; a 401 invalidates it, and the request goes once more with a new one.
+    private func authorized<T>(_ req: URLRequest, _ send: (URLRequest) async throws -> (T, URLResponse)) async throws -> (T, URLResponse) {
+        var req = req
+        let token = try await config.auth.token()
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        let first = try await send(req)
+        guard (first.1 as? HTTPURLResponse)?.statusCode == 401 else { return first }
+        await config.auth.invalidate(token)
+        let fresh = try await config.auth.token()
+        guard fresh != token else { return first }
+        req.setValue("Bearer \(fresh)", forHTTPHeaderField: "authorization")
+        return try await send(req)
     }
 
     // MARK: Streaming
@@ -94,7 +113,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
         req.httpBody = requestBody(for: r)
         var attempt = 0
         while true {
-            let (bytes, response) = try await session.bytes(for: req)
+            let (bytes, response) = try await authorized(req) { try await session.bytes(for: $0) }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 200 {
                 var parser = NDJSONEventParser()
@@ -119,11 +138,11 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
     /// Sends the books the server doesn't have (it checks by sha256 first, so an unchanged book is never resent).
     func upload(_ books: [Book]) async throws {
         for b in books {
-            let (_, head) = try await session.data(for: request("v1/rulebooks/\(b.id)", method: "HEAD"))
+            let (_, head) = try await authorized(request("v1/rulebooks/\(b.id)", method: "HEAD")) { try await session.data(for: $0) }
             if (head as? HTTPURLResponse)?.statusCode == 200 { continue }
             var put = request("v1/rulebooks", method: "PUT")
             put.setValue("application/pdf", forHTTPHeaderField: "content-type")
-            let (data, resp) = try await session.upload(for: put, from: b.source.pdf)
+            let (data, resp) = try await authorized(put) { try await session.upload(for: $0, from: b.source.pdf) }
             let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
                 throw ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self),

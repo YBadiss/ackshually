@@ -26,13 +26,16 @@ one thing: `Authorization: Bearer <session token>`, a short-lived token this ser
 how the token was obtained. Per-minute limits, the per-client daily cap and logs key off the subject.
 
 A session ([`src/sessions.ts`](src/sessions.ts)) has a subject, a platform and an expiry (`SESSION_TTL_MINUTES`,
-default 60). It's opaque (`acks_…`), stored as a sha256 hash, so revoking a subject ends its sessions at once.
+default 60). The token is opaque: 256 random bits (`acks_…`), stored as a sha256 hash with the subject, platform and
+expiry, so revoking a subject ends its sessions at once. Not a JWT: there's one server, so nothing needs to verify a
+token without asking the store, and a self-verifying token couldn't be revoked before it expires.
 
 | Subject | Proof | Exchange endpoint |
 |---|---|---|
 | `device:<12 hex>` | App Attest: Apple vouches that the request comes from our app (team `V6C8VFG8GJ`, bundle `app.ackshually.viewer`) on a real device | `POST /v1/auth/challenge`, then `POST /v1/auth/apple` |
 | `dev:<name>` | a developer app token from `APP_TOKENS` (DEBUG builds, the simulator, local tools) | `POST /v1/auth/dev` |
-| `android:…`, `user:…` | later: Play Integrity (`/v1/auth/play`), a user sign-in | not built yet |
+| `user:…` | later, for the web app: a user sign-in (Sign in with Apple / Google) | `/v1/auth/apple-id`, `/v1/auth/google` (not built) |
+| `android:…` | later, if there's an Android app: Play Integrity | `/v1/auth/play` (not built) |
 
 A client:
 
@@ -71,11 +74,10 @@ daily cap bounds the spend.
 token (bundled, or Settings → Developer), and so do local tools. Removing a name from `APP_TOKENS` ends its sessions
 at the next start.
 
-**Platforms:** `platform` (`ios`, `macos`, `android`, `web`, `dev`) is what the client says it is, logged with the
-session; nothing depends on it. App Attest works on iOS/iPadOS, and on macOS 27+ for full Mac apps (not in the
-simulator, not for app extensions other than Action and SSO). A Mac app checks `DCAppAttestService.isSupported` and
-attests the same way; where it's false it can only use the dev exchange, which is fine for development but isn't a
-public-release path (a public Mac build that can't attest needs another proof, e.g. a user sign-in).
+**Platforms:** `platform` (`ios`, `android`, `web`, `dev`) is what the client says it is, logged with the
+session; nothing depends on it. The frontends are the iPhone app (App Attest; developer tokens in DEBUG builds and the
+simulator, which can't attest) and, later, a web app, which will sign users in (Sign in with Apple or Google →
+`/v1/auth/<provider>` → a `user:…` session). There's no Mac app.
 
 **Rollout (#7, temporary):** builds from before session tokens send their app token directly on the API routes. The
 middleware treats that as an implicit dev exchange (subject `dev:<name>`), so those builds keep working. It goes
@@ -188,13 +190,15 @@ sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
 
 ## The app's credentials
 
-On a device the app attests with App Attest and needs nothing bundled. DEBUG builds (the simulator can't attest)
-also read a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig` (copy
+On a device the app attests with App Attest (`AppAttestExchange` in Core, `LiveAppAttestDevice` in the app; the
+key's ID in the Keychain) and needs nothing bundled. The simulator can't attest, so it uses a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig` (copy
 `Secrets.example.xcconfig`, paste a token from `npm run token -- <name>`), which feeds `ACKSHUALLY_APP_TOKEN` into
 Info.plist, or a token saved in Settings → Developer. Either way it's exchanged at `/v1/auth/dev` for a session.
 
-**Risk:** a bundled token is readable by anyone who has the app binary (it sits in Info.plist), which is why release
-builds don't carry one once App Attest is confirmed on a TestFlight build (#7).
+**Rollout (#7):** TestFlight builds still carry the bundled token, as App Attest's fallback when attestation fails;
+Settings shows which one answers ("App Attest · device:…" or "Built-in token (App Attest failed: …)"). A bundled
+token is readable by anyone who has the app binary (it sits in Info.plist), so once a TestFlight build is confirmed
+attesting, release builds stop carrying one and that token is revoked.
 
 The app relies on the error shapes above: 401 → a new session, then "check your access token in Settings" if that
 fails too; 429 **with** `retry-after` →

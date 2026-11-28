@@ -46,15 +46,19 @@ final class ServerRouteUITests: UITestCase {
         app.buttons[item].tap()
     }
 
-    /// Asked the server's engine with the token; the rulebook was uploaded once, after the server said it didn't
-    /// have it (checked with HEAD first).
+    /// Exchanged the token for a session (`/v1/auth/dev`), then asked the server's engine with the session; the
+    /// rulebook was uploaded once, after the server said it didn't have it (checked with HEAD first).
     private func assertSentToServer(token: String, file: StaticString = #filePath, line: UInt = #line) {
+        let exchanges = stub.seen.filter { $0.path == "/v1/auth/dev" }
+        XCTAssertEqual(exchanges.count, 1, "one exchange, then the session is reused", file: file, line: line)
+        XCTAssertTrue(exchanges.first?.body.contains(#""token":"\#(token)""#) ?? false, file: file, line: line)
+        XCTAssertNil(exchanges.first?.headers["authorization"], file: file, line: line)
         let posts = stub.seen.filter { $0.path == "/v1/answer" }
         XCTAssertFalse(posts.isEmpty, "no request reached the stub", file: file, line: line)
         XCTAssertEqual(stub.seen.filter { $0.method == "PUT" && $0.path == "/v1/rulebooks" }.count, 1, file: file, line: line)
         XCTAssertTrue(stub.seen.contains { $0.method == "HEAD" && $0.path.hasPrefix("/v1/rulebooks/") }, file: file, line: line)
-        for r in stub.seen {
-            XCTAssertEqual(r.headers["authorization"], "Bearer \(token)", file: file, line: line)
+        for r in stub.seen where r.path != "/v1/auth/dev" {
+            XCTAssertEqual(r.headers["authorization"], "Bearer acks_\(token)", file: file, line: line)
             XCTAssertNil(r.headers["x-api-key"], file: file, line: line)
         }
     }
