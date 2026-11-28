@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · S13 · Game page</title>
+<link rel="stylesheet" href="../../design/screens.css">
+<link rel="stylesheet" href="../spec.css">
+</head><body><main>
+<script src="../nav.js"></script>
+
+<p class="crumb"><a href="../screens.html">2 · Screens</a></p>
+<section class="screen" id="s13"><div>
+  <h3>S13 · Game page <span class="mtag">M3</span></h3>
+  <p>A game is a set of rulebooks: <b>core</b> books are always on, <b>add-ons</b> (expansions, FAQs, errata) are ticked when a session starts. Answers only use the session's books. <b>Tapping a game in My Games pushes its page</b> (full screen, in the navigation stack; Back and the edge swipe return to My Games). It replaces the "Playing with" sheet, which could be swiped down mid-choice (#47).</p>
+  <ul><li><b>The ongoing session</b> (only while one is ongoing) is a hero at the top: its books drawn as a <b>pile of covers</b>, add-ons on top, at most four (the rest a "+N" tag on the top cover), every cover the same size and cropped to fit. The backdrop is the top cover's average colour, darkened and saturated so white text reads on it (the accent colour for a grey or white cover); it runs up under the navigation bar, where the title stays (inline). Under the pile: "Started tonight · 6 questions" and "With Riverfolk and Underworld" ("With A, B and 3 more", "Base game only"), one line each, then <b>Continue</b> (white) → the viewer for that session (S12) and <b>End</b>. The hero looks the same in dark mode; on a phone in landscape the pile sits beside the text.</li>
+  <li><b>New Session:</b> the game's books as a sideways row of same-size covers with the title under each, ending with an <b>＋ Add</b> tile (S14, with this game suggested). Core books are in full colour, with no tick, can't be tapped, and say "Core" on a line of their own under the title. <b>Tap an add-on</b> to tick it: ticked, a filled circle in the accent colour with a white ring and a shadow; not ticked, a white circle with a dark outline and the cover faded. The ticks start from the last session, so <b>Start Session · 3 books</b> (full width, under the row) is usually one tap; it pushes the viewer. With a session ongoing, Start asks first in an action sheet ("End Tonight's Session?", "Its 6 questions move to Past Sessions." → End and Start New), since a game has one ongoing session. Joining several books shows progress on the Start button (or on Continue).</li>
+  <li><b>Managing books</b> happens on the same covers: <b>long-press</b> → Make Core / Make Add-on, Rename…, <b>Remove</b> (from this game and the device): no question, a "Removed Riverfolk · Undo" bar instead, and shake / three-finger swipe undoes until the app goes to the background. Removing a game's only book asks first in an action sheet ("Delete Tile Garden?" → Delete Game), since the game goes with it; the page pops back to My Games.</li>
+  <li><b>Good Answers</b> (when there are any): every session's 👍 answers, newest first: verdict, then the question and the day. <b>Tap</b> → that session at that answer. #51 will show the game's memories here, read-only.</li>
+  <li><b>Past Sessions:</b> newest first, "Yesterday", "Riverfolk · 3 questions". <b>Tap</b> → the session read-only (S12).</li>
+  <li>The viewer is only ever pushed above the game page (Start Session, Continue, a past session, a good answer, or a Playing row in My Games, which pushes both), and only once its books are loaded: there is no empty or "Rulebook Removed" viewer to land on.</li>
+  <li>The title menu has <b>Rename Game…</b>; the share button exports the game (S11).</li>
+  <li><b>Answers:</b> the session's books are sent as one document, each book's pages in a row, with a table of contents (book, kind, page range) and an order of authority: errata and FAQs over a rules reference, a rules reference over a learning guide. Unticked add-ons are named as <i>not in play</i>, because a core reference can cover them too (the Law of Root has sections for the expansion factions). Evidence pages come back as book + page ("Riverfolk p.4", on cards, the proof line, the quote pager and Answer Details); the viewer shows the session's books one after another; Go to Book in the title menu jumps to one.</li>
+  <li><b>Not in play:</b> a question about an unticked add-on's content is still answered when a ticked book covers it (the Law of Root does), with the assumption that it is in play; otherwise it is <i>not covered</i> and names the add-on.</li>
+  <li><b>Size:</b> a set over ~22 MB of PDF (the API takes 32 MB per request, base64 adds a third) is sent as an excerpt of the best-matching pages, never whole, and with no full-document retry. Joined PDFs are kept on the device, so the 1-hour prompt cache keeps hitting across launches (PDFKit writes different bytes on every join).</li>
+  <li>A change of the document (a book removed or added mid-session) starts the conversation again: earlier turns cite pages of the old document. ＋ never replaces a file another book uses (a taken name gets a number): a file belongs to one game.</li></ul>
+</div><div class="shot" data-screen="s13"></div></section>
+
+</main>
+<script src="../../design/screens/base.js"></script>
+<script src="../../design/screens/s13.js"></script>
+</body></html>

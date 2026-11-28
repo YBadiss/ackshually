@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · S6 · Stepping</title>
+<link rel="stylesheet" href="../../design/screens.css">
+<link rel="stylesheet" href="../spec.css">
+</head><body><main>
+<script src="../nav.js"></script>
+
+<p class="crumb"><a href="../screens.html">2 · Screens</a></p>
+<section class="screen" id="s6"><div>
+  <h3>S6 · Stepping <span class="mtag">M2</span></h3>
+  <ul><li><b>Swipe left / tap the right peek</b> → next step. The PDF follows the card: page turn, zoom, highlight.</li>
+  <li><b>Swipe right / tap the left peek</b> → previous step.</li>
+  <li><b>Last card</b> = the last step, which applies the rules to the player's situation (never a restated verdict).</li>
+  <li><b>Spotlight</b>: the cited passage is outlined in the brick tint and the rest of the page is dimmed, so it can't be confused with the rulebook's own frames or lost on a cream page.</li>
+  <li>A step can cite several passages (pager "Quote 1 of 2 ›" on the PDF) or a figure (same spotlight around the box; if no usable box, the whole page + "see the diagram, lower half"). When only part of a quote is found, that part is spotlit with a note <i>Part of the passage highlighted</i>. When a quote isn't found, the whole page shows with a note <i>Passage not found · showing the whole page</i>: no spotlight is never silent. The pager and the note share a row when both fit, otherwise the pager sits above the note; the evidence is centered below them.</li>
+  <li>⋯ → <b>Answer Details</b> lists every cited passage (page, quote, matched / matched in N pieces / partly matched · coverage / not matched and why) with <b>Copy JSON</b> (raw answer + match results), to investigate a missing highlight.</li></ul>
+</div><div class="shot" data-screen="s6"></div></section>
+
+</main>
+<script src="../../design/screens/base.js"></script>
+<script src="../../design/screens/s6.js"></script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · Milestones</title>
+<link rel="stylesheet" href="../design/screens.css">
+<link rel="stylesheet" href="spec.css">
+</head><body><main>
+<script src="nav.js"></script>
+
+<h2 id="milestones">6 · Milestones</h2>
+<div class="tbl"><table>
+  <tr><th></th><th>Goal</th><th>Contents</th><th>Done when</th></tr>
+  <tr><td><b>M1</b><br>Assumption check</td><td>Prove the approach, quickly</td><td><code>Core</code> + <code>evals</code>, 28 questions over Power Grid Recharged, Root (Learning to Play), Azul, Dune Imperium</td><td>Numbers look viable, or we know what broke</td></tr>
+  <tr><td><b>M2</b><br>iOS viewer</td><td>Something to use at the table</td><td><a href="screens/s1.html">S1</a> (list, add, delete), <a href="screens/s3.html">S3</a>–<a href="screens/s9.html">S9</a>: ask, streaming, answer sheet, stepping, collapse/expand, inspect, follow-ups</td><td>Usable on the owner's iPhone</td></tr>
+  <tr><td><b>M3</b><br>Real tool</td><td>Game-night ready</td><td><a href="screens/s1.html">S1</a> Playing section + export, <a href="screens/s2.html">S2</a> with OCR, <a href="screens/s11.html">S11</a>, <a href="screens/s12.html">S12</a> sessions (one ongoing per game), <a href="screens/s13.html">S13</a> (game page; several rulebooks per game), <a href="screens/s14.html">S14</a> (adding several at once); full ~60-question bench incl. a scanned variant</td><td>Used unprompted at game night</td></tr>
+  <tr><td><b>M4</b><br>Fallbacks</td><td>Cover the gaps</td><td><a href="screens/s10.html">S10</a> web fallback, read-aloud, better figure boxes if needed</td><td>—</td></tr>
+</table></div>
+<h4>M1 tests five assumptions</h4>
+<ol><li>One call with the full PDF answers correctly with usable evidence (target ≥90%).</li>
+<li>Verdict + step 1 arrive fast when streamed (median ≤5 s, 90% ≤10 s).</li>
+<li>Quotes land on the right words (≥90% of highlights).</li>
+<li>Model-proposed boxes land roughly right on figures (Azul).</li>
+<li>Cost per question is tolerable, and caching makes follow-ups cheap.</li></ol>
+<p><b>Result:</b> 1 ✅ (Sonnet 27/28, Opus 28/28) · 2 ❌ (step 1 median 6.0 s; the PDF size sets a ~4–5 s floor) · 3 ✅ (94–97%; misses were our text extraction) · 4 ⚠️ barely exercised · 5 ✅ (Sonnet ~$0.28 for 20 questions). See <a href="../m1-report.md">m1-report.md</a> and <a href="../../evals/results/README.md">eval results</a>.</p>
+<p><b>Speed experiment (alongside M2):</b> select the relevant pages locally and send only those; success = step 1 median ≤5 s with no accuracy loss.</p>
+
+</main>
+
+</body></html>

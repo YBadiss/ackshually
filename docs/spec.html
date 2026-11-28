@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec</title>
+<meta http-equiv="refresh" content="0; url=spec/index.html">
+<script>
+  // Old links (spec.html#s13, #style, …) land on the page that now holds that section.
+  const map = {product:'index.html', screens:'screens.html', style:'style.html', contract:'contract.html',
+    arch:'architecture.html', milestones:'milestones.html', decisions:'../decisions/', open:'open-items.html'};
+  const id = location.hash.slice(1);
+  location.replace('spec/' + (/^s\d+$/.test(id) ? `screens/${id}.html` : (map[id] || 'index.html')));
+</script>
+</head><body>
+<p>The spec moved to <a href="spec/index.html">docs/spec/</a> (one page per section). Decisions: <a href="decisions/">docs/decisions/</a>.</p>
+</body></html>

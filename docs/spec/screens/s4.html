@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ackshually spec · S4 · Answer arriving</title>
+<link rel="stylesheet" href="../../design/screens.css">
+<link rel="stylesheet" href="../spec.css">
+</head><body><main>
+<script src="../nav.js"></script>
+
+<p class="crumb"><a href="../screens.html">2 · Screens</a></p>
+<section class="screen" id="s4"><div>
+  <h3>S4 · Answer arriving <span class="mtag">M2</span></h3>
+  <p>The sheet rises as soon as the first words arrive and fills in this order:</p>
+  <ol><li><b>Restated question</b> ("3 energy + a Battery, at end of turn"). If it's wrong, <b>Stop</b> and rephrase without waiting.</li>
+  <li><b>Verdict + proof line</b> (placeholder text until they arrive).</li>
+  <li><b>Step 1</b>: the PDF jumps to the page, zooms and highlights. Later steps keep loading.</li></ol>
+  <p>Between send and the first token the ask field shows <i>Reading the rulebook…</i> with the question and Stop; the sheet rises on the first token. When the answer completes the phone plays the success haptic (the error one if it fails). The step shelf ticks as it snaps from card to card, and 👍/👎 tick.</p>
+  <p><b>The sheet holds still while the answer streams.</b> It rises straight to its medium size: a placeholder step card (as tall as a full card) and the follow-up row (disabled until the answer is done) hold their places from the first token, so content fills in place. When the answer completes, the sheet settles once, animated, to the finished content: it can grow for late content (branch rows come last), or shrink as the cards fit their text again. It never moves while streaming.</p>
+</div><div class="shot" data-screen="s4"></div></section>
+
+</main>
+<script src="../../design/screens/base.js"></script>
+<script src="../../design/screens/s4.js"></script>
+</body></html>
