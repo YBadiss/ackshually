@@ -11,6 +11,8 @@ struct SettingsView: View {
     /// Games in My Games (Developer → Remove All Games).
     var gameCount = 0
     var onRemoveAllGames: () -> Void = {}
+    /// The build, shown at the bottom ("Version 0.3.0 (42) · abc1234 · 28 Nov"); empty shows nothing.
+    var buildInfo = ""
     @State private var confirmingRemoveAll = false
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
     @State private var showsDeveloper: Bool
@@ -18,8 +20,9 @@ struct SettingsView: View {
 
     init(status: RouteStatus, demo: Binding<Bool>, onSave: @escaping (String, CredentialItem) -> Void,
          onRemove: @escaping (CredentialItem) -> Void, onDone: @escaping () -> Void,
-         gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}) {
+         gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "") {
         self.gameCount = gameCount
+        self.buildInfo = buildInfo
         self.onRemoveAllGames = onRemoveAllGames
         self.status = status
         _demo = demo
@@ -66,10 +69,14 @@ struct SettingsView: View {
                     }
                 }
                 .listRowBackground(theme.colors.card)
-                Section("Answer Engine") {
+                Section {
                     LabeledContent("Model", value: "claude-sonnet-5-5")
                     LabeledContent("Evidence", value: "JSON quotes")
                     LabeledContent("Effort", value: "Low")
+                } header: {
+                    Text("Answer Engine")
+                } footer: {
+                    if !buildInfo.isEmpty { VersionFooter(text: buildInfo).padding(.top, theme.spacing.xl) }
                 }
                 .listRowBackground(theme.colors.card)
             }
@@ -90,7 +97,8 @@ struct SettingsView: View {
 }
 
 #Preview("Bundled token") {
-    SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+    SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text())
         .themed()
 }
 #Preview("Nothing set up") {

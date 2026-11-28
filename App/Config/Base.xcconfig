@@ -8,4 +8,9 @@ ACKSHUALLY_SERVER_URL = https:/$()/ackshually.badyass.xyz
 // (copy Secrets.example.xcconfig). Without it the app needs a token or API key in Settings.
 ACKSHUALLY_APP_TOKEN =
 
+// Which build this is, shown at the bottom of Settings (BuildInfo). The TestFlight workflow sets the commit
+// (short SHA) and the build date (yyyy-MM-dd, UTC); local builds say "dev".
+ACKSHUALLY_COMMIT = dev
+ACKSHUALLY_BUILD_DATE =
+
 #include? "Secrets.xcconfig"

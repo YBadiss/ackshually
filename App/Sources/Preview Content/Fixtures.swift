@@ -65,6 +65,9 @@ enum Fixtures {
                                                  confidence: .inferred, pages: [.page(3), .page(4), .page(5)])
     // MARK: Settings
 
+    /// A TestFlight build: "Version 0.3.0 (42) · abc1234 · 28 Nov" (en_GB).
+    static let buildInfo = BuildInfo(version: "0.3.0", build: "42", commit: "abc1234",
+                                     date: Date(timeIntervalSince1970: 1_795_824_000)) // 2026-11-28 00:00 UTC
     static let routeBundled = RouteStatus(active: .bundledToken, serverHost: "ackshually.badyass.xyz")
     static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.badyass.xyz", tokenOverrideSaved: true)
     static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
