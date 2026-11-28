@@ -98,6 +98,8 @@ struct AnswerContent: View {
             }
         }
         .accessibilityIdentifier("answerSheet")
+        // The verdict landing after the wait, or the answer failing (#30).
+        .sensoryFeedback(trigger: model.navigator.header?.state) { Haptics.answer(from: $0, to: $1) }
     }
 
     /// The expanded sheet shows the step list where the cards were (so nothing appears twice).
