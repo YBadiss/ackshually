@@ -13,8 +13,16 @@ struct GamePageScreen: View {
     var body: some View {
         if let library, let game = library.game(gameID) {
             let log = library.sessions.log(gameID)
-            GamePageView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID),
-                         actions: actions(library), export: GameExport(game: game, sessions: log))
+            Group {
+                if UserDefaults.standard.bool(forKey: "heroProto") {
+                    GamePageHeroView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID),
+                                     actions: actions(library), covers: library.covers,
+                                     loadCover: { await library.loadCover(fileName: $0, pixelWidth: $1, scale: $2) })
+                } else {
+                    GamePageView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID),
+                                 actions: actions(library), export: GameExport(game: game, sessions: log))
+                }
+            }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
                     if case .success(let urls) = result { library.addRulebooks(urls, to: gameID) }
                 }

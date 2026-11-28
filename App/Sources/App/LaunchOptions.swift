@@ -53,6 +53,11 @@ enum LaunchOptions {
             library.openSampleTransient()
         }
         if d.bool(forKey: "shareSample") { shareSample(to: library) }
+        // PROTOTYPE (#71): `-protoGame <id>` opens that game's page with a session ongoing.
+        if let g = d.string(forKey: "protoGame"), library.game(g) != nil {
+            if library.sessions.ongoing(g) == nil { library.startSession(g) }
+            library.navigationPath = [.game(id: g)]
+        }
         guard let model = library.current else { return }
         if d.bool(forKey: "present") {
             let a = d.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) ?? DemoProvider.batteryAnswer

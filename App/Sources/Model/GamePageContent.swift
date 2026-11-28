@@ -36,6 +36,11 @@ struct GamePageContent: Equatable {
         var day: String
         var detail: String
         var questionCount: Int
+        /// PROTOTYPE (#71): the session's books (file names, core first) and its add-ons' titles; "Started tonight".
+        var bookFiles: [String] = []
+        var addOns: [String] = []
+        var started = ""
+        var questionText = ""
 
         init(id: UUID, day: String, detail: String, questionCount: Int) {
             self.id = id
@@ -46,6 +51,11 @@ struct GamePageContent: Equatable {
 
         init(_ s: GameSession, now: Date = .now) {
             self.init(id: s.id, day: s.dayLabel(now: now), detail: s.detail, questionCount: s.turns.count)
+            bookFiles = s.books.filter { $0.role == .core }.map(\.fileName) + s.books.filter { $0.role == .addOn }.map(\.fileName)
+            addOns = s.addOnTitles
+            let d = s.dayLabel(now: now)
+            started = "Started " + (["Tonight", "Today", "Yesterday"].contains(d) ? d.lowercased() : d)
+            questionText = s.questionCountText
         }
     }
 
