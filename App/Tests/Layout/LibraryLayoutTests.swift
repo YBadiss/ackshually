@@ -20,46 +20,28 @@ final class LibraryLayoutTests: XCTestCase {
         return h
     }
 
-    /// Browsing: Settings leading, Select and ＋ trailing (#25: "Select", not "Edit").
-    func testBrowsingToolbar() async throws {
-        let h = await screen(LibraryFixtures.model())
-        let width = h.window.bounds.width
-        let settings = try XCTUnwrap(h.frame("settings")), select = try XCTUnwrap(h.element("selectGames"))
-        XCTAssertLessThan(settings.midX, width / 2)
-        XCTAssertGreaterThan(select.frame.midX, width / 2)
-        XCTAssertEqual(select.label, "Select")
-        XCTAssertNotNil(h.frame("addRulebook"))
-    }
+    /// #70 (owner): My Games is a plain list. Settings and ＋ only (no Select), an inline title (it adds nothing at
+    /// the top of the home screen; it stays the game page's back label), no Playing section even with a session on.
+    func testMyGamesIsAPlainList() async throws {
+        let storage = InMemoryLibraryStorage(folder: FileManager.default.temporaryDirectory
+            .appending(path: "my-games-\(UUID().uuidString)", directoryHint: .isDirectory))
+        let library = LibraryModel(dependencies: .inMemory(library: storage))
+        library.seedSample()
+        let id = Library.sampleFileName
+        library.navigationPath = [.game(id: id)]
+        library.startSession(id)
+        library.navigationPath = []
+        XCTAssertFalse(library.playing.isEmpty, "a session is on")
 
-    /// Selecting, like Files and Photos (#25): Select All leading and Done trailing; Settings and ＋ gone, not
-    /// dimmed; "N Selected" and the trash at the bottom, the trash on the trailing side.
-    func testSelectingToolbar() async throws {
-        for typeSize in [DynamicTypeSize.large, .accessibility3] {
-            let h = HostedView(size: CGSize(width: 375, height: 812), typeSize: typeSize, safeArea: true) {
-                LibraryFixtures.selecting(selected: ["tile-garden.pdf", "woodland-court.pdf"])
-            }
-            host = h
-            await h.settle()
-            let bounds = h.window.bounds
-            XCTAssertNil(h.frame("settings"), "Settings is hidden while selecting (\(typeSize))")
-            XCTAssertNil(h.frame("addRulebook"), "＋ is hidden while selecting (\(typeSize))")
-            let selectAll = try XCTUnwrap(h.element("selectAll"), "\(typeSize)")
-            XCTAssertEqual(selectAll.label, "Select All")
-            XCTAssertLessThan(selectAll.frame.midX, bounds.midX)
-            let done = try XCTUnwrap(h.element("selectGames"), "\(typeSize)")
-            XCTAssertEqual(done.label, "Done")
-            XCTAssertGreaterThan(done.frame.midX, bounds.midX)
-            XCTAssertEqual(h.element("selectedCount")?.label, "2 Selected")
-            let trash = try XCTUnwrap(h.frame("deleteSelected"), "\(typeSize)")
-            XCTAssertGreaterThan(trash.midX, bounds.width * 0.7, "trash on the trailing side (\(typeSize))")
-            XCTAssertGreaterThan(trash.midY, bounds.height * 0.8, "trash in the bottom bar (\(typeSize))")
-            XCTAssertEqual(h.element("deleteSelected")?.label, "Delete")
-            for g in LibraryFixtures.games {
-                guard let f = h.frame("game-\(g.id)") else { continue }
-                XCTAssertLessThanOrEqual(f.maxX, bounds.width + 0.5, "\(g.title) inside the screen (\(typeSize))")
-            }
-            h.close()
-        }
+        let h = await screen(library)
+        let settings = try XCTUnwrap(h.frame("settings"))
+        XCTAssertLessThan(settings.midX, h.window.bounds.midX)
+        XCTAssertNotNil(h.frame("addRulebook"))
+        XCTAssertNil(h.element("selectGames"), "no Select")
+        XCTAssertNil(h.frame("playing-\(id)"), "no Playing section")
+        XCTAssertNotNil(h.frame("game-\(id)"))
+        let title = try XCTUnwrap(h.elements.first { $0.label == "My Games" }, "the title")
+        XCTAssertEqual(title.frame.midY, settings.midY, accuracy: 12, "inline, in the bar with Settings (not a large title under it)")
     }
 
     /// The game page (#29): removing an add-on doesn't ask; "Removed Solar Expansion · Undo" shows at the bottom

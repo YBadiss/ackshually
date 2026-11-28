@@ -14,7 +14,8 @@ struct GamePageScreen: View {
         if let library, let game = library.game(gameID) {
             let log = library.sessions.log(gameID)
             GamePageView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID),
-                         actions: actions(library), export: GameExport(game: game, sessions: log))
+                         actions: actions(library), export: GameExport(game: game, sessions: log), covers: library.covers,
+                         loadCover: { await library.loadCover(fileName: $0, pixelWidth: $1, scale: $2) })
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
                     if case .success(let urls) = result { library.addRulebooks(urls, to: gameID) }
                 }

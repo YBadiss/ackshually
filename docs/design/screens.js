@@ -16,20 +16,15 @@ const c3 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>3 · Y
 const footer = `<div class="fb" style="margin:6px 11px 0"><span style="flex:4;text-align:left;padding-left:8px;color:var(--muted)">Ask a follow-up</span><span>👍</span><span>👎</span></div>`;
 // Grouped list rows for the game page and session mockups (S1, S12, S13).
 const lrow = (left, right='', o={}) => `<div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:3px${o.style||''}"><span style="flex:1;min-width:0${o.lstyle||''}">${left}</span>${right}</div>`;
-const tick = (on, core) => `<span style="width:10px;color:${core?'var(--muted)':'var(--accent)'};font-weight:700">${on?'✓':''}</span>`;
 const crow = (l, r='') => lrow(l, r, {style:';padding:3px 8px;margin-bottom:2px'});
 const chev = `<span style="color:var(--muted)">›</span>`;
 const two = (a, b) => `<b style="font-weight:600;display:block">${a}</b><span style="color:var(--muted);font-size:8px">${b}</span>`;
 const dots = n => `<div class="dots">${[0,1,2].map(i=>`<i${i===n?' class="on"':''}></i>`).join('')}</div>`;
 
 const S = [
- {t:'1 · My Games', ms:'Home · M2 (Playing + export in M3)', li:['<b>Playing</b>: the ongoing sessions on top, <b>tap</b> → the viewer in one tap, <b>swipe</b> → End Session','<b>Tap a game</b> → its game page (S13), Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete · <b>Select</b> → several, trash'],
+ {t:'1 · My Games', ms:'Home · M2 (export in M3)', li:['<b>Tap a game</b> → its game page (S13), Back returns here','<b>＋</b> → pick one or more PDFs → review the suggested games (S14)','<b>Long press</b> → Open, Rename…, Delete','<b>Swipe left</b> → Delete (undoable)'],
   h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div><div class="home">
-   <div style="display:flex;justify-content:space-between;color:var(--accent);font-size:13px;margin:2px 0 4px"><span>⚙︎</span><span>Select &nbsp; ＋</span></div>
-   <div style="font-size:19px;font-weight:700;margin-bottom:4px">My Games</div>
-   <div class="sect">Playing</div>
-   <div class="game" style="padding-right:56px"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div><b>Root</b><span>Tonight · 6 questions</span></div><div class="swipeacts"><span style="background:#8a735c">End</span></div></div>
-   <div class="sect">Games</div>
+   <div style="display:flex;justify-content:space-between;color:var(--accent);font-size:13px;margin:2px 0 4px"><span>⚙︎</span><b style="color:var(--fg,#222)">My Games</b><span>＋</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Root</b><span>7 rulebooks</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Power plant rush</b><span>Opened 2 minutes ago</span></div><span style="color:var(--muted)">›</span></div>
    <div class="game"><div class="cover" style="background:#fff;border:1px solid var(--line)"></div><div style="flex:1"><b>Azul</b><span>Opened yesterday</span></div><span style="color:var(--muted)">›</span></div>
@@ -115,24 +110,28 @@ const S = [
     </div>
    <div class="tap" style="top:150px;left:40px;width:60px"></div>`}
 ,
- {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['<b>Continue</b> the ongoing session, or <b>End Session</b>','<b>New Session</b>: core books always on, <b>tap</b> an add-on, <b>Start Session</b>','Start while one is ongoing: <b>action sheet</b> first','<b>Swipe left</b> → Remove · long-press → Make Core / Add-on, Rename','<b>Good Answers</b> (👍) and <b>Past Sessions</b> below','Back / edge swipe → My Games'],
-  h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
-   <div class="nav"><span class="a">‹ My Games</span><b>Root ⌄</b><span class="a">⋯</span></div>
-   <div class="home" style="top:50px">
-    <div class="sect" style="margin:4px 0 2px">Continue</div>
-    ${crow(two('Tonight','Riverfolk, Underworld · 6 questions'), chev)}
-    ${crow('<span class="a">End Session</span>')}
-    <div class="sect" style="margin:4px 0 2px">New Session</div>
-    ${crow('Law of Root', tick(true,true))}
-    ${crow('Riverfolk', tick(true))}
-    ${crow('Underworld', tick(false))}
-    ${crow('<b class="a">▶ Start Session</b>')}
-    <div class="sect" style="margin:4px 0 2px">Good Answers</div>
+ {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['The ongoing session: a <b>pile of its covers</b> on the top cover\'s colour, <b>Continue</b> or <b>End</b>','<b>New Session</b>: a row of covers, core always on, <b>tap</b> an add-on, ＋ Add, <b>Start Session · N books</b>','Start while one is ongoing: <b>action sheet</b> first','<b>Long-press</b> a cover → Make Core / Add-on, Rename, Remove','<b>Good Answers</b> (👍) and <b>Past Sessions</b> below','Back / edge swipe → My Games'],
+  h:`<div class="notch"></div><div class="status" style="color:#fff;position:relative;z-index:2"><span>9:41</span><span>●●● ▮</span></div>
+   <div style="position:absolute;left:0;right:0;top:0;height:208px;background:linear-gradient(#7a5a2c,#3f2c12)"></div>
+   <div class="nav" style="position:relative;z-index:2;color:#fff"><span>‹ My Games</span><b>Root ⌄</b><span>⇪</span></div>
+   <div style="position:relative;z-index:2;height:96px;margin-top:4px">
+    ${[['#efe6d4',-11,-26,8],['#c98a3a',0,0,0],['#2f5e8c',11,26,8]].map(([c,r,x,y])=>`<div style="position:absolute;left:50%;top:${6+y}px;width:52px;height:70px;margin-left:-26px;border-radius:3px;background:${c};box-shadow:0 3px 8px rgba(0,0,0,.4);transform:translateX(${x}px) rotate(${r}deg)"></div>`).join('')}
+   </div>
+   <div style="position:relative;z-index:2;text-align:center;color:#fff"><b style="font-size:9.5px;display:block">Started tonight · 6 questions</b><span style="font-size:8px;opacity:.8">With Riverfolk and Underworld</span>
+    <div style="display:flex;gap:6px;justify-content:center;margin-top:7px"><span style="background:#fff;color:#5a4020;font-size:8.5px;font-weight:700;padding:4px 12px;border-radius:9px">▶ Continue</span><span style="background:rgba(255,255,255,.2);font-size:8.5px;padding:4px 12px;border-radius:9px">End</span></div></div>
+   <div class="home" style="top:214px">
+    <div style="font-size:11px;font-weight:700;margin-bottom:4px">New Session</div>
+    <div style="display:flex;gap:6px;overflow:hidden">
+     ${[['Law of Root','#efe6d4',null,1],['Riverfolk','#c98a3a',true,1],['Underworld','#2f5e8c',true,1],['Marauder','#6b3d3d',false,0]].map(([t,c,on,full])=>`<div style="flex:none;width:40px;text-align:center"><div style="position:relative;height:53px;border-radius:3px;background:${c};opacity:${full?1:.5};box-shadow:0 2px 5px rgba(0,0,0,.25)">${on===null?'':`<span style="position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;${on?'background:var(--accent);border:1.5px solid #fff;color:#fff;font-size:6px;line-height:7px':'background:#fff;border:1px solid rgba(0,0,0,.45)'}">${on?'✓':''}</span>`}</div><span style="font-size:6.5px;display:block;margin-top:2px;line-height:1.2">${t}${on===null?'<br><span style="color:var(--muted)">Core</span>':''}</span></div>`).join('')}
+     <div style="flex:none;width:40px;text-align:center;color:var(--accent)"><div style="height:51px;border:1px dashed var(--accent);border-radius:3px;display:grid;place-items:center">＋</div><span style="font-size:6.5px">Add</span></div>
+    </div>
+    <div class="btn" style="display:block;text-align:center;margin:6px 0 2px">▶ Start Session · 3 books</div>
+    <div class="sect" style="margin:6px 0 2px">Good Answers</div>
     ${crow(two('Yes, during your turn.','Mid-battle? · Tonight'))}
     <div class="sect" style="margin:4px 0 2px">Past Sessions</div>
     ${crow(two('Saturday','Riverfolk · 3 questions'), chev)}
     </div>
-   <div class="tap" style="top:172px;right:12px;width:26px"></div>`}
+   <div class="tap" style="top:250px;left:70px;width:26px"></div>`}
 ,
  {t:'14 · Adding rulebooks', ms:'＋ with several PDFs · M3', li:['<b>＋</b> → pick <b>several PDFs</b> (Mac: drop them on My Games)','Sheet opens at once; files move from <b>Sorting…</b> into games','<b>Drag</b> a book to another game, or <b>long-press → Move to…</b>','Core / Add-on menu per book; tap a name to rename','Nothing is saved until <b>Add</b>'],
   h:`${chrome('My Games')}

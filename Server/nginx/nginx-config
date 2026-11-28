@@ -44,7 +44,7 @@ server {
     }
 
     # Rulebook uploads (raw PDF, once per book) and the "do you have it?" check by sha256.
-    location ~ ^/v1/rulebooks(/[0-9a-f]{64})?$ {
+    location ~ "^/v1/rulebooks(/[0-9a-f]{64})?$" {
         limit_except PUT HEAD GET { deny all; }
         limit_req zone=ackshually_api burst=20 nodelay;
 
