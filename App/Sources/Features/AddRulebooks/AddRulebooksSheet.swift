@@ -2,8 +2,8 @@ import SwiftUI
 import AckshuallyCore
 
 /// S14 · Add N Rulebooks: the picked PDFs grouped into games, for review. Files wait under "Sorting…" until the
-/// suggestion arrives. Each game shows its name (a new one can be renamed) and whether it is new; each book its
-/// cover, title (tap to rename) and a Core / Add-on menu. Drag a book onto another game, or long-press → Move to…
+/// suggestion arrives. Each game shows its name and whether it is new (long-press a new one → Rename Game…); each
+/// book its cover, title and a Core / Add-on menu. Drag a book onto another game, or long-press → Move to…, Rename…, Skip.
 /// Nothing is saved until Add; Cancel discards the copies, asking first once something was changed here (Mail's
 /// "Discard Changes"), and before that a swipe down cancels too.
 struct AddRulebooksSheet: View {
@@ -54,8 +54,7 @@ struct AddRulebooksSheet: View {
                 if !batch.skipped.isEmpty {
                     Section {
                         ForEach(batch.skipped) { book in
-                            ReviewBookRow(book: book, cover: covers[book.fileName], role: nil,
-                                          onRename: { startRenaming(.book(book.fileName), current: book.title) }, onSetRole: { _ in })
+                            ReviewBookRow(book: book, cover: covers[book.fileName], role: nil, onSetRole: { _ in })
                                 .draggable(book.fileName)
                                 .contextMenu { menu(for: book) }
                                 .task(id: pixelWidth) { await loadCover(book.fileName, pixelWidth, displayScale) }
@@ -109,7 +108,6 @@ struct AddRulebooksSheet: View {
 
     private func row(_ book: ImportBatch.Book, in group: ImportBatch.Group) -> some View {
         ReviewBookRow(book: book, cover: covers[book.fileName], role: book.role, isLastCore: batch.isLastCore(book.fileName),
-                      onRename: { startRenaming(.book(book.fileName), current: book.title) },
                       onSetRole: { actions.setRole(book.fileName, $0) })
             .draggable(book.fileName)
             .dropDestination(for: String.self) { items, _ in actions.move(items, group.id, book.fileName) }

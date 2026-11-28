@@ -54,4 +54,19 @@ final class AddRulebooksLayoutTests: XCTestCase {
         XCTAssertTrue(h.elements.contains { $0.label.hasPrefix("Sort these yourself") })
         XCTAssertEqual(AddRulebooksFixtures.unsorted.batch.groups.count, AddRulebooksFixtures.files.count, "one game per file")
     }
+
+    /// #32: titles and game names read as text, not as buttons that look like text: rename is in the long-press
+    /// menu (a book's, or a new game's header).
+    func testTitlesAndGameNamesAreNotButtons() async throws {
+        let h = await hosted(size: CGSize(width: Self.phone.width, height: 1800)) { AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested) }
+        let batch = AddRulebooksFixtures.suggested.batch
+        for group in batch.groups {
+            let name = try XCTUnwrap(h.elements.first { $0.label == group.name }, group.name)
+            XCTAssertFalse(name.traits.contains(.button), "header \(group.name) is a button")
+            for book in group.books {
+                let title = try XCTUnwrap(h.elements.first { $0.label == book.title && $0.identifier == "reviewTitle" }, book.title)
+                XCTAssertFalse(title.traits.contains(.button), "title \(book.title) is a button")
+            }
+        }
+    }
 }
