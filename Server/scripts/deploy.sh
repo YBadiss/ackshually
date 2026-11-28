@@ -1,6 +1,8 @@
 #!/bin/bash
-# Uploads the server (no build step: Node 24 runs the TypeScript directly, and there are no runtime dependencies)
-# to the droplet and (re)starts it under PM2 from the new directory. Keeps the 3 latest deploys.
+# Uploads the server and the answer engine it imports (no build step: Node 24 runs the TypeScript directly) to the
+# droplet and (re)starts it under PM2 from the new directory. Keeps the 3 latest deploys.
+# Layout: $DIR/Server/src (the server) and $DIR/Engine (src + its one runtime dependency, PDFium as WebAssembly,
+# installed on the droplet from the lockfile with install scripts off).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,14 +25,16 @@ for v in ANTHROPIC_API_KEY APP_TOKENS; do
 done
 CHECK
 
-ssh "$SERVER" "mkdir -p $DIR $BASE/data"
-scp -rq src package.json "$SERVER:$DIR/"
-ssh "$SERVER" "ln -s $ENV_FILE $DIR/.env && ln -sfn $DIR $BASE/server"
+ssh "$SERVER" "mkdir -p $DIR/Server $DIR/Engine $BASE/data"
+scp -rq src package.json "$SERVER:$DIR/Server/"
+scp -rq ../Engine/src ../Engine/package.json ../Engine/package-lock.json "$SERVER:$DIR/Engine/"
+ssh "$SERVER" "cd $DIR/Engine && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error"
+ssh "$SERVER" "ln -s $ENV_FILE $DIR/Server/.env && ln -sfn $DIR/Server $BASE/server"
 
 # PORT and DATA_FOLDER are set here; node --env-file never overrides variables already in the environment.
-ssh "$SERVER" "pm2 delete $NAME >/dev/null 2>&1 || true; cd $DIR && \
+ssh "$SERVER" "pm2 delete $NAME >/dev/null 2>&1 || true; cd $DIR/Server && \
   PORT=$PORT DATA_FOLDER=$BASE/data NODE_ENV=production pm2 start src/main.ts --name $NAME --interpreter node \
-    --node-args='--env-file=$DIR/.env --disable-warning=ExperimentalWarning' && pm2 save"
+    --node-args='--env-file=$DIR/Server/.env --disable-warning=ExperimentalWarning' && pm2 save"
 ssh "$SERVER" "sleep 2 && pm2 logs $NAME --lines 10 --nostream && curl -fsS -o /dev/null -w 'Health check: HTTP %{http_code}\n' http://127.0.0.1:$PORT/health"
 
 ssh "$SERVER" "cd $BASE && ls -d server-[0-9]* | sort -t- -k2 -n | head -n -3 | xargs -r -t rm -rf --"

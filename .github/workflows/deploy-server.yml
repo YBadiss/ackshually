@@ -7,11 +7,13 @@ on:
     paths:
       - .github/workflows/deploy-server.yml
       - Server/**
+      - Engine/**
       - '!Server/nginx/**'
   pull_request:
     paths:
       - .github/workflows/deploy-server.yml
       - Server/**
+      - Engine/**
   workflow_dispatch:
 
 permissions:
@@ -37,11 +39,14 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: 'Server/package-lock.json'
+          cache-dependency-path: |
+            Server/package-lock.json
+            Engine/package-lock.json
 
       - name: Typecheck and test
         working-directory: Server
         run: |
+          (cd ../Engine && npm ci)
           npm ci
           npm run typecheck
           npm test
@@ -53,7 +58,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # The server has no runtime dependencies and no build step, so nothing third-party runs with the SSH key.
+      # No build step and nothing installed here: the engine's dependency is installed on the droplet (scripts off),
+      # so nothing third-party runs with the SSH key.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

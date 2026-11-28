@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { authenticate } from './auth.ts'
+import { EngineRoutes, HttpError } from './engine.ts'
 import type { Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
@@ -37,6 +38,29 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
 const log = (fields: Record<string, unknown>): void => console.log(JSON.stringify({ ts: new Date().toISOString(), ...fields }))
 
 export function createApp(config: Config, store: Store, limiter = new RateLimiter(config.requestsPerMinute)): Server {
+  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log })
+
+  /** Engine routes (Engine/): same token, per-minute limit and daily caps as /v1/messages. */
+  async function engineRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+    const client = authenticate(req.headers.authorization, config.tokens)
+    if (!client) return sendError(res, 401, 'authentication_error', 'Missing or unknown app token')
+    // Checking for a rulebook is free; uploads, answers and highlights count against the per-minute limit.
+    if (req.method !== 'HEAD' && req.method !== 'GET') {
+      const wait = limiter.take(client)
+      if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
+    }
+    if (path === '/v1/answer' && (store.spentToday(client) >= config.dailyLimitPerClient || store.spentToday() >= config.dailyLimitTotal)) {
+      log({ event: 'daily_limit', client })
+      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow")
+    }
+    try {
+      if (!(await engine.handle(req, res, path, client))) sendError(res, 404, 'not_found_error', 'Not found')
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message)
+      throw e
+    }
+  }
+
   async function messages(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const started = Date.now()
     const client = authenticate(req.headers.authorization, config.tokens)
@@ -122,10 +146,17 @@ export function createApp(config: Config, store: Store, limiter = new RateLimite
   }
 
   return createServer((req, res) => {
-    const path = (req.url ?? '/').split('?')[0]
+    const path = (req.url ?? '/').split('?')[0] ?? '/'
     if (req.method === 'GET' && path === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
+    }
+    if (path === '/v1/answer' || path === '/v1/highlight' || path.startsWith('/v1/rulebooks')) {
+      engineRoute(req, res, path).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
     }
     if (req.method === 'POST' && path === '/v1/messages') {
       messages(req, res).catch((e: unknown) => {

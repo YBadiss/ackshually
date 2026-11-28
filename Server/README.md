@@ -16,15 +16,33 @@ server:
 4. pipes the SSE stream back byte for byte, reading usage from `message_start` / `message_delta` on the way, and
    logs one row per request (tokens, cost, duration; never prompts or answers) to SQLite.
 
-Errors come back in Anthropic's error shape, so the app shows them the same way. Retrieval (page selection) stays on
-the device, so the server needs no rulebooks.
+Errors come back in Anthropic's error shape, so the app shows them the same way.
 
-Node 24 runs the TypeScript directly (type stripping) and there are no runtime dependencies, so there is no build
-step and nothing to install on the server.
+## Answer engine
+
+The server also runs the answer engine ([`Engine/`](../Engine/README.md), imported from `src/engine.ts`). The app
+uploads each rulebook once and then asks by reference; the answer and its highlights come back as one stream.
+These routes use the same app token, per-minute limit and daily spend cap as `/v1/messages`:
+
+| Route | |
+|---|---|
+| `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing |
+| `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`) → `{"id": sha256, "pages": n}` |
+| `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
+| `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
+
+Rulebooks are kept in memory only, never on disk. Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
+the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
+again (it checks with `HEAD` first).
+
+Node 24 runs the TypeScript directly (type stripping), so there is no build step. The only runtime dependency is the
+engine's PDFium (WebAssembly). The deploy installs it on the droplet from `Engine/package-lock.json`, with install
+scripts off.
 
 ## Run locally
 
 ```sh
+(cd Engine && npm install)        # the engine the server imports
 cd Server
 npm install                       # dev tools only (TypeScript, Node types)
 cp .env.example .env              # set ANTHROPIC_API_KEY

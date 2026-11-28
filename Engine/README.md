@@ -1,8 +1,8 @@
-# Engine (prototype)
+# Engine
 
-The answer engine in TypeScript, so it can run on the server for web and Android clients. It's a port of `Core/`
-(json evidence mode) and isn't wired into `Server/` or any client yet. Its job for now is to show the port gives
-the same answers and highlights as Core.
+The answer engine in TypeScript, run by the server (`Server/src/engine.ts`) for every client. It's a port of
+`Core/` (json evidence mode). Compared with Core in
+[evals/results/2026-11-28-engine-ts-vs-swift](../evals/results/2026-11-28-engine-ts-vs-swift/README.md).
 
 | Module | What | Core equivalent |
 |---|---|---|
