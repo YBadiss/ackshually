@@ -27,13 +27,12 @@ final class RouteStubProtocol: URLProtocol {
 final class AnswerRouteTests: XCTestCase {
     private let server = URL(string: "https://server.test")!
 
-    private func run(_ route: AnswerRoute, status: Int = 200) async -> (URLRequest?, Error?) {
+    private func run(token: String, status: Int = 200) async -> (URLRequest?, Error?) {
         RouteStubProtocol.seen = []
         RouteStubProtocol.status = status
         let c = URLSessionConfiguration.ephemeral
         c.protocolClasses = [RouteStubProtocol.self]
-        guard case .server(let token, let url) = route else { return (nil, nil) }
-        let p = ServerEngineProvider(config: .init(baseURL: url, token: token), session: URLSession(configuration: c))
+        let p = ServerEngineProvider(config: .init(baseURL: server, auth: StaticToken(token)), session: URLSession(configuration: c))
         var error: Error?
         do {
             for try await _ in p.answer(AnswerRequest(pdf: Data([1]), documentTitle: "T", question: "Q")) {}
@@ -43,19 +42,31 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Precedence
 
-    func testPrecedenceBundledThenOverride() {
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "b", tokenOverride: "o", serverURL: server), .server(token: "b", url: server))
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "o", serverURL: server), .server(token: "o", url: server))
-        XCTAssertEqual(AnswerRoute.resolve(bundledToken: "", tokenOverride: "o", serverURL: server), .server(token: "o", url: server))
-        XCTAssertNil(AnswerRoute.resolve(bundledToken: nil, tokenOverride: "", serverURL: server))
+    func testAppAttestWhereSupportedWithTheBundledTokenAsFallback() {
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, bundledToken: "b", tokenOverride: "o", serverURL: server),
+                       .server(proof: .appAttest(fallback: "b"), url: server))
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, bundledToken: nil, tokenOverride: nil, serverURL: server),
+                       .server(proof: .appAttest(fallback: nil), url: server), "a release build needs no token")
+    }
+
+    func testWithoutAppAttestBundledThenOverride() {
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: "b", tokenOverride: "o", serverURL: server),
+                       .server(proof: .token("b"), url: server))
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: nil, tokenOverride: "o", serverURL: server),
+                       .server(proof: .token("o"), url: server))
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: "", tokenOverride: "o", serverURL: server),
+                       .server(proof: .token("o"), url: server))
+        XCTAssertNil(AnswerRoute.resolve(attestSupported: false, bundledToken: nil, tokenOverride: "", serverURL: server))
     }
 
     func testTheServerAnswersThroughItsEngine() {
-        XCTAssertTrue(AnswerRoute.server(token: "t", url: server).provider(model: "claude-sonnet-5-5") is ServerEngineProvider)
+        let route = AnswerRoute.server(proof: .token("t"), url: server)
+        XCTAssertTrue(route.provider(model: "claude-sonnet-5-5", auth: StaticToken("t")) is ServerEngineProvider)
     }
 
     func testDescriptionNeverContainsTheCredential() {
-        XCTAssertFalse(AnswerRoute.server(token: "ack_secret", url: server).description.contains("ack_secret"))
+        XCTAssertFalse(AnswerRoute.server(proof: .token("ack_secret"), url: server).description.contains("ack_secret"))
+        XCTAssertFalse(AnswerRoute.server(proof: .appAttest(fallback: "ack_secret"), url: server).description.contains("ack_secret"))
     }
 
     func testBuiltInServerURLComesFromInfoPlist() {
@@ -65,16 +76,16 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Requests
 
-    func testServerRouteAsksTheEngineWithTheBearerToken() async throws {
-        let (req, _) = await run(.server(token: "fake-token", url: server))
+    func testServerRouteAsksTheEngineWithTheSessionToken() async throws {
+        let (req, _) = await run(token: "acks_fake")
         let r = try XCTUnwrap(req)
         XCTAssertEqual(r.url?.absoluteString, "https://server.test/v1/answer")
-        XCTAssertEqual(r.value(forHTTPHeaderField: "authorization"), "Bearer fake-token")
+        XCTAssertEqual(r.value(forHTTPHeaderField: "authorization"), "Bearer acks_fake")
         XCTAssertNil(r.value(forHTTPHeaderField: "x-api-key"))
     }
 
     func testServer401BecomesSettingsMessage() async throws {
-        let (_, error) = await run(.server(token: "revoked", url: server), status: 401)
+        let (_, error) = await run(token: "revoked", status: 401)
         let f = AnswerFailure(try XCTUnwrap(error), route: .server)
         XCTAssertTrue(f.opensSettings)
         XCTAssertTrue(f.message.contains("access token"), f.message)

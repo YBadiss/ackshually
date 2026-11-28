@@ -24,10 +24,10 @@ struct LiveAnswerProviders: AnswerProviderFactory {
 
     func provider(isSample: Bool) -> (provider: any AnswerProvider, route: AnswerRoute.Kind)? {
         let demo = settings.demoAnswers
-        if !demo, let route = credentials.route {
+        if !demo, let (route, auth) = credentials.routeAuth {
             // The server joins the books, picks pages when a set is too large to send whole, and places the
             // highlights.
-            return (route.provider(model: Self.model), route.kind)
+            return (route.provider(model: Self.model, auth: auth), route.kind)
         }
         guard isSample || demo else { return nil }
         return (DemoProvider(answer: settings.demoAnswer ?? DemoProvider.batteryAnswer, pace: settings.demoPace), .demo)

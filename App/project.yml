@@ -69,6 +69,14 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
         ENABLE_PREVIEWS: YES
+      # App Attest (#7): development keys for Debug (Xcode builds on a phone), production for Release. The
+      # TestFlight archive is unsigned, so its entitlements come from the export; Apple runs every TestFlight
+      # and App Store build in production whatever the entitlement says, and the server accepts both.
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Config/Ackshually-Debug.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Config/Ackshually-Release.entitlements
   AckshuallyTests:
     type: bundle.unit-test
     platform: iOS

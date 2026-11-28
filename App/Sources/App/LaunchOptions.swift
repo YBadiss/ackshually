@@ -22,7 +22,8 @@ import AckshuallyCore
 /// Debug builds only (UI tests; see `ServerConfig`, `CredentialStore`):
 ///   -serverURL http://127.0.0.1:N   a local stub instead of the ackshually server
 ///   -appToken fake-token            replaces the bundled token (never a real one)
-///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real bundled token
+///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real bundled token and App Attest
+///   -noAttest YES                   no App Attest on a device either (the bundled or saved token answers)
 @MainActor
 enum LaunchOptions {
     /// Debug builds, test runs: `CONSOLE_LOG_PATH=/abs/file` appends the app's stderr to that file. With
