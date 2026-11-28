@@ -62,6 +62,21 @@ final class ScreenSnapshotTests: XCTestCase {
         }
     }
 
+    // MARK: Ask (S3)
+
+    /// The floating ask field over a page: its symbol (#35) and its legibility on Liquid Glass.
+    func testAskField() async throws {
+        for dark in [false, true] {
+            try await snap(dark ? "floating-dark" : "floating", size: CGSize(width: 402, height: 220), dark: dark) {
+                AskField(text: .constant(""), voice: AskController(), style: .floating) { _ in }
+                    .padding(.horizontal, 16)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 24)
+                    .background(Fixtures.pageBackdrop)
+            }
+        }
+    }
+
     // MARK: Viewer (S6–S8)
 
     func testViewerLandscape() async throws {
