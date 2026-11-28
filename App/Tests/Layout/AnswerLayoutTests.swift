@@ -140,6 +140,21 @@ final class AnswerLayoutTests: XCTestCase {
         XCTAssertLessThan(branch.height, branch.width * 0.75, "branch row \(branch)")
     }
 
+    /// #33: the sheet's section headers are in title case like every native list header in the app (iOS 26+),
+    /// not uppercased.
+    func testSectionHeadersAreTitleCase() async throws {
+        for placement in [AnswerPlacement.sheet(.expanded), .inspector] {
+            let h = await column(presented(), placement)
+            let headers = h.elements.filter { $0.traits.contains(.header) }.map(\.label)
+            let expected = placement == .inspector ? ["Steps", "If…", "Assumes", "Follow-up"] : ["Steps", "If…", "Assumes"]
+            for title in expected {
+                XCTAssertTrue(headers.contains(title), "\(title) in \(headers) (\(placement))")
+            }
+            XCTAssertFalse(headers.contains { $0 == $0.uppercased() && $0.contains(where: \.isLetter) }, "all caps: \(headers) (\(placement))")
+            h.close()
+        }
+    }
+
     // MARK: Cards
 
     private static let longText = Array(repeating: "A player who owns a Battery keeps up to 2 unused energy at the end of the turn instead of discarding them, and any additional energy is discarded as normal.", count: 3).joined(separator: " ")

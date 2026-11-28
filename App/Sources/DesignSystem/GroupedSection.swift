@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An inset-grouped section (Settings style) for content that lives in a `ScrollView` next to
+/// An inset-grouped section (Settings style, the iOS 26+ title-case header) for content that lives in a `ScrollView` next to
 /// the step shelf: header, rounded group of rows with inset separators, optional footer.
 /// Used on the answer sheet instead of a `List` so the sheet can measure its detents in one
 /// coordinate space and the shelf's peeking cards can span the full width.
@@ -14,7 +14,7 @@ struct GroupedSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
             if let title {
-                Text(title.uppercased())
+                Text(title)
                     .font(theme.font.sectionHeader)
                     .foregroundStyle(theme.colors.secondaryLabel)
                     .padding(.horizontal, theme.spacing.xl)

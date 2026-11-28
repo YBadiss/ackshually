@@ -127,7 +127,9 @@ struct Theme: Sendable, Equatable {
         var row = Font.body
         var rowValue = Font.subheadline
         var footnote = Font.footnote
-        var sectionHeader = Font.footnote.weight(.semibold)
+        /// Grouped section headers on the answer sheet, matching the system list header on iOS 26+ (title case,
+        /// headline, secondary label), not the iOS 15–18 uppercased footnote.
+        var sectionHeader = Font.headline
         var field = Font.body
         var waiting = Font.subheadline.weight(.semibold)
         var feedback = Font.title3
