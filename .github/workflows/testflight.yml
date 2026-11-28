@@ -59,6 +59,22 @@ jobs:
           echo "BUILD_NUMBER=${{ github.run_number }}" >> "$GITHUB_ENV"
           echo "MARKETING_VERSION=$(sed -nE 's/^ *MARKETING_VERSION: *"?([0-9.]+)"?/\1/p' App/project.yml)" >> "$GITHUB_ENV"
 
+      # Shown in the app (Settings footer) and in TestFlight ("What to Test"), so builds can be told apart.
+      - name: Describe the build
+        run: |
+          echo "ACKSHUALLY_COMMIT=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "ACKSHUALLY_BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          # A merge commit says "Merge pull request #N from …"; the PR title is the first line of its body.
+          subject=$(git log -1 --format=%s)
+          if [[ "$subject" =~ ^Merge\ pull\ request\ \#([0-9]+) ]]; then
+            title=$(git log -1 --format=%b | sed -n '/./{p;q;}')
+            what="${title:-$subject} (#${BASH_REMATCH[1]})"
+          else
+            what="$subject"
+          fi
+          { echo "WHAT_TO_TEST<<EOF_WHAT"; echo "$what"; echo "EOF_WHAT"; } >> "$GITHUB_ENV"
+          echo "What to Test: $what"
+
       - name: Archive (Release)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -69,7 +85,8 @@ jobs:
             -destination generic/platform=iOS -archivePath "$ARCHIVE" \
             -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" | xcbeautify --renderer github-actions
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" ACKSHUALLY_COMMIT="$ACKSHUALLY_COMMIT" \
+            ACKSHUALLY_BUILD_DATE="$ACKSHUALLY_BUILD_DATE" | xcbeautify --renderer github-actions
           # The bundled token must be in the build (Settings would otherwise ask testers for one).
           token=$(/usr/libexec/PlistBuddy -c 'Print :AckshuallyAppToken' "$ARCHIVE/Products/Applications/Ackshually.app/Info.plist")
           [ -n "$token" ] || { echo "::error::The archive has no bundled app token"; exit 1; }
@@ -101,7 +118,7 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: swift .github/scripts/testflight-build.swift "$BUNDLE_ID" "$MARKETING_VERSION" "$BUILD_NUMBER"
+        run: swift .github/scripts/testflight-build.swift "$BUNDLE_ID" "$MARKETING_VERSION" "$BUILD_NUMBER" "$WHAT_TO_TEST"
 
       - name: Remove the key and secrets
         if: always()

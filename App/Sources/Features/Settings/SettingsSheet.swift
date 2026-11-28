@@ -33,7 +33,7 @@ private struct SettingsSheetContent: View {
         @Bindable var model = model
         SettingsView(status: model.status, demo: $model.demoAnswers,
                      onSave: { model.save($0, for: $1) }, onRemove: { model.save(nil, for: $0) }, onDone: onDone,
-                     gameCount: gameCount, onRemoveAllGames: onRemoveAllGames)
+                     gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text())
     }
 }
 

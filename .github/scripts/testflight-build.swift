@@ -1,7 +1,7 @@
 // After an upload: waits for App Store Connect to process the build, makes sure internal testers get it, and
 // prints the latest builds. App Store Connect API, JWT signed with the team's API key (never printed).
 //
-//   swift .github/scripts/testflight-build.swift <bundle-id> <marketing-version> <build-number>
+//   swift .github/scripts/testflight-build.swift <bundle-id> <marketing-version> <build-number> ["what to test"]
 //   env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (the .p8)
 //
 // Internal testers: every internal group with "access to all builds" gets the build by itself; any other internal
@@ -11,8 +11,12 @@ import CryptoKit
 import Foundation
 
 let args = CommandLine.arguments
-guard args.count == 4 else { fail("usage: testflight-build.swift <bundle-id> <marketing-version> <build-number>") }
+guard args.count == 4 || args.count == 5 else {
+    fail("usage: testflight-build.swift <bundle-id> <marketing-version> <build-number> [\"what to test\"]")
+}
 let (bundleID, marketingVersion, buildNumber) = (args[1], args[2], args[3])
+/// TestFlight's "What to Test" for this build (the merged PR's title), shown in the TestFlight app.
+let whatToTest = args.count == 5 ? String(args[4].prefix(4000)) : ""
 let env = ProcessInfo.processInfo.environment
 guard let keyID = env["ASC_KEY_ID"], let issuer = env["ASC_ISSUER_ID"], let keyPath = env["ASC_KEY_PATH"] else {
     fail("ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH must be set")
@@ -97,7 +101,29 @@ func run() async throws {
         fail("App Store Connect rejected build \(buildNumber): \(state) (see the email from App Store Connect)")
     }
 
-    // 2. Internal testers.
+    // 2. "What to Test" (en-US), so the TestFlight app lists what changed in each build. Not fatal.
+    if !whatToTest.isEmpty {
+        do {
+            let localizations = items(try await call("GET", "/v1/builds/\(buildID)/betaBuildLocalizations"))
+            if let existing = localizations.first(where: { attributes($0)["locale"] as? String == "en-US" }) ?? localizations.first,
+               let id = existing["id"] as? String {
+                _ = try await call("PATCH", "/v1/betaBuildLocalizations/\(id)", body: ["data": [
+                    "type": "betaBuildLocalizations", "id": id, "attributes": ["whatsNew": whatToTest],
+                ]])
+            } else {
+                _ = try await call("POST", "/v1/betaBuildLocalizations", body: ["data": [
+                    "type": "betaBuildLocalizations",
+                    "attributes": ["whatsNew": whatToTest, "locale": "en-US"],
+                    "relationships": ["build": ["data": ["type": "builds", "id": buildID]]],
+                ]])
+            }
+            print("What to Test: \(whatToTest)")
+        } catch {
+            print("::warning::Couldn't set What to Test: \(error.localizedDescription)")
+        }
+    }
+
+    // 3. Internal testers.
     var groups = items(try await call("GET", "/v1/apps/\(appID)/betaGroups?limit=50"))
         .filter { attributes($0)["isInternalGroup"] as? Bool == true }
     if groups.isEmpty {
@@ -137,7 +163,7 @@ func run() async throws {
         print("Internal group \"\(name)\": build \(buildNumber) added.")
     }
 
-    // 3. The latest builds, as App Store Connect lists them.
+    // 4. The latest builds, as App Store Connect lists them.
     print("\nLatest builds of \(bundleID):")
     let latest = try await call("GET", "/v1/builds?filter[app]=\(appID)&sort=-uploadedDate&limit=5&include=preReleaseVersion")
     let versions = Dictionary(uniqueKeysWithValues: (latest["included"] as? [JSON] ?? []).compactMap { v -> (String, String)? in

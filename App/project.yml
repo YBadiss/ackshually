@@ -58,6 +58,8 @@ targets:
         UIFileSharingEnabled: true
         AckshuallyServerURL: $(ACKSHUALLY_SERVER_URL)
         AckshuallyAppToken: $(ACKSHUALLY_APP_TOKEN)
+        AckshuallyCommit: $(ACKSHUALLY_COMMIT)
+        AckshuallyBuildDate: $(ACKSHUALLY_BUILD_DATE)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.ackshually.viewer

@@ -116,6 +116,29 @@ final class ViewerLayoutTests: XCTestCase {
         }
     }
 
+    /// Settings ends with the build line under the last section; without one (previews, tests) there's no footer.
+    func testSettingsShowsTheBuildLineLast() async throws {
+        let text = Fixtures.buildInfo.text()
+        let h = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
+            SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
+                         onDone: {}, buildInfo: text)
+        }
+        host = h
+        await h.settle()
+        let line = try XCTUnwrap(h.element("buildInfo"))
+        XCTAssertEqual(line.label, text)
+        // Below the last row of the last section (Answer Engine → Effort).
+        let effort = try XCTUnwrap(h.elements.filter { $0.label.hasPrefix("Effort") }.map(\.frame).max { $0.maxY < $1.maxY })
+        XCTAssertGreaterThan(line.frame.minY, effort.maxY, "the build line comes after the last row")
+
+        let bare = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
+            SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+        }
+        await bare.settle()
+        XCTAssertNil(bare.element("buildInfo"))
+        bare.close()
+    }
+
     /// My Games, empty: "No Games Yet" with Add a Rulebook and Try the Sample; ＋ and Settings in the toolbar.
     func testEmptyLibraryOffersAddAndSample() async throws {
         let h = HostedView(size: CGSize(width: 402, height: 874), safeArea: true) {

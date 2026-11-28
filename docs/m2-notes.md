@@ -63,6 +63,8 @@ For comparison, the first cold runs (no cache, simulator booting during the buil
 
 **TestFlight, what the owner does once on the phone:** install TestFlight from the App Store, open the invitation email from App Store Connect (sent when you're added as an internal tester) or just sign in with the same Apple Account: as the account holder you are an internal tester, and builds appear in TestFlight a few minutes after each merge, once Apple has processed them. Turn on automatic updates for ackshually in TestFlight so the phone updates itself. The app is Release-built with the bundled app token, so it answers through the server like the `deploy-phone.sh` builds.
 
+**Which build is on the phone:** Settings ends with "Version 0.3.0 (42) · abc1234 · 28 Nov" (`BuildInfo`: build number = the TestFlight run number, the commit and the build day come from `ACKSHUALLY_COMMIT` / `ACKSHUALLY_BUILD_DATE`, which the workflow sets; local builds say "dev"). TestFlight's "What to Test" for each upload is the merged PR's title (the merge commit's body line plus "(#N)"), set through `betaBuildLocalizations`.
+
 **`deploy-phone.sh` still works** (Debug build over the cable or Wi-Fi, while the Mac is on). TestFlight replaces it when the Mac is off; with both, the phone holds whichever was installed last (same bundle ID).
 
 **Upload prerequisites added:** a placeholder app icon (brick square, white "a?", spec §8), `ITSAppUsesNonExemptEncryption = NO` (HTTPS only, so builds don't wait on the export compliance question), and `CFBundleShortVersionString` / `CFBundleVersion` from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`. The microphone and speech usage strings were already there.
