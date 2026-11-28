@@ -2,7 +2,7 @@ import XCTest
 
 /// S1 · My Games → S13 · a game's page → S12 · a session in the viewer, and back, on the running app. Adding,
 /// deleting, sessions and what a relaunch shows are unit-tested (`LibraryModelTests`, `SessionsModelTests`), the
-/// screens' layout and looks in-process (`GamePageLayoutTests`, `ScreenSnapshotTests`).
+/// screens' layout in-process (`GamePageLayoutTests`).
 final class LibraryUITests: UITestCase {
     private static let sampleRow = "game-power-plant-rush.pdf"
 

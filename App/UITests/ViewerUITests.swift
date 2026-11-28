@@ -3,7 +3,7 @@ import XCTest
 /// The viewer on the sample rulebook with demo answers: what only the running PDF view shows (panning
 /// under the sheet, double-tap zoom, the spotlight and the "not found" note). Landscape, the zoom state,
 /// the navigation bar, the note and pager layout, Answer Details and Settings are checked in-process
-/// (`ViewerLayoutTests`, `ScreenSnapshotTests`); the logic by `ViewerModelTests`.
+/// (`ViewerLayoutTests`); the logic by `ViewerModelTests`.
 final class ViewerUITests: UITestCase {
     private func launch(_ args: [String]) { launchSample(args) }
 
