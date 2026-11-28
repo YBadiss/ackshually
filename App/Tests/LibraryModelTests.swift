@@ -97,16 +97,20 @@ final class LibraryModelTests: XCTestCase {
 
     /// A full swipe on a game with several books still asks first (#25: every game allows a full swipe now);
     /// the confirmation's button names the action.
-    func testFullSwipeOnAMultiBookGameAsksFirst() {
+    /// #72: a full swipe deletes at once, like Mail and Notes, even a game with several rulebooks (it used to ask,
+    /// leaving the row half-swiped behind the question); it's undoable (bar, shake).
+    func testFullSwipeDeletesAtOnceAndUndoBringsItBack() {
         let library = LibraryFixtures.model()
         let woodland = library.games.first { $0.books.count > 1 }!
-        library.requestDelete([woodland])
-        XCTAssertNotNil(library.game(woodland.id), "nothing deleted before the confirmation")
-        XCTAssertEqual(library.pendingDeletion?.question, "Delete Woodland Court and its 7 rulebooks?")
-        XCTAssertEqual(library.pendingDeletion?.confirmTitle, "Delete Game")
-        library.pendingDeletion = nil
-        library.requestDelete(Array(library.games.prefix(3)))
-        XCTAssertEqual(library.pendingDeletion?.confirmTitle, "Delete 3 Games")
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        library.swipeDelete(woodland, undoManager: undo)
+        undo.endUndoGrouping()
+        XCTAssertNil(library.game(woodland.id), "gone at once, no question")
+        XCTAssertEqual(library.undoBar?.message, "Deleted Woodland Court")
+        undo.undo()
+        XCTAssertEqual(library.game(woodland.id), woodland)
     }
 
     func testReimportReplacesTheViewer() throws {

@@ -15,7 +15,10 @@ struct UndoBarInset: ViewModifier {
                     .padding(.bottom, theme.spacing.m)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: removal.id) {
-                        try? await Task.sleep(for: theme.layout.undoBarDuration)
+                        // Only a timer that ran its course dismisses. A cancelled one (the bar's view was rebuilt,
+                        // e.g. the list giving way to the empty state after the last game was deleted) must not:
+                        // `try?` used to swallow the cancellation and dismiss the bar 60 ms after it showed (#72).
+                        do { try await Task.sleep(for: theme.layout.undoBarDuration) } catch { return }
                         withAnimation(.snappy) { library.dismissUndoBar(removal) }
                     }
             }

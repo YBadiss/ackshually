@@ -2,8 +2,8 @@ import SwiftUI
 import AckshuallyCore
 
 /// My Games' list (S1): the games, most recently opened first. A row pushes the game's page (`GameRoute.game`,
-/// S13); long press → Open, Rename…, Delete; swipe → Delete (full swipe too; the model asks first for a game with
-/// several books). No Playing section and no selection (#70). Covers load per visible row through `loadCover`.
+/// S13); long press → Open, Rename…, Delete; swipe → Delete (full swipe too), at once and undoable like Mail and Notes.
+/// Rows use the system's grouped background, so a swipe shapes them like Reminders' rows (#72). No Playing section and no selection (#70). Covers load per visible row through `loadCover`.
 struct GameList: View {
     var games: [LibraryEntry]
     var covers: [String: UIImage]
@@ -11,8 +11,8 @@ struct GameList: View {
     /// Opens a game (the context menu's Open).
     var onOpen: (LibraryEntry) -> Void = { _ in }
     var onRename: (LibraryEntry) -> Void = { _ in }
-    /// Swipe or context menu → Delete (the model asks first when the game has several books).
-    var onDelete: ([LibraryEntry]) -> Void
+    /// Swipe (a full swipe too) or the context menu → Delete: the game goes at once, undoable (#72).
+    var onDelete: (LibraryEntry) -> Void
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
@@ -33,16 +33,15 @@ struct GameList: View {
     private var gameRows: some View {
             ForEach(games) { game in
                 row(game)
-                    .listRowBackground(theme.colors.card)
                     .accessibilityIdentifier("game-\(game.id)")
                     .contextMenu {
                         Button("Open", systemImage: "book") { onOpen(game) }
                         Button("Rename…", systemImage: "pencil") { onRename(game) }
                         Divider()
-                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete([game]) }
+                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(game) }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete([game]) }
+                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(game) }
                             .tint(theme.colors.destructive)
                     }
                     .task(id: pixelWidth) { await loadCover(game, pixelWidth, displayScale) }

@@ -4,7 +4,7 @@ import AckshuallyCore
 
 /// My Games (S1), game pages (S13) and sessions (S12): the persisted list of games and their books, the
 /// navigation path (My Games → a game's page → a session in the viewer), the covers, the "Add N Rulebooks" review of
-/// picked PDFs (S14), deletions waiting for a confirmation, deletions and removals that can still be undone (their
+/// picked PDFs (S14), deletions and removals that can still be undone (their
 /// PDFs pending deletion until the app goes to the background), the saved sessions (`sessions`), and a viewer for
 /// each of the last `viewerLimit` sessions opened. Opening a session creates its `ViewerModel` (or brings back the
 /// one it had), so going back and re-opening it keeps its answer on screen; older viewers are dropped to bound memory
@@ -13,27 +13,6 @@ import AckshuallyCore
 @Observable
 final class LibraryModel {
     static let viewerLimit = 3
-
-    /// Games about to be deleted, waiting for "Delete Root and its 7 rulebooks?".
-    struct Deletion: Identifiable, Equatable {
-        var games: [LibraryEntry]
-        var id: [String] { games.map(\.id) }
-        var bookCount: Int { games.reduce(0) { $0 + $1.books.count } }
-
-        /// "Delete Root and its 7 rulebooks?", "Delete 3 games and their 9 rulebooks?".
-        var question: String {
-            if games.count == 1 {
-                let g = games[0]
-                return g.books.count == 1 ? "Delete \(g.title)?" : "Delete \(g.title) and its \(g.books.count) rulebooks?"
-            }
-            return "Delete \(games.count) games and their \(bookCount) rulebooks?"
-        }
-
-        var detail: String { bookCount == 1 ? "The PDF is removed from this device." : "The PDFs are removed from this device." }
-
-        /// The destructive button names the action: "Delete Game", "Delete 3 Games".
-        var confirmTitle: String { games.count == 1 ? "Delete Game" : "Delete \(games.count) Games" }
-    }
 
     private(set) var index: LibraryIndex
     private(set) var path: [GameRoute] = [] {
@@ -63,8 +42,6 @@ final class LibraryModel {
         get { review != nil && reviewIsShared }
         set { if !newValue && reviewIsShared { cancelReview() } }
     }
-    /// Asked before deleting (Edit → Delete, or a swipe on a game with several books).
-    var pendingDeletion: Deletion?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
     /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
@@ -165,17 +142,21 @@ final class LibraryModel {
     /// True when `route` can be pushed right away.
     private func prepare(_ route: GameRoute) -> Bool {
         error = nil
-        undoBar = nil
+        let opens: Bool
         switch route {
         case .file(let url):
-            return openFile(url) != nil
+            opens = openFile(url) != nil
         case .game(let id):
+            // A push for a game that's gone (the row a full swipe just deleted still reports its tap) opens nothing:
+            // it isn't the "next action" that dismisses the undo bar (#72).
             guard index.entry(id: id) != nil else { return false }
             markOpened(id)
-            return true
+            opens = true
         case .session(let gameID, let id):
-            return openSession(gameID: gameID, id: id)
+            opens = openSession(gameID: gameID, id: id)
         }
+        undoBar = nil
+        return opens
     }
 
     /// Opens a session's viewer with its books. True when it is ready now (one book, or its viewer is still open);
@@ -557,21 +538,10 @@ final class LibraryModel {
 
     // MARK: Removing
 
-    /// Swipe → Delete or Edit → Delete: a single game with one book goes at once (undoable); several games, or a
-    /// game with several books, wait for a confirmation (`pendingDeletion`).
-    func requestDelete(_ entries: [LibraryEntry], undoManager: UndoManager? = nil) {
-        guard !entries.isEmpty else { return }
-        if entries.count == 1, entries[0].books.count == 1 {
-            delete(entries, undoManager: undoManager)
-        } else {
-            pendingDeletion = Deletion(games: entries)
-        }
-    }
-
-    func confirmDeletion(undoManager: UndoManager? = nil) {
-        guard let d = pendingDeletion else { return }
-        pendingDeletion = nil
-        delete(d.games, undoManager: undoManager)
+    /// Swipe → Delete (a full swipe too) or the long-press menu's Delete: the game goes at once, like Mail and Notes,
+    /// whatever its number of books; the delete is undoable (bar, shake) until the app goes to the background (#72).
+    func swipeDelete(_ game: LibraryEntry, undoManager: UndoManager? = nil) {
+        delete([game], undoManager: undoManager)
     }
 
     /// The games leave the list with their session and their place on the stack; their PDFs wait in the
