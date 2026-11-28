@@ -3,8 +3,8 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// Several rulebooks per game (S13), hosted in-process: the "Playing with" list, the viewer's
-/// title button and book switcher, book names on the pager and the cards, and "N rulebooks" in My Games.
+/// Several rulebooks per game (S13), hosted in-process: the viewer's title and subtitle, book names on the pager
+/// and the cards, and "N rulebooks" in My Games. The game page: `GamePageLayoutTests`.
 @MainActor
 final class RulebookSetLayoutTests: XCTestCase {
     private static let phone = CGSize(width: 402, height: 874)
@@ -21,55 +21,21 @@ final class RulebookSetLayoutTests: XCTestCase {
         return h
     }
 
-    /// Core books are checked and can't be unticked; add-ons say whether they're in play; Play and
-    /// ＋ Add a Rulebook are on screen; every row stays inside the screen at the largest text size.
-    func testPlayingWithListsEveryBookWithPlayAndAdd() async throws {
-        for size in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(typeSize: size) { PlayingWithFixtures.sheet(PlayingWithFixtures.content) }
-            let core = try XCTUnwrap(h.element("book-\(PlayingWithFixtures.sampleID)"))
-            XCTAssertEqual(core.value, "Always in play")
-            XCTAssertEqual(h.element("book-\(Library.sampleExpansionFileName)")?.value, "Playing with")
-            XCTAssertEqual(h.element("book-storms.pdf")?.value, "Not tonight")
-            XCTAssertNotNil(h.frame("playingWithConfirm"), "Play (\(size))")
-            XCTAssertEqual(h.element("playingWithConfirm")?.label, "Play")
-            for b in PlayingWithFixtures.content.core + PlayingWithFixtures.content.addOns {
-                guard let f = h.frame("book-\(b.fileName)") else { continue }  // scrolled below at AX5
-                XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5, "\(b.title) runs off screen at \(size)")
-                XCTAssertGreaterThanOrEqual(f.minX, -0.5)
-            }
+    /// #37: the viewer's title is the game, the add-ons in play are the subtitle, and the title menu (Go to Book,
+    /// Rename Game…) replaces the custom title button and the separate book switcher.
+    func testViewerTitleAndSubtitle() async throws {
+        let library = GamePageFixtures.library()
+        library.navigationPath = [.game(id: GamePageFixtures.sampleID)]
+        library.startSession(GamePageFixtures.sampleID)
+        for _ in 0..<200 where library.current == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let model = try XCTUnwrap(library.current)
+        let h = await hosted {
+            NavigationStack { ViewerScreen(model: model, voice: AskController(), windowSize: Self.phone) }.environment(library)
         }
-        let h = await hosted { PlayingWithFixtures.sheet(PlayingWithFixtures.content) }
-        XCTAssertNotNil(h.frame("addBook"), "＋ Add Rulebooks at the bottom")
-    }
-
-    /// From the viewer the ticks apply as they're made: ✕ is the way out (#34; it said Done before).
-    func testFromTheViewerItClosesWithXAndWhileOpeningItShowsProgress() async throws {
-        var h = await hosted { PlayingWithFixtures.sheet(PlayingWithFixtures.oneBook) }
-        XCTAssertEqual(h.element("playingWithClose")?.label, "Close")
-        XCTAssertNil(h.element("playingWithConfirm"), "no Done or ✓ from the viewer")
-        h = await hosted { PlayingWithFixtures.sheet(PlayingWithFixtures.opening) }
-        XCTAssertNil(h.frame("playingWithConfirm"), "Play is replaced by progress while the books are joined")
-        XCTAssertTrue(h.elements.contains { $0.label == "Opening the rulebooks" })
-    }
-
-    /// The viewer's title is a button with the ticked add-ons; several books in play add the book switcher.
-    func testViewerTitleButtonAndBookSwitcher() async throws {
-        var h = await hosted {
-            NavigationStack {
-                ViewerScreen(model: Fixtures.setModel(answered: false), voice: AskController(), windowSize: Self.phone,
-                             title: "Power Plant Rush · Solar Expansion")
-            }
-        }
-        XCTAssertEqual(h.element("gameTitleButton")?.label, "Power Plant Rush · Solar Expansion")
-        XCTAssertNotNil(h.frame("bookSwitcher"))
-
-        h = await hosted {
-            NavigationStack {
-                ViewerScreen(model: Fixtures.model(.idle), voice: AskController(), windowSize: Self.phone, title: "Power plant rush")
-            }
-        }
-        XCTAssertNotNil(h.frame("gameTitleButton"), "a one-book game can still add books from its title")
-        XCTAssertNil(h.frame("bookSwitcher"), "nothing to switch between")
+        XCTAssertTrue(h.elements.contains { $0.label.contains("Power plant rush") }, "the game is the title")
+        XCTAssertTrue(h.elements.contains { $0.label.contains("Solar Expansion") }, "the add-ons in play are the subtitle")
+        XCTAssertNil(h.frame("gameTitleButton"))
+        XCTAssertNil(h.frame("bookSwitcher"))
     }
 
     /// The pager names the book when several are joined, and still fits on a small phone at large text.

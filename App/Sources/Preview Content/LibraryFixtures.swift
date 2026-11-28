@@ -20,6 +20,14 @@ enum LibraryFixtures {
 
     static var covers: [String: UIImage] { cover.map { ["power-plant-rush.pdf": $0] } ?? [:] }
 
+    /// My Games' Playing section (S1): two ongoing sessions, fixed text.
+    static let playing: [PlayingItem] = [
+        .init(gameID: "power-plant-rush.pdf", sessionID: UUID(uuidString: "00000000-0000-0000-0000-0000000000f1")!,
+              title: "Power plant rush", detail: "Tonight · 6 questions", coverFile: "power-plant-rush.pdf"),
+        .init(gameID: "woodland-court.pdf", sessionID: UUID(uuidString: "00000000-0000-0000-0000-0000000000f2")!,
+              title: "Woodland Court", detail: "Yesterday · Rivers, Marsh · 2 questions", coverFile: "woodland-court.pdf"),
+    ]
+
     static func model(games: [LibraryEntry] = games) -> LibraryModel {
         let m = LibraryModel(dependencies: .inMemory(library: InMemoryLibraryStorage(index: LibraryIndex(entries: games))))
         if let cover { m.setCover(cover, for: "power-plant-rush.pdf") }

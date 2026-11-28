@@ -2,8 +2,8 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// My Games' per-game viewer sessions (S1, groundwork for S11 history): going back and re-opening a game
-/// keeps its answer; the last few games keep theirs; deleting or re-importing a game drops it.
+/// My Games' viewers (S1, S12): going back and continuing a session keeps its answer on screen; the last few sessions
+/// keep their viewer; deleting or re-importing a game drops it.
 @MainActor
 final class LibraryModelTests: XCTestCase {
     private var storage: InMemoryLibraryStorage!
@@ -30,15 +30,23 @@ final class LibraryModelTests: XCTestCase {
         return routes
     }
 
-    private func open(_ route: GameRoute) -> ViewerModel? {
+    /// The game's page → Start Session (one book: its viewer opens at once).
+    private func start(_ route: GameRoute) -> ViewerModel? {
+        guard let id = route.gameID else { return nil }
         library.navigationPath = [route]
+        library.startSession(id)
+        return library.current
+    }
+
+    /// The game's page → Continue.
+    private func resume(_ route: GameRoute) -> ViewerModel? {
+        guard let id = route.gameID, let s = library.sessions.ongoing(id) else { return nil }
+        library.open(id, s.id)
         return library.current
     }
 
     private func back() { library.navigationPath = [] }
 
-    /// Launch reads the index in the background: the model starts empty and unloaded (the list shows
-    /// nothing rather than "No Games Yet"), then `load()` brings the saved games in.
     func testLaunchLoadsTheIndexInTheBackground() async throws {
         _ = try addGames(2)
         let launching = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders()), loadIndex: false)
@@ -49,40 +57,41 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(launching.games.count, 2)
     }
 
-    func testReopeningAGameKeepsItsSession() throws {
+    func testContinuingASessionKeepsItsViewer() throws {
         let games = try addGames(2)
-        let a = try XCTUnwrap(open(games[0]))
+        let a = try XCTUnwrap(start(games[0]))
         a.present(LiveAnswer(question: "q", answer: battery), phase: .done)
         back()
         XCTAssertNil(library.current)
-        XCTAssertTrue(open(games[0]) === a, "back + tap the same game resumes its answer")
+        XCTAssertTrue(resume(games[0]) === a, "back + Continue resumes its answer")
         XCTAssertNotNil(a.session.answer)
-
         back()
-        let b = try XCTUnwrap(open(games[1]))
-        XCTAssertFalse(b === a, "each game has its own session")
+        let b = try XCTUnwrap(start(games[1]))
+        XCTAssertFalse(b === a, "each session has its own viewer")
         XCTAssertNil(b.session.answer)
         back()
-        XCTAssertTrue(open(games[0]) === a, "another game in between keeps it too")
+        XCTAssertTrue(resume(games[0]) === a, "another game in between keeps it too")
         XCTAssertEqual(library.games.first?.id, "game-1.pdf", "opening bumps the game to the top")
     }
 
-    func testOnlyTheLastFewGamesKeepTheirSession() throws {
-        let games = try addGames(LibraryModel.sessionLimit + 1)
-        let first = try XCTUnwrap(open(games[0]))
-        for g in games.dropFirst() { back(); _ = open(g) }
-        XCTAssertEqual(library.sessions.count, LibraryModel.sessionLimit)
-        XCTAssertNil(library.session(for: games[0]))
+    func testOnlyTheLastFewSessionsKeepTheirViewer() throws {
+        let games = try addGames(LibraryModel.viewerLimit + 1)
+        let first = try XCTUnwrap(start(games[0]))
+        for g in games.dropFirst() { back(); _ = start(g) }
+        XCTAssertEqual(library.viewers.count, LibraryModel.viewerLimit)
+        let session = try XCTUnwrap(library.sessions.ongoing("game-1.pdf"))
+        XCTAssertNil(library.viewer(for: .session(gameID: "game-1.pdf", id: session.id)))
         back()
-        XCTAssertFalse(open(games[0]) === first, "the oldest one starts over")
+        XCTAssertFalse(resume(games[0]) === first, "the oldest one reopens from its saved session")
     }
 
-    func testDeletingAGameDropsItsSession() throws {
+    func testDeletingAGameDropsItsViewerAndSessions() throws {
         let games = try addGames(1)
-        _ = open(games[0])
-        back()
+        _ = start(games[0])
         library.delete(library.games)
-        XCTAssertNil(library.session(for: games[0]))
+        XCTAssertTrue(library.viewers.isEmpty)
+        XCTAssertTrue(library.path.isEmpty, "the deleted game's page and viewer leave the stack")
+        XCTAssertTrue(library.sessions.logs.isEmpty)
         XCTAssertTrue(library.games.isEmpty)
     }
 
@@ -100,14 +109,16 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(library.pendingDeletion?.confirmTitle, "Delete 3 Games")
     }
 
-    func testReimportReplacesTheSession() throws {
+    func testReimportReplacesTheViewer() throws {
         library.addSample()
-        let first = try XCTUnwrap(library.current)
+        let name = try storage.sampleRulebook().lastPathComponent
+        let first = try XCTUnwrap(start(.game(id: name)))
         back()
         library.addSample()
-        XCTAssertFalse(library.current === first, "a re-import reloads the file")
+        XCTAssertEqual(library.path, [.game(id: name)], "back on the game's page")
+        XCTAssertTrue(library.viewers.isEmpty, "a re-import reloads the file")
+        XCTAssertFalse(resume(.game(id: name)) === first)
         XCTAssertEqual(library.games.count, 1)
-        XCTAssertEqual(library.sessions.count, 1)
     }
 
     func testUnreadableFileShowsAnErrorAndStaysOnTheList() throws {
@@ -125,11 +136,11 @@ final class LibraryModelTests: XCTestCase {
         LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders()))
     }
 
-    func testTrySampleAddsTheGameAndOpensIt() throws {
+    func testTrySampleAddsTheGameAndOpensItsPage() throws {
         library.addSample()
         let name = try storage.sampleRulebook().lastPathComponent
-        XCTAssertEqual(library.path, [.game(id: name)], "opens the new game right away")
-        XCTAssertNotNil(library.current)
+        XCTAssertEqual(library.path, [.game(id: name)], "opens the new game's page right away")
+        XCTAssertNil(library.current, "no viewer before a session starts")
         XCTAssertEqual(library.games.map(\.id), [name], "and it is in the list behind it")
         XCTAssertEqual(library.games.first?.title, "Power plant rush")
     }

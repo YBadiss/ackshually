@@ -1,13 +1,15 @@
 import SwiftUI
 import AckshuallyCore
 
-/// The games, most recently opened first. Rows push the viewer (`GameRoute.game`; a game with add-ons asks
-/// what you play with first); long press → Open, Rename…, Delete; swipe → Delete (full swipe too; the model
-/// asks first for a game with several books). While selecting (`editMode` active) rows are plain, with no
+/// My Games' list: the ongoing sessions on top (Playing, S1: a tap resumes one, a swipe ends it), then the games,
+/// most recently opened first. A game row pushes its page (`GameRoute.game`, S13); long press → Open, Rename…,
+/// Delete; swipe → Delete (full swipe too; the model asks first for a game with several books). While selecting (`editMode` active) rows are plain, with no
 /// chevron, and the system's checkmark circle shows the selection (`selection`). Covers load per visible row
 /// through `loadCover`.
 struct GameList: View {
     var games: [LibraryEntry]
+    /// The Playing section (hidden while selecting, and when empty).
+    var playing: [PlayingItem] = []
     var covers: [String: UIImage]
     @Binding var selection: Set<String>
     var loadCover: (LibraryEntry, _ pixelWidth: Int, _ scale: CGFloat) async -> Void
@@ -16,6 +18,10 @@ struct GameList: View {
     var onRename: (LibraryEntry) -> Void = { _ in }
     /// Swipe or context menu → Delete (the model asks first when the game has several books).
     var onDelete: ([LibraryEntry]) -> Void
+    /// A Playing row: its session in the viewer.
+    var onResume: (PlayingItem) -> Void = { _ in }
+    /// A Playing row's swipe: End Session.
+    var onEndSession: (PlayingItem) -> Void = { _ in }
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
     @Environment(\.editMode) private var editMode
@@ -30,6 +36,31 @@ struct GameList: View {
 
     var body: some View {
         List(selection: $selection) {
+            if showsPlaying {
+                Section("Playing") {
+                    ForEach(playing) { item in
+                        PlayingRow(title: item.title, detail: item.detail, cover: item.coverFile.flatMap { covers[$0] }) { onResume(item) }
+                            .listRowBackground(theme.colors.card)
+                            .accessibilityIdentifier("playing-\(item.gameID)")
+                            .swipeActions(edge: .trailing) {
+                                Button("End Session", systemImage: "stop.circle") { onEndSession(item) }
+                            }
+                    }
+                }
+            }
+            Section {
+                gameRows
+            } header: {
+                if showsPlaying { Text("Games") }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .accessibilityIdentifier("gameList")
+    }
+
+    private var showsPlaying: Bool { !playing.isEmpty && !isSelecting }
+
+    private var gameRows: some View {
             ForEach(games) { game in
                 row(game)
                     .tag(game.id)
@@ -47,9 +78,6 @@ struct GameList: View {
                     }
                     .task(id: pixelWidth) { await loadCover(game, pixelWidth, displayScale) }
             }
-        }
-        .scrollContentBackground(.hidden)
-        .accessibilityIdentifier("gameList")
     }
 
     @ViewBuilder private func row(_ game: LibraryEntry) -> some View {
@@ -67,6 +95,15 @@ struct GameList: View {
 #Preview {
     NavigationStack {
         GameList(games: LibraryFixtures.games, covers: LibraryFixtures.covers, selection: .constant([]),
+                 loadCover: { _, _, _ in }, onDelete: { _ in })
+            .navigationTitle("My Games")
+            .themeBackground(\.groupedBackground)
+    }
+    .themed()
+}
+#Preview("Playing") {
+    NavigationStack {
+        GameList(games: LibraryFixtures.games, playing: LibraryFixtures.playing, covers: LibraryFixtures.covers, selection: .constant([]),
                  loadCover: { _, _, _ in }, onDelete: { _ in })
             .navigationTitle("My Games")
             .themeBackground(\.groupedBackground)

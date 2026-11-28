@@ -2,9 +2,10 @@ import UIKit
 import Synchronization
 import AckshuallyCore
 
-/// A library in a throwaway folder; the index lives only in memory.
+/// A library in a throwaway folder; the index and the sessions live only in memory.
 final class InMemoryLibraryStorage: LibraryStorage {
     private let index: Mutex<LibraryIndex>
+    private let sessions = Mutex<[String: SessionLog]>([:])
     let folder: URL
 
     init(index: LibraryIndex = LibraryIndex(),
@@ -24,6 +25,9 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func restoreFromPending(fileNames: [String]) -> Bool { Library.restoreFromPending(fileNames, in: folder) }
     func purgePending() async { Library.purgePending(in: folder) }
     func cover(for url: URL, pixelWidth: Int) async -> UIImage? { nil }
+    func loadSessions() -> [SessionLog] { sessions.withLock { Array($0.values) } }
+    func save(_ log: SessionLog) { sessions.withLock { $0[log.gameID] = log } }
+    func deleteSessions(gameID: String) { _ = sessions.withLock { $0.removeValue(forKey: gameID) } }
 
     func importPDF(from picked: URL) throws -> URL { try Library.importPDF(from: picked, into: folder) }
 

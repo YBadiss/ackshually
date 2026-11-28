@@ -2,21 +2,17 @@ import UIKit
 import Observation
 import AckshuallyCore
 
-/// My Games (S1) and the books of each game (S13): the persisted list of games, the navigation path into the
-/// viewer, the covers, the "Playing with" list shown before a game with add-ons opens, the "Add N Rulebooks"
-/// review of picked PDFs (S14), deletions waiting for a confirmation, deletions and removals that can still be undone
-/// (their PDFs pending deletion until the app goes to the background), and one viewer session per open game. Opening a game creates its
-/// `ViewerModel` (or brings back the one it had), so going back and re-opening a game keeps its answer; the last
-/// `sessionLimit` games keep theirs, older ones are dropped to bound memory (each holds the PDF and a matcher).
+/// My Games (S1), game pages (S13) and sessions (S12): the persisted list of games and their books, the
+/// navigation path (My Games → a game's page → a session in the viewer), the covers, the "Add N Rulebooks" review of
+/// picked PDFs (S14), deletions waiting for a confirmation, deletions and removals that can still be undone (their
+/// PDFs pending deletion until the app goes to the background), the saved sessions (`sessions`), and a viewer for
+/// each of the last `viewerLimit` sessions opened. Opening a session creates its `ViewerModel` (or brings back the
+/// one it had), so going back and re-opening it keeps its answer on screen; older viewers are dropped to bound memory
+/// (each holds the PDF and a matcher). The session itself is saved, so a dropped viewer reopens from it.
 @MainActor
 @Observable
 final class LibraryModel {
-    static let sessionLimit = 3
-
-    /// The "Playing with" list for a game about to open from My Games.
-    struct Checklist: Identifiable, Equatable {
-        var id: String
-    }
+    static let viewerLimit = 3
 
     /// Games about to be deleted, waiting for "Delete Root and its 7 rulebooks?".
     struct Deletion: Identifiable, Equatable {
@@ -43,39 +39,26 @@ final class LibraryModel {
     private(set) var path: [GameRoute] = []
     /// Keyed by the cover book's file name.
     private(set) var covers: [String: UIImage] = [:]
-    /// Viewer sessions, least recently opened first.
-    private(set) var sessions: [ViewerModel] = []
+    /// Viewers of the sessions (and files) opened lately, least recently opened first.
+    private(set) var viewers: [ViewerModel] = []
+    /// Every game's saved sessions (S12).
+    let sessions: SessionsModel
     /// Shown on the list (an import or open that failed).
     var error: String?
-    /// S13: a game with add-ons asks what you play with every time it is opened from My Games. The row's push is
-    /// kept while it asks (the screen pushes it anyway); closing it without the game opening (swipe down, ✕) pops
-    /// back to My Games instead of leaving an empty viewer pushed (#47).
-    var checklist: Checklist? {
-        didSet {
-            guard let old = oldValue, checklist?.id != old.id else { return }
-            let route = GameRoute.game(id: old.id)
-            if session(for: route) == nil, opening != old.id { path.removeAll { $0 == route } }
-        }
-    }
-
-    /// The pushed game is waiting behind its "Playing with" list (or joining its books): the viewer shows a blank
-    /// page rather than "Rulebook Removed".
-    func isWaitingToOpen(_ route: GameRoute) -> Bool {
-        guard session(for: route) == nil, case .game(let id) = route else { return false }
-        return checklist?.id == id || opening == id
-    }
     /// S14: picked PDFs (copied, not in the index yet) grouped into games for review. Nothing is saved until Add.
     private(set) var review: ImportBatch?
     /// Asked before deleting (Edit → Delete, or a swipe on a game with several books).
     var pendingDeletion: Deletion?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
-    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, Playing with): the latest removal, until the next action or a timeout.
+    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
     private(set) var undoBar: Removal?
     /// The window's undo manager the removals were registered with, cleared when they're purged.
     @ObservationIgnored private weak var undoManager: UndoManager?
-    /// A game whose books are being joined before it opens (its Play button shows progress).
+    /// A game whose session's books are being joined before its viewer opens (Start Session / Continue show progress).
     private(set) var opening: String?
+    /// A recorded answer to show once a session's viewer opens (a good answer tapped on the game page).
+    @ObservationIgnored private var showOnOpen: UUID?
 
     @ObservationIgnored private let storage: any LibraryStorage
     @ObservationIgnored private let providers: any AnswerProviderFactory
@@ -91,7 +74,7 @@ final class LibraryModel {
 
     func game(_ id: String) -> LibraryEntry? { index.entry(id: id) }
 
-    /// `loadIndex: false` starts empty: the app calls `load()`, which reads the index off the main
+    /// `loadIndex: false` starts empty: the app calls `load()`, which reads the index (and the sessions) off the main
     /// thread, so launch does no file I/O before the first frame (with Xcode's debugger attached,
     /// each main-thread file call costs ~1 s of diagnostics: launch sat on a blank screen for 12 s).
     init(dependencies: AppDependencies, loadIndex: Bool = true) {
@@ -99,54 +82,56 @@ final class LibraryModel {
         providers = dependencies.providers
         suggestions = dependencies.suggestions
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
+        sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
         isLoaded = loadIndex
     }
 
-    /// Reads the saved index in the background, and deletes what the last run left pending deletion.
+    /// Reads the saved index and sessions in the background, and deletes what the last run left pending deletion.
     func load() async {
         let storage = storage
         index = await Task.detached(priority: .userInitiated) { storage.loadIndex() }.value
+        await sessions.load()
         isLoaded = true
         await storage.purgePending()
     }
 
-    // MARK: Sessions
+    // MARK: Viewers
 
-    /// The session open for `route`, if any (the stack's destination reads it; it never creates one).
-    func session(for route: GameRoute) -> ViewerModel? {
-        sessions.first { $0.route == route }
+    /// The viewer open for `route`, if any (the stack's destination reads it; it never creates one).
+    func viewer(for route: GameRoute) -> ViewerModel? {
+        viewers.first { $0.route == route }
     }
 
-    /// The game on top of the stack.
-    var current: ViewerModel? { path.last.flatMap(session(for:)) }
+    /// The viewer on top of the stack.
+    var current: ViewerModel? { path.last.flatMap(viewer(for:)) }
 
-    private func keep(_ s: ViewerModel) {
-        sessions.removeAll { $0 === s }
-        sessions.append(s)
-        if sessions.count > Self.sessionLimit { sessions.removeFirst(sessions.count - Self.sessionLimit) }
+    private func keep(_ v: ViewerModel) {
+        viewers.removeAll { $0 === v }
+        viewers.append(v)
+        if viewers.count > Self.viewerLimit { viewers.removeFirst(viewers.count - Self.viewerLimit) }
     }
 
-    private func newSession(_ rb: LoadedRulebook, route: GameRoute) -> ViewerModel {
-        sessions.removeAll { $0.route == route }
-        let s = ViewerModel(rulebook: rb, providers: providers, route: route)
-        keep(s)
-        return s
+    private func newViewer(_ rb: LoadedRulebook, route: GameRoute) -> ViewerModel {
+        viewers.removeAll { $0.route == route }
+        let v = ViewerModel(rulebook: rb, providers: providers, route: route)
+        keep(v)
+        return v
     }
 
-    /// A file that stays out of the library (launch arguments).
+    /// A file that stays out of the library (launch arguments): no session.
     private func openFile(_ url: URL) -> ViewerModel? {
-        if let s = session(for: .file(url)) { keep(s); return s }
+        if let v = viewer(for: .file(url)) { keep(v); return v }
         guard let rb = LoadedRulebook(url: url) else {
             error = "Couldn't open \(url.lastPathComponent) as a PDF."
             return nil
         }
-        return newSession(rb, route: .file(url))
+        return newViewer(rb, route: .file(url))
     }
 
     // MARK: Navigation
 
-    /// The stack's path (`$library.navigationPath`): a row's `NavigationLink(value:)` pushes `.game`, which
-    /// opens it first; Back pops. A game with add-ons shows "Playing with" instead of pushing (Play pushes).
+    /// The stack's path (`$library.navigationPath`): a game row pushes its page (`.game`), Continue or a session row
+    /// pushes `.session` (opened first: a session whose books need joining is pushed when ready); Back pops.
     var navigationPath: [GameRoute] {
         get { path }
         set {
@@ -163,40 +148,42 @@ final class LibraryModel {
         case .file(let url):
             return openFile(url) != nil
         case .game(let id):
-            guard let game = index.entry(id: id) else { return false }
-            if game.hasAddOns {
-                checklist = Checklist(id: id)
-                return true
-            }
-            return open(game)
+            guard index.entry(id: id) != nil else { return false }
+            markOpened(id)
+            return true
+        case .session(let gameID, let id):
+            return openSession(gameID: gameID, id: id)
         }
     }
 
-    /// Opens `game` with its books in play. True when it is ready now (one book, or its session is still
-    /// open); several books not loaded yet are joined in the background and pushed when ready.
-    @discardableResult
-    private func open(_ game: LibraryEntry) -> Bool {
-        let route = GameRoute.game(id: game.id)
-        if let s = session(for: route) {
-            keep(s)
-            restage(s, for: game)
-            markOpened(game.id)
+    /// Opens a session's viewer with its books. True when it is ready now (one book, or its viewer is still open);
+    /// several books not loaded yet are joined in the background and pushed when ready.
+    private func openSession(gameID: String, id: UUID) -> Bool {
+        let route = GameRoute.session(gameID: gameID, id: id)
+        guard let game = index.entry(id: gameID), let session = sessions.session(gameID, id) else { return false }
+        let playing = game.playing(session)
+        if let v = viewer(for: route) {
+            keep(v)
+            restage(v, for: playing)
+            v.session.isReadOnly = !session.isOngoing
+            showPending(in: v, session: session)
+            markOpened(gameID)
             return true
         }
-        guard game.booksInPlay.count > 1 else {
-            guard let rb = storage.load(game) else {
+        guard playing.booksInPlay.count > 1 else {
+            guard let rb = storage.load(playing) else {
                 error = "Couldn't open \(game.title) as a PDF."
                 return false
             }
-            _ = newSession(rb, route: route)
-            markOpened(game.id)
+            attach(newViewer(rb, route: route), to: session, gameID: gameID)
+            markOpened(gameID)
             return true
         }
-        Task { await openInBackground(game) }
+        Task { await openInBackground(playing, session: session) }
         return false
     }
 
-    private func openInBackground(_ game: LibraryEntry) async {
+    private func openInBackground(_ game: LibraryEntry, session: GameSession) async {
         guard opening == nil else { return }
         opening = game.id
         defer { opening = nil }
@@ -206,20 +193,45 @@ final class LibraryModel {
             error = "Couldn't open the rulebooks of \(game.title)."
             return
         }
-        _ = newSession(rb, route: .game(id: game.id))
+        guard index.entry(id: game.id) != nil, let saved = sessions.session(game.id, session.id) else { return }
+        let route = GameRoute.session(gameID: game.id, id: session.id)
+        attach(newViewer(rb, route: route), to: saved, gameID: game.id)
         markOpened(game.id)
-        checklist = nil
-        path = [.game(id: game.id)]
+        path = [.game(id: game.id), route]
     }
 
-    /// An open session whose books in play changed (ticks, roles, names, removed books) gets the new set; it
-    /// applies from its next question (`AnswerSession.stage`).
-    private func restage(_ s: ViewerModel, for game: LibraryEntry) {
+    /// A new viewer starts from the saved session (conversation, ratings, its latest answer on the sheet) and saves what happens from now on.
+    private func attach(_ v: ViewerModel, to session: GameSession, gameID: String) {
+        v.session.restore(session)
+        let id = session.id
+        v.session.onRecord = { [weak self] event in self?.sessions.record(event, gameID: gameID, session: id) }
+        if showOnOpen == nil, let last = session.turns.last { v.show(last) }
+        showPending(in: v, session: session)
+    }
+
+    private func showPending(in v: ViewerModel, session: GameSession) {
+        guard let turnID = showOnOpen else { return }
+        showOnOpen = nil
+        if let t = session.turn(turnID) { v.show(t) }
+    }
+
+    /// An open viewer whose books changed (names, roles, removed books) gets the new set; it applies from its next
+    /// question (`AnswerSession.stage`).
+    private func restage(_ v: ViewerModel, for game: LibraryEntry) {
         let signature = Library.signature(of: game)
-        guard s.session.rulebook.signature != signature, s.stagedSignature != signature else { return }
-        s.stagedSignature = signature
+        guard v.session.rulebook.signature != signature, v.stagedSignature != signature else { return }
+        v.stagedSignature = signature
         let storage = storage
-        s.session.stage(Task.detached(priority: .userInitiated) { storage.load(game) })
+        v.session.stage(Task.detached(priority: .userInitiated) { storage.load(game) })
+    }
+
+    /// Every open viewer of `id`'s sessions picks up the game's current books.
+    private func restageViewers(of id: String) {
+        guard let game = index.entry(id: id) else { return }
+        for v in viewers {
+            guard case .session(let gameID, let sid)? = v.route, gameID == id, let s = sessions.session(id, sid) else { continue }
+            restage(v, for: game.playing(s))
+        }
     }
 
     private func markOpened(_ id: String) {
@@ -229,29 +241,50 @@ final class LibraryModel {
 
     func url(for fileName: String) -> URL { storage.url(for: fileName) }
 
-    // MARK: Playing with (S13)
+    // MARK: Sessions (S12)
 
-    /// "Play" on the list shown before the game opens: open it with the ticked books.
-    func play(_ id: String) {
-        guard let game = index.entry(id: id) else { checklist = nil; return }
-        if open(game) {
-            checklist = nil
-            path = [.game(id: id)]
+    /// Start Session on the game page: a new session with the books ticked (the ongoing one ends; the page asked
+    /// first), then its viewer.
+    func startSession(_ gameID: String) {
+        guard let game = index.entry(id: gameID), opening == nil else { return }
+        let session = sessions.start(game)
+        for v in viewers where v.route?.gameID == gameID { v.session.isReadOnly = true }
+        open(gameID, session.id)
+    }
+
+    /// Continue, a Playing row, a past session: its viewer, above the game's page.
+    func open(_ gameID: String, _ id: UUID) {
+        navigationPath = [.game(id: gameID), .session(gameID: gameID, id: id)]
+    }
+
+    /// A good answer on the game page: its session, at that answer.
+    func openAnswer(_ gameID: String, session id: UUID, turn: UUID) {
+        showOnOpen = turn
+        open(gameID, id)
+        if path.last != .session(gameID: gameID, id: id), opening == nil { showOnOpen = nil }
+    }
+
+    /// End Session (viewer ⋯, game page, a Playing row's swipe): the session moves to Past Sessions; a viewer
+    /// showing it goes back to the game page.
+    func endSession(_ gameID: String, _ id: UUID) {
+        sessions.end(gameID, id)
+        let route = GameRoute.session(gameID: gameID, id: id)
+        viewer(for: route)?.session.isReadOnly = true
+        if path.last == route { path.removeLast() }
+    }
+
+    /// Resume Session on a past session (after "End Tonight's Session?" when another one is ongoing).
+    func resumeSession(_ gameID: String, _ id: UUID) {
+        sessions.resume(gameID, id)
+        for v in viewers {
+            guard case .session(let g, let sid)? = v.route, g == gameID else { continue }
+            v.session.isReadOnly = sid != id
         }
     }
 
-    /// The list was closed from the viewer (title button): the open session picks up the change.
-    func booksChanged(_ id: String) {
-        guard let game = index.entry(id: id), let s = session(for: .game(id: id)) else { return }
-        restage(s, for: game)
-    }
+    // MARK: Books (S13)
 
-    /// "Root · Riverfolk, Rootbotics": the viewer's title button.
-    func playingTitle(for route: GameRoute) -> String? {
-        guard case .game(let id) = route, let game = index.entry(id: id) else { return nil }
-        return game.playingTitle
-    }
-
+    /// Ticks or unticks an add-on for the next session (S13). The ongoing session keeps its books.
     func toggle(_ fileName: String, in id: String) {
         guard let b = index.entry(id: id)?.book(fileName) else { return }
         index.setTicked(fileName, in: id, !b.ticked)
@@ -261,16 +294,19 @@ final class LibraryModel {
     func setRole(_ fileName: String, in id: String, to role: BookRole) {
         index.setRole(fileName, in: id, to: role)
         storage.save(index)
+        restageViewers(of: id)
     }
 
     func renameBook(_ fileName: String, in id: String, to title: String) {
         index.renameBook(fileName, in: id, to: title)
         storage.save(index)
+        restageViewers(of: id)
     }
 
     func renameGame(_ id: String, to title: String) {
         index.renameGame(id, to: title)
         storage.save(index)
+        restageViewers(of: id)
     }
 
     /// Swipe → Remove: the book leaves the game and, once purged, the device (not the game's last core book).
@@ -283,6 +319,7 @@ final class LibraryModel {
         removal.covers[fileName] = covers.removeValue(forKey: fileName)
         storage.moveToPending(fileName: fileName)
         remember(removal, undoManager: undoManager)
+        restageViewers(of: id)
     }
 
     /// Remove on a game's only book, after "Delete <game>?" (S13): the game goes with it.
@@ -303,7 +340,7 @@ final class LibraryModel {
 
     // MARK: Adding
 
-    /// ＋ (My Games, or a game's "Playing with" with `gameID`), or PDFs dropped on My Games: copy them into the
+    /// ＋ (My Games, or a game's page with `gameID`), or PDFs dropped on My Games: copy them into the
     /// library folder and open the review (S14) at once, every file under "Sorting…". The suggestion then
     /// groups them; with no server route, or when it fails, each file stays its own game ("Sort these yourself").
     func addRulebooks(_ picked: [URL], to gameID: String? = nil) {
@@ -361,16 +398,14 @@ final class LibraryModel {
     func renameReviewBook(_ fileName: String, to title: String) { review?.renameBook(fileName, to: title) }
     func renameReviewGroup(_ id: String, to name: String) { review?.renameGroup(id, to: name) }
 
-    /// Add: the groups go into the library; skipped copies are removed. One new game from My Games opens
-    /// (its "Playing with" first if it has add-ons); otherwise the sheet just closes.
+    /// Add: the groups go into the library; skipped copies are removed. One new game from My Games opens its page;
+    /// otherwise the sheet just closes.
     func confirmReview() {
         guard let batch = review, !batch.isSorting else { return }
         sortTask?.cancel()
         let created = index.add(batch)
         storage.save(index)
-        for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) {
-            if let s = session(for: .game(id: id)), let game = index.entry(id: id) { restage(s, for: game) }
-        }
+        for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
         let storage = storage
         for b in batch.skipped { Task { await storage.delete(fileName: b.fileName) } }
         review = nil
@@ -395,14 +430,10 @@ final class LibraryModel {
         next?()
     }
 
-    /// A new game just added: open it, or show its "Playing with" first.
+    /// A new game just added: its page.
     private func openAdded(_ id: String) {
-        guard let game = index.entry(id: id) else { return }
-        if game.hasAddOns {
-            checklist = Checklist(id: id)
-        } else if open(game) {
-            path = [.game(id: id)]
-        }
+        guard index.entry(id: id) != nil else { return }
+        navigationPath = [.game(id: id)]
     }
 
     /// "Try the Sample": the bundled Power Plant Rush, as a game in the list.
@@ -442,10 +473,9 @@ final class LibraryModel {
         index.record(fileName: name, title: storage.title(of: url))
         storage.save(index)
         covers[name] = nil
-        // Always reload: a re-import of the same file replaces its contents (and its conversation).
-        sessions.removeAll { $0.route == .game(id: name) }
-        guard let game = index.entry(id: name), open(game) else { return }
-        path = [.game(id: name)]
+        // A re-import of the same file replaces its contents: its open viewers reload from it.
+        viewers.removeAll { $0.route?.gameID == name }
+        navigationPath = [.game(id: name)]
     }
 
     // MARK: Removing
@@ -478,6 +508,7 @@ final class LibraryModel {
             removal.covers[name] = covers.removeValue(forKey: name)
             storage.moveToPending(fileName: name)
         }
+        removal.sessions = sessions.remove(removed.map(\.id))
         forget(removed)
         remember(removal, undoManager: undoManager)
     }
@@ -485,6 +516,7 @@ final class LibraryModel {
     /// Settings → Developer → Remove All Games (after its confirmation): at once, not undoable.
     func removeAllGames() {
         let games = index.removeAll()
+        sessions.removeAll()
         forget(games)
         storage.save(index)
         let storage = storage
@@ -496,9 +528,8 @@ final class LibraryModel {
 
     private func forget(_ games: [LibraryEntry]) {
         let ids = Set(games.map(\.id))
-        sessions.removeAll { if case .game(let id) = $0.route { ids.contains(id) } else { false } }
-        path.removeAll { if case .game(let id) = $0 { ids.contains(id) } else { false } }
-        if let c = checklist, ids.contains(c.id) { checklist = nil }
+        viewers.removeAll { $0.route?.gameID.map(ids.contains) ?? false }
+        path.removeAll { $0.gameID.map(ids.contains) ?? false }
     }
 
     // MARK: Undo
@@ -531,12 +562,13 @@ final class LibraryModel {
             guard games.allSatisfy({ index.entry(id: $0.id) == nil }),
                   storage.restoreFromPending(fileNames: removal.fileNames) else { return }
             index = LibraryIndex(entries: index.entries + games)
+            sessions.restore(removal.sessions)
         case .book(let book, let gameID, let position):
             guard var game = index.entry(id: gameID), game.book(book.fileName) == nil,
                   storage.restoreFromPending(fileNames: removal.fileNames) else { return }
             game.books.insert(book, at: min(position, game.books.count))
             index = LibraryIndex(entries: index.entries.filter { $0.id != gameID } + [game])
-            if let s = session(for: .game(id: gameID)) { restage(s, for: game) }
+            restageViewers(of: gameID)
         }
         storage.save(index)
         removals.remove(at: i)
@@ -564,7 +596,8 @@ final class LibraryModel {
         removals = []
         undoBar = nil
         covers = [:]
-        sessions = []
+        sessions.removeAll()
+        viewers = []
         path = []
     }
 

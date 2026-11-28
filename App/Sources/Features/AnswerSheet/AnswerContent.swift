@@ -49,10 +49,10 @@ struct AnswerContent: View {
                     // On the sheet, follow-up + thumbs in their own row under the steps, at every
                     // detent (the inspector has them in the full sections below). Shown, disabled,
                     // while streaming.
-                    if model.session.canFollowUp || model.session.isBusy, placement != .inspector {
+                    if model.session.canFollowUp || model.session.isBusy || readOnlyAnswered, placement != .inspector {
                         AnswerFooterRow(draft: Bindable(model.session).draft, voice: voice, rating: model.session.currentRating,
-                                        onRate: model.session.rate, onSend: model.session.ask)
-                            .disabled(!model.session.canFollowUp)
+                                        showsField: !model.session.isReadOnly, onRate: model.session.rate, onSend: model.session.ask)
+                            .disabled(!model.session.canFollowUp && !readOnlyAnswered)
                             .revealed(!placement.isCollapsed)
                     }
                     if answered, !model.navigator.branchRows.isEmpty {
@@ -101,6 +101,9 @@ struct AnswerContent: View {
         // The verdict landing after the wait, or the answer failing (#30).
         .sensoryFeedback(trigger: model.navigator.header?.state) { Haptics.answer(from: $0, to: $1) }
     }
+
+    /// A past session's answer (S12): rated, not followed up.
+    private var readOnlyAnswered: Bool { model.session.isReadOnly && answered && !model.session.isBusy }
 
     /// The expanded sheet shows the step list where the cards were (so nothing appears twice).
     private var listsSteps: Bool { answered && placement == .sheet(.expanded) }

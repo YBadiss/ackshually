@@ -1,8 +1,8 @@
 import SwiftUI
 import AckshuallyCore
 
-/// Root of the app (S1 · My Games): the list of imported rulebooks in a `NavigationStack`;
-/// a row pushes the viewer, whose Back returns here. The same stack on every size: on wide
+/// Root of the app (S1 · My Games): the ongoing sessions and the games in a `NavigationStack`; a game row pushes the
+/// game's page (S13), a session pushes the viewer above its game's page (S12); Back returns. The same stack on every size: on wide
 /// screens the viewer already uses a trailing inspector column for the answer, so a
 /// sidebar for the list would leave the PDF a third of the window (see m2-notes, My Games).
 struct LibraryScreen: View {
@@ -35,8 +35,12 @@ struct LibraryScreen: View {
                 .environment(\.editMode, $editMode)
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in
-                    ViewerScreen(model: library.session(for: route), voice: voice, windowSize: windowSize,
-                                 title: library.playingTitle(for: route), isWaiting: library.isWaitingToOpen(route))
+                    switch route {
+                    case .game(let id):
+                        GamePageScreen(gameID: id)
+                    case .session, .file:
+                        ViewerScreen(model: library.viewer(for: route), voice: voice, windowSize: windowSize)
+                    }
                 }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
@@ -47,12 +51,6 @@ struct LibraryScreen: View {
         .dropDestination(for: URL.self) { urls, _ in library.addRulebooks(urls) }
         .sheet(isPresented: $settings) {
             SettingsSheet { settings = false }
-                .themed()
-        }
-        // S13: a game with add-ons asks what you play with before it opens.
-        .sheet(item: $library.checklist) { c in
-            PlayingWithScreen(gameID: c.id, purpose: .play) { library.checklist = nil }
-                .presentationDetents([.medium, .large])
                 .themed()
         }
         // S14: ＋ → "Add N Rulebooks".
@@ -106,11 +104,13 @@ struct LibraryScreen: View {
         } else if library.games.isEmpty {
             EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSample: { library.addSample() })
         } else {
-            GameList(games: library.games, covers: library.covers, selection: $selection,
+            GameList(games: library.games, playing: library.playing, covers: library.covers, selection: $selection,
                      loadCover: { await library.loadCover(for: $0, pixelWidth: $1, scale: $2) },
                      onOpen: { library.navigationPath = [.game(id: $0.id)] },
                      onRename: rename,
-                     onDelete: { library.requestDelete($0, undoManager: undoManager) })
+                     onDelete: { library.requestDelete($0, undoManager: undoManager) },
+                     onResume: { library.open($0.gameID, $0.sessionID) },
+                     onEndSession: { library.endSession($0.gameID, $0.sessionID) })
                 .alert("Couldn't Open the Rulebook", item: $library.error) { _ in } message: { Text($0) }
         }
     }
@@ -135,8 +135,8 @@ struct LibraryScreen: View {
 }
 #Preview("AX5") { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5) }
 #Preview("Dark") { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().preferredColorScheme(.dark) }
-#Preview("Playing with") {
-    let library = PlayingWithFixtures.library()
-    library.checklist = .init(id: PlayingWithFixtures.sampleID)
+#Preview("Playing") {
+    let library = GamePageFixtures.library()
+    if let game = library.game(GamePageFixtures.sampleID) { library.sessions.start(game) }
     return LibraryScreen(library: library, voice: AskController()).themed()
 }

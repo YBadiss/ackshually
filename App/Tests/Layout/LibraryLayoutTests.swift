@@ -62,14 +62,14 @@ final class LibraryLayoutTests: XCTestCase {
         }
     }
 
-    /// Playing with (#29): removing an add-on doesn't ask; "Removed Solar Expansion · Undo" shows at the bottom
-    /// of the sheet, and Undo puts the book back.
-    func testRemovingABookInPlayingWithOffersUndo() async throws {
-        let library = PlayingWithFixtures.library()
-        let id = PlayingWithFixtures.sampleID
+    /// The game page (#29): removing an add-on doesn't ask; "Removed Solar Expansion · Undo" shows at the bottom
+    /// of the page, and Undo puts the book back.
+    func testRemovingABookOnTheGamePageOffersUndo() async throws {
+        let library = GamePageFixtures.library()
+        let id = GamePageFixtures.sampleID
         library.removeBook(Library.sampleExpansionFileName, from: id)
         let h = HostedView(size: CGSize(width: 375, height: 812), safeArea: true) {
-            PlayingWithScreen(gameID: id, purpose: .play) {}.environment(library)
+            NavigationStack { GamePageScreen(gameID: id) }.environment(library)
         }
         host = h
         await h.settle()

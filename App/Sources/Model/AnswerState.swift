@@ -15,8 +15,11 @@ enum AnswerPhase: Equatable {
 
 /// The answer as it streams in (spec §4 order) and once complete.
 struct LiveAnswer: Identifiable {
-    let id = UUID()
+    /// A recorded answer keeps its session turn's id (ratings are keyed on it; #51 memories will point at it).
+    var id = UUID()
     var question: String
+    /// When it was asked (a recorded turn's time).
+    var asked = Date.now
     var restated: String?
     var verdict: String?
     var confidence: Confidence?
@@ -33,8 +36,13 @@ struct LiveAnswer: Identifiable {
 
     init(question: String) { self.question = question }
 
-    init(question: String, answer a: Answer) {
+    /// A session's recorded answer, shown again (S12).
+    init(_ turn: SessionTurn) { self.init(id: turn.id, question: turn.question, asked: turn.asked, answer: turn.answer) }
+
+    init(id: UUID = UUID(), question: String, asked: Date = .now, answer a: Answer) {
+        self.id = id
         self.question = question
+        self.asked = asked
         restated = a.restatedQuestion
         verdict = a.verdict
         confidence = a.confidence

@@ -6,7 +6,9 @@ import AckshuallyCore
 /// One game's conversation: asking, streaming events into a `LiveAnswer`, stop, retry, follow-ups (Core
 /// replays `turns`), failures and feedback. Where answers come from is injected (`AnswerProviderFactory`), so
 /// all of this runs in unit tests with a scripted provider. Knows nothing about cards, the PDF or the sheet:
-/// it reports what changed through `onChange` and `ViewerModel` reacts.
+/// it reports what changed through `onChange` and `ViewerModel` reacts. Opened from a session (S12) it starts
+/// from the session's conversation (`restore`) and reports each completed answer and rating through `onRecord`, so
+/// the session is saved as it goes.
 @MainActor
 @Observable
 final class AnswerSession {
@@ -35,8 +37,10 @@ final class AnswerSession {
     private(set) var phase: AnswerPhase = .done
     /// Which route answered (or is answering) the current answer: Answer Details shows it.
     private(set) var route: AnswerRoute.Kind?
-    /// Thumbs up/down per answer, in memory for M2 (S11 storage is M3).
+    /// Thumbs up/down per answer (saved in the session through `onRecord`).
     private(set) var feedback: [UUID: Bool] = [:]
+    /// A past session (S12): its answers can be read and rated, not followed up (Resume Session first).
+    var isReadOnly = false
 
     /// The document answers use and the viewer shows: the game's books in play.
     private(set) var rulebook: LoadedRulebook
@@ -45,6 +49,8 @@ final class AnswerSession {
     private(set) var staged: Task<LoadedRulebook?, Never>?
 
     @ObservationIgnored var onChange: (Change) -> Void = { _ in }
+    /// Where the session's answers and ratings go (nil outside a session: a file, previews).
+    @ObservationIgnored var onRecord: ((SessionEvent) -> Void)?
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private var task: Task<Void, Never>?
 
@@ -76,13 +82,23 @@ final class AnswerSession {
         onChange(.rulebookChanged)
     }
 
+    // MARK: Session (S12)
+
+    /// Starts from a saved session: its conversation for follow-ups (the turns asked about this document) and its
+    /// ratings.
+    func restore(_ session: GameSession) {
+        turns = session.context(for: rulebook.fileNames)
+        feedback = Dictionary(uniqueKeysWithValues: session.turns.compactMap { t in t.rating.map { (t.id, $0) } })
+        isReadOnly = !session.isOngoing
+    }
+
     var isDemo: Bool { route == .demo }
 
     var isBusy: Bool { phase == .waiting || phase == .streaming }
 
     /// Follow-ups keep the conversation (Core replays prior turns).
     var canFollowUp: Bool {
-        guard let a = answer, !isBusy else { return false }
+        guard let a = answer, !isBusy, !isReadOnly else { return false }
         return a.complete || a.stopped || { if case .failed = phase { true } else { false } }()
     }
 
@@ -92,7 +108,7 @@ final class AnswerSession {
 
     func ask(_ raw: String) {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return }
+        guard !q.isEmpty, !isReadOnly else { return }
         let pending = staged
         // Never answer a real rulebook with the scripted demo: keep the question and ask for a credential.
         // (A staged change keeps the game's books, so whether it is the sample doesn't change.)
@@ -154,6 +170,7 @@ final class AnswerSession {
     func rate(_ up: Bool) {
         guard let id = answer?.id else { return }
         feedback[id] = feedback[id] == up ? nil : up
+        onRecord?(.rated(id, feedback[id]))
     }
 
     /// Shows an answer without streaming (previews, `-present`), as if `route` had answered it.
@@ -205,6 +222,9 @@ final class AnswerSession {
             }
             a = Self.merged(a, with: LiveAnswer(question: a.question, answer: final))
             turns.append(Turn(question: a.question, answer: final, rawAssistantText: r.rawText))
+            onRecord?(.answered(SessionTurn(id: a.id, asked: a.asked, question: a.question, answer: final,
+                                            rawAssistantText: r.rawText, books: rulebook.fileNames,
+                                            rating: feedback[a.id], model: r.model, usage: r.usage)))
             phase = .done
             answer = a
             onChange(.evidence(final.steps.flatMap(\.evidence)))

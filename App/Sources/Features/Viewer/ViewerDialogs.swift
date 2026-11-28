@@ -20,11 +20,20 @@ struct ViewerDialogs: ViewModifier {
                                   onDone: { presentation.answerDetails = false })
                     .themed()
             }
-            // However it closes (Done or a swipe), the open game picks up the books now ticked.
-            .sheet(isPresented: active ? $presentation.playingWith : .constant(false),
-                   onDismiss: { if case .game(let id)? = model.route { library?.booksChanged(id) } }) {
-                if case .game(let id)? = model.route {
-                    PlayingWithScreen(gameID: id, purpose: .change) { presentation.playingWith = false }
+            // ⋯ → Questions (S12): tap one to show its answer; End Session goes back to the game page.
+            .sheet(isPresented: active ? $presentation.questions : .constant(false)) {
+                if case .session(let gameID, let id)? = model.route, let library, let session = library.sessions.session(gameID, id) {
+                    SessionQuestionsSheet(
+                        content: SessionQuestionsContent(session, current: model.session.answer?.id),
+                        onSelect: { turn in
+                            presentation.questions = false
+                            if let t = session.turn(turn) { model.show(t) }
+                        },
+                        onEnd: {
+                            presentation.questions = false
+                            library.endSession(gameID, id)
+                        },
+                        onClose: { presentation.questions = false })
                         .presentationDetents([.medium, .large])
                         .themed()
                 }

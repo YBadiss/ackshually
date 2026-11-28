@@ -101,11 +101,26 @@ final class ScreenSnapshotTests: XCTestCase {
         }
     }
 
-    // MARK: Several rulebooks (S13)
+    // MARK: Game page (S13) and sessions (S12), on the owner's 13 mini
 
-    func testPlayingWith() async throws {
-        try await snap("play", safeArea: true) { PlayingWithFixtures.sheet(PlayingWithFixtures.content) }
-        try await snap("play-dark", dark: true, safeArea: true) { PlayingWithFixtures.sheet(PlayingWithFixtures.content) }
+    private static let mini = CGSize(width: 375, height: 812)
+
+    func testGamePage() async throws {
+        try await snap("ongoing", size: Self.mini, safeArea: true) { GamePageFixtures.page(GamePageFixtures.ongoing) }
+        try await snap("fresh", size: Self.mini, safeArea: true) { GamePageFixtures.page(GamePageFixtures.fresh) }
+        try await snap("ongoing-dark", size: Self.mini, dark: true, safeArea: true) { GamePageFixtures.page(GamePageFixtures.ongoing) }
+        try await snap("ongoing-ax5", size: Self.mini, typeSize: .accessibility5, safeArea: true) {
+            GamePageFixtures.page(GamePageFixtures.ongoing)
+        }
+    }
+
+    func testSessionQuestions() async throws {
+        try await snap("ongoing", size: Self.mini, safeArea: true) {
+            SessionQuestionsSheet(content: GamePageFixtures.questions, onSelect: { _ in }, onEnd: {}, onClose: {})
+        }
+        try await snap("past-dark", size: Self.mini, dark: true, safeArea: true) {
+            SessionQuestionsSheet(content: GamePageFixtures.pastQuestions, onSelect: { _ in }, onEnd: {}, onClose: {})
+        }
     }
 
     // MARK: Adding rulebooks (S14)
@@ -137,6 +152,17 @@ final class ScreenSnapshotTests: XCTestCase {
         // #27: at the largest text size the rows stack (cover above the text) instead of breaking words.
         try await snap("selecting-ax5", size: CGSize(width: 375, height: 812), typeSize: .accessibility5, safeArea: true) {
             LibraryFixtures.selecting(selected: ["tile-garden.pdf"])
+        }
+        // S1: the ongoing sessions on top (13 mini, light and dark).
+        for dark in [false, true] {
+            try await snap(dark ? "playing-dark" : "playing", size: Self.mini, dark: dark, safeArea: true) {
+                NavigationStack {
+                    GameList(games: LibraryFixtures.games, playing: LibraryFixtures.playing, covers: LibraryFixtures.covers,
+                             selection: .constant([]), loadCover: { _, _, _ in }, onDelete: { _ in })
+                        .navigationTitle("My Games")
+                        .themeBackground(\.groupedBackground)
+                }
+            }
         }
         try await snap("empty", safeArea: true) { LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()) }
         try await snap("empty-dark", dark: true, safeArea: true) {
