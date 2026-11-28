@@ -53,6 +53,27 @@ final class HostedView {
         unsafeBitCast(sym, to: (@convention(c) (Int32) -> Void).self)(1)
     }()
 
+    /// The accessibility object with `identifier` (to perform VoiceOver actions on it, e.g. increment).
+    func object(_ identifier: String) -> NSObject? {
+        var found: NSObject?
+        var seen = Set<ObjectIdentifier>()
+        func visit(_ object: NSObject) {
+            guard found == nil, seen.insert(ObjectIdentifier(object)).inserted else { return }
+            if Self.identifier(of: object) == identifier { found = object; return }
+            if let children = object.accessibilityElements as? [NSObject] {
+                children.forEach(visit)
+            } else {
+                let n = object.accessibilityElementCount()
+                if n != NSNotFound, n > 0 {
+                    for i in 0..<n { (object.accessibilityElement(at: i) as? NSObject).map(visit) }
+                }
+            }
+            (object as? UIView)?.subviews.forEach(visit)
+        }
+        visit(window)
+        return found
+    }
+
     struct Element {
         var identifier: String
         var label: String

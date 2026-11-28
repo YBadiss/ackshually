@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Page-control dots under the carousel (like `UIPageControl`).
+/// Page-control dots under the carousel (like `UIPageControl`): for VoiceOver one adjustable element, "Step 2 of 3",
+/// where swiping up or down changes step (#36).
 struct CardDots: View {
     var count: Int
     var index: Int
+    /// VoiceOver's adjust: the card to show.
+    var onSelect: (Int) -> Void = { _ in }
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -17,7 +20,15 @@ struct CardDots: View {
         .frame(maxWidth: .infinity)
         .animation(.snappy, value: index)
         .accessibilityElement()
-        .accessibilityLabel("Card \(index + 1) of \(count)")
+        .accessibilityLabel("Steps")
+        .accessibilityValue("Step \(index + 1) of \(count)")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if index + 1 < count { onSelect(index + 1) }
+            case .decrement: if index > 0 { onSelect(index - 1) }
+            @unknown default: break
+            }
+        }
         .accessibilityIdentifier("cardDots")
     }
 }

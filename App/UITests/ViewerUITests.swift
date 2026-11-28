@@ -13,7 +13,7 @@ final class ViewerUITests: UITestCase {
         launch(["-present", "YES", "-card", "1"])
         let window = app.windows.firstMatch
         XCTAssertTrue(verdict.waitForExistence(timeout: 5))
-        XCTAssertTrue(waitForCard("Card 2 of 3"))
+        XCTAssertTrue(waitForCard("Step 2 of 3"))
         sleep(1)
         // S8: the PDF stays pannable under the sheet (background interaction).
         let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
@@ -21,11 +21,11 @@ final class ViewerUITests: UITestCase {
         shot("s8-inspect")
         // Double-tap after a pan: back to the evidence; the sheet and the card stay put.
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).doubleTap()
-        XCTAssertTrue(waitForCard("Card 2 of 3"))
+        XCTAssertTrue(waitForCard("Step 2 of 3"))
         XCTAssertFalse(app.buttons["backToStep"].exists, "no floating Back to Step button any more")
         // Tapping the PDF never changes steps.
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-        XCTAssertTrue(waitForCard("Card 2 of 3"))
+        XCTAssertTrue(waitForCard("Step 2 of 3"))
         // Double-tap: evidence ↔ full page.
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).doubleTap()
         sleep(1)

@@ -15,7 +15,7 @@ struct LoadingCardBody: View {
                 .lineLimit(theme.layout.cardMaxLines, reservesSpace: true)
             Text("More")
                 .font(theme.font.cardCaption)
-                .frame(minHeight: theme.size.minTapTarget * 0.6)
+                .frame(minHeight: theme.size.minTapTarget, alignment: .top)
         }
         .redacted(reason: .placeholder)
         .accessibilityHidden(true)
