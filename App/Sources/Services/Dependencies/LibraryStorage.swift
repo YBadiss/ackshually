@@ -21,6 +21,8 @@ protocol LibraryStorage: Sendable {
     func sampleRulebook() throws -> URL
     /// The sample's made-up add-on, Solar Expansion (written on first use).
     func sampleExpansion() throws -> URL
+    /// A book's bytes replaced by its OCR'd copy (same pages, with a text layer: #56).
+    func replace(fileName: String, with data: Data)
     /// Removes the imported copy and its cached covers.
     func delete(fileName: String) async
     /// Deleting a game or removing a book: the copy leaves the library but waits in a pending-deletion folder,
@@ -54,6 +56,8 @@ struct FileLibraryStorage: LibraryStorage {
     func loadSessions() -> [SessionLog] { Library.loadSessions() }
     func save(_ sessions: SessionLog) { Library.save(sessions) }
     func deleteSessions(gameID: String) { Library.deleteSessions(gameID: gameID) }
+
+    func replace(fileName: String, with data: Data) { Library.replaceFile(named: fileName, with: data) }
 
     func delete(fileName: String) async {
         Library.deleteFile(named: fileName)

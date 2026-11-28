@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// My Games' toolbar: Settings and ＋ Add Rulebooks. No Select (#70): a game is deleted by swipe or its long-press
-/// menu, and Settings → Remove All Games clears everything.
+/// My Games' toolbar: Settings and ＋ Add Rulebooks, a menu: Choose Files, Scan Pages (#56). No Select (#70): a game
+/// is deleted by swipe or its long-press menu, and Settings → Remove All Games clears everything.
 struct LibraryToolbar: ToolbarContent {
     var onAdd: () -> Void
+    /// nil: no document camera on this device.
+    var onScan: (() -> Void)? = nil
     var onSettings: () -> Void
 
     var body: some ToolbarContent {
@@ -12,8 +14,12 @@ struct LibraryToolbar: ToolbarContent {
                 .accessibilityIdentifier("settings")
         }
         ToolbarItem(placement: .primaryAction) {
-            Button("Add Rulebooks", systemImage: "plus", action: onAdd)
-                .accessibilityIdentifier("addRulebook")
+            Menu {
+                AddRulebooksMenuItems(onChooseFiles: onAdd, onScan: onScan)
+            } label: {
+                Label("Add Rulebooks", systemImage: "plus")
+            }
+            .accessibilityIdentifier("addRulebook")
         }
     }
 }
@@ -23,7 +29,7 @@ struct LibraryToolbar: ToolbarContent {
         List {}
             .navigationTitle("My Games")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { LibraryToolbar(onAdd: {}, onSettings: {}) }
+            .toolbar { LibraryToolbar(onAdd: {}, onScan: {}, onSettings: {}) }
     }
     .themed()
 }

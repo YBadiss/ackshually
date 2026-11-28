@@ -9,6 +9,7 @@ struct LibraryScreen: View {
     @Bindable var library: LibraryModel
     var voice: AskController
     @State private var importing = false
+    @State private var scanning = false
     @State private var settings = false
     @State private var windowSize = CGSize.zero
     /// Long press → Rename…: the game being renamed and the alert's text.
@@ -25,7 +26,10 @@ struct LibraryScreen: View {
                 // Inline: a large "My Games" adds nothing on the home screen; it stays the game page's back label.
                 .navigationTitle("My Games")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { LibraryToolbar(onAdd: { importing = true }, onSettings: { settings = true }) }
+                .toolbar {
+                    LibraryToolbar(onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
+                                   onSettings: { settings = true })
+                }
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in
                     switch route {
@@ -40,6 +44,7 @@ struct LibraryScreen: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { library.addRulebooks(urls) }
         }
+        .documentScanner(isPresented: $scanning) { library.addScan($0) }
         // On a Mac (Designed for iPad), PDFs dropped on My Games go the same way as ＋.
         .dropDestination(for: URL.self) { urls, _ in library.addRulebooks(urls) }
         .sheet(isPresented: $settings) {

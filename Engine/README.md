@@ -13,6 +13,7 @@ The answer engine in TypeScript, run by the server (`Server/src/engine.ts`) for 
 | `src/retrieval/` | BM25 page index, page selection, excerpt PDF/text, headings by font size | `PageRetriever`, `RulebookIndex` |
 | `src/books/contents.ts` | Several books joined (PDFium page import; same bytes on every join), table of contents note | `RulebookContents`, `RulebookJoiner` |
 | `src/answer/` | Contract, prompts, request body, SSE → incremental JSON → events, provider with page selection and full-PDF fallback, pricing | `Models`, `Prompts`, `ClaudeProvider`, `PageSelectingProvider`, `Streaming/`, `Pricing` |
+| `src/ocr/` | Pages without a real text layer (`detect.ts`), OCR with tesseract.js (`tesseractjs.ts`; `tesseract.ts` is the native binary, for comparisons), the words written back as an invisible text layer (`textLayer.ts`), and rasterised fixtures (`rasterize.ts`) | (none: Core has no OCR) |
 | `src/highlights.ts` | The one place that combines answering and highlighting into a single stream | (app's `HighlightPlacer` and bench, separately) |
 
 Answering and highlighting are kept apart. Answering needs page *text*, for retrieval and for fixing a misnumbered
@@ -32,6 +33,13 @@ Live, with the same judge as bench:
 ```sh
 ANTHROPIC_API_KEY=… npm run engine -- run [--game azul] [--id az-01] [--pages auto]   # → evals/out/<stamp>-ts-…/
 (cd ../evals && swift run -c release bench judge out/<that dir>)                  # judge + report.md
+```
+
+Scanned variants (OCR, #56), offline:
+
+```sh
+npm run engine -- ocr-eval      # rasterises Azul / Power Grid → evals/out/scanned/, OCR, report.md
+npm run engine -- run --pdf-dir ../evals/out/scanned …   # live, with books read from there when present
 ```
 
 ```sh

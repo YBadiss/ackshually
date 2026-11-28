@@ -46,6 +46,7 @@ targets:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: Scan Pages uses the camera to photograph rulebook pages into a PDF.
         NSMicrophoneUsageDescription: Hold the mic to ask a rules question out loud.
         NSSpeechRecognitionUsageDescription: Your spoken question is transcribed so it can be sent to the rules referee.
         LSSupportsOpeningDocumentsInPlace: true

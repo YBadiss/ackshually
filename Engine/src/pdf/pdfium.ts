@@ -115,6 +115,116 @@ export class PdfiumDocument {
     }
   }
 
+  /** The page rendered in grayscale at `dpi` (white background, annotations drawn): 1 byte per pixel, rows top
+   *  first. What OCR reads, and what detection measures ink on. `page` is 1-based. */
+  render(page: number, dpi: number): GrayImage {
+    const m = this.m
+    if (!this.doc) throw new Error('document closed')
+    const p = m._FPDF_LoadPage(this.doc, page - 1)
+    if (!p) throw new Error(`cannot load page ${page}`)
+    const width = Math.max(1, Math.round((m._FPDF_GetPageWidthF(p) * dpi) / 72))
+    const height = Math.max(1, Math.round((m._FPDF_GetPageHeightF(p) * dpi) / 72))
+    const bmp = m._FPDFBitmap_Create(width, height, 0)
+    if (!bmp) {
+      m._FPDF_ClosePage(p)
+      throw new Error(`cannot render page ${page} at ${width}×${height}`)
+    }
+    try {
+      m._FPDFBitmap_FillRect(bmp, 0, 0, width, height, 0xffffffff)
+      m._FPDF_RenderPageBitmap(bmp, p, 0, 0, width, height, 0, 0x01 /* FPDF_ANNOT */)
+      const buf = m._FPDFBitmap_GetBuffer(bmp)
+      const stride = m._FPDFBitmap_GetStride(bmp)
+      const src = m.HEAPU8 as Uint8Array
+      const gray = new Uint8Array(width * height)
+      for (let y = 0; y < height; y++) {
+        let i = buf + y * stride
+        const row = y * width
+        // BGRx → luma (integer Rec. 601).
+        for (let x = 0; x < width; x++, i += 4) gray[row + x] = (src[i]! * 29 + src[i + 1]! * 150 + src[i + 2]! * 77) >> 8
+      }
+      return { width, height, dpi, data: gray }
+    } finally {
+      m._FPDFBitmap_Destroy(bmp)
+      m._FPDF_ClosePage(p)
+    }
+  }
+
+  /** Adds words as invisible text (render mode 3, as OCR tools write a text layer): nothing changes on screen, but
+   *  every PDF reader's text extraction, search and selection see them. Boxes are in the pixels of an image of the
+   *  page rendered at `image` size (`render`); each word is stretched to its box, its font size is its line's
+   *  height. Call `save` afterwards. `page` is 1-based. */
+  addInvisibleText(page: number, image: { width: number; height: number }, lines: InvisibleLine[]): number {
+    const m = this.m
+    if (!this.doc) throw new Error('document closed')
+    const p = m._FPDF_LoadPage(this.doc, page - 1)
+    if (!p) throw new Error(`cannot load page ${page}`)
+    const font = allocString(m, 'Helvetica')
+    const out = m._malloc(32)
+    let added = 0
+    try {
+      const toPage = (x: number, y: number): [number, number] => {
+        m._FPDF_DeviceToPage(p, 0, 0, image.width, image.height, 0, Math.round(x), Math.round(y), out, out + 8)
+        const d = new Float64Array(m.HEAPU8.buffer, out, 2)
+        return [d[0]!, d[1]!]
+      }
+      for (const line of lines) {
+        // Baseline 0.2 em above the line's bottom, 1 em = the line's height: the box a reader computes from the
+        // font size (ascent 0.8 em, descent 0.2 em) is then the line's box.
+        const lineH = line.box.h
+        for (const [k, w] of line.words.entries()) {
+          const text = w.text.trim()
+          if (!text || w.box.w <= 0 || lineH <= 0) continue
+          const baseY = line.box.y + lineH * 0.8
+          const [ox, oy] = toPage(w.box.x, baseY)
+          const [rx, ry] = toPage(w.box.x + w.box.w, baseY)
+          const [ux, uy] = toPage(w.box.x, baseY - lineH)
+          const obj = m._FPDFPageObj_NewTextObj(this.doc, font, 1)
+          if (!obj) continue
+          const wide = allocWide(m, text)
+          const ok = m._FPDFText_SetText(obj, wide)
+          m._free(wide)
+          if (!ok) {
+            m._FPDFPageObj_Destroy(obj)
+            continue
+          }
+          m._FPDFTextObj_SetTextRenderMode(obj, 3 /* FPDF_TEXTRENDERMODE_INVISIBLE */)
+          // Natural width at size 1, to stretch the word to its box.
+          let natural = 0
+          if (m._FPDFPageObj_GetBounds(obj, out, out + 4, out + 8, out + 12)) {
+            const f = new Float32Array(m.HEAPU8.buffer, out, 4)
+            natural = f[2]! - f[0]!
+          }
+          if (!(natural > 0)) {
+            m._FPDFPageObj_Destroy(obj)
+            continue
+          }
+          // A real space after each word but the line's last: readers' generated spaces miss narrow gaps.
+          if (k < line.words.length - 1) {
+            const spaced = allocWide(m, text + ' ')
+            m._FPDFText_SetText(obj, spaced)
+            m._free(spaced)
+          }
+          // x axis along the word (its width), y axis up the line (its height): handles a rotated page too.
+          m._FPDFPageObj_Transform(obj, (rx - ox) / natural, (ry - oy) / natural, ux - ox, uy - oy, ox, oy)
+          m._FPDFPage_InsertObject(p, obj)
+          added++
+        }
+      }
+      if (added && !m._FPDFPage_GenerateContent(p)) throw new Error(`cannot write page ${page}`)
+      return added
+    } finally {
+      m._free(out)
+      m._free(font)
+      m._FPDF_ClosePage(p)
+    }
+  }
+
+  /** The document as a new PDF (after `addInvisibleText`), with a stable trailer /ID. */
+  save(): Uint8Array {
+    if (!this.doc) throw new Error('document closed')
+    return saveDocument(this.m, this.doc)
+  }
+
   /** Every page, in order. */
   pages(): PageText[] {
     return Array.from({ length: this.pageCount }, (_, i) => this.page(i + 1))
@@ -160,12 +270,6 @@ export async function assemblePDF(sources: { pdf: Uint8Array; pages?: number[] }
   const m = await pdfiumModule()
   const dest = m._FPDF_CreateNewDocument()
   const opened: PdfiumDocument[] = []
-  const chunks: Buffer[] = []
-  const writer = m.addFunction((_self: number, data: number, size: number) => {
-    chunks.push(Buffer.from(m.HEAPU8.slice(data, data + size)))
-    return 1
-  }, 'iiii')
-  const fileWrite = m._malloc(8)
   try {
     for (const s of sources) {
       const src = await PdfiumDocument.open(s.pdf)
@@ -179,15 +283,64 @@ export async function assemblePDF(sources: { pdf: Uint8Array; pages?: number[] }
       if (indices) m._free(indices)
       if (!ok) throw new Error('PDFium could not import the pages')
     }
-    new Int32Array(m.HEAPU8.buffer, fileWrite, 2).set([1, writer])
-    if (!m._FPDF_SaveAsCopy(dest, fileWrite, 2 /* FPDF_NO_INCREMENTAL */)) throw new Error('PDFium could not save the PDF')
+    return saveDocument(m, dest)
   } finally {
-    m.removeFunction(writer)
-    m._free(fileWrite)
     m._FPDF_CloseDocument(dest)
     for (const d of opened) d.close()
   }
+}
+
+function saveDocument(m: Module, doc: number): Uint8Array {
+  const chunks: Buffer[] = []
+  const writer = m.addFunction((_self: number, data: number, size: number) => {
+    chunks.push(Buffer.from(m.HEAPU8.slice(data, data + size)))
+    return 1
+  }, 'iiii')
+  const fileWrite = m._malloc(8)
+  try {
+    new Int32Array(m.HEAPU8.buffer, fileWrite, 2).set([1, writer])
+    if (!m._FPDF_SaveAsCopy(doc, fileWrite, 2 /* FPDF_NO_INCREMENTAL */)) throw new Error('PDFium could not save the PDF')
+  } finally {
+    m.removeFunction(writer)
+    m._free(fileWrite)
+  }
   return stableID(Buffer.concat(chunks))
+}
+
+function allocString(m: Module, s: string): number {
+  const b = Buffer.from(s + '\0', 'latin1')
+  const ptr = m._malloc(b.length)
+  m.HEAPU8.set(b, ptr)
+  return ptr
+}
+
+/** UTF-16LE, NUL-terminated (FPDF_WIDESTRING). */
+function allocWide(m: Module, s: string): number {
+  const b = Buffer.from(s + '\0', 'utf16le')
+  const ptr = m._malloc(b.length)
+  m.HEAPU8.set(b, ptr)
+  return ptr
+}
+
+export interface GrayImage {
+  width: number
+  height: number
+  dpi: number
+  /** 1 byte per pixel (0 black … 255 white), rows top first. */
+  data: Uint8Array
+}
+
+/** Pixels of a rendered page image, origin top-left, y down. */
+export interface PixelRect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface InvisibleLine {
+  box: PixelRect
+  words: { text: string; box: PixelRect }[]
 }
 
 function stableID(pdf: Buffer): Uint8Array {

@@ -36,6 +36,8 @@ export interface Config {
   maxPDFBytes: number
   rulebookCacheBytes: number
   rulebookTTLMinutes: number
+  /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
+  ocrWorkers: number
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -96,5 +98,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxPDFBytes: number('MAX_PDF_MB', 64) * 1024 * 1024,
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
+    ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
   }
 }

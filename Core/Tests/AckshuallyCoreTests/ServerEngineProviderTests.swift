@@ -7,6 +7,9 @@ final class EngineStubAPI: URLProtocol {
     nonisolated(unsafe) static var uploaded = Set<String>()
     nonisolated(unsafe) static var seen: [(method: String, path: String, bytes: Int)] = []
     nonisolated(unsafe) static var ndjson = ""
+    /// `GET /v1/rulebooks/<id>`'s "ocr" object (JSON), nil for an older server that doesn't send one.
+    nonisolated(unsafe) static var ocr: String? = #"{"state":"reading","pages":8,"done":3}"#
+    nonisolated(unsafe) static var copy = Data("%PDF-copy".utf8)
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -35,6 +38,16 @@ final class EngineStubAPI: URLProtocol {
             let id = ServerEngineProvider.books(for: AnswerRequest(pdf: body, documentTitle: "", question: "")).first!.id
             Self.uploaded.insert(id)
             reply(200, #"{"id":"\#(id)","pages":4}"#)
+        case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/pdf"):
+            let id = String(p.dropFirst("/v1/rulebooks/".count).dropLast("/pdf".count))
+            if Self.uploaded.contains(id) { reply(200, String(decoding: Self.copy, as: UTF8.self), type: "application/pdf") } else { reply(404, "") }
+        case ("GET", let p) where p.hasPrefix("/v1/rulebooks/"):
+            let id = String(p.dropFirst("/v1/rulebooks/".count))
+            guard Self.uploaded.contains(id) else { return reply(404, #"{"id":"\#(id)","present":false}"#) }
+            reply(200, #"{"id":"\#(id)","present":true\#(Self.ocr.map { ",\"ocr\":\($0)" } ?? "")}"#)
+        case ("DELETE", let p) where p.hasPrefix("/v1/rulebooks/"):
+            Self.uploaded.remove(String(p.dropFirst("/v1/rulebooks/".count)))
+            reply(204, "")
         case ("POST", "/v1/answer"):
             let books = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["books"] as? [[String: Any]] ?? []
             if books.contains(where: { !Self.uploaded.contains($0["id"] as? String ?? "") }) {
@@ -131,5 +144,53 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(body["gameTitle"] as? String, "Root")
         XCTAssertEqual(body["notInPlay"] as? [String], ["Underworld"])
         XCTAssertEqual(body["model"] as? String, "claude-sonnet-5-5")
+    }
+
+    // MARK: Rulebook routes (#56: OCR progress, the OCR'd copy, forgetting a removed book)
+
+    private func server() -> RulebookServer {
+        let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = [EngineStubAPI.self]
+        return RulebookServer(baseURL: URL(string: "https://example.test")!, token: "t", session: URLSession(configuration: c))
+    }
+
+    func testOCRStatusCopyAndForget() async throws {
+        EngineStubAPI.uploaded = []
+        EngineStubAPI.seen = []
+        EngineStubAPI.ocr = #"{"state":"reading","pages":8,"done":3}"#
+        let pdf = Data("%PDF-scan".utf8)
+        let id = RulebookServer.id(of: pdf)
+        let s = server()
+        let missing = try await s.status(id: id)
+        XCTAssertNil(missing, "not uploaded yet")
+        try await s.upload(pdf)
+        try await s.upload(pdf)
+        XCTAssertEqual(EngineStubAPI.seen.filter { $0.method == "PUT" }.count, 1, "uploaded once")
+        let status = try await s.status(id: id)
+        XCTAssertEqual(status, ServerOCRStatus(state: .reading, pages: 8, done: 3))
+        XCTAssertEqual(status?.isWorking, true)
+        let copy = try await s.copy(id: id)
+        XCTAssertEqual(copy, EngineStubAPI.copy)
+        try await s.forget(id: id)
+        let gone = try await s.status(id: id)
+        XCTAssertNil(gone)
+        try await s.forget(id: id)  // already gone: fine
+    }
+
+    func testOCRStatusFromAnOlderOrNewerServer() async throws {
+        EngineStubAPI.uploaded = []
+        let pdf = Data("%PDF-text".utf8)
+        let s = server()
+        try await s.upload(pdf)
+        EngineStubAPI.ocr = nil
+        let older = try await s.status(id: RulebookServer.id(of: pdf))
+        XCTAssertEqual(older?.state, .off)
+        EngineStubAPI.ocr = #"{"state":"thinking","pages":2,"done":0}"#
+        let newer = try await s.status(id: RulebookServer.id(of: pdf))
+        XCTAssertEqual(newer?.state, .unknown)
+        XCTAssertEqual(newer?.isWorking, false)
+        let done = ServerOCRStatus(state: .done, pages: 3, done: 3)
+        XCTAssertTrue(done.hasCopy)
+        XCTAssertFalse(ServerOCRStatus(state: .done).hasCopy)
     }
 }

@@ -60,6 +60,12 @@ export async function run(root: string, args: string[]): Promise<void> {
     process.exit(2)
   }
   const questionsFile = resolve(root, 'evals', option('--questions') ?? 'questions/m1.json')
+  // --pdf-dir DIR: a book whose file name is in DIR is read from there (the scanned variants, `engine ocr-eval`).
+  const pdfDir = option('--pdf-dir')
+  const pdfPath = (p: string): string => {
+    const alt = pdfDir ? join(resolve(pdfDir), p.split('/').pop()!) : null
+    return alt && existsSync(alt) ? alt : join(root, p)
+  }
   const model = option('--model') ?? 'claude-sonnet-5-5'
   const effort = option('--effort') ?? 'low'
   const timeout = Number(option('--timeout') ?? 120)
@@ -75,7 +81,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
@@ -98,7 +104,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       const inPlay = specs.filter((b) => b.role === 'core' || ticked.has(b.id))
       const notInPlay = specs.filter((b) => b.role === 'add_on' && !ticked.has(b.id)).map((b) => b.title)
       const joined = await joinRulebooks(
-        inPlay.map((b) => ({ title: b.title, role: b.role, pdf: new Uint8Array(readFileSync(join(root, b.pdf))) })),
+        inPlay.map((b) => ({ title: b.title, role: b.role, pdf: new Uint8Array(readFileSync(pdfPath(b.pdf))) })),
         g.name,
         notInPlay,
       )

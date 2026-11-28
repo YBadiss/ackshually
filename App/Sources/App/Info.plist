@@ -47,6 +47,8 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan Pages uses the camera to photograph rulebook pages into a PDF.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Hold the mic to ask a rules question out loud.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

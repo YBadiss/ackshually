@@ -7,7 +7,11 @@ import { join } from 'node:path'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import { hashToken } from '../src/auth.ts'
 import { loadConfig, type Config } from '../src/config.ts'
+import { rasterize } from '../../Engine/src/ocr/rasterize.ts'
+import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
+import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import { RulebookStore } from '../src/engine.ts'
+import { OcrQueue } from '../src/ocr.ts'
 import { createApp } from '../src/server.ts'
 import { RateLimiter, Store } from '../src/store.ts'
 
@@ -92,7 +96,10 @@ describe('engine routes', () => {
   it('upload once (checked by hash), then answer with highlights in one stream', async () => {
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 404)
     const up = await upload()
-    assert.deepEqual(await up.json(), { id: fixtureID, pages: 4 })
+    const uploaded = await up.json()
+    assert.equal(uploaded.id, fixtureID)
+    assert.equal(uploaded.pages, 4)
+    assert.equal(uploaded.ocr.state, 'checking')
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 200)
 
     const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Fourth plant?' })
@@ -145,6 +152,54 @@ describe('engine routes', () => {
     assert.equal((await res.json()).error.type, 'overloaded_error')
   })
 
+  // #56: a scanned book (pictures of pages, no text layer) is OCR'd on upload, and then answers like the text PDF.
+  it('OCRs a scanned book in the background: progress, highlights on the scanned page, the OCR\'d copy', async () => {
+    const scanned = await rasterize(fixture, 150)
+    const id = createHash('sha256').update(scanned).digest('hex')
+    const up = await (await fetch(`${base}/v1/rulebooks`, { method: 'PUT', headers: auth, body: Buffer.from(scanned) })).json()
+    assert.equal(up.id, id)
+    // Askable at once: the answer comes, its highlight falls back to the whole page until the page is read.
+    const early = (await (await ask({ books: [{ id, title: 'Scan', role: 'core' }], question: 'q' })).text()).trim().split('\n').map((l) => JSON.parse(l))
+    assert.ok(early.some((e) => e.type === 'completed'))
+    const seen = new Set<string>()
+    let status: { state: string; pages: number; done: number } = up.ocr
+    for (let i = 0; i < 300 && status.state !== 'done'; i++) {
+      await new Promise((r) => setTimeout(r, 100))
+      status = (await (await fetch(`${base}/v1/rulebooks/${id}`, { headers: auth })).json()).ocr
+      seen.add(status.state)
+    }
+    assert.equal(status.state, 'done')
+    assert.equal(status.pages, 4)
+    assert.equal(status.done, 4)
+    assert.ok(seen.has('reading') || seen.has('queued'), [...seen].join(','))
+
+    const res = await ask({ books: [{ id, title: 'Scan', role: 'core' }], gameTitle: 'Scan', question: 'Fourth plant?' })
+    const events = (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
+    const h = events.find((e) => e.type === 'highlight')
+    assert.equal(h.outcome.kind, 'matched', JSON.stringify(h.outcome))
+    assert.ok(h.outcome.match.rects.length > 0, 'word-level highlight on the scanned page')
+    // The model got the OCR'd copy (it has the text), not the upload.
+    const sent = (upstreamBodies.at(-1)!.messages as { content: { source?: { data: string } }[] }[])[0]!.content[0]!.source!.data
+    assert.notEqual(sent, Buffer.from(scanned).toString('base64'))
+
+    const copy = await fetch(`${base}/v1/rulebooks/${id}/pdf`, { headers: auth })
+    assert.equal(copy.headers.get('x-ocr-state'), 'done')
+    const rb = await RulebookIndex.open(new Uint8Array(await copy.arrayBuffer()))
+    assert.match(rb.pageTexts[1]!.replace(/\s+/g, ' '), /never own more than three plants/)
+  })
+
+  it('a text PDF needs no OCR; a removed book is forgotten', async () => {
+    await upload()
+    let status = { state: 'checking' }
+    for (let i = 0; i < 100 && status.state === 'checking'; i++) {
+      await new Promise((r) => setTimeout(r, 50))
+      status = (await (await fetch(`${base}/v1/rulebooks/${fixtureID}`, { headers: auth })).json()).ocr
+    }
+    assert.equal(status.state, 'none')
+    assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'DELETE', headers: auth })).status, 204)
+    assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 404)
+  })
+
   it('stops answering at the daily cap', async () => {
     await upload()
     store.record({ client: 'dev:test-phone', status: 200, durationMs: 1, usage: { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }, costUSD: 100 })
@@ -165,5 +220,63 @@ describe('rulebook store', () => {
     now = 5000
     assert.equal(s.get(a), undefined)
     assert.equal(s.size, 0)
+  })
+})
+
+describe('OCR queue', () => {
+  /** Reads every page as one word, and waits for `release` before each page. */
+  function fakeEngine() {
+    const order: number[] = []
+    // A semaphore: each release lets one page through, whether it's waiting yet or not.
+    let permits = 0
+    const waiting: (() => void)[] = []
+    const engine: OcrEngine = {
+      name: 'fake',
+      async recognize(image, signal) {
+        order.push(image.width)
+        if (permits > 0) permits--
+        else await new Promise<void>((r) => waiting.push(r))
+        signal?.throwIfAborted()
+        return { width: image.width, height: image.height, lines: [{ box: { x: 10, y: 10, w: 100, h: 20 }, words: [{ text: 'Battery', box: { x: 10, y: 10, w: 100, h: 20 }, confidence: 0.9 }] }] }
+      },
+    }
+    return { engine, order, release: () => (waiting.length ? waiting.shift()!() : permits++) }
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 30))
+
+  it('reads the book on screen first, and cancels a removed one', async () => {
+    const f = fakeEngine()
+    const done: string[] = []
+    const q = new OcrQueue({ engine: f.engine, onDone: (id) => done.push(id), log: () => {} })
+    const scanned = await rasterize(fixture, 72, [1])
+    const a = await rasterize(fixture, 72, [2])
+    const b = await rasterize(fixture, 72, [3])
+    q.add('first', scanned)
+    await settle()
+    assert.equal(q.status('first').state, 'reading')
+    q.add('a', a)
+    q.add('b', b)
+    q.want('b')
+    f.release()
+    await settle()
+    assert.deepEqual(done, ['first'])
+    // b was asked about (on screen): it is checked and read before a.
+    await settle()
+    assert.equal(q.status('b').state, 'reading')
+    assert.notEqual(q.status('a').state, 'reading')
+    q.cancel('b')
+    f.release()
+    await settle()
+    assert.equal(q.status('a').state, 'reading')
+    f.release()
+    await q.idle()
+    assert.deepEqual(done, ['first', 'a'])
+    assert.equal(q.status('b').state, 'checking', 'forgotten')
+  })
+
+  it('is off without an engine', () => {
+    const q = new OcrQueue({ engine: null, onDone: () => {}, log: () => {} })
+    q.add('x', fixture)
+    assert.equal(q.status('x').state, 'off')
   })
 })

@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hyzyla/pdfium": "3.0.0"
+    "@hyzyla/pdfium": "3.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "6.0.1"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

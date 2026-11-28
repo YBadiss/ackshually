@@ -10,13 +10,16 @@ struct AppDependencies: Sendable {
     var providers: any AnswerProviderFactory
     /// Which game each picked rulebook belongs to (S14).
     var suggestions: any RulebookSuggestions
+    /// Books on the server: upload, OCR progress, the OCR'd copy (#56).
+    var preparation: any BookPreparation
 
     static func live() -> AppDependencies {
         let credentials = LiveCredentials()
         let settings = UserDefaultsSettings()
         return AppDependencies(credentials: credentials, settings: settings, library: FileLibraryStorage(),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
-                               suggestions: LiveRulebookSuggestions(credentials: credentials))
+                               suggestions: LiveRulebookSuggestions(credentials: credentials),
+                               preparation: LiveBookPreparation(credentials: credentials))
     }
 }
 

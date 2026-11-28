@@ -45,9 +45,10 @@ server {
         client_max_body_size 1M;
     }
 
-    # Rulebook uploads (raw PDF, once per book) and the "do you have it?" check by sha256.
-    location ~ "^/v1/rulebooks(/[0-9a-f]{64})?$" {
-        limit_except PUT HEAD GET { deny all; }
+    # Rulebook uploads (raw PDF, once per book), the "do you have it?" check and OCR progress by sha256, the
+    # OCR'd copy (/pdf), and DELETE when the user removes a book.
+    location ~ "^/v1/rulebooks(/[0-9a-f]{64}(/pdf)?)?$" {
+        limit_except PUT HEAD GET DELETE { deny all; }
         limit_req zone=ackshually_api burst=20 nodelay;
 
         proxy_pass http://127.0.0.1:3002;
