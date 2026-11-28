@@ -65,7 +65,9 @@ final class LibraryUITests: UITestCase {
         XCTAssertTrue(playing.waitForExistence(timeout: 3))
         playing.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
-        back()
+        // The edge swipe from the viewer too: an interactive pop between two screens with one trailing glass
+        // button each logged "glassEffect() tried to update multiple times per frame".
+        edgeSwipeBack()
         XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "a Playing row's viewer also sits above the game page")
     }
 

@@ -34,6 +34,7 @@ Decomposition of '(bounds|position)' was requested on layer \(delegate UIViewInP
 # app with a material, glass and a sheet nor a full Smoke run of this app logs it. Not our covers, thumbnails or
 # spotlight (those draw with UIGraphicsImageRenderer / Core Graphics, not CVPixelBuffer).
 CVPixelBufferCreate returned err -6680\. width [0-9]+, height [0-9]+, pixel format RGBA   # see the note above
+glassEffect\(\) tried to update multiple times per frame   # SwiftUI's toolbar glass on an interactive pop (edge swipe back) when the two screens' trailing bar items differ; a bare SwiftUI app with a NavigationStack, toolbar buttons and an edge swipe logs it too (2026-11-28)
 
 # --- Xcode's Thread Performance Checker (only when the app runs from Xcode; hidden from Xcode's console) ---
 # Main-thread I/O from our own code (NSFileManager calls in the import path) is NOT listed: it is a bug to fix.
