@@ -46,10 +46,14 @@ final class ServerRouteUITests: UITestCase {
         app.buttons[item].tap()
     }
 
+    /// Asked the server's engine with the token; the rulebook was uploaded once, after the server said it didn't
+    /// have it (checked with HEAD first).
     private func assertSentToServer(token: String, file: StaticString = #filePath, line: UInt = #line) {
-        let posts = stub.seen.filter { $0.path == "/v1/messages" }
+        let posts = stub.seen.filter { $0.path == "/v1/answer" }
         XCTAssertFalse(posts.isEmpty, "no request reached the stub", file: file, line: line)
-        for r in posts {
+        XCTAssertEqual(stub.seen.filter { $0.method == "PUT" && $0.path == "/v1/rulebooks" }.count, 1, file: file, line: line)
+        XCTAssertTrue(stub.seen.contains { $0.method == "HEAD" && $0.path.hasPrefix("/v1/rulebooks/") }, file: file, line: line)
+        for r in stub.seen {
             XCTAssertEqual(r.headers["authorization"], "Bearer \(token)", file: file, line: line)
             XCTAssertNil(r.headers["x-api-key"], file: file, line: line)
         }

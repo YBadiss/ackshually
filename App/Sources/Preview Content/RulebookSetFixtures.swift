@@ -17,12 +17,14 @@ extension Fixtures {
 
     /// The two books joined (a fresh document per call: each session owns its documents).
     static func setRulebook(notInPlay: [String] = []) -> LoadedRulebook {
-        guard let base = try? Data(contentsOf: rulebookURL), let solar = try? Data(contentsOf: solarURL),
-              let j = RulebookJoiner.join([RulebookSource(title: "Power Plant Rush", role: .core, pdf: base),
-                                           RulebookSource(title: "Solar Expansion", role: .addOn, pdf: solar)],
-                                          gameTitle: "Power Plant Rush", notInPlay: notInPlay),
+        guard let base = try? Data(contentsOf: rulebookURL), let solar = try? Data(contentsOf: solarURL) else {
+            preconditionFailure("fixture rulebooks")
+        }
+        let sources = [RulebookSource(title: "Power Plant Rush", role: .core, pdf: base),
+                       RulebookSource(title: "Solar Expansion", role: .addOn, pdf: solar)]
+        guard let j = RulebookJoiner.join(sources, gameTitle: "Power Plant Rush", notInPlay: notInPlay),
               let rb = LoadedRulebook(title: "Power Plant Rush", data: j.pdf, contents: j.contents,
-                                      fileNames: [Library.sampleFileName, Library.sampleExpansionFileName])
+                                      fileNames: [Library.sampleFileName, Library.sampleExpansionFileName], sources: sources)
         else { preconditionFailure("fixture rulebooks") }
         return rb
     }

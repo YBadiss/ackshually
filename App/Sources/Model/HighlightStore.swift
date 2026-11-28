@@ -54,9 +54,21 @@ final class HighlightStore {
             let h = await Task.detached(priority: .userInitiated) { place(e) }.value
             guard let self, self.generation == gen else { return }
             self.resolving.remove(k)
+            // The server's placement (`record`) may have landed meanwhile: it wins.
+            guard self.highlights[k] == nil else { return }
             self.highlights[k] = h
             self.onResolved(e, h)
         }
+    }
+
+    /// The server's answer engine placed `e` (`outcome`; nil: no quote): used as is, over any local placement.
+    /// Local matching stays for the demo and for answers read back from a session.
+    func record(_ e: Evidence, outcome: MatchOutcome?, pageCount: Int) {
+        let h = HighlightPlacer.place(e, outcome: outcome, pageCount: pageCount)
+        let k = Self.key(e)
+        guard highlights[k] != h else { return }
+        highlights[k] = h
+        onResolved(e, h)
     }
 
     /// Places `e` right away on this thread (previews, `-present` screenshots).

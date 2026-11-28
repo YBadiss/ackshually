@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings: which service answers (the bundled token, nothing to enter), demo mode, and a Developer
-/// disclosure with a token override and "use my own Anthropic API key". Keychain writes are the caller's.
+/// disclosure with a token override. Keychain writes are the caller's.
 struct SettingsView: View {
     var status: RouteStatus
     @Binding var demo: Bool
@@ -49,9 +49,6 @@ struct SettingsView: View {
                         CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: status.tokenOverrideSaved,
                                         fieldID: "tokenOverrideField", onSave: { onSave($0, .tokenOverride) },
                                         onRemove: { onRemove(.tokenOverride) })
-                        CredentialField(title: "Use My Own Anthropic API Key", prompt: "sk-ant-…", isSaved: status.apiKeySaved,
-                                        fieldID: "apiKeyField", onSave: { onSave($0, .apiKey) },
-                                        onRemove: { onRemove(.apiKey) })
                         Button("Remove All Games", role: .destructive, action: askToRemoveAll)
                             .disabled(gameCount == 0)
                             .accessibilityIdentifier("removeAllGames")
@@ -65,7 +62,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("developerSection")
                 } footer: {
                     if showsDeveloper {
-                        Text("For development. The token built into the app comes first, then a token override (sent to the ackshually server), then your own API key (calls Anthropic directly). Both are stored in this device's Keychain only.")
+                        Text("For development. The token built into the app comes first, then a token override, sent to the ackshually server and stored in this device's Keychain only.")
                     }
                 }
                 .listRowBackground(theme.colors.card)
@@ -101,8 +98,8 @@ struct SettingsView: View {
                  gameCount: 4)
         .themed()
 }
-#Preview("Own key, dark, AX5") {
-    SettingsView(status: Fixtures.routeAPIKey, demo: .constant(true), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+#Preview("Token override, dark, AX5") {
+    SettingsView(status: Fixtures.routeOverride, demo: .constant(true), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
         .themed()
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility5)

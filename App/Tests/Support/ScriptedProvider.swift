@@ -30,18 +30,33 @@ final class ScriptedProvider: AnswerProvider {
         state.withLock { $0.streams.last }?.finish(throwing: error)
     }
 
-    /// The events of a whole answer, in the contract's order (steps, then branches).
-    static func events(for a: Answer) -> [AnswerEvent] {
+    /// The events of a whole answer, in the contract's order (steps, then branches). `highlights`: as the
+    /// server's engine streams it, each evidence item followed by its placement (`serverHighlight`); off for a
+    /// provider that places nothing (the demo).
+    static func events(for a: Answer, highlights: Bool = true) -> [AnswerEvent] {
         var out: [AnswerEvent] = [.firstToken, .restatedQuestion(a.restatedQuestion), .verdict(a.verdict), .confidence(a.confidence)]
         for (i, s) in a.steps.enumerated() {
-            out += s.evidence.enumerated().map { .evidence(step: i, index: $0, $1) }
+            for (j, e) in s.evidence.enumerated() {
+                out.append(.evidence(step: i, index: j, e))
+                if highlights { out.append(.highlight(e, serverOutcome(e))) }
+            }
             out.append(.step(index: i, s))
         }
-        out += a.branches.map(AnswerEvent.branch)
+        for b in a.branches {
+            out.append(.branch(b))
+            if highlights { out += b.steps.flatMap(\.evidence).map { .highlight($0, serverOutcome($0)) } }
+        }
         out.append(.completed(AnswerResult(answer: a, rawText: "{raw}", usage: TokenUsage(), model: "scripted",
                                            stopReason: "end_turn", parseError: nil)))
         return out
     }
+}
+
+/// Where the scripted server places a quote: one line on the cited page (nil for evidence without a quote).
+func serverOutcome(_ e: Evidence) -> MatchOutcome? {
+    guard let q = e.quote else { return nil }
+    return .matched(QuoteMatch(page: e.page, errorRate: 0, rects: [NormalizedBox(x: 0.1, y: 0.2, w: 0.6, h: 0.03)], matchedText: q,
+                               geometryScore: 1))
 }
 
 /// Answers every question with one `ScriptedProvider` through `route` (nil: no credential, like a real

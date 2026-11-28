@@ -20,6 +20,8 @@ final class AnswerSession {
         case needsCredential
         /// Evidence that will be shown: resolve its highlights.
         case evidence([Evidence])
+        /// The server placed this evidence (its engine's match outcome; nil: no quote).
+        case highlight(Evidence, MatchOutcome?)
         /// Step `index` arrived (the carousel may move onto it).
         case step(Int)
         /// The books in play changed (S13): the document, its matcher and the conversation are new.
@@ -144,7 +146,8 @@ final class AnswerSession {
     /// The question about the books in play, after the conversation so far.
     private func request(for q: String) -> AnswerRequest {
         AnswerRequest(pdf: rulebook.data, documentTitle: rulebook.title, question: q, history: turns,
-                      rulebook: rulebook.index, contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil)
+                      rulebook: rulebook.index, contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
+                      sources: rulebook.sources)
     }
 
     /// Stop (S4): before any step arrives the question goes back into the field to rephrase.
@@ -209,6 +212,8 @@ final class AnswerSession {
             a.branches.append(b)
         case .evidence(_, _, let e):
             onChange(.evidence([e]))
+        case .highlight(let e, let outcome):
+            onChange(.highlight(e, outcome))
         case .step(let i, let s):
             if i < a.steps.count { a.steps[i] = s } else { a.steps.append(s) }
             answer = a

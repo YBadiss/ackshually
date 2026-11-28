@@ -11,6 +11,10 @@ public enum AnswerEvent: Sendable {
     /// A single evidence item became available (step index, evidence index).
     case evidence(step: Int, index: Int, Evidence)
     case step(index: Int, Step)
+    /// Where an evidence item lands on the page, computed by the answer engine on the server
+    /// (`ServerEngineProvider`): right after its `.evidence` (steps) or its `.branch` (branch steps). nil outcome:
+    /// evidence without a quote. Providers that don't place highlights never send it (the app matches itself).
+    case highlight(Evidence, MatchOutcome?)
     case completed(AnswerResult)
 }
 
@@ -122,10 +126,14 @@ public struct AnswerRequest: Sendable {
     /// The game's books in play (S13): `pdf` is them joined, and this is its table of contents and page map.
     /// nil = one rulebook and nothing else (the request is exactly the single-book one).
     public var contents: RulebookContents?
+    /// The books in play, each on its own (S13), for a provider that joins them itself (the server's engine:
+    /// each book is uploaded once and reused across sets). nil: `pdf` is the one book.
+    public var sources: [RulebookSource]?
 
     public init(pdf: Data, documentTitle: String, question: String, history: [Turn] = [],
                 pageSelection: PageSelectionMode = .fullDocument, rulebook: RulebookIndex? = nil,
-                contents: RulebookContents? = nil) {
+                contents: RulebookContents? = nil, sources: [RulebookSource]? = nil) {
+        self.sources = sources
         self.pdf = pdf
         self.documentTitle = documentTitle
         self.question = question

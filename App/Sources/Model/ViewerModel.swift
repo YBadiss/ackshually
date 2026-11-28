@@ -103,7 +103,10 @@ final class ViewerModel {
             highlights.reset(place: placeOverride ?? HighlightStore.placer(rulebook.matcher))
             pdfFocus.clear()
         case .evidence(let evidence):
-            evidence.forEach(highlights.resolve)
+            // The server's engine places every quote it streams (`.highlight` follows): no local matching then.
+            if !serverPlaces { evidence.forEach(highlights.resolve) }
+        case .highlight(let e, let outcome):
+            highlights.record(e, outcome: outcome, pageCount: rulebook.pdf.pageCount)
         case .step(let i):
             navigator.rebuild(newStep: i)
         case .updated:
@@ -167,8 +170,12 @@ final class ViewerModel {
 
     private func refocus() {
         guard let e = navigator.currentEvidence else { return }  // branch cards keep the PDF where it is
-        if let h = highlights[e] { pdfFocus.show(h) } else { highlights.resolve(e) }
+        if let h = highlights[e] { pdfFocus.show(h) } else if !serverPlaces { highlights.resolve(e) }
     }
+
+    /// The answer on screen comes from the server, which sends each evidence item's placement. Past answers
+    /// (a session read back: no route) and the demo are matched on the device.
+    private var serverPlaces: Bool { session.route == .server }
 
     // MARK: Answer Details
 

@@ -1,0 +1,135 @@
+import XCTest
+@testable import AckshuallyCore
+
+/// A fake ackshually server for the engine routes: answers `/v1/answer` 404 until the book is uploaded, then
+/// streams `ndjson`. Records every request (method, path, body size).
+final class EngineStubAPI: URLProtocol {
+    nonisolated(unsafe) static var uploaded = Set<String>()
+    nonisolated(unsafe) static var seen: [(method: String, path: String, bytes: Int)] = []
+    nonisolated(unsafe) static var ndjson = ""
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let method = request.httpMethod ?? "GET"
+        let path = request.url?.path ?? ""
+        var body = request.httpBody ?? Data()
+        if body.isEmpty, let s = request.httpBodyStream {
+            s.open()
+            var buf = [UInt8](repeating: 0, count: 65536)
+            while s.hasBytesAvailable { let n = s.read(&buf, maxLength: buf.count); if n <= 0 { break }; body.append(buf, count: n) }
+            s.close()
+        }
+        Self.seen.append((method, path, body.count))
+        func reply(_ status: Int, _ text: String, type: String = "application/json") {
+            let r = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["content-type": type])!
+            client?.urlProtocol(self, didReceive: r, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(text.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        switch (method, path) {
+        case ("HEAD", let p) where p.hasPrefix("/v1/rulebooks/"):
+            reply(Self.uploaded.contains(String(p.dropFirst("/v1/rulebooks/".count))) ? 200 : 404, "")
+        case ("PUT", "/v1/rulebooks"):
+            let id = ServerEngineProvider.books(for: AnswerRequest(pdf: body, documentTitle: "", question: "")).first!.id
+            Self.uploaded.insert(id)
+            reply(200, #"{"id":"\#(id)","pages":4}"#)
+        case ("POST", "/v1/answer"):
+            let books = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["books"] as? [[String: Any]] ?? []
+            if books.contains(where: { !Self.uploaded.contains($0["id"] as? String ?? "") }) {
+                reply(404, #"{"type":"error","error":{"type":"not_found_error","message":"Unknown rulebook: upload it first"}}"#)
+            } else {
+                reply(200, Self.ndjson, type: "application/x-ndjson")
+            }
+        default:
+            reply(404, "")
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+final class ServerEngineProviderTests: XCTestCase {
+    static let lines = [
+        #"{"type":"first_token"}"#,
+        #"{"type":"restated_question","text":"Fourth plant?"}"#,
+        #"{"type":"verdict","text":"No."}"#,
+        #"{"type":"confidence","confidence":"stated"}"#,
+        #"{"type":"evidence","step":0,"index":0,"evidence":{"page":2,"quote":"never own more than three plants","box":null}}"#,
+        #"{"type":"highlight","target":{"kind":"step","step":0,"index":0},"evidence":{"page":2,"quote":"never own more than three plants","box":null},"outcome":{"kind":"matched","match":{"page":2,"errorRate":0,"rects":[{"x":0.1,"y":0.2,"w":0.5,"h":0.02}],"matchedText":"never own more than three plants","geometryScore":1,"layout":"continuous","coverage":1,"fragments":[],"layoutScore":null}}}"#,
+        #"{"type":"step","index":0,"step":{"title":"Limit","text":"Three at most.","evidence":[{"page":2,"quote":"never own more than three plants","box":null}]}}"#,
+        #"{"type":"completed","result":{"answer":{"restated_question":"Fourth plant?","verdict":"No.","confidence":"stated","branches":[],"assumptions":[],"steps":[{"title":"Limit","text":"Three at most.","evidence":[{"page":2,"quote":"never own more than three plants","box":null}]}],"needs_web":false},"rawText":"{}","usage":{"inputTokens":10,"outputTokens":5,"cacheCreationInputTokens":0,"cacheReadInputTokens":100,"cacheCreation1hInputTokens":0},"model":"claude-sonnet-5-5","stopReason":"end_turn","parseError":null,"retrieval":null}}"#,
+    ]
+
+    func testParserMapsEveryEventAndTheHighlight() throws {
+        var p = NDJSONEventParser()
+        let events = try Self.lines.flatMap { try p.consume($0) }
+        XCTAssertEqual(events.count, 8)
+        XCTAssertTrue(p.completed)
+        guard case .highlight(let e, let o) = events[5], case .matched(let m)? = o else { return XCTFail("\(events[5])") }
+        XCTAssertEqual(e.page, 2)
+        XCTAssertEqual(m.rects, [NormalizedBox(x: 0.1, y: 0.2, w: 0.5, h: 0.02)])
+        XCTAssertEqual(m.layout, .continuous)
+        guard case .completed(let r) = events[7] else { return XCTFail() }
+        XCTAssertEqual(r.answer?.verdict, "No.")
+        XCTAssertEqual(r.usage.cacheReadInputTokens, 100)
+        XCTAssertEqual(r.model, "claude-sonnet-5-5")
+    }
+
+    func testOutcomesNotMatchedAndOtherPage() {
+        guard case .notMatched(let best, let reason)? = NDJSONEventParser.outcome(["kind": "not_matched", "bestErrorRate": 0.4, "reason": "best error 40%"]) else { return XCTFail() }
+        XCTAssertEqual(best, 0.4)
+        XCTAssertEqual(reason, "best error 40%")
+        let other = NDJSONEventParser.outcome(["kind": "matched_other_page", "claimedPage": 3, "match": ["page": 4, "errorRate": 0, "rects": [], "matchedText": "x", "layout": "continuous", "coverage": 1, "fragments": []]])
+        guard case .matchedOtherPage(let m, let claimed)? = other else { return XCTFail() }
+        XCTAssertEqual(m.page, 4)
+        XCTAssertEqual(claimed, 3)
+    }
+
+    func testStreamErrorLineThrows() {
+        var p = NDJSONEventParser()
+        XCTAssertThrowsError(try p.consume(#"{"type":"error","message":"boom"}"#))
+    }
+
+    /// First question: the server doesn't know the book → upload it (after a HEAD), ask again. Next question: no
+    /// upload.
+    func testUploadsAnUnknownBookOnceThenAnswers() async throws {
+        EngineStubAPI.uploaded = []
+        EngineStubAPI.seen = []
+        EngineStubAPI.ndjson = Self.lines.joined(separator: "\n") + "\n"
+        let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = [EngineStubAPI.self]
+        let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "ack_test"),
+                                            session: URLSession(configuration: c))
+        let pdf = Data("%PDF-1.7 fake".utf8)
+        let request = AnswerRequest(pdf: pdf, documentTitle: "Power Plant Rush", question: "Fourth plant?")
+        var events: [AnswerEvent] = []
+        for try await e in provider.answer(request) { events.append(e) }
+        XCTAssertEqual(events.count, 8)
+        XCTAssertEqual(EngineStubAPI.seen.map { "\($0.method) \($0.path.hasPrefix("/v1/rulebooks/") ? "/v1/rulebooks/<id>" : $0.path)" },
+                       ["POST /v1/answer", "HEAD /v1/rulebooks/<id>", "PUT /v1/rulebooks", "POST /v1/answer"])
+        XCTAssertEqual(EngineStubAPI.seen[2].bytes, pdf.count)
+
+        EngineStubAPI.seen = []
+        for try await _ in provider.answer(request) {}
+        XCTAssertEqual(EngineStubAPI.seen.map(\.method), ["POST"])
+    }
+
+    /// Several books: each is sent on its own (the server joins them), with the game and what's not in play.
+    func testRequestBodyNamesEachBook() throws {
+        let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "t"))
+        let contents = RulebookContents(gameTitle: "Root", books: [("Law", .core, 10), ("Riverfolk", .addOn, 4)], notInPlay: ["Underworld"])
+        let r = AnswerRequest(pdf: Data([0]), documentTitle: "Root", question: "Q", contents: contents,
+                              sources: [RulebookSource(title: "Law", role: .core, pdf: Data([1])),
+                                        RulebookSource(title: "Riverfolk", role: .addOn, pdf: Data([2]))])
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: r)) as? [String: Any])
+        let books = try XCTUnwrap(body["books"] as? [[String: Any]])
+        XCTAssertEqual(books.map { $0["title"] as? String }, ["Law", "Riverfolk"])
+        XCTAssertEqual(books.map { $0["role"] as? String }, ["core", "add_on"])
+        XCTAssertEqual((books[0]["id"] as? String)?.count, 64)
+        XCTAssertEqual(body["gameTitle"] as? String, "Root")
+        XCTAssertEqual(body["notInPlay"] as? [String], ["Underworld"])
+        XCTAssertEqual(body["model"] as? String, "claude-sonnet-5-5")
+    }
+}

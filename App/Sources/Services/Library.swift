@@ -17,6 +17,9 @@ final class LoadedRulebook: @unchecked Sendable {
     let contents: RulebookContents
     /// The rulebook files in play, in order: two documents with the same files are the same set.
     let fileNames: [String]
+    /// The books in play, each on its own: what the server's engine is sent (it joins them itself, the same way,
+    /// so its page numbers are this document's).
+    let sources: [RulebookSource]
     /// Page index for documents too large to send whole (page selection needs it on every question);
     /// nil otherwise (the provider never parses the PDF then).
     let index: RulebookIndex?
@@ -26,8 +29,11 @@ final class LoadedRulebook: @unchecked Sendable {
     /// The generated "Power Plant Rush" fixture alone: the only document the scripted demo answer fits.
     var isSample: Bool { fileNames == [Library.sampleFileName] }
 
-    init?(title: String, data: Data, contents: RulebookContents, fileNames: [String], signature: String = "") {
+    /// `sources`: the books in play, in order (nil: `data` is the one book).
+    init?(title: String, data: Data, contents: RulebookContents, fileNames: [String], signature: String = "",
+          sources: [RulebookSource]? = nil) {
         guard let pdf = PDFDocument(data: data), let matcherDoc = PDFDocument(data: data) else { return nil }
+        self.sources = sources ?? [RulebookSource(title: contents.parts.first?.title ?? title, role: .core, pdf: data)]
         self.signature = signature
         self.title = title
         self.data = data
@@ -195,7 +201,7 @@ enum Library {
             guard let doc = PDFDocument(data: sources[0].pdf) else { return nil }
             let contents = RulebookContents(gameTitle: game.title, books: [(books[0].title, .core, doc.pageCount)], notInPlay: notInPlay)
             return LoadedRulebook(title: game.title, data: sources[0].pdf, contents: contents, fileNames: names,
-                                  signature: signature(of: game))
+                                  signature: signature(of: game), sources: sources)
         }
         let cached = joined.appending(path: joinedKey(books, url: url) + ".pdf")
         if let data = try? Data(contentsOf: cached), let doc = PDFDocument(data: data) {
@@ -204,14 +210,14 @@ enum Library {
                 let contents = RulebookContents(gameTitle: game.title,
                                                 books: zip(books, counts).map { ($0.title, $0.role, $1) }, notInPlay: notInPlay)
                 return LoadedRulebook(title: game.title, data: data, contents: contents, fileNames: names,
-                                      signature: signature(of: game))
+                                      signature: signature(of: game), sources: sources)
             }
         }
         guard let j = RulebookJoiner.join(sources, gameTitle: game.title, notInPlay: notInPlay) else { return nil }
         try? j.pdf.write(to: cached, options: .atomic)
         pruneJoined(in: joined, keep: 8)
         return LoadedRulebook(title: game.title, data: j.pdf, contents: j.contents, fileNames: names,
-                              signature: signature(of: game))
+                              signature: signature(of: game), sources: sources)
     }
 
     /// Everything a loaded document depends on: the game's title, its books in play (file, title, role) in

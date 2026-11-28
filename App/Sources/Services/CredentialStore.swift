@@ -2,12 +2,13 @@ import Foundation
 
 /// Where answers' credentials come from, in order:
 /// 1. the app token bundled with the build (`ServerConfig.bundledToken`): the default, nothing to enter;
-/// 2. a developer token override saved in Settings → Developer (Keychain);
-/// 3. a developer's own Anthropic API key (Keychain, then `ANTHROPIC_API_KEY` from the launch environment).
+/// 2. a developer token override saved in Settings → Developer (Keychain).
+/// Answers always go through the server: there is no direct-to-Anthropic mode (run the server locally to test
+/// against it: `-serverURL`, `-appToken`).
 ///
-/// Launch arguments: `-noKey YES` ignores all three (the no-credential paths stay testable on any build).
+/// Launch arguments: `-noKey YES` ignores both (the no-credential paths stay testable on any build).
 /// Debug builds: `-isolatedCredentials YES` (UI tests) keeps Keychain items under separate account names,
-/// emptied at launch, and ignores the real bundled token and the environment.
+/// emptied at launch, and ignores the real bundled token.
 ///
 /// Only `LiveCredentials` (the app's `CredentialAccess`) and `LaunchOptions` use it; models and views get
 /// credentials through `AppDependencies`.
@@ -24,22 +25,14 @@ enum CredentialStore {
         if ignoresAll { return .none }
         if ServerConfig.bundledToken != nil { return .bundledToken }
         if saved(.tokenOverride) != nil { return .tokenOverride }
-        if saved(.apiKey) != nil { return .apiKey(fromEnvironment: false) }
-        if environmentKey != nil { return .apiKey(fromEnvironment: true) }
         return .none
     }
 
-    /// Token → server, else API key → Anthropic directly, else nil (Settings opens on a real rulebook).
+    /// A token → the server, else nil (Settings opens on a real rulebook).
     static var route: AnswerRoute? {
         if ignoresAll { return nil }
         return AnswerRoute.resolve(bundledToken: ServerConfig.bundledToken, tokenOverride: saved(.tokenOverride),
-                                   apiKey: saved(.apiKey) ?? environmentKey, serverURL: ServerConfig.baseURL)
-    }
-
-    private static var environmentKey: String? {
-        if isolated { return nil }
-        let k = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (k?.isEmpty ?? true) ? nil : k
+                                   serverURL: ServerConfig.baseURL)
     }
 
     private static var ignoresAll: Bool { UserDefaults.standard.bool(forKey: "noKey") }
