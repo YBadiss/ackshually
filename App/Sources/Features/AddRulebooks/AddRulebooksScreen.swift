@@ -2,7 +2,8 @@ import SwiftUI
 import AckshuallyCore
 
 /// "Add N Rulebooks" bound to the library (`LibraryModel`, from the environment): shown from My Games and from a
-/// game's "Playing with" while a review is open. It can't be swiped away: Cancel removes the copies.
+/// game's "Playing with" while a review is open. A swipe down cancels (removes the copies) until something is
+/// changed in the sheet; then only Cancel closes it, after asking (#31).
 struct AddRulebooksScreen: View {
     @Environment(LibraryModel.self) private var library: LibraryModel?
 
@@ -27,7 +28,7 @@ struct AddRulebooksScreen: View {
                     renameGroup: { library.renameReviewGroup($0, to: $1) },
                     add: { library.confirmReview() },
                     cancel: { library.cancelReview() }))
-                .interactiveDismissDisabled()
+                .interactiveDismissDisabled(batch.hasEdits)
         } else {
             Color.clear
         }

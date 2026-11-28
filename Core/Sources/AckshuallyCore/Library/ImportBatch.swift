@@ -51,6 +51,9 @@ public struct ImportBatch: Sendable, Equatable {
     /// Not added (flagged as not a rulebook, or skipped by hand). Their copies are removed on Add.
     public private(set) var skipped: [Book] = []
     public private(set) var origin: Origin = .sorting
+    /// Something was changed in the sheet (a move, rename, role change or skip), not just the app's sorting:
+    /// Cancel asks before discarding, and the sheet can't be swiped away (#31).
+    public private(set) var hasEdits = false
     /// Started from this game's "Playing with" list: unsorted files go there, as add-ons.
     public let preferredGameID: String?
     private var nextGroup = 1
@@ -144,6 +147,8 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// Drag or Move to… another group (at the end, or before `before`).
     public mutating func move(_ fileName: String, toGroup id: String, before: String? = nil) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         guard group(id) != nil, let book = take(fileName), let g = groups.firstIndex(where: { $0.id == id }) else { return }
         if let before, let i = groups[g].books.firstIndex(where: { $0.fileName == before }) {
             groups[g].books.insert(book, at: i)
@@ -155,6 +160,8 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// Move to… a game in My Games that has no group in this batch yet (or has one: same as `move`).
     public mutating func move(_ fileName: String, toGame game: LibraryEntry) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         if let g = groups.first(where: { $0.target == .existing(game.id) }) { return move(fileName, toGroup: g.id) }
         guard var book = take(fileName) else { return }
         book.role = .addOn
@@ -165,6 +172,8 @@ public struct ImportBatch: Sendable, Equatable {
     /// Move to… → New Game: the book on its own, as core, named after it. Returns the new group's id.
     @discardableResult
     public mutating func moveToNewGame(_ fileName: String) -> String? {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         guard var book = take(fileName) else { return nil }
         book.role = .core
         let id = newGroup(name: book.title, books: [book])
@@ -173,6 +182,8 @@ public struct ImportBatch: Sendable, Equatable {
     }
 
     public mutating func skip(_ fileName: String) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         guard let book = take(fileName) else { return }
         skipped.append(book)
         cleanUp()
@@ -180,6 +191,8 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// A new game keeps at least one core book: its last one can't become an add-on.
     public mutating func setRole(_ fileName: String, _ role: BookRole) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         guard !(role == .addOn && isLastCore(fileName)) else { return }
         update(fileName) { $0.role = role }
     }
@@ -192,6 +205,8 @@ public struct ImportBatch: Sendable, Equatable {
     }
 
     public mutating func renameBook(_ fileName: String, to title: String) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         update(fileName) { $0.title = t }
@@ -199,9 +214,16 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// Only new games are renamed here (an existing game is renamed in "Playing with").
     public mutating func renameGroup(_ id: String, to name: String) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
         let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let i = groups.firstIndex(where: { $0.id == id }), groups[i].isNew else { return }
         groups[i].name = t
+    }
+
+    /// An edit that changed the groups or the skipped books (one that changes nothing doesn't count).
+    private mutating func noteEdit(since was: ([Group], [Book])) {
+        if groups != was.0 || skipped != was.1 { hasEdits = true }
     }
 
     private mutating func update(_ fileName: String, _ change: (inout Book) -> Void) {

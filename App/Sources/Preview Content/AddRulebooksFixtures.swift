@@ -48,6 +48,12 @@ enum AddRulebooksFixtures {
     static var sorting: AddRulebooksContent { AddRulebooksContent(batch: sortingBatch, games: games) }
     static var suggested: AddRulebooksContent { AddRulebooksContent(batch: suggestedBatch, games: games) }
     static var unsorted: AddRulebooksContent { AddRulebooksContent(batch: unsortedBatch, games: games) }
+    /// Suggested, then one book renamed: Cancel asks first.
+    static var edited: AddRulebooksContent {
+        var b = suggestedBatch
+        if let f = b.groups.first?.books.first?.fileName { b.renameBook(f, to: "Renamed by hand") }
+        return AddRulebooksContent(batch: b, games: games)
+    }
 
     static var covers: [String: UIImage] { LibraryFixtures.cover.map { [Library.sampleExpansionFileName: $0] } ?? [:] }
 

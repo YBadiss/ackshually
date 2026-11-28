@@ -102,6 +102,47 @@ final class ImportBatchTests: XCTestCase {
 
     // MARK: Library
 
+    /// #31: Cancel asks first only once something was changed in the sheet; the app's own sorting isn't an edit,
+    /// nor is an edit that changes nothing.
+    func testEditsAreTracked() throws {
+        func sorted() -> ImportBatch {
+            var b = batch(["azul.pdf", "dune.pdf", "score.pdf"])
+            b.apply([suggestion("azul.pdf", .new(name: "Azul"), .core), suggestion("dune.pdf", .new(name: "Azul")),
+                     suggestion("score.pdf", .new(name: "Azul"), skip: true)], games: [root])
+            return b
+        }
+        XCTAssertFalse(sorted().hasEdits, "the suggestion isn't an edit")
+        var unsorted = batch(["a.pdf"])
+        unsorted.leaveUnsorted(games: [])
+        XCTAssertFalse(unsorted.hasEdits)
+
+        let azul = try XCTUnwrap(sorted().groups.first).id
+        let edits: [(String, (inout ImportBatch) -> Void)] = [
+            ("move", { $0.moveToNewGame("dune.pdf") }),
+            ("move to group", { $0.move("dune.pdf", toGroup: azul, before: "azul.pdf") }),
+            ("move to game", { [root] in $0.move("dune.pdf", toGame: root) }),
+            ("skip", { $0.skip("dune.pdf") }),
+            ("role", { $0.setRole("dune.pdf", .core) }),
+            ("rename book", { $0.renameBook("azul.pdf", to: "Azul (2017)") }),
+            ("rename game", { $0.renameGroup(azul, to: "Azul: Summer") }),
+        ]
+        for (name, edit) in edits {
+            var b = sorted()
+            edit(&b)
+            XCTAssertTrue(b.hasEdits, name)
+        }
+        let unchanged: [(String, (inout ImportBatch) -> Void)] = [
+            ("same role", { $0.setRole("azul.pdf", .core) }),
+            ("empty name", { $0.renameBook("azul.pdf", to: "  ") }),
+            ("last core to add-on", { $0.setRole("azul.pdf", .addOn) }),
+        ]
+        for (name, edit) in unchanged {
+            var b = sorted()
+            edit(&b)
+            XCTAssertFalse(b.hasEdits, name)
+        }
+    }
+
     func testAddBatchToLibrary() {
         var idx = LibraryIndex(entries: [root])
         var b = batch(["learn.pdf", "azul.pdf", "azul-faq.pdf", "score.pdf"])
