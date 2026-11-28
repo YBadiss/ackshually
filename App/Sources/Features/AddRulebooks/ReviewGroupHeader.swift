@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A game's header in "Add N Rulebooks" (S14): its name (a new game's can be renamed) and whether it is new or
-/// already in My Games.
+/// A game's header in "Add N Rulebooks" (S14): its name and whether it is new or already in My Games. A new game is
+/// renamed from the header's long-press menu (section headers aren't buttons).
 struct ReviewGroupHeader: View {
     var name: String
     /// "New game" / "In My Games".
@@ -12,19 +12,12 @@ struct ReviewGroupHeader: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) { title; Spacer(minLength: theme.spacing.m); badgeText }
-            VStack(alignment: .leading, spacing: theme.spacing.xxs) { title; badgeText }
+            HStack(alignment: .firstTextBaseline) { Text(name); Spacer(minLength: theme.spacing.m); badgeText }
+            VStack(alignment: .leading, spacing: theme.spacing.xxs) { Text(name); badgeText }
         }
-    }
-
-    @ViewBuilder private var title: some View {
-        if let onRename {
-            Button(action: onRename) {
-                Label(name, systemImage: "pencil").labelStyle(TrailingIconLabelStyle())
-            }
-            .accessibilityHint("Renames this new game")
-        } else {
-            Text(name)
+        .contentShape(.rect)
+        .contextMenu {
+            if let onRename { Button("Rename Game…", systemImage: "pencil", action: onRename) }
         }
     }
 

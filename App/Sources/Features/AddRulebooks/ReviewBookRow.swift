@@ -1,8 +1,8 @@
 import SwiftUI
 import AckshuallyCore
 
-/// A picked rulebook in "Add N Rulebooks" (S14): its first page, its title (tap to rename), why it was put here,
-/// and a Core / Add-on menu (hidden for skipped files).
+/// A picked rulebook in "Add N Rulebooks" (S14): its first page, its title, why it was put here, and a Core /
+/// Add-on menu (hidden for skipped files). Rename is in the row's long-press menu (`ReviewBookMenu`), like Files.
 struct ReviewBookRow: View {
     var book: ImportBatch.Book
     var cover: UIImage?
@@ -10,7 +10,6 @@ struct ReviewBookRow: View {
     var role: BookRole?
     /// The only core book of a new game: Add-on is off.
     var isLastCore = false
-    var onRename: () -> Void
     var onSetRole: (BookRole) -> Void
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -26,15 +25,10 @@ struct ReviewBookRow: View {
         layout {
             GameCover(image: cover)
             VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-                Button(action: onRename) {
-                    Text(book.title)
-                        .font(theme.font.row)
-                        .foregroundStyle(theme.colors.label)
-                        .multilineTextAlignment(.leading)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Renames this rulebook")
-                .accessibilityIdentifier("reviewTitle")
+                Text(book.title)
+                    .font(theme.font.row)
+                    .foregroundStyle(theme.colors.label)
+                    .accessibilityIdentifier("reviewTitle")
                 if let reason = book.reason {
                     Text(reason)
                         .font(theme.font.gameDetail)
@@ -66,18 +60,18 @@ struct ReviewBookRow: View {
 #Preview("States") {
     List {
         ReviewBookRow(book: AddRulebooksFixtures.book("power-plant-rush.pdf", "Power Plant Rush", reason: "base rules"),
-                      cover: LibraryFixtures.cover, role: .core, isLastCore: true, onRename: {}, onSetRole: { _ in })
+                      cover: LibraryFixtures.cover, role: .core, isLastCore: true, onSetRole: { _ in })
         ReviewBookRow(book: AddRulebooksFixtures.book("storms.pdf", "Storms", reason: "expansion"),
-                      cover: nil, role: .addOn, onRename: {}, onSetRole: { _ in })
+                      cover: nil, role: .addOn, onSetRole: { _ in })
         ReviewBookRow(book: AddRulebooksFixtures.book("score.pdf", "Score Pad", reason: "score sheet, not a rulebook"),
-                      cover: nil, role: nil, onRename: {}, onSetRole: { _ in })
+                      cover: nil, role: nil, onSetRole: { _ in })
     }
     .themed()
 }
 #Preview("AX5, dark") {
     List {
         ReviewBookRow(book: AddRulebooksFixtures.book("storms.pdf", "Storms: The Weather Expansion", reason: "expansion booklet"),
-                      cover: nil, role: .addOn, onRename: {}, onSetRole: { _ in })
+                      cover: nil, role: .addOn, onSetRole: { _ in })
     }
     .themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

@@ -19,9 +19,10 @@ struct ReviewBookMenu: View {
             Divider()
             Button("New Game", systemImage: "plus", action: onNewGame)
         }
-        Button("Rename", systemImage: "pencil", action: onRename)
+        Button("Rename…", systemImage: "pencil", action: onRename)
         if canSkip {
-            Button("Skip", systemImage: "nosign", role: .destructive, action: onSkip)
+            // Not destructive: skipping is undone with Move to…, and nothing is deleted until Add.
+            Button("Skip", systemImage: "nosign", action: onSkip)
         }
     }
 }

@@ -58,6 +58,7 @@ final class HostedView {
         var label: String
         var value: String
         var frame: CGRect
+        var traits: UIAccessibilityTraits = []
     }
 
     /// Every accessibility element under the window, depth first, with its frame in window points.
@@ -69,7 +70,7 @@ final class HostedView {
             let id = Self.identifier(of: object)
             if object.isAccessibilityElement || !id.isEmpty {
                 out.append(Element(identifier: id, label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
-                                   frame: window.convert(object.accessibilityFrame, from: nil)))
+                                   frame: window.convert(object.accessibilityFrame, from: nil), traits: object.accessibilityTraits))
             }
             if let children = object.accessibilityElements as? [NSObject] {
                 children.forEach(visit)

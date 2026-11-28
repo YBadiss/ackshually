@@ -70,7 +70,7 @@ final class AccessibilityRowLayoutTests: XCTestCase {
         let book = AddRulebooksFixtures.book("storms.pdf", "Storms: The Weather Expansion", reason: "expansion booklet")
         for width in Self.rowWidths {
             let h = await hostRow(width: width, typeSize: .accessibility5) {
-                ReviewBookRow(book: book, cover: nil, role: .addOn, onRename: {}, onSetRole: { _ in })
+                ReviewBookRow(book: book, cover: nil, role: .addOn, onSetRole: { _ in })
             }
             try assertNoBrokenWords(h, [("reviewTitle", book.title, .body, false), ("reviewReason", "expansion booklet", .subheadline, false)],
                                     typeSize: .accessibility5, context: "\(width) pt")
