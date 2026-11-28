@@ -20,33 +20,10 @@ enum LibraryFixtures {
 
     static var covers: [String: UIImage] { cover.map { ["power-plant-rush.pdf": $0] } ?? [:] }
 
-    /// My Games' Playing section (S1): two ongoing sessions, fixed text.
-    static let playing: [PlayingItem] = [
-        .init(gameID: "power-plant-rush.pdf", sessionID: UUID(uuidString: "00000000-0000-0000-0000-0000000000f1")!,
-              title: "Power plant rush", detail: "Tonight · 6 questions", coverFile: "power-plant-rush.pdf"),
-        .init(gameID: "woodland-court.pdf", sessionID: UUID(uuidString: "00000000-0000-0000-0000-0000000000f2")!,
-              title: "Woodland Court", detail: "Yesterday · Rivers, Marsh · 2 questions", coverFile: "woodland-court.pdf"),
-    ]
-
     static func model(games: [LibraryEntry] = games) -> LibraryModel {
         let m = LibraryModel(dependencies: .inMemory(library: InMemoryLibraryStorage(index: LibraryIndex(entries: games))))
         if let cover { m.setCover(cover, for: "power-plant-rush.pdf") }
         return m
-    }
-
-    /// My Games selecting, with `selected` ticked: the list and its toolbar (Select All, Done, "N Selected", trash).
-    static func selecting(selected: Set<String>) -> some View {
-        NavigationStack {
-            GameList(games: games, covers: covers, selection: .constant(selected), loadCover: { _, _, _ in }, onDelete: { _ in })
-                .environment(\.editMode, .constant(.active))
-                .navigationTitle("My Games")
-                .toolbar {
-                    LibraryToolbar(isSelecting: true, selectedCount: selected.count, allSelected: selected.count == games.count,
-                                   canSelect: true, onAdd: {}, onSettings: {}, onToggleSelecting: {}, onSelectAll: { _ in },
-                                   onDeleteSelected: {})
-                }
-                .themeBackground(\.groupedBackground)
-        }
     }
 
     /// A game with seven rulebooks (S13): two core books and five add-ons, two of them ticked.

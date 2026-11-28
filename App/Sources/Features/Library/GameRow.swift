@@ -52,8 +52,8 @@ struct GameRow: View {
     }
     .themed()
 }
-#Preview("AX5, selecting") {
-    LibraryFixtures.selecting(selected: ["tile-garden.pdf"]).themed().dynamicTypeSize(.accessibility5)
+#Preview("AX5, in the list") {
+    LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5)
 }
 #Preview("AX5") {
     List { GameRow(title: "Power Plant Rush", books: "2 rulebooks", lastOpened: .now.addingTimeInterval(-3600), cover: LibraryFixtures.cover) }
