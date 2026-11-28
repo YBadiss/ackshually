@@ -63,6 +63,18 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertNotNil(library.game(id)?.book(Library.sampleExpansionFileName))
     }
 
+    /// #72: deleting the last game (a full swipe deletes at once) still offers Undo over the empty state.
+    func testUndoBarShowsOverTheEmptyState() async throws {
+        let library = LibraryFixtures.model(games: [LibraryFixtures.games[0]])
+        let h = await screen(library)
+        XCTAssertNotNil(h.frame("game-\(LibraryFixtures.games[0].id)"), "the list first, as on the device")
+        library.swipeDelete(library.games[0])
+        await h.settle()
+        XCTAssertTrue(library.games.isEmpty)
+        XCTAssertTrue(h.elements.contains { $0.label == "No Games Yet" })
+        XCTAssertNotNil(h.frame("undoBar"), "Undo is offered after the last game goes")
+    }
+
     /// After a delete, "Deleted <game> · Undo" sits at the bottom, inside the screen, with a 44 pt Undo; Undo
     /// brings the game back and the bar goes (#28).
     func testUndoBarAfterADelete() async throws {
