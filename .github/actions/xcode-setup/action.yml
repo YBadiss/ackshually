@@ -1,0 +1,27 @@
+name: Xcode setup
+description: Selects Xcode 27.2, installs the pinned XcodeGen and generates App/Ackshually.xcodeproj.
+
+runs:
+  using: composite
+  steps:
+    # The xcode-27 image defaults to Xcode 27.1; the app, the snapshots and the console allowlist are on 27.2.
+    - name: Select Xcode 27.2
+      shell: bash
+      run: |
+        echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+        DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer xcodebuild -version
+
+    # A pinned release binary with its checksum: faster than `brew install` and can't move under us.
+    - name: Install XcodeGen 2.48.0
+      shell: bash
+      run: |
+        dir="$RUNNER_TEMP/xcodegen"
+        mkdir -p "$dir"
+        curl -sSfL -o "$dir/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.48.0/xcodegen.zip
+        echo "620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892  $dir/xcodegen.zip" | shasum -a 256 -c -
+        unzip -q "$dir/xcodegen.zip" -d "$dir"
+        echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
+
+    - name: Generate the Xcode project
+      shell: bash
+      run: App/bootstrap.sh

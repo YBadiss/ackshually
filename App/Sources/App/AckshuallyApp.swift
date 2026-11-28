@@ -10,6 +10,7 @@ struct AckshuallyApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        LaunchOptions.captureConsoleIfRequested()
         let d = AppDependencies.live()
         dependencies = d
         _library = State(initialValue: LibraryModel(dependencies: d, loadIndex: false))

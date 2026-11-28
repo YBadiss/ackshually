@@ -1,7 +1,7 @@
 # M2 notes: iOS viewer
 
 **Date:** 2026-11-21 · **Scope:** S3–S9 plus a minimal S2 (open a PDF, reopen it on relaunch); S1 My Games added 2026-11-22. Built on `Core/`.
-**Update (same day): native iOS restyle**, see [Restyle](#restyle-native-ios) below. **Then: answer polish** after the owner's Azul test, see [Answer polish](#answer-polish-owners-azul-test). **Then (11-22): answers through the server**, see [Server route](#server-route). **Then: My Games (S1)**, the app opens on a list of games, see [My Games](#my-games-s1). **Then: layout-tolerant matching**, see [below](#layout-tolerant-matching-root-p15). **Then: answer sheet breathing, no jumps while streaming, console triage**, see [Sheet breathing](#sheet-breathing-streaming-jumps-console). **Then (11-23): modular viewer, injected dependencies, unit tests and tiered UI tests**, see [Modular viewer](#modular-viewer-and-test-tiers). **Then (11-24): screens tested in-process, 7 UI tests left**, see [Test layers](#test-layers-in-process-layout-and-snapshots). **Then: the console check**, Smoke fails on unexpected console messages, see [Console check](#console-check). The first-build notes further down still describe behaviour; their screenshots show the old look.
+**Update (same day): native iOS restyle**, see [Restyle](#restyle-native-ios) below. **Then: answer polish** after the owner's Azul test, see [Answer polish](#answer-polish-owners-azul-test). **Then (11-22): answers through the server**, see [Server route](#server-route). **Then: My Games (S1)**, the app opens on a list of games, see [My Games](#my-games-s1). **Then: layout-tolerant matching**, see [below](#layout-tolerant-matching-root-p15). **Then: answer sheet breathing, no jumps while streaming, console triage**, see [Sheet breathing](#sheet-breathing-streaming-jumps-console). **Then (11-23): modular viewer, injected dependencies, unit tests and tiered UI tests**, see [Modular viewer](#modular-viewer-and-test-tiers). **Then (11-24): screens tested in-process, 7 UI tests left**, see [Test layers](#test-layers-in-process-layout-and-snapshots). **Then: the console check**, Smoke fails on unexpected console messages, see [Console check](#console-check). **Then (11-28): CI and TestFlight**, see [CI](#ci-github-actions-and-testflight). The first-build notes further down still describe behaviour; their screenshots show the old look.
 
 ## Run it
 
@@ -17,6 +17,55 @@ open App/Ackshually.xcodeproj  # scheme "Ackshually", iOS 27+, iPhone first; run
 - **Tests:** unit, layout and snapshot tests (`AckshuallyTests`, in-process, ~15 s) and 10 UI tests (`AckshuallyUITests`) for what needs the running app, run through test plans; app PRs also pass the [console check](#console-check); see [Test layers](#test-layers-in-process-layout-and-snapshots) and "Which tests when" in `CLAUDE.md`. Add `SCREENSHOT_DIR=/some/dir` to the UI test environment to save screenshots.
 
 
+
+## CI: GitHub Actions and TestFlight
+
+**Date:** 2026-11-28. Agents merged on local runs, several agents building and testing at once saturated the Mac (load average 98–225 on 8 cores during these measurements), and the phone only updated while the Mac ran `deploy-phone.sh`.
+
+**Workflows** (`.github/workflows/`, runner `xcode-27`: macOS 27.0.1, Xcode 27.2 selected explicitly, iOS 27.2 simulator; free for a public repo, 5 macOS jobs at a time):
+
+- **`iOS`** (every push to a branch that touches the app or Core; `pull_request` only adds forks' PRs). One job, so one runner per PR: restore `main`'s build cache → build the app and its tests → Core's `swift test` → boot the simulator → `-testPlan Unit` → the console check (Smoke) → on failure, upload the `.xcresult` bundles and the app's console (`test-results` artifact). No secrets: UI tests use a stub server and fake tokens (`-isolatedCredentials`, `-appToken`), the rest `-noKey`/the demo provider.
+- **`TestFlight`** (every push to `main`, and by hand). No tests. Writes the git-ignored `Secrets.xcconfig` (team, app token) and the `.p8` key from repo secrets, archives Release with `CURRENT_PROJECT_VERSION` = the workflow's run number, exports with automatic signing through the App Store Connect API key (`-allowProvisioningUpdates -authenticationKey…`, `destination: upload`), then `.github/scripts/testflight-build.swift` waits for processing, makes sure an internal group gets the build, and prints the latest builds. One upload at a time, in merge order.
+- **`Build cache`** (every push to `main`). Builds what `iOS` builds, runs nothing, saves Xcode's compilation cache and the Swift packages (~625 MB compressed to ~280 MB). Caches saved on `main` are readable by every branch.
+
+**What made it slow, and what helped.** CI always starts from a fresh checkout, so a plain DerivedData cache does nothing (every file has a new timestamp). Xcode 27's compilation cache is keyed on file contents: restored on a PR it gave 254 hits out of 254 cacheable tasks. The bigger cost was the simulator: a new simulator's first boot takes 2½–4 min on the runner's 3 cores, and booting while building starved the build (771 s instead of ~120 s). So the job builds, runs Core's tests, and only then boots the simulator: booting next to Core's tests made that step take 615 s instead of ~70. `-skipMacroValidation`, `-skipPackagePluginValidation` and `COMPILER_INDEX_STORE_ENABLE=NO` made no measurable difference on the runner (runner-to-runner noise is larger) and were dropped. Debug already compiles incrementally and Release whole-module (`project.yml` defaults), the scheme already builds targets in parallel, and `ONLY_ACTIVE_ARCH` is already YES for Debug.
+
+**Timings** (seconds; this Mac is an M3 with 8 cores shared with other agents' runs, load noted; the runner is an M1 VM with 3 cores and 7 GB):
+
+| Step | This Mac | CI runner |
+|---|---|---|
+| Clean Debug simulator build | 213 (load ~15–98) | 589 (baseline) / 710 (with the flags above) |
+| Incremental after touching one view | 32 | 18 / 63 |
+| Build the test targets after that | 77 | 33 / 129 |
+| `-testPlan Unit` (131 tests; wall with a cold simulator) | 172 (33 s of tests, load ~98) | 273 / 118 |
+| Clean Release archive | 284 | 91 / 232 |
+| Build app + tests, compilation cache cold → warm (fresh DerivedData, every file touched) | 335 → 93 | 118 cold on a quiet runner; 254/254 hits warm |
+| A new worktree's first build: no cache / shared cache filled by another worktree | 775 (load 225) / 207 (231 of 275 tasks hit; the cache-filling build took 329 at the same load) | |
+
+**PR round trip on CI** (one `iOS` run, per step):
+
+| Step (run 46164238635, cache restored from the previous commit) | Seconds |
+|---|---|
+| Checkout, select Xcode, XcodeGen, restore the cache (~280 MB) | 23 |
+| Build the app and its tests (254/254 compile tasks from the cache on the earlier run) | 60 |
+| Core tests (overlapping the simulator's boot in this run; ~50–80 alone) | 615 |
+| Unit plan, 131 tests (59 s of tests) | 159 |
+| Console check: Smoke, 4 UI tests (the tour 205 s on the runner vs 67 s here) + the app's console | 396 |
+| **Whole job** | **1287** (21½ min); with Core before the boot, expected ~13–15 min |
+
+For comparison, the first cold runs (no cache, simulator booting during the build) spent 12–15 min in the Unit step alone. A merge's `TestFlight` and `Build cache` runs don't block anyone.
+
+**Local policy** (CLAUDE.md, "Which tests when"): agents run only the tests for what they touched (`-only-testing:`, `swift test --filter`), push, and merge on green; full local runs only to debug a CI failure. Debug builds share one compilation cache across worktrees (`COMPILATION_CACHE_CAS_PATH` in `project.yml`, `~/Library/Developer/Xcode/CompilationCache.noindex/ackshually`): a new agent worktree's first build reuses what the others compiled (84% of compile tasks above). It has no size limit; delete the folder if it grows too big.
+
+**The console check on CI reads the app's own console.** On the runner, `log show` can't decode messages from system frameworks: every SwiftUI, UIKit or AttributeGraph line reads `<compose failure [shared UUID]>`, on iOS 27.0 and 27.2 alike, from the simulator or as a `.logarchive` read on the host (the simulator never writes its `uuidtext/dsc` file there; on this Mac it does). Those are the messages the check exists for. So on CI the UI tests launch the app with `OS_ACTIVITY_DT_MODE=YES`, which prints every log message to stderr decoded in the process (what Xcode's console shows), and `CONSOLE_LOG_PATH`, which the app's Debug build redirects stderr to (`LaunchOptions.captureConsoleIfRequested`); `console-check.sh` checks that file like a console copied from Xcode (`CONSOLE_CHECK_SOURCE=app`). CI also sets `AG_TRAP_CYCLES=1`, so an AttributeGraph cycle crashes the app and fails the test without reading any log. Locally the check still reads the unified log.
+
+**Snapshots on the runner** match without any change: its iOS 27.2 runtime is the same build as this Mac's (24B8117), and the comparison already has a tolerance (`precision: 0.995, perceptualPrecision: 0.98`). All 131 Unit tests ran, none skipped.
+
+**TestFlight, what the owner does once on the phone:** install TestFlight from the App Store, open the invitation email from App Store Connect (sent when you're added as an internal tester) or just sign in with the same Apple Account: as the account holder you are an internal tester, and builds appear in TestFlight a few minutes after each merge, once Apple has processed them. Turn on automatic updates for ackshually in TestFlight so the phone updates itself. The app is Release-built with the bundled app token, so it answers through the server like the `deploy-phone.sh` builds.
+
+**`deploy-phone.sh` still works** (Debug build over the cable or Wi-Fi, while the Mac is on). TestFlight replaces it when the Mac is off; with both, the phone holds whichever was installed last (same bundle ID).
+
+**Upload prerequisites added:** a placeholder app icon (brick square, white "a?", spec §8), `ITSAppUsesNonExemptEncryption = NO` (HTTPS only, so builds don't wait on the export compliance question), and `CFBundleShortVersionString` / `CFBundleVersion` from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`. The microphone and speech usage strings were already there.
 
 ## Console check
 
