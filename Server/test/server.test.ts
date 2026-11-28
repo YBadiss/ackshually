@@ -98,7 +98,7 @@ describe('server', () => {
     upstreamStatus = 200
     store = new Store(':memory:')
     app?.close()
-    app = createApp(config, store, new RateLimiter(100))
+    app = createApp(config, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
   })
@@ -157,7 +157,7 @@ describe('server', () => {
   it('records usage and cost', async () => {
     await (await post(coreBody())).text()
     // 100 input × $2 + 400 output × $10 + 50k 1h cache writes × $4, per million.
-    assert.equal(store.spentToday('test-phone').toFixed(4), ((100 * 2 + 400 * 10 + 50000 * 4) / 1e6).toFixed(4))
+    assert.equal(store.spentToday('dev:test-phone').toFixed(4), ((100 * 2 + 400 * 10 + 50000 * 4) / 1e6).toFixed(4))
   })
 
   it('refuses missing or unknown tokens before calling upstream', async () => {
@@ -196,7 +196,7 @@ describe('server', () => {
   })
 
   it('stops at the daily limit', async () => {
-    const limited = createApp({ ...config, dailyLimitPerClient: 0.1 }, store, new RateLimiter(100))
+    const limited = createApp({ ...config, dailyLimitPerClient: 0.1 }, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => limited.listen(0, '127.0.0.1', r))
     const url = `http://127.0.0.1:${(limited.address() as AddressInfo).port}/v1/messages`
     const send = () => fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(coreBody()) })

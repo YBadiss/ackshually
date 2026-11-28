@@ -1,21 +1,33 @@
 // All settings come from the environment (see .env.example). Parsed once at startup so a bad value fails the
 // deploy's health check instead of the first request.
 
+import type { AttestEnvironment } from './attest.ts'
+
 export interface Config {
   port: number
   host: string
   anthropicApiKey: string
   anthropicBaseURL: string
   anthropicVersion: string
-  /** sha256 hex of each app token → client name (logged and used for per-client limits). */
+  /** sha256 hex of each long-lived app token → client name (logged and used for per-client limits). Optional:
+   *  release builds use App Attest instead (developer machines and the simulator keep one). */
   tokens: Map<string, string>
+  /** Session tokens' lifetime (every exchange: App Attest, developer token). */
+  sessionTTLMs: number
+  /** App Attest: `<team ID>.<bundle ID>` and the environments accepted. */
+  attestAppID: string
+  attestEnvironments: Set<AttestEnvironment>
+  /** New attested devices per UTC day, across everyone (each attestation is a new device). */
+  maxNewDevicesPerDay: number
+  /** Exchange requests (/v1/auth/*) per minute per IP address: they come before any session. */
+  authRequestsPerMinute: number
   allowedModels: Set<string>
   maxTokens: number
   /** Rulebook sorting (S14): its own models and a small output cap. */
   sortModels: Set<string>
   sortMaxTokens: number
   maxBodyBytes: number
-  /** Daily spend caps in USD (UTC day). The per-client cap applies to each token separately. */
+  /** Daily spend caps in USD (UTC day). The per-client cap applies to each app token and each device separately. */
   dailyLimitPerClient: number
   dailyLimitTotal: number
   requestsPerMinute: number
@@ -46,12 +58,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean)
 
   const tokens = new Map<string, string>()
-  for (const entry of list(required('APP_TOKENS'))) {
+  for (const entry of list(env.APP_TOKENS ?? '')) {
     const [name, hash] = entry.split(':')
     if (!name || !hash || !/^[0-9a-f]{64}$/.test(hash)) {
       throw new Error(`APP_TOKENS entry "${entry}" must be <name>:<sha256 hex> (create one with npm run token)`)
     }
     tokens.set(hash, name)
+  }
+
+  const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
+  for (const e of environments) {
+    if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
   }
 
   return {
@@ -61,6 +78,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicBaseURL: (env.ANTHROPIC_BASE_URL?.trim() || 'https://api.anthropic.com').replace(/\/+$/, ''),
     anthropicVersion: env.ANTHROPIC_VERSION?.trim() || '2026-10-21',
     tokens,
+    sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
+    attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
+    attestEnvironments: environments as Set<AttestEnvironment>,
+    maxNewDevicesPerDay: number('MAX_NEW_DEVICES_PER_DAY', 50),
+    authRequestsPerMinute: number('AUTH_REQUESTS_PER_MINUTE', 20),
     allowedModels: new Set(list(env.ALLOWED_MODELS ?? 'claude-sonnet-5-5,claude-opus-5-5')),
     maxTokens: number('MAX_TOKENS', 16000),
     sortModels: new Set(list(env.SORT_MODELS ?? 'claude-haiku-5-5')),

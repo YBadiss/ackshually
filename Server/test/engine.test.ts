@@ -74,7 +74,7 @@ describe('engine routes', () => {
     upstreamStatus = 200
     store = new Store(':memory:')
     app?.close()
-    app = createApp(config, store, new RateLimiter(100))
+    app = createApp(config, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
   })
@@ -110,7 +110,7 @@ describe('engine routes', () => {
     const first = (sent.messages as { content: { type: string; source?: { data: string } }[] }[])[0]!
     assert.equal(first.content[0]!.source!.data, Buffer.from(fixture).toString('base64'))
     // Usage is recorded against the client's daily spend.
-    assert.ok(store.spentToday('test-phone') > 0)
+    assert.ok(store.spentToday('dev:test-phone') > 0)
   })
 
   it('re-highlights without a model call', async () => {
@@ -147,7 +147,7 @@ describe('engine routes', () => {
 
   it('stops answering at the daily cap', async () => {
     await upload()
-    store.record({ client: 'test-phone', status: 200, durationMs: 1, usage: { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }, costUSD: 100 })
+    store.record({ client: 'dev:test-phone', status: 200, durationMs: 1, usage: { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }, costUSD: 100 })
     assert.equal((await ask({ books, question: 'q' })).status, 429)
   })
 })

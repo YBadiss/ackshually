@@ -1,10 +1,10 @@
 # Server
 
 Keeps the Anthropic API key off the phone. The app's `ClaudeProvider` (Core) sends the same streamed
-`POST /v1/messages` it would send to Anthropic, with `Authorization: Bearer <app token>` instead of the key. The
-server:
+`POST /v1/messages` it would send to Anthropic, with `Authorization: Bearer <session token>` instead of the key
+(see [How a client authenticates](#how-a-client-authenticates)). The server:
 
-1. checks the token (only sha256 hashes are stored) and a per-client rate limit and daily spend cap,
+1. checks the session token (only sha256 hashes are stored) and a per-subject rate limit and daily spend cap,
 2. checks the body against an allowlist of the two shapes Core sends ([`src/validate.ts`](src/validate.ts)), so a
    leaked token isn't a general-purpose Claude relay:
    - **answers** (`ClaudeProvider`): `ALLOWED_MODELS`, `max_tokens` ≤ `MAX_TOKENS`, `stream: true`, text and PDF
@@ -18,11 +18,74 @@ server:
 
 Errors come back in Anthropic's error shape, so the app shows them the same way.
 
+## How a client authenticates
+
+Every API route (`/v1/answer`, `/v1/highlight`, `/v1/rulebooks…`, `/v1/messages`, and any route added later) checks
+one thing: `Authorization: Bearer <session token>`, a short-lived token this server issued. One middleware
+(`authorize` in [`src/server.ts`](src/server.ts)) looks it up and hands the route its **subject**; routes never see
+how the token was obtained. Per-minute limits, the per-client daily cap and logs key off the subject.
+
+A session ([`src/sessions.ts`](src/sessions.ts)) has a subject, a platform and an expiry (`SESSION_TTL_MINUTES`,
+default 60). It's opaque (`acks_…`), stored as a sha256 hash, so revoking a subject ends its sessions at once.
+
+| Subject | Proof | Exchange endpoint |
+|---|---|---|
+| `device:<12 hex>` | App Attest: Apple vouches that the request comes from our app (team `V6C8VFG8GJ`, bundle `app.ackshually.viewer`) on a real device | `POST /v1/auth/challenge`, then `POST /v1/auth/apple` |
+| `dev:<name>` | a developer app token from `APP_TOKENS` (DEBUG builds, the simulator, local tools) | `POST /v1/auth/dev` |
+| `android:…`, `user:…` | later: Play Integrity (`/v1/auth/play`), a user sign-in | not built yet |
+
+A client:
+
+1. gets a session from the exchange for the proof it has (below), and keeps it;
+2. sends it on every API call;
+3. on a `401` (an expired session says `App token expired`, with `www-authenticate: Bearer error="invalid_token"`),
+   exchanges its proof again and retries the call once.
+
+Each exchange answers `{token, expiresAt, expiresIn, subject}`; errors come in Anthropic's shape like every route.
+Exchanges are limited per IP address (`AUTH_REQUESTS_PER_MINUTE`, plus nginx's `ackshually_auth` zone).
+
+**App Attest** ([`src/attest.ts`](src/attest.ts), [`src/auth-routes.ts`](src/auth-routes.ts)):
+
+- `POST /v1/auth/challenge` → `{challenge}`: one-time, valid 5 minutes, kept in memory (a restart only means asking
+  again). The app's `clientDataHash` is SHA256 of the challenge string's UTF-8 bytes.
+- First time: `POST /v1/auth/apple {platform, keyID, challenge, attestation}` (base64, from
+  `DCAppAttestService.attestKey`). The server checks Apple's documented steps: the `x5c` chain to the
+  [App Attest root CA](https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem) (embedded), the
+  nonce extension, key ID = SHA256 of the public key, the RP ID hash = SHA256 of `APP_ATTEST_APP_ID`, counter 0, and
+  `aaguid` (`appattestdevelop` for the development entitlement, `appattest` for production; both accepted by
+  default, `APP_ATTEST_ENVIRONMENTS`). The key is stored as a device. `MAX_NEW_DEVICES_PER_DAY` caps attestations
+  (everyone together).
+- Afterwards: `POST /v1/auth/apple {platform, keyID, challenge, assertion}` (from `generateAssertion`): the signature
+  with the stored key, the RP ID hash, and a counter higher than the last one. A revoked device gets `403`; an
+  unknown key `401` (attest a new key).
+- Implemented with `node:crypto` and a small CBOR/DER reader ([`src/cbor.ts`](src/cbor.ts),
+  [`src/der.ts`](src/der.ts)), no dependency (the deploy copies `src/` only). The receipt isn't checked (Apple's
+  fraud metric is optional). Tests use a stand-in chain laid out like Apple's
+  ([`test/fixtures/make-app-attest-fixture.ts`](test/fixtures/make-app-attest-fixture.ts) regenerates it).
+
+App Attest proves the app, not the person: someone with a real device can make new keys (a reinstall is a new
+device). Each key is its own subject with its own caps, the daily cap on new devices bounds how many, and the total
+daily cap bounds the spend.
+
+**Developer tokens:** `POST /v1/auth/dev {platform?, token}`. The simulator can't attest, so DEBUG builds keep a
+token (bundled, or Settings → Developer), and so do local tools. Removing a name from `APP_TOKENS` ends its sessions
+at the next start.
+
+**Platforms:** `platform` (`ios`, `macos`, `android`, `web`, `dev`) is what the client says it is, logged with the
+session; nothing depends on it. App Attest works on iOS/iPadOS, and on macOS 27+ for full Mac apps (not in the
+simulator, not for app extensions other than Action and SSO). A Mac app checks `DCAppAttestService.isSupported` and
+attests the same way; where it's false it can only use the dev exchange, which is fine for development but isn't a
+public-release path (a public Mac build that can't attest needs another proof, e.g. a user sign-in).
+
+**Rollout (#7, temporary):** builds from before session tokens send their app token directly on the API routes. The
+middleware treats that as an implicit dev exchange (subject `dev:<name>`), so those builds keep working. It goes
+once the TestFlight builds in use exchange tokens; then `APP_TOKENS` holds only developer tokens.
+
 ## Answer engine
 
 The server also runs the answer engine ([`Engine/`](../Engine/README.md), imported from `src/engine.ts`). The app
 uploads each rulebook once and then asks by reference; the answer and its highlights come back as one stream.
-These routes use the same app token, per-minute limit and daily spend cap as `/v1/messages`:
+These routes use the same session token, per-minute limit and daily spend cap as `/v1/messages`:
 
 | Route | |
 |---|---|
@@ -94,15 +157,27 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 4. Run the two workflows (Actions → Run workflow): **Server nginx**, then **Server**.
 5. Check: `curl https://ackshually.badyass.xyz/health` → `ok`.
 
-### Add or revoke a device
+### Devices and developer tokens
 
-1. On your machine, in `Server/`: `npm run token -- <device>` (e.g. `ipad`). It prints the token (goes in the app;
-   only shown once) and a `<device>:<sha256>` entry.
+Attested devices register themselves. To see or revoke them, on the droplet:
+
+```sh
+cd /var/www/ackshually/server
+sudo -u deploy DATA_FOLDER=/var/www/ackshually/data npm run devices -- list
+sudo -u deploy DATA_FOLDER=/var/www/ackshually/data npm run devices -- revoke device:1a2b3c4d5e6f
+```
+
+A revoked device's sessions end at once and it can't refresh (`403`).
+
+A developer token (a Mac, the simulator, a local tool):
+
+1. On your machine, in `Server/`: `npm run token -- <name>` (e.g. `yacine-mac`). It prints the token (goes in the
+   app's `Secrets.xcconfig` or Settings → Developer; only shown once) and a `<name>:<sha256>` entry.
 2. On the droplet, append the entry to `APP_TOKENS` (comma-separated) in
    `/home/deploy/secrets/ackshually-server.env`, then `sudo -u deploy pm2 restart ackshually-server`.
 
 The server reads the env file only at startup, hence the restart (a plain one: PM2 keeps the PORT and DATA_FOLDER the
-deploy script set). To revoke a device, delete its entry and restart.
+deploy script set). To revoke a developer token, delete its entry and restart: its sessions end.
 
 ### Usage
 
@@ -111,23 +186,23 @@ sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
   "SELECT day, client, COUNT(*), ROUND(SUM(cost_usd), 3) FROM requests GROUP BY day, client ORDER BY day DESC LIMIT 20"
 ```
 
-## The app's token
+## The app's credentials
 
-The app sends `Authorization: Bearer <token>` to `https://ackshually.badyass.xyz` by default. The token is **built into
-the app**: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig` (copy
+On a device the app attests with App Attest and needs nothing bundled. DEBUG builds (the simulator can't attest)
+also read a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig` (copy
 `Secrets.example.xcconfig`, paste a token from `npm run token -- <name>`), which feeds `ACKSHUALLY_APP_TOKEN` into
-Info.plist, where `ServerConfig` reads it. Without the file the app still builds; it then needs a token override or an
-API key in Settings → Developer.
+Info.plist, or a token saved in Settings → Developer. Either way it's exchanged at `/v1/auth/dev` for a session.
 
-**Risk:** a bundled token is readable by anyone who has the app binary (it sits in Info.plist). That's acceptable for
-our own devices and TestFlight, not for a public release (App Attest, below). Revoking it means removing its hash
-from `APP_TOKENS`, generating a new one, and rebuilding the app with it; every install of the old build stops working.
+**Risk:** a bundled token is readable by anyone who has the app binary (it sits in Info.plist), which is why release
+builds don't carry one once App Attest is confirmed on a TestFlight build (#7).
 
-The app relies on the error shapes above: 401 → "check your access token in Settings"; 429 **with** `retry-after` →
+The app relies on the error shapes above: 401 → a new session, then "check your access token in Settings" if that
+fails too; 429 **with** `retry-after` →
 "try again in N seconds"; 429 **without** it → "today's limit is reached, try again tomorrow". Keep the daily cap free
 of `retry-after`, or the app shows the wrong message.
 
 ## Not yet
 
-- **App Attest** before a public release: today the token is a shared secret bundled with the build, fine for our own
-  phones and TestFlight but extractable from a public build. With App Attest the app gets a short-lived token only after Apple vouches for it.
+- **Apple's receipt / fraud metric** for App Attest (optional): would let the server see how many keys a device made.
+- **Other proofs**: Play Integrity (`/v1/auth/play`) for an Android app, a user sign-in for the web or a Mac build
+  that can't attest.

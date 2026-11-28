@@ -13,7 +13,8 @@
     "test": "node --test --disable-warning=ExperimentalWarning 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "token": "node scripts/new-token.ts",
-    "deploy": "bash scripts/deploy.sh"
+    "deploy": "bash scripts/deploy.sh",
+    "devices": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/devices.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
