@@ -80,7 +80,12 @@ struct SettingsView: View {
             .background(theme.colors.groupedBackground)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(role: .confirm, action: onDone) } }
+            // Settings saves as you go: ✕ closes (✓ is only for a sheet that commits, #34).
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: onDone).accessibilityIdentifier("closeSettings")
+                }
+            }
         }
     }
 

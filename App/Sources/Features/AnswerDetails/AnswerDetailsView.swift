@@ -37,8 +37,9 @@ struct AnswerDetailsView: View {
             .navigationTitle("Answer Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onDone)
+                // Read-only: ✕ closes (#34).
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: onDone).accessibilityIdentifier("closeAnswerDetails")
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button(copied ? "Copied" : "Copy JSON", systemImage: copied ? "checkmark" : "doc.on.doc", action: copy)
