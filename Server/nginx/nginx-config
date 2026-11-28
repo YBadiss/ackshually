@@ -1,4 +1,4 @@
-# ackshually.badyass.xyz → the ackshually server (PM2, port 3002). Only the two routes the app uses are exposed.
+# ackshually.badyass.xyz → the ackshually server (PM2, port 3002). Only the routes the app uses are exposed.
 limit_req_zone $binary_remote_addr zone=ackshually_api:1m rate=2r/s;
 
 server {
@@ -24,6 +24,37 @@ server {
 
         # The rulebook PDF travels base64-encoded in each request (Anthropic's limit is 32 MB).
         client_max_body_size 32M;
+        client_body_buffer_size 1M;
+    }
+
+    # Answer engine (Engine/ in the server): answers and highlights stream as NDJSON.
+    location ~ ^/v1/(answer|highlight)$ {
+        limit_except POST { deny all; }
+        limit_req zone=ackshually_api burst=10 nodelay;
+
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 180s;
+        client_max_body_size 1M;
+    }
+
+    # Rulebook uploads (raw PDF, once per book) and the "do you have it?" check by sha256.
+    location ~ ^/v1/rulebooks(/[0-9a-f]{64})?$ {
+        limit_except PUT HEAD GET { deny all; }
+        limit_req zone=ackshually_api burst=20 nodelay;
+
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 180s;
+        client_max_body_size 64M;
         client_body_buffer_size 1M;
     }
 

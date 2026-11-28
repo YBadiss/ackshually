@@ -20,6 +20,10 @@ export interface Config {
   dailyLimitTotal: number
   requestsPerMinute: number
   dataFolder: string
+  /** Answer engine: largest rulebook upload, and the in-memory rulebook cache (total size, idle lifetime). */
+  maxPDFBytes: number
+  rulebookCacheBytes: number
+  rulebookTTLMinutes: number
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,5 +71,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dailyLimitTotal: number('DAILY_LIMIT_USD_TOTAL', 20),
     requestsPerMinute: number('REQUESTS_PER_MINUTE', 10),
     dataFolder: env.DATA_FOLDER?.trim() || './data',
+    maxPDFBytes: number('MAX_PDF_MB', 64) * 1024 * 1024,
+    rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
+    rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
   }
 }
