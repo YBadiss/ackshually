@@ -213,8 +213,8 @@ final class RulebookSetModelTests: XCTestCase {
         XCTAssertEqual(c.core.first?.isLastCore, true)
         XCTAssertEqual(c.addOns.map(\.title), ["Solar Expansion"])
         XCTAssertEqual(c.addOns.first?.inPlay, true)
-        XCTAssertEqual(c.startFooter, "Core books are always in play. Tick the add-ons on the table tonight.")
-        XCTAssertNil(GamePageFixtures.oneBook.startFooter, "nothing to tick: no footer")
+        XCTAssertEqual(c.startTitle, "Start Session · 2 books", "both books in play")
+        XCTAssertEqual(GamePageFixtures.oneBook.startTitle, "Start Session", "one book: no count")
     }
 
     /// #29: removing a book is undoable, so only the game's only book asks first (it deletes the game); the

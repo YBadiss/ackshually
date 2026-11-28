@@ -30,22 +30,57 @@ struct GamePageContent: Equatable {
         var removal: Removal { isOnlyBook ? .asksToDeleteGame : isLastCore ? .none : .undoable }
     }
 
-    /// A session row: "Tonight", "Riverfolk, Underworld · 6 questions".
+    /// A session row: "Tonight", "Riverfolk, Underworld · 6 questions"; for the ongoing one, the hero's pile and lines.
     struct Session: Identifiable, Equatable {
+        /// The pile draws at most this many covers; the rest are a "+N" tag.
+        static let pileMax = 4
+
         var id: UUID
         var day: String
         var detail: String
         var questionCount: Int
+        /// The session's books (file names), core first, add-ons after.
+        var books: [String]
+        var addOns: [String]
+        /// "Started tonight".
+        var started: String
+        /// "6 questions", "No questions yet".
+        var questionText: String
 
-        init(id: UUID, day: String, detail: String, questionCount: Int) {
+        init(id: UUID, day: String, detail: String, questionCount: Int, books: [String] = [], addOns: [String] = [],
+             started: String? = nil, questionText: String? = nil) {
             self.id = id
             self.day = day
             self.detail = detail
             self.questionCount = questionCount
+            self.books = books
+            self.addOns = addOns
+            self.started = started ?? "Started \(day)"
+            self.questionText = questionText ?? (questionCount == 1 ? "1 question" : "\(questionCount) questions")
         }
 
         init(_ s: GameSession, now: Date = .now) {
-            self.init(id: s.id, day: s.dayLabel(now: now), detail: s.detail, questionCount: s.turns.count)
+            self.init(id: s.id, day: s.dayLabel(now: now), detail: s.detail, questionCount: s.turns.count,
+                      books: s.pileFileNames, addOns: s.addOnTitles, started: s.startedText(now: now),
+                      questionText: s.questionCountText)
+        }
+
+        /// The covers drawn in the pile: the top (last) ones, so the add-ons show.
+        var pileBooks: [String] { Array(books.suffix(Self.pileMax)) }
+        /// The books left out of the pile: the "+N" tag (0: none).
+        var hiddenBookCount: Int { max(0, books.count - Self.pileMax) }
+
+        /// Hero line 1: "Started tonight · 6 questions".
+        var heroLine: String { "\(started) · \(questionText)" }
+
+        /// Hero line 2: "With Riverfolk and Underworld", "With Riverfolk, Underworld and 3 more", "Base game only".
+        var withLine: String {
+            switch addOns.count {
+            case 0: "Base game only"
+            case 1: "With \(addOns[0])"
+            case 2: "With \(addOns[0]) and \(addOns[1])"
+            default: "With \(addOns[0]), \(addOns[1]) and \(addOns.count - 2) more"
+            }
         }
     }
 
@@ -70,8 +105,11 @@ struct GamePageContent: Equatable {
 
     var books: [Book] { core + addOns }
 
-    /// Under Start Session, for a game with add-ons (nil: nothing to choose).
-    var startFooter: String? { addOns.isEmpty ? nil : "Core books are always in play. Tick the add-ons on the table tonight." }
+    /// The books a new session would start with: every core book and the ticked add-ons.
+    var inPlayCount: Int { books.filter(\.inPlay).count }
+
+    /// "Start Session · 3 books"; a one-book game just "Start Session".
+    var startTitle: String { books.count == 1 ? "Start Session" : "Start Session · \(inPlayCount) books" }
 
     /// Start Session while one is ongoing: "End Tonight's Session?" first (one ongoing session per game).
     var startEndsOngoing: Bool { ongoing != nil }

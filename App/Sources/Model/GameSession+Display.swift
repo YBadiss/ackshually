@@ -19,6 +19,17 @@ extension GameSession {
         }
     }
 
+    /// The game page's hero (S13): "Started tonight", "Started yesterday", "Started Saturday", "Started 14 Nov".
+    func startedText(now: Date = .now, calendar: Calendar = .current) -> String {
+        let day = dayLabel(now: now, calendar: calendar)
+        return "Started " + (["Tonight", "Today", "Yesterday"].contains(day) ? day.lowercased() : day)
+    }
+
+    /// The session's books for the hero's pile: core books first, add-ons after (drawn on top).
+    var pileFileNames: [String] {
+        books.filter { $0.role == .core }.map(\.fileName) + books.filter { $0.role == .addOn }.map(\.fileName)
+    }
+
     /// "6 questions", "1 question", "No questions yet".
     var questionCountText: String {
         switch turns.count {

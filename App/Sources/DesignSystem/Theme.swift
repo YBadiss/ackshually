@@ -56,6 +56,17 @@ struct Theme: Sendable, Equatable {
         /// …and the passage (word lines or figure box) gets a solid outline in the app tint
         /// (brick), a colour rulebooks don't use for their own frames.
         var highlightOutline: Color
+        /// Game page hero (S13): the backdrop when the top cover has no colour of its own (grey or white). The same in
+        /// both appearances, like the cover tint: the hero doesn't change in dark mode.
+        var heroFallback: Color
+        /// Text, the Continue button and the ring of a ticked add-on, on the hero and on covers.
+        var onCover: Color
+        /// An unticked add-on's circle: a white fill with a dark outline, readable on any cover.
+        var untickedFill: Color
+        var untickedOutline: Color
+        /// Under covers and tick circles, and behind the pile's "+N" tag.
+        var coverShadow: Color
+        var coverTag: Color
     }
 
     struct Radius: Sendable, Equatable {
@@ -67,6 +78,8 @@ struct Theme: Sendable, Equatable {
         var group: CGFloat = 22
         /// Rulebook covers in My Games (a printed page, barely rounded).
         var cover: CGFloat = 4
+        /// The bigger covers on the game page (S13: the pile and the New Session row).
+        var largeCover: CGFloat = 6
         /// Glass note over the PDF ("Passage not found…"); a capsule when one line, a rounded
         /// rectangle when large text wraps it.
         var note: CGFloat = 16
@@ -107,7 +120,12 @@ struct Theme: Sendable, Equatable {
         var highlightPadding: CGFloat = 2.5
         /// Cover width in My Games rows (grows with Dynamic Type; height follows the page).
         var coverWidth: CGFloat = 44
-
+        /// Game page (S13): a cover in the session pile, at most (it also shrinks with the page width).
+        var pileCoverWidth: CGFloat = 130
+        /// A book in the New Session row, at most (grows with Dynamic Type so its title has room).
+        var tileCoverWidth: CGFloat = 112
+        /// The tick circle on an add-on's cover.
+        var tick: CGFloat = 28
 
         func scaled(_ f: CGFloat) -> Sizes {
             var s = self
@@ -115,6 +133,8 @@ struct Theme: Sendable, Equatable {
             s.dot *= min(f, 1.4)
             s.waveHeight *= f
             s.coverWidth *= min(f, 1.8)
+            s.tileCoverWidth *= min(f, 1.6)
+            s.tick *= min(f, 1.4)
             return s
         }
     }
@@ -139,6 +159,14 @@ struct Theme: Sendable, Equatable {
         /// My Games and game page rows: game name or session day, and "Opened …" or the session detail.
         var gameTitle = Font.body.weight(.semibold)
         var gameDetail = Font.subheadline
+        /// Game page (S13) headings: New Session, Good Answers, Past Sessions.
+        var pageHeading = Font.title3.weight(.bold)
+        /// The hero's two lines: "Started tonight · 6 questions", "With Riverfolk and Underworld".
+        var heroLine = Font.headline
+        var heroDetail = Font.subheadline
+        /// A book's title under its cover, and "Core" under that.
+        var tileTitle = Font.footnote.weight(.medium)
+        var tileDetail = Font.caption
         /// My Games' "Deleted Root · Undo" bar.
         var undoBar = Font.subheadline
     }
@@ -174,6 +202,11 @@ struct Theme: Sendable, Equatable {
         var sheetSettleDelay: Duration = .milliseconds(160)
         /// The "Deleted Root · Undo" bar stays this long (shake undoes until the app goes to the background).
         var undoBarDuration: Duration = .seconds(6)
+        /// Game page (S13): content width on wide windows (iPad); the hero's backdrop still spans the window.
+        var pageMaxWidth: CGFloat = 680
+        /// A pile cover is at most this fraction of the pile's width, a New Session cover of the row's.
+        var pileCoverFraction: CGFloat = 0.34
+        var tileCoverFraction: CGFloat = 0.4
     }
 
     var sheetAnimation: Animation { .snappy(duration: 0.3) }
@@ -205,7 +238,13 @@ extension Theme {
             dot: Color(uiColor: .tertiaryLabel),
             dotActive: Color(uiColor: .label),
             spotlightDim: Color(light: 0x1A1410, dark: 0x000000, alpha: 0.34),
-            highlightOutline: Color(light: 0xA2412B, dark: 0xE2775C)),
+            highlightOutline: Color(light: 0xA2412B, dark: 0xE2775C),
+            heroFallback: Color(light: 0x8E3825, dark: 0x8E3825),
+            onCover: .white,
+            untickedFill: Color(light: 0xFFFFFF, dark: 0xFFFFFF, alpha: 0.92),
+            untickedOutline: Color(light: 0x000000, dark: 0x000000, alpha: 0.45),
+            coverShadow: Color(light: 0x000000, dark: 0x000000, alpha: 0.35),
+            coverTag: Color(light: 0x000000, dark: 0x000000, alpha: 0.6)),
         radius: Radius(), spacing: Spacing(), size: Sizes(), font: Fonts(), layout: Layout())
 
     /// Spacing and control sizes grow with text (clamped so AX sizes stay usable).

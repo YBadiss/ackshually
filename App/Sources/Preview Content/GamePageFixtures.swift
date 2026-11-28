@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import AckshuallyCore
 
 /// Game page (S13) and session (S12) fixtures: Power Plant Rush with its made-up add-ons. Day labels are fixed text,
@@ -15,7 +16,56 @@ enum GamePageFixtures {
     ]
 
     static let tonight = GamePageContent.Session(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000a")!, day: "Tonight",
-                                                 detail: "Solar Expansion, FAQ and Errata (2024) · 6 questions", questionCount: 6)
+                                                 detail: "Solar Expansion, FAQ and Errata (2024) · 6 questions", questionCount: 6,
+                                                 books: [sampleID, Library.sampleExpansionFileName, "faq.pdf"],
+                                                 addOns: ["Solar Expansion", "FAQ and Errata (2024)"], started: "Started tonight")
+
+    /// The core book alone, no questions yet.
+    static let baseOnly = GamePageContent.Session(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000d")!, day: "Today",
+                                                  detail: "No questions yet", questionCount: 0, books: [sampleID],
+                                                  started: "Started today", questionText: "No questions yet")
+
+    /// Six books: four in the pile, "+2"; the top cover is grey (FAQ), so the backdrop is the fallback.
+    static let bigSession = GamePageContent.Session(
+        id: UUID(uuidString: "00000000-0000-0000-0000-00000000000e")!, day: "Yesterday", detail: "12 questions", questionCount: 12,
+        books: [sampleID, "reference.pdf", Library.sampleExpansionFileName, "storms.pdf", "harbour.pdf", "faq.pdf"],
+        addOns: ["Solar Expansion", "Storms", "Harbour", "FAQ and Errata (2024)"], started: "Started yesterday")
+
+    // MARK: Covers
+
+    /// The generated sample's first page, and made-up covers for the made-up add-ons (never a real rulebook).
+    static let covers: [String: UIImage] = {
+        var c: [String: UIImage] = [:]
+        if let page = PDFDocument(url: Fixtures.rulebookURL)?.page(at: 0) {
+            c[sampleID] = page.thumbnail(of: CGSize(width: 300, height: 400), for: .cropBox)
+        }
+        c[Library.sampleExpansionFileName] = madeUpCover("Solar Expansion", color: 0xE0A23A)
+        c["storms.pdf"] = madeUpCover("Storms", color: 0x2F5E8C)
+        c["harbour.pdf"] = madeUpCover("Harbour", color: 0x3D7A5A)
+        c["reference.pdf"] = madeUpCover("Reference", color: 0x7A3D6B)
+        c["faq.pdf"] = madeUpCover("FAQ and Errata", color: 0xF2F2F2, text: 0x333333)
+        return c
+    }()
+
+    static var tonightCovers: [UIImage?] { tonight.pileBooks.map { covers[$0] } }
+    static var baseCovers: [UIImage?] { baseOnly.pileBooks.map { covers[$0] } }
+    static var pileCovers: [UIImage?] { bigSession.pileBooks.map { covers[$0] } }
+
+    /// A plain coloured page with a title band: stands in for an add-on's cover in previews and tests.
+    static func madeUpCover(_ title: String, color: UInt32, text: UInt32 = 0xFFFFFF) -> UIImage {
+        let size = CGSize(width: 240, height: 320)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor(hex: color).setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            UIColor(hex: text, alpha: 0.25).setFill()
+            ctx.fill(CGRect(x: 0, y: 200, width: size.width, height: 6))
+            let style = NSMutableParagraphStyle()
+            style.alignment = .center
+            (title as NSString).draw(in: CGRect(x: 16, y: 80, width: size.width - 32, height: 120), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 30, weight: .heavy), .foregroundColor: UIColor(hex: text), .paragraphStyle: style,
+            ])
+        }
+    }
 
     static let pastSessions: [GamePageContent.Session] = [
         .init(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000b")!, day: "Saturday", detail: "Solar Expansion · 3 questions",
@@ -44,8 +94,20 @@ enum GamePageFixtures {
 
     static var opening: GamePageContent { var c = fresh; c.isOpening = true; return c }
 
+    /// Six books, four of them in a session: the pile's "+N", a long row of covers.
+    static var manyBooks: GamePageContent {
+        let extra: [GamePageContent.Book] = [
+            .init(fileName: "reference.pdf", title: "Rules Reference, Second Printing", role: .core, inPlay: true, isLastCore: false),
+            .init(fileName: "harbour.pdf", title: "Harbour", role: .addOn, inPlay: true, isLastCore: false),
+        ]
+        var core = [books[0]]
+        core[0].isLastCore = false
+        return GamePageContent(gameTitle: "Power Plant Rush", core: core + [extra[0]], addOns: Array(books.dropFirst()) + [extra[1]],
+                               ongoing: bigSession, past: pastSessions)
+    }
+
     static func page(_ c: GamePageContent) -> some View {
-        NavigationStack { GamePageView(content: c, actions: .none) }
+        NavigationStack { GamePageView(content: c, actions: .none, covers: covers) }
     }
 
     /// A library holding the sample with Solar Expansion (ticked) as an add-on, both real generated files.
