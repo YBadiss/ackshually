@@ -3,7 +3,7 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// The game page (S13) and My Games' Playing section (S1), hosted at the owner's iPhone 13 mini size: the hero for
+/// The game page (S13), hosted at the owner's iPhone 13 mini size: the hero for
 /// an ongoing session, the row of covers and Start, past sessions; the largest text size, landscape and iPad.
 @MainActor
 final class GamePageLayoutTests: XCTestCase {
