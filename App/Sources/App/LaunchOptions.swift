@@ -17,6 +17,8 @@ import AckshuallyCore
 ///   -present YES               show the demo answer instantly (no streaming)
 ///   -detent collapsed|medium|expanded,  -card N (0-based step)
 ///   -noKey YES                 ignore every credential (bundled token, token override, API key)
+///   -shareSample YES           share the sample to the app as Mail would (a copy in Documents/Inbox → onOpenURL),
+///                              over whatever the other arguments opened (#55)
 /// Debug builds only (UI tests; see `ServerConfig`, `CredentialStore`):
 ///   -serverURL http://127.0.0.1:N   a local stub instead of the ackshually server
 ///   -appToken fake-token            replaces the bundled token (never a real one)
@@ -36,6 +38,7 @@ enum LaunchOptions {
         } else if d.bool(forKey: "sample") {
             library.openSampleTransient()
         }
+        if d.bool(forKey: "shareSample") { shareSample(to: library) }
         guard let model = library.current else { return }
         if d.bool(forKey: "present") {
             let a = d.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) ?? DemoProvider.batteryAnswer
@@ -48,6 +51,19 @@ enum LaunchOptions {
         case "collapsed": model.detent = .collapsed
         case "expanded": model.detent = .expanded
         default: break
+        }
+    }
+
+    private static func shareSample(to library: LibraryModel) {
+        let inbox = Library.inboxFolder
+        let copy = inbox.appending(path: "Power Plant Rush.pdf")
+        do {
+            try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            try? FileManager.default.removeItem(at: copy)
+            try FixtureRulebook.write(to: copy)
+            library.receiveShared([copy])
+        } catch {
+            library.error = "\(error)"
         }
     }
 }

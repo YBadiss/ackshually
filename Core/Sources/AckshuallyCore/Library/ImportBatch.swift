@@ -64,6 +64,14 @@ public struct ImportBatch: Sendable, Equatable {
         self.preferredGameID = preferredGameID
     }
 
+    /// More files for a batch already under review (PDFs shared while the sheet is open): they join under
+    /// *Sorting…* and are placed by the next `apply` / `leaveUnsorted`; the groups already made stay as they are.
+    /// A file name already in the batch is ignored.
+    public mutating func add(files: [(fileName: String, title: String)]) {
+        let known = Set(fileNames)
+        sorting += files.filter { !known.contains($0.fileName) }.map { Book(fileName: $0.fileName, title: $0.title) }
+    }
+
     public var isSorting: Bool { !sorting.isEmpty }
     /// Every copied file, in any state.
     public var fileNames: [String] { (sorting + groups.flatMap(\.books) + skipped).map(\.fileName) }

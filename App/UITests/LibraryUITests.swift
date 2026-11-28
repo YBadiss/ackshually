@@ -103,4 +103,21 @@ final class LibraryUITests: UITestCase {
         XCTAssertTrue(app.buttons["Questions"].exists)
         XCTAssertFalse(app.buttons["Settings"].exists, "Settings lives on My Games, not the viewer's ⋯")
     }
+
+    /// #55: a PDF shared to the app while the viewer shows an answer (`-shareSample`: a copy in Documents/Inbox,
+    /// then the same call as `onOpenURL`) opens "Add a Rulebook" over the answer sheet, from its own window;
+    /// Cancel leaves the viewer and its answer as they were. Routing, batching and the inbox are unit-tested
+    /// (`SharedFilesTests`); only the running app shows one sheet over another.
+    func testSharedPDFOpensOverTheAnswer() {
+        launchSample(["-present", "YES", "-noKey", "YES", "-shareSample", "YES"])
+        let cancel = app.buttons["addRulebooksCancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "the review sheet opens over the viewer")
+        XCTAssertTrue(app.navigationBars["Add a Rulebook"].exists)
+        shot("s14-shared")
+        XCTAssertTrue(waitHittable(cancel))
+        cancel.tap()
+        XCTAssertTrue(wait(cancel, "exists == false", timeout: 5), "Cancel closes the review")
+        XCTAssertTrue(waitHittable(verdict, timeout: 5), "the answer sheet is still there, and nothing covers it")
+        XCTAssertTrue(pdf.exists)
+    }
 }

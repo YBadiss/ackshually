@@ -36,9 +36,10 @@ struct AddRulebooksScreen: View {
 }
 
 extension View {
-    /// Presents "Add N Rulebooks" while `library` reviews a batch started here (`gameID` nil: My Games).
+    /// Presents "Add N Rulebooks" while `library` reviews a batch started here (`gameID` nil: My Games). A batch
+    /// of shared files shows from `sharedRulebooksSheet` instead.
     func addRulebooksSheet(_ library: LibraryModel, from gameID: String? = nil) -> some View {
-        sheet(isPresented: Binding(get: { library.review != nil && library.review?.preferredGameID == gameID },
+        sheet(isPresented: Binding(get: { library.review != nil && !library.reviewIsShared && library.review?.preferredGameID == gameID },
                                    set: { if !$0 { library.cancelReview() } }),
               onDismiss: { library.reviewDismissed() }) {
             AddRulebooksScreen().themed()

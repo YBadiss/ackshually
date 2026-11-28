@@ -92,6 +92,20 @@ enum Library {
         return dest
     }
 
+    /// Where iOS puts a copy of a file shared from Mail, Safari, Messages or AirDrop before handing it over
+    /// (Files opens in place instead, with a security-scoped URL to the original).
+    static let inboxFolder = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+
+    /// A shared file has been copied into the library (or refused): its copy in `inbox`, if it is one, is
+    /// deleted, and the folder with it once empty. Anything outside `inbox` (a file opened in place) is left alone.
+    static func discardInboxCopy(_ url: URL, inbox: URL = inboxFolder) {
+        let dir = inbox.resolvingSymlinksInPath().path + "/"
+        guard url.isFileURL, url.resolvingSymlinksInPath().path.hasPrefix(dir) else { return }
+        let fm = FileManager.default
+        try? fm.removeItem(at: url)
+        if (try? fm.contentsOfDirectory(atPath: inbox.path))?.isEmpty == true { try? fm.removeItem(at: inbox) }
+    }
+
     static func uniqueURL(for name: String, in folder: URL) -> URL {
         let base = (name as NSString).deletingPathExtension
         let ext = (name as NSString).pathExtension

@@ -31,6 +31,10 @@ final class InMemoryLibraryStorage: LibraryStorage {
 
     func importPDF(from picked: URL) throws -> URL { try Library.importPDF(from: picked, into: folder) }
 
+    /// Stands in for `Documents/Inbox` (shared files, #55); tests put "shared" files here.
+    var inbox: URL { folder.appending(path: "Inbox", directoryHint: .isDirectory) }
+    func discardInboxCopy(_ url: URL) { Library.discardInboxCopy(url, inbox: inbox) }
+
     func load(_ game: LibraryEntry) -> LoadedRulebook? {
         let joined = folder.appending(path: "Joined", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: joined, withIntermediateDirectories: true)
