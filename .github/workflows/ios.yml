@@ -8,9 +8,9 @@ name: iOS
 on:
   push:
     branches-ignore: [main]
-    paths-ignore: ['Server/**', 'evals/**', 'docs/**', '**/*.md']
+    paths-ignore: ['Server/**', 'Engine/**', 'evals/**', 'docs/**', '**/*.md']
   pull_request:
-    paths-ignore: ['Server/**', 'evals/**', 'docs/**', '**/*.md']
+    paths-ignore: ['Server/**', 'Engine/**', 'evals/**', 'docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:

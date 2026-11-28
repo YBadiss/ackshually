@@ -74,6 +74,8 @@ swift run bench match-set --render out/handcheck           # … plus a crop of 
 swift run bench rescore results/<dir> [--continuous-only]  # re-match a recorded run's quotes offline → out/rescore-<dir>/
 swift run bench fixture                                    # regenerate fixtures/fake-rulebook.pdf
 swift run bench sort                                       # rulebook sorter (S14) on questions/sort-set.json (Haiku, one call per scenario)
+swift run bench engine-dump                                # offline: Core's text layers, matches, selections, request body as JSON (compare with Engine/)
+swift run bench judge out/<dir>                            # grade a run's ungraded records (e.g. made by Engine/) and rewrite its report
 ```
 
 ## What is measured

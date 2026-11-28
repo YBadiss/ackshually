@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { IncrementalJSONScanner, JSONAnswerAssembler, SSEAnswerParser } from '../src/answer/stream.ts'
+import { bestSubstring } from '../src/match/quoteMatcher.ts'
+import { PageIndex, stem, terms } from '../src/retrieval/pageIndex.ts'
+import { RulebookIndex } from '../src/retrieval/rulebook.ts'
+import { normalizeString } from '../src/text/normalize.ts'
+
+const fixture = join(import.meta.dirname, '../../evals/fixtures/fake-rulebook.pdf')
+
+test('scanner reports values with their paths as they complete', () => {
+  const s = new IncrementalJSONScanner()
+  const got = [...s.feed('```json\n{"a": "x", "b": [1, {"c'), ...s.feed('": true}]}')]
+  assert.deepEqual(
+    got.map((c) => [c.path.join('.'), c.raw]),
+    [['a', '"x"'], ['b.0', '1'], ['b.1.c', 'true'], ['b.1', '{"c": true}'], ['b', '[1, {"c": true}]'], ['', '{"a": "x", "b": [1, {"c": true}]}']],
+  )
+  assert.equal(s.finished, true)
+})
+
+test('assembler streams verdict, evidence and steps, in order, in any chunking', () => {
+  const json = JSON.stringify({
+    restated_question: 'Q?',
+    verdict: 'Yes.',
+    confidence: 'stated',
+    steps: [{ title: 'Rule', text: 'T', evidence: [{ page: 2, quote: '  ', box: null }] }],
+    branches: [],
+    assumptions: [],
+    needs_web: false,
+  })
+  for (const size of [1, 7, 1000]) {
+    const a = new JSONAnswerAssembler()
+    const events = []
+    for (let i = 0; i < json.length; i += size) events.push(...a.feed(json.slice(i, i + size)))
+    assert.deepEqual(events.map((e) => e.type), ['restated_question', 'verdict', 'confidence', 'evidence', 'step'])
+    const r = a.finish()
+    assert.ok('answer' in r)
+    assert.equal(r.answer.steps[0]!.evidence[0]!.quote, null, 'blank quote → null')
+  }
+})
+
+test('SSE parser: first token, usage, stop reason', () => {
+  const p = new SSEAnswerParser('m')
+  const lines = [
+    'data: {"type":"message_start","message":{"model":"claude-x","usage":{"input_tokens":10,"cache_read_input_tokens":5}}}',
+    'data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking"}}',
+    'data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"…"}}',
+    'data: {"type":"content_block_start","index":1,"content_block":{"type":"text"}}',
+    'data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"{\\"verdict\\":\\"No\\"}"}}',
+    'data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"},"usage":{"output_tokens":7}}',
+  ]
+  const events = lines.flatMap((l) => p.consume(l)).concat(p.finish())
+  assert.deepEqual(events.map((e) => e.type), ['first_token', 'verdict', 'completed'])
+  const done = events[2]!
+  assert.ok(done.type === 'completed')
+  assert.equal(done.result.model, 'claude-x')
+  assert.deepEqual([done.result.usage.inputTokens, done.result.usage.outputTokens, done.result.usage.cacheReadInputTokens], [10, 7, 5])
+  assert.match(done.result.parseError ?? '', /stop_reason=max_tokens/)
+})
+
+test('stemming and terms match Core', () => {
+  assert.deepEqual(['running', 'stopped', 'tied', 'plants', 'places', 'cities', 'quickly'].map(stem), ['run', 'stop', 'tie', 'plant', 'plac', 'city', 'quick'])
+  assert.deepEqual(terms("Can't the Eyrie's warriors move?"), ['eyry', 'warrior', 'mov'])
+})
+
+test('normalization folds ligatures, case, diacritics and punctuation', () => {
+  const a = normalizeString('Dis-\ncard the ﬁrst Café')
+  const b = normalizeString('discard the first cafe')
+  assert.deepEqual([...a.chars], [...b.chars])
+})
+
+test('approximate substring', () => {
+  const t = normalizeString('players may store at most twice as many resource tokens').chars
+  assert.equal(bestSubstring(normalizeString('store at most twice').chars, t)?.err, 0)
+  const r = bestSubstring(normalizeString('store at moast twice').chars, t)
+  assert.ok(r && r.err > 0 && r.err < 0.12)
+})
+
+test('BM25 ranks the defining page first', () => {
+  const idx = new PageIndex(['setup and components', 'combat: the attacker rolls dice in battle', 'scoring at the end'], ['Setup', 'Battle', 'Scoring'])
+  const s = idx.select('who rolls in a fight?', [], [], { topK: 1, neighbors: 0, maxPages: null, fullIfCoverage: 2, minConfidence: 0, fallbackOnNotCovered: true, representation: 'pdf' })
+  assert.deepEqual(s.pages, [2])
+})
+
+test('fixture rulebook: a quote is matched and located on its page', async () => {
+  const rb = await RulebookIndex.open(new Uint8Array(readFileSync(fixture)))
+  assert.ok(rb.pageCount >= 1)
+  const quote = 'You may never own more than three plants.'
+  const o = rb.matcher.match(quote, 2)
+  assert.equal(o.kind, 'matched')
+  assert.ok(o.kind === 'matched' && o.match.rects.length > 0)
+  for (const r of o.kind === 'matched' ? o.match.rects : []) assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= 1.001 && r.y + r.h <= 1.001)
+})
+
+test('excerpt and join: same input, same bytes; pages kept', async () => {
+  const { assemblePDF, pageCount } = await import('../src/pdf/pdfium.ts')
+  const { joinRulebooks } = await import('../src/books/contents.ts')
+  const pdf = new Uint8Array(readFileSync(fixture))
+  const a = await assemblePDF([{ pdf, pages: [2, 4] }])
+  const b = await assemblePDF([{ pdf, pages: [2, 4] }])
+  assert.deepEqual(Buffer.from(a), Buffer.from(b))
+  assert.equal(await pageCount(a), 2)
+  const rb = await RulebookIndex.open(a)
+  assert.match(rb.pageTexts[0]!, /never own more than three/)
+  const j1 = await joinRulebooks([{ title: 'Rules', role: 'core', pdf }, { title: 'FAQ', role: 'add_on', pdf }], 'Game')
+  const j2 = await joinRulebooks([{ title: 'Rules', role: 'core', pdf }, { title: 'FAQ', role: 'add_on', pdf }], 'Game')
+  assert.ok(j1 && j2)
+  assert.deepEqual(Buffer.from(j1.pdf), Buffer.from(j2.pdf))
+  assert.equal(j1.contents.pageCount, 8)
+  assert.deepEqual(j1.contents.reference(6), { book: 'FAQ', page: 2 })
+})

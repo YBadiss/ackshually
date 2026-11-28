@@ -20,6 +20,10 @@ usage:
   bench rescore DIR [--out DIR] [--questions FILE] [--render DIR] [--continuous-only]
                                    offline: re-match a recorded run's quotes with the current matcher
   bench pages PDF                  print per-page text-layer status
+  bench judge DIR [--questions FILE] [--judge-model ID]
+                                   grade a run's ungraded records (e.g. one made by Engine/) and rewrite its report
+  bench engine-dump [--out DIR]    offline: Core's text layers, match outcomes, page selections and a request
+                                   body as JSON, to compare another engine with (Engine/, default out/engine-swift)
   bench sort [--set FILE] [--model ID] [--base-url URL] [--out DIR]
                                    rulebook sorter (S14) on questions/sort-set.json: grouping, role and
                                    not-a-rulebook flag per file, empty library and with existing games
@@ -126,6 +130,19 @@ case "pages":
         let n = m.document.page(at: i - 1)?.string?.count ?? 0
         print("p.\(i): \(m.hasTextLayer(page: i) ? "text" : "NO TEXT LAYER") (\(n) chars)")
     }
+
+case "judge":
+    guard let d = args.first, let key = ProcessInfo.processInfo.environment["ANTHROPIC_API_KEY"] else {
+        print("bench judge DIR needs ANTHROPIC_API_KEY"); exit(2)
+    }
+    let questions = resolveLocal(option("--questions") ?? "questions/m1.json")
+    try await JudgeCommand.run(dir: resolveLocal(d), questions: questions,
+                               judgeModel: option("--judge-model") ?? "claude-sonnet-5-5", apiKey: key)
+
+case "engine-dump":
+    let out = option("--out").map(resolveLocal) ?? benchDir.appendingPathComponent("out/engine-swift")
+    guard let root = Paths.repoRoot(from: benchDir) else { print("not in the repo"); exit(1) }
+    try EngineDump.run(root: root, bench: benchDir, out: out)
 
 case "retrieve":
     // Offline: which pages page selection would send for each question, and retrieval recall.
