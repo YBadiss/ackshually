@@ -8,7 +8,7 @@ struct FollowUpSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
-            Text("FOLLOW-UP")
+            Text("Follow-up")
                 .font(theme.font.sectionHeader)
                 .foregroundStyle(theme.colors.secondaryLabel)
                 .padding(.horizontal, theme.spacing.xl)
