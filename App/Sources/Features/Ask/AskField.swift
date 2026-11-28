@@ -69,7 +69,10 @@ struct AskField: View {
     }
 
     private var field: some View {
-        TextField(placeholder, text: $text, axis: .vertical)
+        // The prompt in secondaryLabel: the system placeholder grey was too faint over glass on a page (#48).
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(theme.colors.secondaryLabel), axis: .vertical) {
+            Text(placeholder)
+        }
             .lineLimit(1...4)
             .foregroundStyle(theme.colors.label)
             .focused($focused)

@@ -23,6 +23,21 @@ enum Fixtures {
         return PDFFocus(token: 1, highlight: h, zoom: zoom)
     }
 
+    /// The generated sample's text (its densest page, repeated) set like a dense rulebook page: black text on white,
+    /// filling the area behind the controls. The worst case for floating glass (#48). Generated content only.
+    static var busyBackdrop: some View {
+        let pages = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }
+        let text = pages.max { $0.count < $1.count } ?? ""
+        return Text(String(repeating: text.replacingOccurrences(of: "\n", with: " ") + " ", count: 12))
+            .font(.system(size: 13))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .clipped()
+            .background(.white)
+            .ignoresSafeArea()
+    }
+
     /// Something page-like behind floating glass controls in previews.
     static var pageBackdrop: some View {
         LinearGradient(colors: [Color(white: 0.98), Color(red: 0.95, green: 0.9, blue: 0.8)], startPoint: .top, endPoint: .bottom)

@@ -26,8 +26,9 @@ struct WaitingBar: View {
         }
         .padding(.leading, theme.spacing.l).padding(.trailing, theme.spacing.xs)
         .padding(.vertical, theme.spacing.xs)
-        .glassEffect(.regular, in: .capsule)
+        .legibleGlass(in: .capsule)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("waitingBar")
     }
 }
 
