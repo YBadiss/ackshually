@@ -46,7 +46,7 @@ server {
     }
 
     # Find Online (#57): the search streams rows as NDJSON; fetch returns the downloaded PDF (up to 150 MB, shrunk when big).
-    location ~ ^/v1/rulebooks/(search|fetch)$ {
+    location ~ ^/v1/rulebooks/(search|fetch|import)$ {
         limit_except POST { deny all; }
         limit_req zone=ackshually_api burst=20 nodelay;
 

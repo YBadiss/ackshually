@@ -146,7 +146,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     // Checking for a rulebook (and its OCR progress) and forgetting one are free; uploads, answers, highlights
     // and searches count against the per-minute limit (Find Online downloads against their own).
     if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE') {
-      const wait = (path === '/v1/rulebooks/fetch' ? fetchLimiter : limiter).take(client)
+      const wait = (path === '/v1/rulebooks/fetch' || path === '/v1/rulebooks/import' ? fetchLimiter : limiter).take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
     }
     if ((path === '/v1/answer' || path === '/v1/rulebooks/search') && overDailyCap(client)) {

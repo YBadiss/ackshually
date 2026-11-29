@@ -122,4 +122,54 @@ final class ServerRouteUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 10))
         assertSentToServer(token: "fake-ok")
     }
+
+    /// Find Online (S15) against the stub, as the owner uses it: Cancel closes the sheet (it didn't, #57); then search,
+    /// Download 2, each file's steps, and one Create Woodland Court, which closes the sheet on the new game's page.
+    /// The books are never uploaded: the server processed them.
+    func testFindOnlineCreatesTheGame() {
+        app.launchArguments = ["-emptyLibrary", "YES", "-isolatedCredentials", "YES", "-serverURL", stub.url, "-devToken", "fake-ok"]
+        app.launch()
+        func openFindOnline() {
+            let add = app.buttons["addRulebook"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            app.buttons["findOnline"].tap()
+        }
+        openFindOnline()
+        let query = app.textFields["findQuery"]
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        app.buttons["findCancel"].tap()
+        XCTAssertTrue(waitGone(query), "Cancel closes the sheet")
+
+        openFindOnline()
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        query.tap()
+        query.typeText("Woodland Court\n")
+        let download = app.buttons["findDownload"]
+        XCTAssertTrue(download.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitFor(download, \.label, "Download 2"), download.label)
+        download.tap()
+
+        let create = app.buttons["confirmFound"]
+        XCTAssertTrue(create.waitForExistence(timeout: 15), "the confirm step comes by itself")
+        XCTAssertEqual(create.label, "Create Woodland Court")
+        create.tap()
+        XCTAssertTrue(waitGone(create), "the sheet closes")
+        XCTAssertTrue(app.navigationBars["Woodland Court"].waitForExistence(timeout: 5) || app.staticTexts["Woodland Court"].waitForExistence(timeout: 5),
+                      "on the new game's page")
+        XCTAssertEqual(stub.seen.filter { $0.path == "/v1/rulebooks/import" }.count, 2, "one import per ticked book")
+        XCTAssertFalse(stub.seen.contains { $0.method == "PUT" }, "never uploaded")
+    }
+
+    private func waitGone(_ e: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while e.exists && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        return !e.exists
+    }
+
+    private func waitFor(_ e: XCUIElement, _ key: KeyPath<XCUIElement, String>, _ value: String, timeout: TimeInterval = 10) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while e[keyPath: key] != value && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        return e[keyPath: key] == value
+    }
 }

@@ -346,6 +346,41 @@ describe('find online routes', () => {
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 200)
   })
 
+  const importBook = async (body: unknown) => {
+    const res = await fetch(`${base}/v1/rulebooks/import`, { method: 'POST', headers: auth, body: JSON.stringify(body) })
+    return { res, lines: (await res.text()).trim().split('\n').map((l) => JSON.parse(l)) }
+  }
+
+  it('imports a ticked row step by step: download, shrink, read, sorted, ready', async () => {
+    const { res, lines } = await importBook({ url: `${siteBase}/rules.pdf`, game: 'Power Plant Rush', title: 'Rules', role: 'add_on' })
+    assert.equal(res.headers.get('content-type'), 'application/x-ndjson')
+    const steps = lines.map((l) => l.step)
+    assert.deepEqual(steps.filter((s) => s !== 'download'), ['downloaded', 'shrink', 'read', 'sorted', 'ready'])
+    assert.equal(lines.find((l) => l.step === 'downloaded').bytes, fixture.length)
+    assert.equal(lines.find((l) => l.step === 'shrink').skipped, true, 'a small book is kept as it is')
+    const sorted = lines.find((l) => l.step === 'sorted')
+    assert.equal(sorted.role, 'add_on')
+    assert.equal(sorted.game, 'Power Plant Rush')
+    assert.equal(sorted.title, 'Rules')
+    assert.ok(sorted.firstPages.length > 20, 'the first pages\' text, for the confirm step')
+    const ready = lines.at(-1)
+    assert.equal(ready.id, fixtureID)
+    assert.equal(ready.pages, 4)
+    // The bytes are there for the app, and asking later needs no upload.
+    const pdf = await fetch(`${base}/v1/rulebooks/${fixtureID}/pdf`, { headers: auth })
+    assert.deepEqual(new Uint8Array(await pdf.arrayBuffer()), fixture)
+  })
+
+  it('reports where an import stopped, with the row\'s message', async () => {
+    let { lines } = await importBook({ url: `${siteBase}/page`, game: 'Azul' })
+    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', message: 'Not a PDF', openInBrowser: false })
+    ;({ lines } = await importBook({ url: `${siteBase}/rules.pdf`, game: 'Azul', title: 'Azul Rulebook' }))
+    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', message: "Doesn't look like Azul's rules", openInBrowser: false })
+    ;({ lines } = await importBook({ url: 'http://10.0.0.1/rules.pdf', game: 'Azul' }))
+    assert.equal(lines.at(-1).step, 'failed')
+    assert.equal((await fetch(`${base}/v1/rulebooks/import`, { method: 'POST', headers: auth, body: '{}' })).status, 400)
+  })
+
   it('fails a row with a short message: not a PDF, wrong book, private address', async () => {
     const msg = async (r: Response) => ({ status: r.status, message: ((await r.json()) as { error: { message: string } }).error.message })
     assert.deepEqual(await msg(await fetchBook({ url: `${siteBase}/page`, game: 'Azul' })), { status: 422, message: 'Not a PDF' })

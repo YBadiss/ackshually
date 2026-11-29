@@ -1,5 +1,7 @@
 import Foundation
 import Network
+import UIKit
+import CryptoKit
 
 /// A local stand-in for the ackshually server's answer engine, so UI tests never reach the real one. It listens
 /// on 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
@@ -8,7 +10,9 @@ import Network
 ///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
 ///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
 ///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
-///   (the daily cap). Error bodies use Anthropic's shape, like the server.
+///   (the daily cap). Error bodies use Anthropic's shape, like the server. Find Online (S15) with fake-ok:
+///   `/v1/rulebooks/search` streams two made-up books (Woodland Court and its Rivers add-on), `/v1/rulebooks/import`
+///   streams each one's steps, and `/v1/rulebooks/<id>/pdf` serves a small generated PDF.
 final class StubServer: @unchecked Sendable {
     struct Request { var method: String; var path: String; var headers: [String: String]; var body = "" }
 
@@ -83,6 +87,9 @@ final class StubServer: @unchecked Sendable {
             response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
             return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
         }
+        if token == "fake-ok", let data = findOnline(req) {
+            return c.send(content: data, completion: .contentProcessed { _ in c.cancel() })
+        }
         let uploaded = lock.withLock { self.uploaded }
         switch (req.method, req.path, token) {
         case ("HEAD", let p, "fake-ok") where p.hasPrefix("/v1/rulebooks/"):
@@ -106,6 +113,71 @@ final class StubServer: @unchecked Sendable {
         }
         c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
     }
+
+    // MARK: Find Online (S15)
+
+    private static let found: [(game: String, title: String, role: String, file: String)] = [
+        ("Woodland Court", "Law of Woodland Court", "core", "woodland-law.pdf"),
+        ("Woodland Court", "Rivers Expansion Rules", "add_on", "woodland-rivers.pdf"),
+    ]
+
+    /// The search, an import and the processed book's bytes; nil for any other request.
+    private func findOnline(_ req: Request) -> Data? {
+        func line(_ obj: [String: Any]) -> String { String(decoding: try! JSONSerialization.data(withJSONObject: obj), as: UTF8.self) + "\n" }
+        switch (req.method, req.path) {
+        case ("POST", "/v1/rulebooks/search"):
+            var out = line(["type": "progress", "stage": "search", "detail": "woodland court rules"])
+            for b in Self.found {
+                out += line(["type": "row", "row": ["game": b.game, "title": b.title, "role": b.role, "url": "https://woodlandgames.example/\(b.file)",
+                                                     "sourceDomain": "woodlandgames.example", "language": "en", "isOfficial": true,
+                                                     "isCurrent": true, "downloadable": true]])
+            }
+            out += line(["type": "done", "rows": Self.found.count])
+            return Data((head(200, ["content-type": "application/x-ndjson"]) + out).utf8)
+        case ("POST", "/v1/rulebooks/import"):
+            let body = (try? JSONSerialization.jsonObject(with: Data(req.body.utf8)) as? [String: String]) ?? [:]
+            guard let b = Self.found.first(where: { body["url"]?.hasSuffix($0.file) == true }) else { return nil }
+            let pdf = Self.pdf(b.title)
+            var out = line(["step": "download", "bytes": pdf.count / 2, "total": pdf.count])
+            out += line(["step": "downloaded", "bytes": pdf.count])
+            out += line(["step": "shrink", "skipped": true])
+            out += line(["step": "read", "done": false])
+            out += line(["step": "sorted", "game": b.game, "role": b.role, "title": b.title, "firstPages": "\(b.title) · page one"])
+            out += line(["step": "ready", "id": b.file, "pages": 1, "bytes": pdf.count])
+            return Data((head(200, ["content-type": "application/x-ndjson"]) + out).utf8)
+        case ("HEAD", let p) where p.hasPrefix("/v1/rulebooks/"):
+            // The server keeps what it processed: asking later needs no upload.
+            guard Self.found.contains(where: { p.hasSuffix(Self.sha(Self.pdf($0.title))) }) else { return nil }
+            return Data(head(200, ["content-length": "0"]).utf8)
+        case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && !p.hasSuffix("/pdf"):
+            guard let b = Self.found.first(where: { p.hasSuffix(Self.sha(Self.pdf($0.title))) }) else { return nil }
+            let body = #"{"id":"\#(Self.sha(Self.pdf(b.title)))","present":true,"ocr":{"state":"none","pages":0,"done":0}}"#
+            return Data((head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body).utf8)
+        case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/pdf"):
+            guard let b = Self.found.first(where: { p.contains($0.file) }) else { return nil }
+            let pdf = Self.pdf(b.title)
+            return Data(head(200, ["content-type": "application/pdf", "content-length": "\(pdf.count)"]).utf8) + pdf
+        default:
+            return nil
+        }
+    }
+
+    /// A one-page PDF with the book's title on it, made once (its bytes, so its id, stay the same).
+    nonisolated(unsafe) private static var pdfs: [String: Data] = [:]
+    private static let pdfLock = NSLock()
+    private static func pdf(_ title: String) -> Data {
+        pdfLock.withLock {
+            if let d = pdfs[title] { return d }
+            let d = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { ctx in
+                ctx.beginPage()
+                (title as NSString).draw(at: CGPoint(x: 72, y: 72), withAttributes: [.font: UIFont.systemFont(ofSize: 24)])
+            }
+            pdfs[title] = d
+            return d
+        }
+    }
+
+    private static func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 
     private func head(_ status: Int, _ headers: [String: String]) -> String {
         let reason = [200: "OK", 401: "Unauthorized", 404: "Not Found", 429: "Too Many Requests"][status] ?? "Error"

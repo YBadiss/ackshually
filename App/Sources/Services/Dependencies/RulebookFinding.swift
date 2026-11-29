@@ -1,14 +1,17 @@
 import Foundation
 import AckshuallyCore
 
-/// Find Online (#57): the server searches the web for a game's official rulebooks, and downloads the ones the user
-/// ticks. Live: `RulebookServer` with the credentials' route; previews and tests: `ScriptedFinder`.
+/// Find Online (#57, S15): the server searches the web for a game's official rulebooks, then processes each one the user
+/// ticked (download, shrink, read, sort) and keeps it. Live: `RulebookServer` with the credentials' route; previews and
+/// tests: `ScriptedFinder`.
 protocol RulebookFinding: Sendable {
     /// False without a server route: Find Online is disabled.
     var isAvailable: Bool { get }
     func search(_ query: String) -> AsyncThrowingStream<FindEvent, Error>
-    /// One ticked row, downloaded by the server; `progress` gets 0…1.
-    func fetch(_ row: FoundRulebook, game: String?, progress: @escaping @Sendable (Double) -> Void) async throws -> FetchedRulebook
+    /// One ticked row through the server's steps, as they happen; throws `ImportFailure`.
+    func importBook(_ row: FoundRulebook, game: String?) -> AsyncThrowingStream<ImportEvent, Error>
+    /// The processed book's bytes (after `ready`), for the library.
+    func pdf(id: String) async throws -> Data
 }
 
 struct LiveRulebookFinder: RulebookFinding {
@@ -26,8 +29,13 @@ struct LiveRulebookFinder: RulebookFinding {
         return server.search(query)
     }
 
-    func fetch(_ row: FoundRulebook, game: String?, progress: @escaping @Sendable (Double) -> Void) async throws -> FetchedRulebook {
+    func importBook(_ row: FoundRulebook, game: String?) -> AsyncThrowingStream<ImportEvent, Error> {
+        guard let server else { return AsyncThrowingStream { $0.finish(throwing: CancellationError()) } }
+        return server.importBook(row, game: game)
+    }
+
+    func pdf(id: String) async throws -> Data {
         guard let server else { throw CancellationError() }
-        return try await server.fetch(row, game: game, progress: progress)
+        return try await server.copy(id: id)
     }
 }

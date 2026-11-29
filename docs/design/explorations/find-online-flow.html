@@ -1,0 +1,194 @@
+<title>Find Online Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one reading column; the state diagram, then each step's phone in light and dark side by side, then the two decisions. */
+:root{
+  --bg:#f6f3ee; --fg:#2b2520; --muted:#6f6357; --line:#ddd3c5; --panel:#fffdf9; --accent:#a2412b; --ok:#3f6b2a; --bad:#b3261e;
+  --sans:-apple-system,'SF Pro Text',system-ui,'Segoe UI',sans-serif; --mono:ui-monospace,'SF Mono',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1b1916;--fg:#ece6dd;--muted:#a59a8c;--line:#3a352f;--panel:#24211d;--accent:#e07a5f;--ok:#8fc16f;--bad:#f2b8b5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1916;--fg:#ece6dd;--muted:#a59a8c;--line:#3a352f;--panel:#24211d;--accent:#e07a5f;--ok:#8fc16f;--bad:#f2b8b5;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+main{max-width:1040px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:28px;margin:0 0 4px;text-wrap:balance}
+h2{font-size:19px;margin:40px 0 10px;text-wrap:balance}
+h3{font-size:15px;margin:0 0 6px}
+p,li{max-width:68ch}
+.lede{color:var(--muted);margin:0 0 8px}
+code{font-family:var(--mono);font-size:.88em}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:12px;min-width:720px}
+.st{border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative}
+.st .n{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.st b{display:block;font-size:15px;margin:2px 0 6px}
+.st .btn{display:inline-block;font-weight:600;font-size:13px;padding:3px 9px;border-radius:7px;background:var(--accent);color:var(--bg)}
+.st ul{margin:8px 0 0;padding-left:16px;font-size:13px;color:var(--muted)}
+.st:not(:last-child)::after{content:"→";position:absolute;right:-11px;top:38%;color:var(--muted)}
+.fails{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:12px;min-width:720px;font-size:13px}
+.fails div{border-left:3px solid var(--line);padding:2px 0 2px 10px}
+.fails b{display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+.tw{overflow-x:auto}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px 16px;margin-top:8px}
+.shot h3{font-size:14px}
+.shot p{font-size:13px;color:var(--muted);margin:0 0 8px}
+.pair{display:flex;gap:10px;justify-content:center}
+.cap{font-size:11px;color:var(--muted);text-align:center;margin-top:4px}
+
+/* phone mockups: the spec's helpers (docs/design/screens.css), light tokens, plus a dark set */
+.phone{--pbg:#efe4d0;--ink:#33261b;--pm:#8a735c;--pl:#d8c6a8;--card:#fffaf0;--pa:#a2412b;--pai:#fff7ec;--pok:#3f6b2a;--pbad:#a8231b;--warn:#a86b12;
+  width:150px;height:300px;border:5px solid #1c1c1e;border-radius:24px;overflow:hidden;position:relative;background:var(--pbg);color:var(--ink);font-family:var(--sans);font-size:8px;line-height:1.35}
+.phone.dark{--pbg:#1e1a16;--ink:#eee5d8;--pm:#a8998a;--pl:#3d362f;--card:#2a2520;--pa:#e07a5f;--pai:#1e1a16;--pok:#97c977;--pbad:#f2a39c;--warn:#e2b25a}
+.notch{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:44px;height:11px;border-radius:7px;background:#1c1c1e;z-index:9}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:20px 8px 6px;font-size:8px}
+.bar b{font-size:9px}.bar .a{color:var(--pa)}.bar .dis{color:var(--pm);opacity:.6}
+.bar .pri{color:var(--pa);font-weight:700}
+.body{padding:0 7px}
+.field{display:flex;gap:4px;align-items:center;background:var(--card);border-radius:7px;padding:4px 6px;margin-bottom:6px}
+.field span{flex:1}
+.row{display:flex;gap:5px;align-items:flex-start;background:var(--card);border-radius:7px;padding:5px 6px;margin-bottom:4px}
+.tick{width:9px;height:9px;border-radius:50%;flex:none;margin-top:1px;border:1px solid var(--pm)}
+.tick.on{background:var(--pa);border-color:var(--pa)}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:600}
+.row .t i{font-style:normal;display:block;color:var(--pm);font-size:7px}
+.row .w{color:var(--warn);font-size:7px;display:block}
+.row .e{color:var(--pbad);font-size:7px;display:block}
+.saf{color:var(--pa);flex:none}
+.steps{display:flex;gap:3px;margin-top:3px;flex-wrap:wrap}
+.steps span{font-size:6.5px;padding:1px 4px;border-radius:5px;background:var(--pbg);color:var(--pm)}
+.steps .ok{color:var(--pok)}.steps .now{color:var(--pa);box-shadow:inset 0 0 0 1px var(--pa)}.steps .x{color:var(--pbad)}
+.bar2{height:2px;border-radius:1px;background:var(--pl);margin-top:3px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pa)}
+.sect{font-weight:600;color:var(--pm);font-size:7.5px;margin:6px 1px 3px;display:flex;justify-content:space-between}
+.seg{display:flex;background:var(--card);border-radius:6px;padding:2px;margin-bottom:5px}
+.seg span{flex:1;text-align:center;padding:2px 0;border-radius:4px;color:var(--pm);font-size:7px}
+.seg .on{background:var(--pa);color:var(--pai);font-weight:600}
+.cover{width:16px;height:21px;border-radius:2px;background:var(--pl);flex:none}
+.role{color:var(--pa);font-size:7px;flex:none}
+.txt{color:var(--pm);font-size:6.5px;font-style:italic;display:block;margin-top:1px}
+.banner{background:var(--card);border-radius:7px;padding:4px 6px;margin-bottom:5px;font-size:7px}
+.banner b{color:var(--pbad)}
+.cta{position:absolute;left:8px;right:8px;bottom:12px;text-align:center;background:var(--pa);color:var(--pai);font-weight:700;border-radius:9px;padding:6px 0;font-size:8.5px}
+.cta2{position:absolute;left:8px;right:8px;bottom:38px;text-align:center;box-shadow:inset 0 0 0 1px var(--pl);color:var(--ink);border-radius:9px;padding:5px 0;font-size:8px}
+.foot{color:var(--pm);font-size:6.5px;margin-top:4px}
+.web{position:absolute;inset:40px 0 0;background:#fff;border-radius:12px 12px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.3);color:#222;padding:6px}
+.phone.dark .web{background:#2b2b2b;color:#ddd}
+.web .u{background:rgba(127,127,127,.18);border-radius:5px;padding:2px 5px;font-size:6.5px;display:flex;justify-content:space-between}
+.web .pg{margin-top:6px;height:180px;border-radius:3px;background:repeating-linear-gradient(0deg,rgba(127,127,127,.25) 0 1px,transparent 1px 8px)}
+</style>
+
+<main>
+<h1>Find Online flow</h1>
+<p class="lede">Approved by the owner on 2026-11-29 and built (decision 2026-11-29 Find Online in steps). Proposal for #57's follow-up, to the owner's model: <b>find → download → processing → one confirm</b>. One sheet from start to end. Every button has one meaning, and no label is used at two steps.</p>
+
+<h2>Steps</h2>
+<div class="diagram">
+  <div class="flow">
+    <div class="st"><span class="n">1 · Found</span><b>Search and tick</b><span class="btn">Download 3</span>
+      <ul><li>Return searches; rows stream in</li><li>🧭 Open in Browser on every row (bottom-sheet Safari)</li><li>Tick the ones you want; nothing is fetched yet</li><li>0 ticked: Download is greyed</li></ul></div>
+    <div class="st"><span class="n">2 · Download</span><b>The one action</b><span class="btn">—</span>
+      <ul><li>Tapping Download 3 starts step 3 for the 3 ticked files</li><li>No checks before this point</li></ul></div>
+    <div class="st"><span class="n">3 · Processing</span><b>Getting 3 books</b><span class="btn" style="background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)">no button</span>
+      <ul><li>Per file: Download % → Shrink (big files) → Read (text layer / OCR) → Sort (core or add-on, game)</li><li>Two files at a time; each row shows its own steps</li><li>Goes on to step 4 by itself</li></ul></div>
+    <div class="st"><span class="n">4 · Confirm</span><b>One game, one button</b><span class="btn">Create Root</span>
+      <ul><li>Or <b>Add 2 Books to Root</b> when Root is in My Games (Create new instead: a switch)</li><li>Each book: cover, title, core/add-on menu, first-page text</li><li>Tap: sheet closes on the game page</li></ul></div>
+  </div>
+  <div class="fails">
+    <div><b>Some files fail</b>Step 3 still goes on to 4 with the rest: a line on top says "2 of 3 ready · 1 failed", and the failed file stays listed with why (and Open in Browser for a blocked site).</div>
+    <div><b>All files fail</b>Step 3 stays: each row says why; two buttons at the bottom: <b>Try Again</b> (the failed ones) and <b>Back to Results</b> (step 1, ticks kept).</div>
+    <div><b>Cancel, at every step</b>Closes the sheet. 1: stops the search. 3: stops the downloads and the server forgets what it fetched. 4: discards the books. Nothing is saved before step 4's button.</div>
+  </div>
+</div>
+
+<div class="tw" style="margin-top:14px">
+<table>
+  <tr><th>Step</th><th>Title</th><th>Leading</th><th>Primary (one meaning)</th><th>Goes to</th></tr>
+  <tr><td>1 Found</td><td>Find Online / Find Rulebooks</td><td>Cancel</td><td><b>Download N</b> (toolbar)</td><td>3</td></tr>
+  <tr><td>3 Processing</td><td>Getting N Books</td><td>Cancel</td><td>none (all failed: <b>Try Again</b>, <b>Back to Results</b>)</td><td>4 by itself</td></tr>
+  <tr><td>4 Confirm</td><td>the game's name</td><td>Cancel</td><td><b>Create Root</b> or <b>Add N Books to Root</b> (bottom)</td><td>game page (S13)</td></tr>
+</table>
+</div>
+
+<h2>Views</h2>
+<p class="lede">Each step on a phone, light and dark. Made-up rows (Woodland Court) except where Root shows the "add to an existing game" case.</p>
+<div class="shots" id="shots"></div>
+
+<h2>Step 4: replace S14 in this flow, reuse its parts</h2>
+<p>Step 4 is the last screen of the same sheet (pushed in its navigation stack), not the S14 sheet. S14 stays as it is for Choose Files, Scan Pages and the share sheet.</p>
+<ul>
+  <li><b>One sheet, one Cancel.</b> Handing the books from one sheet to another is where the dead buttons came from: the first sheet has to close before the second can open, and the user can't tell which step they're in.</li>
+  <li><b>S14 is for many files and many games:</b> Sorting…, drag between groups, Skip, Move to another game. Find Online gives one game, so those controls would be buttons with nothing to do.</li>
+  <li><b>S14's button is "Add"</b>, the label the owner flagged as reused. Step 4's button names the result: Create Root, or Add 2 Books to Root.</li>
+  <li><b>Reused as is:</b> the book row (cover, title, Core / Add-on menu, rename from the long-press), the game header, and the import logic behind S14's Add (<code>ImportBatch</code> with one group, <code>LibraryIndex.add</code>), so the library and the game page behave exactly as after S14.</li>
+</ul>
+
+<h2>Server: one new endpoint</h2>
+<p>Today <code>POST /v1/rulebooks/fetch</code> downloads, checks and shrinks in one blocking call and returns the PDF; reading the first pages (OCR) is polled separately at <code>GET /v1/rulebooks/&lt;id&gt;</code>. The row can't show which step it's at, and the app would have to stitch the calls together. Proposal:</p>
+<p><code>POST /v1/rulebooks/import {url, game, title, role}</code> → NDJSON, one line per step for that file:</p>
+<div class="tw"><table>
+  <tr><th>Line</th><th>Means</th></tr>
+  <tr><td><code>{"step":"download","bytes":5.1e6,"total":6.7e6}</code></td><td>progress, repeated; the checks (PDF, size cap, it's this game) run when it ends</td></tr>
+  <tr><td><code>{"step":"shrink","from":96e6,"to":18e6}</code> or <code>{"step":"shrink","skipped":true}</code></td><td>mutool (#101), only above 20 MB</td></tr>
+  <tr><td><code>{"step":"read","pages":2,"done":1}</code></td><td>text layer of the first pages (OCR when needed); the rest of the book is read in the background as today</td></tr>
+  <tr><td><code>{"step":"sorted","game":"Root","role":"core","title":"Law of Root","firstPages":"…"}</code></td><td>the search's game and role, confirmed against the first pages; <code>firstPages</code> (≤1,500 characters) is the cover text step 4 shows</td></tr>
+  <tr><td><code>{"step":"ready","id":"&lt;sha256&gt;","pages":32,"bytes":6.7e6}</code></td><td>done; the app then gets the bytes from <code>GET /v1/rulebooks/&lt;id&gt;/pdf</code> (exists) and keeps them</td></tr>
+  <tr><td><code>{"step":"failed","at":"download","message":"Not a PDF","openInBrowser":false}</code></td><td>the row's error, and which step it stopped at</td></tr>
+</table></div>
+<ul>
+  <li><b>No new model call:</b> game and role come from the search (8/8 add-ons right on the eval), and the server's first-page check confirms the book is the game. A Haiku re-sort could be added later if the eval shows mislabels.</li>
+  <li><b>Cancel</b> closes the stream; the server stops that file and forgets it (as <code>DELETE /v1/rulebooks/&lt;id&gt;</code> does).</li>
+  <li><code>/fetch</code> stays for builds already on TestFlight, and goes after.</li>
+  <li>No change to <code>/search</code>.</li>
+</ul>
+</main>
+
+<script>
+const ph = (inner, dark) => `<div class="phone${dark ? ' dark' : ''}"><div class="notch"></div>${inner}</div>`;
+const row = (o) => `<div class="row">${o.tick === undefined ? '' : `<span class="tick${o.tick ? ' on' : ''}"></span>`}${o.cover ? '<span class="cover"></span>' : ''}
+  <span class="t"><b>${o.t}</b>${o.i ? `<i>${o.i}</i>` : ''}${o.w ? `<span class="w">↺ ${o.w}</span>` : ''}${o.e ? `<span class="e">✕ ${o.e}</span>` : ''}${o.txt ? `<span class="txt">“${o.txt}”</span>` : ''}${o.steps || ''}${o.bar !== undefined ? `<div class="bar2"><i style="width:${o.bar}%"></i></div>` : ''}</span>
+  ${o.role ? `<span class="role">${o.role} ⌄</span>` : ''}${o.saf ? '<span class="saf">🧭</span>' : ''}</div>`;
+const steps = (s) => `<div class="steps">${s.map(([l, c]) => `<span class="${c}">${l}</span>`).join('')}</div>`;
+const views = [
+  { h: '1 · Found', p: 'Rows stream in, ticked when official and current. 🧭 opens the PDF or page; Download names the count.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Find Online</b><span class="pri">Download 3</span></div><div class="body">
+      <div class="field">⌕ <span>Woodland Court with Rivers</span><span class="a">🎙</span></div>
+      ${row({ tick: true, t: 'Law of Woodland Court', i: 'Core · woodlandgames.example · Oct 2025', saf: 1 })}
+      ${row({ tick: false, t: 'Law of Woodland Court', i: 'Core · Sep 2024', w: 'a newer Oct 2025 version exists', saf: 1 })}
+      ${row({ tick: true, t: 'Learning to Play', i: 'Core · woodlandgames.example', saf: 1 })}
+      ${row({ tick: true, t: 'Rivers Expansion Rules', i: 'Add-on · woodlandgames.example', saf: 1 })}
+      <div class="foot">Ticked: official and current. Nothing is downloaded until Download.</div></div>` },
+  { h: '1 · Open in Browser', p: 'The in-app Safari as a bottom sheet, on the PDF itself; Done comes back with the ticks as they were.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Find Online</b><span class="pri">Download 3</span></div><div class="body">
+      ${row({ tick: true, t: 'Law of Woodland Court', i: 'Core · Oct 2025', saf: 1 })}</div>
+      <div class="web"><div class="u"><b style="color:#0a84ff">Done</b><span>woodlandgames.example</span><span>⇪</span></div><div class="pg"></div></div>` },
+  { h: '3 · Processing', p: 'Each file walks its steps; no button but Cancel. Shrink shows only for big files.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Getting 3 Books</b><span></span></div><div class="body">
+      ${row({ t: 'Law of Woodland Court', steps: steps([['Downloaded ✓', 'ok'], ['Shrunk 96→18 MB ✓', 'ok'], ['Read ✓', 'ok'], ['Sorted ✓', 'ok']]) })}
+      ${row({ t: 'Learning to Play', steps: steps([['Downloaded ✓', 'ok'], ['Shrink —', ''], ['Reading 1/2', 'now'], ['Sort', '']]) })}
+      ${row({ t: 'Rivers Expansion Rules', steps: steps([['Downloading 40%', 'now'], ['Shrink', ''], ['Read', ''], ['Sort', '']]), bar: 40 })}
+      <div class="foot">Goes on by itself when every file is done.</div></div>` },
+  { h: '3 · All failed', p: 'Stays on this step with the reason on each row; Try Again or Back to Results.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Getting 2 Books</b><span></span></div><div class="body">
+      ${row({ t: 'Power Grid Recharged Rules', e: "The site doesn't allow app downloads", saf: 1, steps: steps([['Download ✕', 'x']]) })}
+      ${row({ t: 'Power Grid: New Plants', e: 'The file is gone from the site', steps: steps([['Download ✕', 'x']]) })}
+      </div><div class="cta2">Back to Results</div><div class="cta">Try Again</div>` },
+  { h: '4 · Confirm, new game', p: 'One game; each book with its cover, role and first-page text. The button says the result.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Woodland Court</b><span></span></div><div class="body">
+      <div class="sect"><span>NEW GAME</span><span>3 books</span></div>
+      ${row({ cover: 1, t: 'Law of Woodland Court', role: 'Core', txt: 'The Law of Woodland Court · Oct 2025' })}
+      ${row({ cover: 1, t: 'Learning to Play', role: 'Core', txt: 'Welcome to the Court…' })}
+      ${row({ cover: 1, t: 'Rivers', role: 'Add-on', txt: 'Rivers Expansion · new faction…' })}
+      </div><div class="cta">Create Woodland Court</div>` },
+  { h: '4 · Confirm, existing game', p: 'Root is in My Games: Add is the default, Create new the other choice. One failed file is reported on top.',
+    html: `<div class="bar"><span class="a">Cancel</span><b>Root</b><span></span></div><div class="body">
+      <div class="banner">2 of 3 ready · <b>1 failed</b>: Law of Rootbotics (the file is gone)</div>
+      <div class="seg"><span class="on">Add to Root</span><span>Create new game</span></div>
+      ${row({ cover: 1, t: 'Riverfolk Learn to Play', role: 'Add-on', txt: 'Riverfolk Expansion · learning to play' })}
+      ${row({ cover: 1, t: 'Underworld Learn to Play', role: 'Add-on', txt: 'The Underworld Expansion…' })}
+      </div><div class="cta">Add 2 Books to Root</div>` },
+];
+document.getElementById('shots').innerHTML = views.map((v) => `<div class="shot"><h3>${v.h}</h3><p>${v.p}</p>
+  <div class="pair"><div>${ph(v.html, false)}<div class="cap">Light</div></div><div>${ph(v.html, true)}<div class="cap">Dark</div></div></div></div>`).join('');
+</script>

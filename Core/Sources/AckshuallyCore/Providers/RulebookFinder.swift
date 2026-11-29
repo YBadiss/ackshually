@@ -213,3 +213,124 @@ extension RulebookServer {
         return FetchedRulebook(id: id, pages: Int(http?.value(forHTTPHeaderField: "x-rulebook-pages") ?? "") ?? 0, data: data)
     }
 }
+
+// MARK: Import (S15 processing)
+
+/// Where an import is, per file (`POST /v1/rulebooks/import`): one event per step the server reports.
+public enum ImportEvent: Equatable, Sendable {
+    /// Bytes so far of `total` (0 when the site doesn't say).
+    case downloading(bytes: Int, total: Int)
+    case downloaded(bytes: Int)
+    /// A big file made smaller (mutool, #101).
+    case shrunk(from: Int, to: Int)
+    /// Small enough as it is.
+    case shrinkSkipped
+    /// Reading its first pages (the text layer, OCR when needed).
+    case reading
+    /// The game and role (the search's), confirmed, with the first pages' text.
+    case sorted(SortedBook)
+    /// Stored on the server; the bytes are at `GET /v1/rulebooks/<id>/pdf`.
+    case ready(id: String, pages: Int, bytes: Int)
+}
+
+/// What the server says about a processed book.
+public struct SortedBook: Equatable, Sendable {
+    public var game: String?
+    public var role: BookRole
+    public var title: String?
+    /// The first pages' text (≤1,500 characters): the cover text shown before adding.
+    public var firstPages: String
+
+    public init(game: String? = nil, role: BookRole, title: String? = nil, firstPages: String = "") {
+        self.game = game
+        self.role = role
+        self.title = title
+        self.firstPages = firstPages
+    }
+}
+
+/// An import that stopped: at which step, and why (short, for the row).
+public struct ImportFailure: Error, Equatable, Sendable, CustomStringConvertible {
+    public enum Step: String, CaseIterable, Sendable { case download, shrink, read, sort }
+    public var step: Step
+    public var message: String
+    /// The site refuses downloads that aren't a person's: the link still opens in the browser.
+    public var openInBrowser: Bool
+
+    public init(step: Step, message: String, openInBrowser: Bool = false) {
+        self.step = step
+        self.message = message
+        self.openInBrowser = openInBrowser
+    }
+
+    public var description: String { message }
+}
+
+/// The import's NDJSON lines → `ImportEvent`s; a `failed` line throws `ImportFailure`. Unknown or broken lines are
+/// skipped.
+public struct ImportLineParser: Sendable {
+    public private(set) var isReady = false
+
+    public init() {}
+
+    public mutating func parse(_ line: String) throws -> ImportEvent? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, let o = try? JSONSerialization.jsonObject(with: Data(trimmed.utf8)) as? [String: Any],
+              let step = o["step"] as? String else { return nil }
+        let int = { (k: String) in (o[k] as? NSNumber)?.intValue ?? 0 }
+        switch step {
+        case "download": return .downloading(bytes: int("bytes"), total: int("total"))
+        case "downloaded": return .downloaded(bytes: int("bytes"))
+        case "shrink": return o["skipped"] as? Bool == true ? .shrinkSkipped : .shrunk(from: int("from"), to: int("to"))
+        case "read": return .reading
+        case "sorted":
+            return .sorted(SortedBook(game: o["game"] as? String, role: o["role"] as? String == "add_on" ? .addOn : .core,
+                                      title: o["title"] as? String, firstPages: o["firstPages"] as? String ?? ""))
+        case "ready":
+            guard let id = o["id"] as? String else { return nil }
+            isReady = true
+            return .ready(id: id, pages: int("pages"), bytes: int("bytes"))
+        case "failed":
+            throw ImportFailure(step: ImportFailure.Step(rawValue: o["at"] as? String ?? "") ?? .download,
+                                message: o["message"] as? String ?? "Couldn't process it. Try again.",
+                                openInBrowser: o["openInBrowser"] as? Bool ?? false)
+        default: return nil
+        }
+    }
+}
+
+extension RulebookServer {
+    /// One ticked row through the server's steps (download, shrink, read, sort), as they happen. Ends after `ready`;
+    /// throws `ImportFailure` with the step it stopped at. Cancelling stops it, and the server forgets the book.
+    public func importBook(_ row: FoundRulebook, game: String?) -> AsyncThrowingStream<ImportEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var req = request("v1/rulebooks/import", method: "POST")
+                    req.setValue("application/json", forHTTPHeaderField: "content-type")
+                    var body: [String: String] = ["url": row.url.absoluteString, "title": row.title, "role": row.role == .addOn ? "add_on" : "core"]
+                    if let game { body["game"] = game }
+                    req.httpBody = try JSONSerialization.data(withJSONObject: body)
+                    req.timeoutInterval = max(timeout, 240)
+                    let (bytes, response) = try await authorized(req) { try await session.bytes(for: $0) }
+                    let http = response as? HTTPURLResponse
+                    guard http?.statusCode == 200 else {
+                        var text = ""
+                        for try await line in bytes.lines { text += line }
+                        throw ClaudeAPIError(status: http?.statusCode ?? 0, body: text,
+                                             retryAfter: http?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init))
+                    }
+                    var parser = ImportLineParser()
+                    for try await line in bytes.lines {
+                        if let e = try parser.parse(line) { continuation.yield(e) }
+                    }
+                    if !parser.isReady { throw ImportFailure(step: .download, message: "It stopped early. Try again.") }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}

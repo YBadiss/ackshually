@@ -3,9 +3,9 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// Find Online (S15), hosted in-process from the preview fixtures: every row inside the width (also at the largest
-/// text size), Add N counting the ticked rows, the older version's note, a failed download's message and Open in
-/// Safari, and the status line.
+/// Find Online (S15), hosted in-process from the preview fixtures, one step at a time: every row inside the width
+/// (also at the largest text size), the step's one action (Download N; none while processing; Try Again / Back to
+/// Results when all failed; Create / Add N Books at the confirm), Open in Browser apart from the tick.
 @MainActor
 final class FindOnlineLayoutTests: XCTestCase {
     private static let phone = CGSize(width: 402, height: 874)
@@ -13,77 +13,120 @@ final class FindOnlineLayoutTests: XCTestCase {
 
     override func tearDown() async throws { host?.close(); host = nil }
 
-    private func hosted(_ model: FindOnlineModel, size: CGSize = phone, typeSize: DynamicTypeSize = .large) async -> HostedView {
+    private func hosted(size: CGSize = phone, typeSize: DynamicTypeSize = .large, @ViewBuilder _ view: () -> some View) async -> HostedView {
         host?.close()
-        let h = HostedView(size: size, typeSize: typeSize, safeArea: true) { FindOnlineFixtureSheet(model: model) }
+        let h = HostedView(size: size, typeSize: typeSize, safeArea: true, view)
         host = h
         await h.settle()
         return h
     }
 
-    func testResultsFitAndAddCountsTheTickedRows() async throws {
-        for size in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(FindOnlineFixtures.results, typeSize: size)
-            XCTAssertNotNil(h.frame("findQuery"), "the field (\(size))")
-            XCTAssertTrue(h.elements.contains { $0.label == "Add 3" }, "Add N (\(size))")
-            var seen = 0
-            for row in FindOnlineFixtures.rows() {
-                guard let f = h.frame("found-\(row.book.url.lastPathComponent)") else { continue }
-                seen += 1
-                XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5, "\(row.book.title) runs off screen at \(size)")
-                XCTAssertGreaterThanOrEqual(f.minX, -0.5)
-            }
-            XCTAssertGreaterThanOrEqual(seen, size == .large ? 4 : 1, "rows on screen at \(size)")
-        }
-        let h = await hosted(FindOnlineFixtures.results)
-        XCTAssertTrue(h.elements.contains { $0.label.contains("a newer Oct 2025 version exists") && $0.value == "Not ticked" },
-                      "the older version says a newer one exists, unticked")
+    private func sheet(_ model: FindOnlineModel, size: CGSize = phone, typeSize: DynamicTypeSize = .large) async -> HostedView {
+        await hosted(size: size, typeSize: typeSize) { FindOnlineFixtureSheet(model: model) }
     }
 
-    /// Every row has Open in Browser beside its tick, apart from it (looking never ticks), inside the width, at the
-    /// default and the largest text size.
-    func testEveryRowCanBeOpenedInTheBrowser() async throws {
+    private func confirm(_ content: FoundConfirmContent, typeSize: DynamicTypeSize = .large) async -> HostedView {
+        await hosted(typeSize: typeSize) { FoundConfirmView(content: content, covers: [:], loadCover: { _, _, _ in }, actions: .none) }
+    }
+
+    private func fits(_ h: HostedView, _ id: String, _ what: String) throws {
+        let f = try XCTUnwrap(h.frame(id), what)
+        XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5, "\(what) runs off screen")
+        XCTAssertGreaterThanOrEqual(f.minX, -0.5, what)
+    }
+
+    // MARK: 1 · Found
+
+    func testResultsFitWithDownloadAndOpenInBrowser() async throws {
         for size in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(FindOnlineFixtures.results, typeSize: size)
+            let h = await sheet(FindOnlineFixtures.results, typeSize: size)
+            XCTAssertTrue(h.elements.contains { $0.identifier == "findDownload" && $0.label == "Download 3" }, "Download N (\(size))")
+            XCTAssertFalse(h.elements.contains { $0.label.hasPrefix("Add") }, "no Add at this step")
             var seen = 0
             for row in FindOnlineFixtures.rows() {
                 let name = row.book.url.lastPathComponent
                 guard let rowFrame = h.frame("found-\(name)") else { continue }
-                let preview = try XCTUnwrap(h.frame("preview-\(name)"), "\(row.book.title) at \(size)")
                 seen += 1
-                XCTAssertFalse(preview.intersects(rowFrame.insetBy(dx: 1, dy: 1)), "the browser button isn't part of the tick's button")
-                XCTAssertLessThanOrEqual(preview.maxX, h.window.bounds.width + 0.5, "inside the width at \(size)")
+                try fits(h, "found-\(name)", "\(row.book.title) at \(size)")
+                let preview = try XCTUnwrap(h.frame("preview-\(name)"), "Open in Browser on \(row.book.title)")
+                XCTAssertFalse(preview.intersects(rowFrame.insetBy(dx: 1, dy: 1)), "looking never ticks")
+                XCTAssertLessThanOrEqual(preview.maxX, h.window.bounds.width + 0.5)
                 XCTAssertGreaterThanOrEqual(preview.width, 43.5, "a full tap target")
             }
-            XCTAssertGreaterThan(seen, 0)
+            XCTAssertGreaterThanOrEqual(seen, size == .large ? 4 : 1)
         }
-        let h = await hosted(FindOnlineFixtures.noPDF)
-        XCTAssertNotNil(h.frame("preview-moonlit-harbour"), "a link row has it too")
+        let h = await sheet(FindOnlineFixtures.results)
+        XCTAssertTrue(h.elements.contains { $0.label.contains("a newer Oct 2025 version exists") && $0.value == "Not ticked" })
     }
 
-    func testAFailedDownloadShowsItsMessageAndSafari() async throws {
-        let h = await hosted(FindOnlineFixtures.downloadFailed)
-        XCTAssertNotNil(h.frame("foundError"))
-        XCTAssertTrue(h.elements.contains { $0.identifier == "openInSafari" && $0.label == "Open in Browser" })
-        XCTAssertTrue(h.elements.contains { $0.label == "Add 1" })
-    }
-
-    func testStatusLine() async throws {
-        var h = await hosted(FindOnlineFixtures.searching)
-        XCTAssertNotNil(h.frame("findStatus"))
+    func testStatusLineAndGreyedDownload() async throws {
+        var h = await sheet(FindOnlineFixtures.searching)
         XCTAssertTrue(h.elements.contains { $0.label.contains("Reading woodlandgames.example") })
-        h = await hosted(FindOnlineFixtures.nothing)
+        h = await sheet(FindOnlineFixtures.nothing)
         XCTAssertTrue(h.elements.contains { $0.label.contains("No official rulebooks found") })
-        h = await hosted(FindOnlineFixtures.failed)
+        h = await sheet(FindOnlineFixtures.failed)
         XCTAssertNotNil(h.frame("findRetry"), "Try Again after a failed search")
-        h = await hosted(FindOnlineFixtures.idle)
+        h = await sheet(FindOnlineFixtures.idle)
         XCTAssertNil(h.frame("findStatus"))
-        XCTAssertTrue(h.elements.contains { $0.label == "Add" }, "nothing ticked yet")
+        XCTAssertTrue(h.elements.contains { $0.identifier == "findDownload" && $0.label == "Download" }, "greyed with nothing ticked")
+    }
+
+    // MARK: 3 · Processing
+
+    func testProcessingShowsEachFilesStepsAndNoAction() async throws {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let h = await sheet(FindOnlineFixtures.processing, typeSize: size)
+            XCTAssertTrue(h.elements.contains { $0.label == "Getting 3 Books" }, "the step's title (\(size))")
+            XCTAssertNil(h.frame("findDownload"), "no Download while processing")
+            XCTAssertNotNil(h.frame("findCancel"), "Cancel stays")
+            try fits(h, "processing-law-oct-2025.pdf", "the first file at \(size)")
+            for chip in h.frames("step-shrink") { XCTAssertLessThanOrEqual(chip.maxX, h.window.bounds.width + 0.5, "chips wrap at \(size)") }
+        }
+        let h = await sheet(FindOnlineFixtures.processing)
+        XCTAssertTrue(h.elements.contains { $0.label.contains("Shrunk 96 MB → 18 MB") })
+        XCTAssertTrue(h.elements.contains { $0.label.contains("Shrink not needed") })
+        XCTAssertTrue(h.elements.contains { $0.label.contains("Downloading 40%") })
+    }
+
+    func testAllFailedOffersTryAgainBackAndTheBrowser() async throws {
+        let h = await sheet(FindOnlineFixtures.allFailed)
+        XCTAssertNotNil(h.frame("findTryAgain"))
+        XCTAssertNotNil(h.frame("findBackToResults"))
+        XCTAssertNotNil(h.frame("openInBrowser"), "the blocked site's row")
+        XCTAssertEqual(h.frames("processingError").count, 2)
+        XCTAssertNil(h.frame("findDownload"))
+    }
+
+    // MARK: 4 · Confirm
+
+    func testConfirmNamesItsResult() async throws {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let h = await confirm(FindOnlineFixtures.confirmNew, typeSize: size)
+            XCTAssertTrue(h.elements.contains { $0.identifier == "confirmFound" && $0.label == "Create Woodland Court" }, "\(size)")
+            try fits(h, "confirmFound", "the button at \(size)")
+            XCTAssertNil(h.frame("confirmTarget"), "no game to add to")
+            XCTAssertNil(h.frame("confirmFailures"))
+            XCTAssertNotNil(h.frame("confirmCancel"))
+            if let row = h.frame("review-woodland-law.pdf") {
+                XCTAssertLessThanOrEqual(row.maxX, h.window.bounds.width + 0.5, "a book at \(size)")
+            }
+        }
+        let h = await confirm(FindOnlineFixtures.confirmNew)
+        XCTAssertNotNil(h.frame("role-woodland-rivers.pdf"), "Core / Add-on per book")
+        XCTAssertTrue(h.elements.contains { $0.label.contains("The Law of Woodland Court") }, "the cover text")
+    }
+
+    func testConfirmAddsToAMatchingGameAndSaysWhatFailed() async throws {
+        let h = await confirm(FindOnlineFixtures.confirmExisting)
+        XCTAssertTrue(h.elements.contains { $0.identifier == "confirmFound" && $0.label == "Add 2 Books to Power Plant Rush" })
+        XCTAssertNotNil(h.frame("confirmTarget"), "Add to it or Create New Game")
+        let note = try XCTUnwrap(h.elements.first { $0.identifier == "confirmFailures" })
+        XCTAssertTrue(note.label.contains("2 of 3 ready · 1 failed"), note.label)
     }
 
     func testLandscapeAndIPad() async throws {
         for size in [CGSize(width: 874, height: 402), CGSize(width: 1024, height: 1366)] {
-            let h = await hosted(FindOnlineFixtures.results, size: size)
+            let h = await sheet(FindOnlineFixtures.results, size: size)
             let f = try XCTUnwrap(h.frame("found-law-oct-2025.pdf"), "\(size)")
             XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5)
         }
