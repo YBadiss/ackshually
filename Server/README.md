@@ -111,6 +111,31 @@ into a copy of the PDF as invisible text, which replaces the upload under the sa
 one whose status was asked for last first. `ocr.state`: `checking`, `queued`, `reading`, `done`, `none` (nothing to
 read), `failed`, `off`. Like the PDFs, OCR results live in memory only.
 
+**Find Online (#57):** the app asks for a game ("Root with Riverfolk and Underworld"); the server searches and,
+for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
+
+| Route | |
+|---|---|
+| `POST /v1/rulebooks/search` | `{query}` → NDJSON: `{type: "progress", stage: "search" \| "read", detail}`, then one `{type: "row", row}` per book, then `{type: "done", rows}` (or `{type: "error", message}` if it breaks after it started; an API error before any row comes back in Anthropic's shape, like `/v1/answer`). Counts against the per-minute limit and the daily caps |
+| `POST /v1/rulebooks/fetch` | `{url, game?, title?}` → the PDF (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
+
+- **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
+  `SEARCH_MODEL` (Sonnet 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
+  (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. Prompt:
+  [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-11-29-find-online-sonnet-medium/README.md)
+  (~20 s, ~$0.16 a search; web searches are priced in at $0.01 each and count in the daily spend).
+- **Every row is checked** before it's sent ([`src/find/rows.ts`](src/find/rows.ts)): http(s) only; never a rehost,
+  file locker or document-sharing site; a download only from a host that appeared in the search's own results (no
+  guessed URLs) and only when the model calls it official; BoardGameGeek only as a link (its files need a login);
+  `sourceDomain` taken from the URL. Rows: `{game, title, role, url, sourceDomain, version, language, isOfficial,
+  isCurrent, downloadable, note}`; older versions come with `isCurrent: false` and a note.
+- **Downloads** ([`src/find/download.ts`](src/find/download.ts)) happen only for ticked rows, one request each, never
+  for every result. SSRF guard: http(s) on default ports, no credentials, no local names; every address the host
+  resolves to must be public (checked inside the socket's DNS lookup, so the address checked is the one connected
+  to; IP literals checked directly); at most 4 redirects, each checked again; 60 s overall. Then: `%PDF-` in the
+  first KB, ≤ `FETCH_MAX_MB` (50), readable, and at least half the words of the game or book title on its first two
+  pages or in its file name.
+
 Rulebooks are kept in memory only, never on disk. Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
 again (it checks with `HEAD` first).

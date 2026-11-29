@@ -23,6 +23,11 @@ Runs a question set against rulebook PDFs through the same `AckshuallyCore` code
    sends nothing.
 3. Xcode 16.2 / Swift 6.0.3, macOS 14+.
 
+Find Online (#57, rulebook search) has its own runner, in TypeScript on the server's code:
+`ANTHROPIC_API_KEY=… node evals/find-online/run.ts [--effort medium] [--download] [--only root,azul]`
+(set: `questions/find-online.json`; scores core rules, add-ons, old versions, rehosts; see
+[results](results/2026-11-29-find-online-sonnet-medium/README.md)).
+
 ## Run
 
 ```sh

@@ -11,6 +11,8 @@ import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
 import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
+import { downloadPDF, FetchRefused, matchesBook } from './find/download.ts'
+import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/search.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
 // the answer and its highlights come back as one stream. The server holds the API key; rulebooks are kept in
@@ -27,6 +29,11 @@ import { costUSD, type Usage } from './usage.ts'
 //                                  pages?: "auto"} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
+//   POST /v1/rulebooks/search     {query} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
+//                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", message})
+//   POST /v1/rulebooks/fetch      {url, game?, title?} → the PDF (application/pdf; x-rulebook-id: its sha256,
+//                                 x-rulebook-pages, x-ocr-state), downloaded by the server, checked and stored like
+//                                 an upload; or an error with a short message for the row
 
 export class HttpError extends Error {
   readonly status: number
@@ -194,6 +201,8 @@ export interface EngineDeps {
   log: (fields: Record<string, unknown>) => void
   /** OCR for pages without a text layer; null turns it off. */
   ocr?: OcrEngine | null
+  /** Find Online downloads: which addresses may be connected to (tests allow their loopback server). */
+  isAllowedAddress?: (address: string) => boolean
 }
 
 export class EngineRoutes {
@@ -309,7 +318,124 @@ export class EngineRoutes {
       await this.answer(req, res, client)
       return true
     }
+    if (req.method === 'POST' && path === '/v1/rulebooks/search') {
+      await this.search(req, res, client)
+      return true
+    }
+    if (req.method === 'POST' && path === '/v1/rulebooks/fetch') {
+      await this.fetchBook(req, res, client)
+      return true
+    }
     return false
+  }
+
+  /** Find Online (#57): Claude searches the web for the game's official rulebooks; checked rows stream back. */
+  private async search(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
+    const started = Date.now()
+    const b = await readJSON(req)
+    const query = typeof b.query === 'string' ? b.query.replace(/\s+/g, ' ').trim() : ''
+    if (!query || query.length > 300) throw new HttpError(400, 'invalid_request_error', 'query: 1 to 300 characters')
+    const c = this.deps.config
+    const search = new RulebookSearch(
+      defaultSearchOptions({ apiKey: c.anthropicApiKey, baseURL: c.anthropicBaseURL, anthropicVersion: c.anthropicVersion, model: c.searchModel, effort: c.searchEffort }),
+    )
+    const abort = new AbortController()
+    res.on('close', () => abort.abort())
+    let opened = false
+    let status = 200
+    let rows = 0
+    const open = (): void => {
+      if (opened) return
+      res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' })
+      opened = true
+    }
+    const write = async (e: unknown): Promise<void> => {
+      open()
+      if (!res.write(JSON.stringify(e) + '\n')) await new Promise((r) => res.once('drain', r))
+    }
+    try {
+      for await (const e of search.events(query, abort.signal)) {
+        if (abort.signal.aborted) break
+        if (e.type === 'row') rows++
+        await write(e)
+      }
+      if (!abort.signal.aborted) await write({ type: 'done', rows })
+    } catch (e) {
+      if (!abort.signal.aborted) {
+        if (!opened && e instanceof SearchAPIError && e.status >= 400) {
+          // Before any row: Anthropic's error in its own shape (429/529 → the app's "try again"), like /v1/answer.
+          status = e.status
+          let body = e.body
+          try {
+            JSON.parse(body)
+          } catch {
+            body = JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'The search failed' } })
+          }
+          res.writeHead(status, { 'content-type': 'application/json', ...(e.retryAfter ? { 'retry-after': e.retryAfter } : {}) })
+          res.end(body)
+        } else {
+          status = 502
+          await write({ type: 'error', message: 'The search stopped early. Try again.' })
+        }
+      }
+      this.deps.log({ event: 'search_error', client, error: String(e).slice(0, 300) })
+    } finally {
+      if (!res.writableEnded) res.end()
+      const u = { ...search.usage, model: search.usage.model ?? c.searchModel }
+      const cost = costUSD(u)
+      const durationMs = Date.now() - started
+      this.deps.record({ client, status, durationMs, usage: u, costUSD: cost })
+      const reasons: Record<string, number> = {}
+      for (const r of search.parser.rejected) reasons[r.reason] = (reasons[r.reason] ?? 0) + 1
+      this.deps.log({ event: 'search', client, status, rows, rejected: reasons, stopReason: search.stopReason, webFetches: search.webFetches, durationMs, costUSD: cost, ...u })
+    }
+  }
+
+  /** Find Online (#57): one ticked row → the server downloads the PDF, checks it and keeps it like an upload. */
+  private async fetchBook(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
+    const b = await readJSON(req)
+    const c = this.deps.config
+    if (typeof b.url !== 'string' || b.url.length > 2000) throw new HttpError(400, 'invalid_request_error', 'url required')
+    const names = [b.game, b.title].filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.slice(0, 200))
+    let pdf: Uint8Array
+    let finalURL: string
+    try {
+      ;({ bytes: pdf, finalURL } = await downloadPDF(b.url, {
+        maxBytes: Math.min(c.fetchMaxBytes, c.maxPDFBytes),
+        maxRedirects: 4,
+        timeoutMs: 60_000,
+        isAllowedAddress: this.deps.isAllowedAddress,
+      }))
+    } catch (e) {
+      if (e instanceof FetchRefused) {
+        this.deps.log({ event: 'fetch_refused', client, reason: e.message.slice(0, 200) })
+        // `site_blocked`: the app offers to open the link in Safari instead.
+        throw new HttpError(e.status, e.openInBrowser ? 'site_blocked' : 'invalid_request_error', e.userMessage)
+      }
+      throw e
+    }
+    let rulebook: RulebookIndex
+    try {
+      rulebook = await this.parsed.get(pdf)
+    } catch {
+      throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
+    }
+    const firstPages = rulebook.pageTexts.slice(0, 2).join(' ')
+    if (names.length > 0 && !matchesBook(names, firstPages, finalURL) && !matchesBook(names, firstPages, b.url)) {
+      this.deps.log({ event: 'fetch_refused', client, reason: 'title mismatch' })
+      throw new HttpError(422, 'invalid_request_error', `Doesn't look like ${names[0]}'s rules`)
+    }
+    const id = this.rulebooks.put(pdf)
+    this.ocr.add(id, pdf)
+    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, pages: rulebook.pageCount, source: new URL(finalURL).hostname })
+    res.writeHead(200, {
+      'content-type': 'application/pdf',
+      'content-length': String(pdf.length),
+      'x-rulebook-id': id,
+      'x-rulebook-pages': String(rulebook.pageCount),
+      'x-ocr-state': this.ocrStatus(id).state,
+    })
+    res.end(pdf)
   }
 
   private async answer(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {

@@ -40,6 +40,15 @@ export interface Config {
   rulebookTTLMinutes: number
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
+  /** Find Online (#57): the search's model and effort, and the largest PDF the server downloads for it. */
+  searchModel: string
+  searchEffort: 'low' | 'medium' | 'high'
+  fetchMaxBytes: number
+}
+
+function effort(v: string): 'low' | 'medium' | 'high' {
+  if (v !== 'low' && v !== 'medium' && v !== 'high') throw new Error(`SEARCH_EFFORT=${v} is not low, medium or high`)
+  return v
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -102,5 +111,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
+    searchModel: env.SEARCH_MODEL?.trim() || 'claude-sonnet-5-5',
+    searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),
+    fetchMaxBytes: number('FETCH_MAX_MB', 50) * 1024 * 1024,
   }
 }

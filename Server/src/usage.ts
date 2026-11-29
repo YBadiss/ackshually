@@ -7,6 +7,8 @@ export interface Usage {
   cacheWrite5mTokens: number
   cacheWrite1hTokens: number
   cacheReadTokens: number
+  /** Web search server-tool calls (Find Online), $10 per 1,000. */
+  webSearches?: number
 }
 
 export const emptyUsage = (): Usage => ({
@@ -35,6 +37,8 @@ const prices: Record<string, Price> = {
 // Unknown models (e.g. a fallback we haven't listed) are priced like the most expensive known one.
 const unknownPrice: Price = { input: 4, output: 20, cacheRead: 0.2 }
 
+export const webSearchUSD = 0.01
+
 export function costUSD(u: Usage): number {
   const p = (u.model && prices[u.model]) || unknownPrice
   const perToken =
@@ -43,7 +47,7 @@ export function costUSD(u: Usage): number {
     u.cacheWrite5mTokens * p.input * 1.25 +
     u.cacheWrite1hTokens * p.input * 2 +
     u.cacheReadTokens * p.cacheRead
-  return perToken / 1_000_000
+  return perToken / 1_000_000 + (u.webSearches ?? 0) * webSearchUSD
 }
 
 function merge(u: Usage, raw: unknown): void {
