@@ -40,6 +40,13 @@ public struct RulebookSorter: Sendable {
                       text: Self.clip(pages.joined(separator: "\n")))
         }
 
+        /// A scan (no text on its first pages): the words the server's OCR read on them (`ServerOCRStatus.firstPages`).
+        public func withScannedText(_ words: String) -> File {
+            var f = self
+            f.text = Self.clip(words)
+            return f
+        }
+
         /// Text-layer noise dropped (control characters, U+FFFC object and U+FFFD replacement characters), whitespace
         /// collapsed (text layers are full of line breaks), then cut at `textLimit` characters.
         static func clip(_ s: String) -> String {

@@ -129,6 +129,22 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(EngineStubAPI.seen.map(\.method), ["POST"])
     }
 
+    /// A viewer opening a book uploads it for its OCR progress while its first answer may be uploading it too: one
+    /// HEAD and one PUT between them, not the whole PDF twice (ServerRouteUITests saw two PUTs).
+    func testTheSameBookSentTwiceAtOnceGoesUpOnce() async throws {
+        EngineStubAPI.uploaded = []
+        EngineStubAPI.seen = []
+        let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = [EngineStubAPI.self]
+        let session = URLSession(configuration: c)
+        let base = URL(string: "https://server.test")!
+        let pdf = Data("%PDF-1.7 twice".utf8)
+        async let a: Void = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
+        async let b: Void = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
+        _ = try await (a, b)
+        XCTAssertEqual(EngineStubAPI.seen.map(\.method), ["HEAD", "PUT"])
+    }
+
     /// Several books: each is sent on its own (the server joins them), with the game and what's not in play.
     func testRequestBodyNamesEachBook() throws {
         let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "t"))
@@ -189,6 +205,10 @@ final class ServerEngineProviderTests: XCTestCase {
         let newer = try await s.status(id: RulebookServer.id(of: pdf))
         XCTAssertEqual(newer?.state, .unknown)
         XCTAssertEqual(newer?.isWorking, false)
+        // S14: the words of a scan's first pages, as soon as the server has read them.
+        EngineStubAPI.ocr = #"{"state":"reading","pages":8,"done":2,"firstPages":"POWER GRID\nRULEBOOK"}"#
+        let lead = try await s.status(id: RulebookServer.id(of: pdf))
+        XCTAssertEqual(lead, ServerOCRStatus(state: .reading, pages: 8, done: 2, firstPages: "POWER GRID\nRULEBOOK"))
         let done = ServerOCRStatus(state: .done, pages: 3, done: 3)
         XCTAssertTrue(done.hasCopy)
         XCTAssertFalse(ServerOCRStatus(state: .done).hasCopy)

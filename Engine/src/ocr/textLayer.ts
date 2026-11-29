@@ -29,8 +29,8 @@ export interface TextLayerOptions {
   dpi?: number
   maxPixels?: number
   signal?: AbortSignal
-  /** After each page: pages done, of `pages.length`. */
-  onPage?: (done: number, total: number) => void
+  /** After each page: pages done, of `pages.length`, and the page just read (1-based) with the words read on it. */
+  onPage?: (done: number, total: number, read: { page: number; text: string }) => void
 }
 
 export interface TextLayerResult {
@@ -58,7 +58,8 @@ export async function addTextLayer(pdf: Uint8Array, pages: number[], o: TextLaye
       const lines = withoutExisting(ocr.lines, existing, image.width / Math.max(existing.width, 1))
       const words = d.addInvisibleText(p, image, lines)
       done.push({ page: p, words, ms: Math.round(performance.now() - started) })
-      o.onPage?.(done.length, pages.length)
+      const text = ocr.lines.map((l) => l.words.map((w) => w.text).join(' ')).join('\n')
+      o.onPage?.(done.length, pages.length, { page: p, text })
     }
     return { pdf: done.some((x) => x.words > 0) ? d.save() : pdf, pages: done }
   } finally {

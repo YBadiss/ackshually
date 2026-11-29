@@ -19,7 +19,7 @@ import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/sea
 // memory only, for `rulebookTTLMinutes` after their last use, up to `rulebookCacheBytes` in all.
 //
 //   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404
-//   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done}}: the book's OCR progress (S2); asking
+//   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done, firstPages?}}: the book's OCR progress (S2); asking
 //                                 puts the book first in the OCR queue (it's the one on screen)
 //   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection)

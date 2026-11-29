@@ -57,8 +57,12 @@ final class LibraryModel {
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private let suggestions: any RulebookSuggestions
     @ObservationIgnored private let preparation: any BookPreparation
-    /// Books uploaded for a viewer, by file name → their id on the server, so removing one stops its OCR (#56).
+    /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
+    /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
+    /// Books just added, followed until the server has read their scanned pages and their OCR'd copy has replaced the
+    /// file, so the first session already has the text layer (one per Add).
+    @ObservationIgnored private var importsBeingRead: [UUID: BookPreparationModel] = [:]
     @ObservationIgnored private var sortTask: Task<Void, Never>?
     /// What happens once the review sheet is gone (one sheet can't present while another dismisses).
     @ObservationIgnored private var afterReview: (@MainActor () -> Void)?
@@ -130,17 +134,62 @@ final class LibraryModel {
         let inLibrary: Bool = if case .session? = v.route { true } else { false }
         let books = zip(rb.fileNames, rb.sources).map { BookPreparationModel.Book(fileName: inLibrary ? $0 : nil, pdf: $1.pdf) }
         for b in books { if let name = b.fileName { serverIDs[name] = RulebookServer.id(of: b.pdf) } }
+        v.preparation.start(books) { [weak self] name, data in self?.keepCopy(name, data) }
+    }
+
+    /// A library book's OCR'd copy replaces its file (only while the book is still in a game).
+    private func keepCopy(_ name: String, _ data: Data) {
+        guard index.game(containing: name) != nil else { return }
+        storage.replace(fileName: name, with: data)
+        serverIDs[name] = RulebookServer.id(of: data)
+    }
+
+    /// Picked, shared or scanned PDFs go to the server as soon as they're copied in (#56): it checks their pages and
+    /// reads the scanned ones while the user reviews, so the first session doesn't wait for OCR. Cancel or Skip
+    /// forgets them again.
+    private func uploadAtImport(_ fileNames: [String]) {
+        guard preparation.isAvailable, !fileNames.isEmpty else { return }
+        let storage = storage, preparation = preparation
+        Task { [weak self] in
+            for name in fileNames {
+                guard self?.isImported(name) == true,
+                      let data = await Task.detached(priority: .utility, operation: { try? Data(contentsOf: storage.url(for: name)) }).value
+                else { continue }
+                self?.serverIDs[name] = RulebookServer.id(of: data)
+                try? await preparation.upload(data)
+                // Cancelled or skipped while it was going up: forgotten again.
+                if self?.isImported(name) == false { self?.forgetOnServer([name]) }
+            }
+        }
+    }
+
+    /// Still in the review or in a game.
+    private func isImported(_ name: String) -> Bool {
+        review?.fileNames.contains(name) == true || index.game(containing: name) != nil
+    }
+
+    /// Add: the added books are followed until read, and their OCR'd copies kept, with no viewer open.
+    private func followOCR(_ fileNames: [String]) {
+        guard preparation.isAvailable, !fileNames.isEmpty else { return }
         let storage = storage
-        v.preparation.start(books) { [weak self] name, data in
-            guard let self, self.index.game(containing: name) != nil else { return }
-            storage.replace(fileName: name, with: data)
-            self.serverIDs[name] = RulebookServer.id(of: data)
+        let id = UUID()
+        let follower = BookPreparationModel(preparation: preparation)
+        importsBeingRead[id] = follower
+        Task { [weak self] in
+            let books = await Task.detached(priority: .utility) {
+                fileNames.compactMap { name in
+                    (try? Data(contentsOf: storage.url(for: name))).map { BookPreparationModel.Book(fileName: name, pdf: $0) }
+                }
+            }.value
+            follower.start(books) { name, data in self?.keepCopy(name, data) }
+                onFinish: { self?.importsBeingRead[id] = nil }
         }
     }
 
     /// Removed books: the server stops reading them.
     private func forgetOnServer(_ fileNames: [String]) {
-        let ids = fileNames.compactMap { serverIDs.removeValue(forKey: $0) }
+        // Books are known by their bytes: one still in use under another file name (the same PDF picked twice) stays.
+        let ids = Set(fileNames.compactMap { serverIDs.removeValue(forKey: $0) }).subtracting(serverIDs.values)
         guard !ids.isEmpty else { return }
         let preparation = preparation
         Task { for id in ids { await preparation.forget(id: id) } }
@@ -383,21 +432,17 @@ final class LibraryModel {
         startReview(picked, gameID: gameID, shared: false)
     }
 
-    /// Scan Pages (#56): the scanned pages become one PDF ("Scan 28 Nov"), which goes to the server at once (it
-    /// reads the pages while the user reviews) and then into the same review as picked files.
+    /// Scan Pages (#56): the scanned pages become one PDF ("Scan 28 Nov"), which goes into the same review as picked
+    /// files (and to the server at once, like them: it reads the pages while the user reviews).
     func addScan(_ images: [UIImage], to gameID: String? = nil) {
         guard !images.isEmpty, review == nil else { return }
         let title = ScannedPDF.title()
         let folder = URL.temporaryDirectory.appending(path: "Scans", directoryHint: .isDirectory)
-        let preparation = preparation
         Task {
             let url = await Task.detached(priority: .userInitiated) { try? ScannedPDF.write(images, title: title, in: folder) }.value
             guard let url else {
                 error = "Couldn't save the scanned pages."
                 return
-            }
-            if preparation.isAvailable, let data = try? Data(contentsOf: url) {
-                Task.detached(priority: .utility) { try? await preparation.upload(data) }
             }
             addRulebooks([url], to: gameID)
             try? FileManager.default.removeItem(at: url)
@@ -410,6 +455,7 @@ final class LibraryModel {
         guard !copied.isEmpty else { return }
         review = ImportBatch(files: copied, preferredGameID: target?.id)
         reviewIsShared = shared
+        uploadAtImport(copied.map(\.fileName))
         sortTask = Task { await sortReview() }
     }
 
@@ -454,6 +500,7 @@ final class LibraryModel {
             let copied = copyIn(urls, target: review?.preferredGameID.flatMap { index.entry(id: $0) })
             if !copied.isEmpty {
                 review?.add(files: copied)
+                uploadAtImport(copied.map(\.fileName))
                 // Sort everything still under Sorting… again, in one call (a sort in flight is dropped).
                 sortTask?.cancel()
                 sortTask = Task { await sortReview() }
@@ -479,9 +526,12 @@ final class LibraryModel {
         }
         let storage = storage
         let names = batch.sorting.map(\.fileName)
-        let files = await Task.detached(priority: .userInitiated) {
+        var files = await Task.detached(priority: .userInitiated) {
             names.compactMap { RulebookSorter.File(fileName: $0, url: storage.url(for: $0)) }
         }.value
+        let read = await readFirstPages(of: files)
+        files = files.map { f in read[f.fileName].map(f.withScannedText) ?? f }
+        guard !Task.isCancelled, review != nil else { return }
         let result: [RulebookSorter.Suggestion]?
         do {
             result = try await suggestions.suggest(files, games: games.map(RulebookSorter.Game.init),
@@ -491,6 +541,45 @@ final class LibraryModel {
         }
         guard !Task.isCancelled, review != nil else { return }
         if let result { review?.apply(result, games: index.entries) } else { review?.leaveUnsorted(games: index.entries) }
+    }
+
+    /// How long a scan waits under Sorting… for the server's words (it is then sorted on its name), and how often
+    /// the server is asked.
+    static let readingWait: Duration = .seconds(90)
+    static let readingPoll: Duration = .seconds(1)
+
+    /// Scans (no text on their first pages) wait under *Sorting…* ("Reading scanned pages…") for the words the
+    /// server's OCR reads on those pages (#56): uploaded at import, a book asked about is read first, ~4 s a page.
+    /// A book the server says needs no reading, or failed, stops waiting.
+    private func readFirstPages(of files: [RulebookSorter.File]) async -> [String: String] {
+        let scans = files.filter(\.text.isEmpty).map(\.fileName)
+        guard preparation.isAvailable, !scans.isEmpty else { return [:] }
+        let storage = storage, preparation = preparation
+        let ids: [String: String] = await Task.detached(priority: .userInitiated) {
+            Dictionary(uniqueKeysWithValues: scans.compactMap { name in
+                (try? Data(contentsOf: storage.url(for: name))).map { (name, RulebookServer.id(of: $0)) }
+            })
+        }.value
+        var waiting = Set(ids.keys)
+        for name in waiting { review?.setReading(name, true) }
+        defer { for name in ids.keys { review?.setReading(name, false) } }
+        var words: [String: String] = [:]
+        let clock = ContinuousClock(), end = clock.now + Self.readingWait
+        while !waiting.isEmpty, !Task.isCancelled, clock.now < end {
+            for name in waiting {
+                // nil: not uploaded yet (or unreachable): ask again.
+                guard let id = ids[name], let status = try? await preparation.status(id: id) else { continue }
+                if let text = status.firstPages {
+                    words[name] = text
+                } else if status.isWorking {
+                    continue
+                }
+                waiting.remove(name)
+                review?.setReading(name, false)
+            }
+            if !waiting.isEmpty { try? await Task.sleep(for: Self.readingPoll) }
+        }
+        return words
     }
 
     // Review edits (S14).
@@ -515,6 +604,8 @@ final class LibraryModel {
         for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
         let storage = storage
         for b in batch.skipped { Task { await storage.delete(fileName: b.fileName) } }
+        forgetOnServer(batch.skipped.map(\.fileName))
+        followOCR(batch.groups.flatMap(\.books).map(\.fileName))
         review = nil
         if batch.preferredGameID == nil, created.count == 1, batch.groups.count == 1, let id = created.first {
             afterReview = { [weak self] in self?.openAdded(id) }
@@ -529,6 +620,7 @@ final class LibraryModel {
         afterReview = nil
         let storage = storage
         for name in batch.fileNames { Task { await storage.delete(fileName: name) } }
+        forgetOnServer(batch.fileNames)
     }
 
     /// The review sheet is gone: one new game opens now (`open` false: the shared review closed over another

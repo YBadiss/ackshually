@@ -51,6 +51,8 @@ public struct ImportBatch: Sendable, Equatable {
     /// Not added (flagged as not a rulebook, or skipped by hand). Their copies are removed on Add.
     public private(set) var skipped: [Book] = []
     public private(set) var origin: Origin = .sorting
+    /// Files under *Sorting…* whose first pages the server is reading (scans): the sorter waits for their words.
+    public private(set) var reading: Set<String> = []
     /// Something was changed in the sheet (a move, rename, role change or skip), not just the app's sorting:
     /// Cancel asks before discarding, and the sheet can't be swiped away (#31).
     public private(set) var hasEdits = false
@@ -73,6 +75,11 @@ public struct ImportBatch: Sendable, Equatable {
     }
 
     public var isSorting: Bool { !sorting.isEmpty }
+
+    /// Marks a file still sorting as being read by the server (or not any more).
+    public mutating func setReading(_ fileName: String, _ isReading: Bool) {
+        if isReading, sorting.contains(where: { $0.fileName == fileName }) { reading.insert(fileName) } else { reading.remove(fileName) }
+    }
     /// Every copied file, in any state.
     public var fileNames: [String] { (sorting + groups.flatMap(\.books) + skipped).map(\.fileName) }
     /// Books that Add would add.
@@ -90,6 +97,7 @@ public struct ImportBatch: Sendable, Equatable {
         let byFile = Dictionary(suggestions.map { ($0.fileName, $0) }, uniquingKeysWith: { a, _ in a })
         let pending = sorting
         sorting = []
+        reading = []
         var placed = false
         for var book in pending {
             guard let s = byFile[book.fileName] else { placeUnsorted(book, games: games); continue }
@@ -119,6 +127,7 @@ public struct ImportBatch: Sendable, Equatable {
     public mutating func leaveUnsorted(games: [LibraryEntry]) {
         let pending = sorting
         sorting = []
+        reading = []
         for b in pending { placeUnsorted(b, games: games) }
         origin = .unsorted
     }
