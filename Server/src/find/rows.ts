@@ -12,6 +12,8 @@
 export type Role = 'core' | 'add_on'
 
 export interface FoundRow {
+  /** The base game's name ("Root" for Riverfolk's rules too): the app groups the books under it (S14). */
+  game: string | null
   title: string
   role: Role
   url: string
@@ -117,6 +119,7 @@ export function checkRow(raw: unknown, seen: string): RowCheck {
   if (!seen.includes(host)) return { rejected: 'unseen host' }
 
   const base = {
+    game: str(r.game, 100),
     title,
     role: role(r.role),
     url: url.toString(),

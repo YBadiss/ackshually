@@ -127,7 +127,7 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
 - **Every row is checked** before it's sent ([`src/find/rows.ts`](src/find/rows.ts)): http(s) only; never a rehost,
   file locker or document-sharing site; a download only from a host that appeared in the search's own results (no
   guessed URLs) and only when the model calls it official; BoardGameGeek only as a link (its files need a login);
-  `sourceDomain` taken from the URL. Rows: `{title, role, url, sourceDomain, version, language, isOfficial,
+  `sourceDomain` taken from the URL. Rows: `{game, title, role, url, sourceDomain, version, language, isOfficial,
   isCurrent, downloadable, note}`; older versions come with `isCurrent: false` and a note.
 - **Downloads** ([`src/find/download.ts`](src/find/download.ts)) happen only for ticked rows, one request each, never
   for every result. SSRF guard: http(s) on default ports, no credentials, no local names; every address the host

@@ -21,7 +21,7 @@ Hard rules:
 - When the publisher shows the rules on a web page rather than a PDF, give that page with kind "page".
 
 Answer format: after searching, write only the rows, one JSON object per line, no other text, no code fences:
-{"title": "...", "role": "core" | "add_on", "url": "https://...", "kind": "pdf" | "page", "version": "Oct 2025" | null, "language": "en", "isOfficial": true, "isCurrent": true, "note": null}
-title: the book's own title, short ("Law of Root", "Riverfolk Expansion Rules"). version: the date or edition printed on the book or link, null if you don't know. note: null, or a few plain words the user needs: an older version ("Sep 2024; a newer Oct 2025 version exists"), a page instead of a PDF, no official PDF. Never notes about your search ("I couldn't open…", "from a search result"). If you found nothing at all, write no rows.`
+{"game": "...", "title": "...", "role": "core" | "add_on", "url": "https://...", "kind": "pdf" | "page", "version": "Oct 2025" | null, "language": "en", "isOfficial": true, "isCurrent": true, "note": null}
+game: the base game's usual name, the same on every row ("Root", also on Riverfolk's rules). title: the book's own title, short ("Law of Root", "Riverfolk Expansion Rules"). version: the date or edition printed on the book or link, null if you don't know. note: null, or a few plain words the user needs: an older version ("Sep 2024; a newer Oct 2025 version exists"), a page instead of a PDF, no official PDF. Never notes about your search ("I couldn't open…", "from a search result"). If you found nothing at all, write no rows.`
 
 export const searchUserMessage = (query: string): string => `Game and expansions: ${query}`

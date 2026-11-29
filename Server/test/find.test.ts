@@ -20,6 +20,7 @@ const fixture = new Uint8Array(readFileSync(join(import.meta.dirname, '../../eva
 const fixtureID = createHash('sha256').update(fixture).digest('hex')
 const seen = JSON.stringify({ results: ['https://ledergames.com/pages/resources', 'https://cdn.shopify.com/s/files/root-law.pdf', 'https://boardgamegeek.com/boardgame/237182/root'] }).toLowerCase()
 const row = (o: Record<string, unknown> = {}) => ({
+  game: 'Root',
   title: 'Law of Root',
   role: 'core',
   url: 'https://cdn.shopify.com/s/files/root-law.pdf',
@@ -39,6 +40,7 @@ describe('search rows', () => {
     assert.equal(c.row.sourceDomain, 'cdn.shopify.com')
     assert.equal(c.row.downloadable, true)
     assert.equal(c.row.role, 'core')
+    assert.equal(c.row.game, 'Root')
   })
 
   it('refuses rehosts, unseen hosts, unofficial downloads and non-web URLs', () => {
