@@ -124,7 +124,9 @@ final class ServerRouteUITests: UITestCase {
     }
 
     /// Find Online (S15) against the stub, as the owner uses it: Cancel closes the sheet (it didn't, #57); then search,
-    /// Download 2, each file's steps, and one Create Woodland Court, which closes the sheet on the new game's page.
+    /// Open in Browser on a result and Done, which closes only the browser (it closed the whole sheet: owner's
+    /// TestFlight report), Download 2, each file's steps, and one Create Woodland Court, which closes the sheet on the
+    /// new game's page.
     /// The books are never uploaded: the server processed them.
     func testFindOnlineCreatesTheGame() {
         app.launchArguments = ["-emptyLibrary", "YES", "-isolatedCredentials", "YES", "-serverURL", stub.url, "-devToken", "fake-ok"]
@@ -148,6 +150,19 @@ final class ServerRouteUITests: UITestCase {
         let download = app.buttons["findDownload"]
         XCTAssertTrue(download.waitForExistence(timeout: 10))
         XCTAssertTrue(waitFor(download, \.label, "Download 2"), download.label)
+
+        // Look at a result in the in-app browser, then Done: back on the results, ticks as they were.
+        let preview = app.buttons["preview-woodland-law.pdf"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        preview.tap()
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 15), "the browser is up")
+        done.tap()
+        XCTAssertTrue(waitGone(done), "the browser closes")
+        XCTAssertTrue(download.waitForExistence(timeout: 5), "still on the results")
+        XCTAssertEqual(download.label, "Download 2", "ticks kept")
+        XCTAssertTrue(query.exists)
+
         download.tap()
 
         let create = app.buttons["confirmFound"]

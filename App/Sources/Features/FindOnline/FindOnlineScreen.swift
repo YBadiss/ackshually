@@ -30,10 +30,8 @@ struct FindOnlineScreen: View {
             }
         }
         .alert("Dictation", item: $speech.error) { _ in } message: { Text($0) }
-        .sheet(item: $preview) { page in
-            SafariPreview(url: page.url) { preview = nil }
-                .ignoresSafeArea()
-        }
+        // The in-app browser, presented by UIKit from inside this sheet (see SafariPresenter): its Done closes only it.
+        .background(SafariPresenter(page: $preview).accessibilityHidden(true))
         .onDisappear { stopDictation() }
     }
 
