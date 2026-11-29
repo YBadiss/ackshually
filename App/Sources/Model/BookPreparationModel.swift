@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// One viewer's books on the server (S2, #56): uploaded when the viewer opens, then their OCR progress polled
+/// Books on the server (S2, #56), a viewer's or a just-added import's: uploaded, then their OCR progress polled
 /// while the server reads scanned pages ("Reading scanned pages 3/8"), and each OCR'd copy handed back once read,
 /// so the library keeps the book with its text layer (PDFKit search and selection, and no second reading after
 /// the server forgets the book). The PDF is readable and askable the whole time; highlights on pages not read
@@ -36,17 +36,19 @@ final class BookPreparationModel {
         self.interval = interval
     }
 
-    /// Uploads `books` and follows their OCR. `onCopy`: a library book's OCR'd copy (file name, bytes).
-    func start(_ books: [Book], onCopy: @escaping @MainActor (String, Data) -> Void) {
+    /// Uploads `books` and follows their OCR. `onCopy`: a library book's OCR'd copy (file name, bytes). `onFinish`:
+    /// every book is read (or failed, or forgotten) and its copy handed back; not called when stopped.
+    func start(_ books: [Book], onCopy: @escaping @MainActor (String, Data) -> Void,
+               onFinish: (@MainActor () -> Void)? = nil) {
         task?.cancel()
         progress = nil
-        guard preparation.isAvailable, !books.isEmpty else { return }
+        guard preparation.isAvailable, !books.isEmpty else { onFinish?(); return }
         let preparation = preparation
         let interval = interval
         task = Task { [weak self] in
             var pending = books.map { (book: $0, id: RulebookServer.id(of: $0.pdf)) }
             for b in pending {
-                do { try await preparation.upload(b.book.pdf) } catch { return }
+                do { try await preparation.upload(b.book.pdf) } catch { await MainActor.run { onFinish?() }; return }
             }
             while !pending.isEmpty, !Task.isCancelled {
                 var done = 0, total = 0, waiting = true
@@ -72,7 +74,9 @@ final class BookPreparationModel {
                 if pending.isEmpty { break }
                 try? await Task.sleep(for: interval)
             }
-            if let self, !Task.isCancelled { self.progress = nil }
+            guard !Task.isCancelled else { return }
+            self?.progress = nil
+            onFinish?()
         }
     }
 

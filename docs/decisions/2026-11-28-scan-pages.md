@@ -10,3 +10,5 @@ OCR stays where every scanned PDF is read (decision 2026-11-28 OCR on the server
 elsewhere take the same path.
 
 **Replaces:** "Scan (#56) later" in S14's ways in.
+
+*Upload timing extended to every import by [2026-11-29 OCR at import](2026-11-29-ocr-at-import.md).*

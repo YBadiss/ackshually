@@ -283,6 +283,32 @@ describe('OCR queue', () => {
     assert.equal(q.status('b').state, 'checking', 'forgotten')
   })
 
+  // S14: the app names a scanned book at import from its first pages, without waiting for the whole book.
+  it('gives the words of the first two pages as soon as they are read', async () => {
+    const f = fakeEngine()
+    const q = new OcrQueue({ engine: f.engine, onDone: () => {}, log: () => {} })
+    q.add('scan', await rasterize(fixture, 72, [1, 2, 3]))
+    await settle()
+    assert.equal(q.status('scan').firstPages, undefined, 'nothing read yet')
+    f.release()
+    await settle()
+    assert.equal(q.status('scan').firstPages, undefined, 'page 2 still to read')
+    f.release()
+    await settle()
+    assert.deepEqual(q.status('scan'), { state: 'reading', pages: 3, done: 2, firstPages: 'Battery\nBattery' })
+    f.release()
+    await q.idle()
+    assert.equal(q.status('scan').state, 'done')
+    assert.equal(q.status('scan').firstPages, 'Battery\nBattery', 'kept once done')
+
+    // A one-page scan: its only page is the first.
+    q.add('card', await rasterize(fixture, 72, [2]))
+    await settle()
+    f.release()
+    await q.idle()
+    assert.equal(q.status('card').firstPages, 'Battery')
+  })
+
   it('is off without an engine', () => {
     const q = new OcrQueue({ engine: null, onDone: () => {}, log: () => {} })
     q.add('x', fixture)

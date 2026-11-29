@@ -11,6 +11,7 @@ SCREENS.s14 = {t:'14 · Adding rulebooks', ms:'＋ with several PDFs · M3', li:
    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:4px 7px;margin-bottom:3px"><span class="cover" style="width:13px;height:17px;border-radius:2px;background:#fff;border:1px solid var(--line)"></span><span style="flex:1">Azul</span><span style="color:var(--accent);font-size:8px">Core ⌄</span></div>
    <div class="sect">Sorting…</div>
    <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:4px 7px;margin-bottom:3px;color:var(--muted)"><span class="cover" style="width:13px;height:17px;border-radius:2px;background:var(--line)"></span><span style="flex:1">dune-imperium.pdf</span><span>◌</span></div>
+   <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:4px 7px;margin-bottom:3px;color:var(--muted)"><span class="cover" style="width:13px;height:17px;border-radius:2px;background:var(--line)"></span><span style="flex:1">Scan 28 Nov<br><span style="font-size:7px">Reading scanned pages…</span></span><span>◌</span></div>
    <div style="color:var(--muted);font-size:8px;margin-top:4px">Suggested by Claude from titles and first pages. Check the groups.</div>
    </div>
   <div class="tap" style="top:160px;left:14px;width:30px"></div><div class="gest" style="top:166px;left:58px">long-press → Move to…</div>`};

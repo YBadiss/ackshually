@@ -31,11 +31,15 @@ public struct ServerOCRStatus: Codable, Equatable, Sendable {
     public var pages: Int
     /// Of those, pages read so far.
     public var done: Int
+    /// The words read on the book's first 2 pages, once those that need reading are read ("" when none does); nil
+    /// before, or from an older server. The sorter (S14) waits for it to name a scan at import.
+    public var firstPages: String?
 
-    public init(state: State, pages: Int = 0, done: Int = 0) {
+    public init(state: State, pages: Int = 0, done: Int = 0, firstPages: String? = nil) {
         self.state = state
         self.pages = pages
         self.done = done
+        self.firstPages = firstPages
     }
 
     /// Still working: checking, queued or reading.
@@ -107,7 +111,27 @@ public struct RulebookServer: Sendable {
     }
 
     /// Sends the book unless the server has it (checked by sha256 first, so an unchanged book is never resent).
+    /// Callers sending the same book at once (a viewer's OCR progress and its first answer) share one upload.
     public func upload(_ pdf: Data) async throws {
+        try await Self.uploads.once("\(baseURL.absoluteString) \(Self.id(of: pdf))") { try await send(pdf) }
+    }
+
+    /// Uploads in flight in this process, by server and book.
+    private static let uploads = InFlight()
+
+    private actor InFlight {
+        private var tasks: [String: Task<Void, Error>] = [:]
+
+        func once(_ key: String, _ work: @escaping @Sendable () async throws -> Void) async throws {
+            if let running = tasks[key] { return try await running.value }
+            let task = Task { try await work() }
+            tasks[key] = task
+            defer { tasks[key] = nil }
+            try await task.value
+        }
+    }
+
+    private func send(_ pdf: Data) async throws {
         let (_, head) = try await data("v1/rulebooks/\(Self.id(of: pdf))", method: "HEAD")
         if (head as? HTTPURLResponse)?.statusCode == 200 { return }
         var put = request("v1/rulebooks", method: "PUT")

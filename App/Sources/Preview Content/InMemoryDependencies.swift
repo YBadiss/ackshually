@@ -59,11 +59,20 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
 struct ScriptedSuggestions: RulebookSuggestions {
     var reply: Result<[RulebookSorter.Suggestion], RulebookSorter.SortError>?
     var delay: Duration = .zero
+    /// The files of every call, as the sorter got them (tests).
+    let asked = Asked()
+
+    final class Asked: Sendable {
+        private let calls = Mutex<[[RulebookSorter.File]]>([])
+        var files: [[RulebookSorter.File]] { calls.withLock { $0 } }
+        func record(_ files: [RulebookSorter.File]) { calls.withLock { $0.append(files) } }
+    }
 
     var isAvailable: Bool { reply != nil }
 
     func suggest(_ files: [RulebookSorter.File], games: [RulebookSorter.Game],
                  preferredGameID: String?) async throws -> [RulebookSorter.Suggestion] {
+        asked.record(files)
         if delay > .zero { try await Task.sleep(for: delay) }
         guard let reply else { throw CancellationError() }
         return try reply.get().filter { s in files.contains { $0.fileName == s.fileName } }

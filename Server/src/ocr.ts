@@ -29,13 +29,22 @@ export interface OcrStatus {
   pages: number
   /** Of those, pages read so far. */
   done: number
+  /** The words read on the book's first `leadPages` pages, once those of them that need OCR are read ('' when none
+   *  does). The app's rulebook sorter (S14) waits for it to name a scanned book at import, not for the whole book. */
+  firstPages?: string
 }
+
+/** Pages read for `firstPages`, and how much of their text is kept (as RulebookSorter.File). */
+export const leadPages = 2
+export const firstPagesLimit = 1500
 
 interface Job {
   id: string
   pdf: Uint8Array
   status: OcrStatus
   pages: number[]
+  /** OCR'd text of the lead pages read so far. */
+  lead: Map<number, string>
   wanted: number
   added: number
   abort: AbortController
@@ -83,6 +92,7 @@ export class OcrQueue {
       pdf,
       status: { state: 'checking', pages: 0, done: 0 },
       pages: [],
+      lead: new Map(),
       wanted: 0,
       added: this.seq++,
       abort: new AbortController(),
@@ -141,14 +151,20 @@ export class OcrQueue {
     const finish = (s: OcrStatus): void => {
       if (this.jobs.get(j.id) !== j) return
       this.jobs.delete(j.id)
-      this.finished.set(j.id, s)
+      this.finished.set(j.id, j.status.firstPages === undefined ? s : { ...s, firstPages: j.status.firstPages })
     }
+    // Pages are read in order, so the first ones come within seconds of the book's turn.
+    const leadNeeded = (): number[] => j.pages.filter((p) => p <= leadPages)
+    const leadText = (): string | undefined =>
+      leadNeeded().every((p) => j.lead.has(p))
+        ? leadNeeded().map((p) => j.lead.get(p)).join('\n').slice(0, firstPagesLimit)
+        : undefined
     try {
       if (j.status.state === 'checking') {
         const checks = await checkPages(j.pdf)
         j.pages = checks.filter((c) => c.needsOcr).map((c) => c.page)
         if (j.pages.length === 0) return finish({ state: 'none', pages: 0, done: 0 })
-        j.status = { state: 'queued', pages: j.pages.length, done: 0 }
+        j.status = { state: 'queued', pages: j.pages.length, done: 0, ...(leadNeeded().length ? {} : { firstPages: '' }) }
         this.o.log({ event: 'ocr_queued', id: j.id.slice(0, 12), pages: j.pages.length, of: checks.length })
         // Back in line: another book may be wanted more.
         if (this.next() !== j) return
@@ -157,7 +173,11 @@ export class OcrQueue {
       const r = await addTextLayer(j.pdf, j.pages, {
         engine: this.o.engine!,
         signal: j.abort.signal,
-        onPage: (done) => (j.status = { ...j.status, done }),
+        onPage: (done, _total, read) => {
+          if (read.page <= leadPages) j.lead.set(read.page, read.text)
+          const firstPages = j.status.firstPages ?? leadText()
+          j.status = { ...j.status, done, ...(firstPages === undefined ? {} : { firstPages }) }
+        },
       })
       if (j.abort.signal.aborted || this.jobs.get(j.id) !== j) return
       if (r.pdf !== j.pdf) this.o.onDone(j.id, r.pdf)

@@ -44,6 +44,20 @@ final class ImportBatchTests: XCTestCase {
     }
 
     /// PDFs shared while the sheet is open (#55): they join under Sorting… and the groups already made stay.
+    /// A scan waits under Sorting… while the server reads its first pages; placing the files ends it.
+    func testReadingMarksOnlyFilesStillSorting() {
+        var b = batch(["scan.pdf", "azul.pdf"])
+        b.setReading("scan.pdf", true)
+        b.setReading("gone.pdf", true)
+        XCTAssertEqual(b.reading, ["scan.pdf"])
+        b.setReading("scan.pdf", false)
+        XCTAssertEqual(b.reading, [])
+        b.setReading("scan.pdf", true)
+        b.apply([suggestion("scan.pdf", .new(name: "Power Grid"), .core)], games: [])
+        XCTAssertEqual(b.reading, [])
+        XCTAssertFalse(b.isSorting)
+    }
+
     func testAddedFilesSortIntoTheOpenBatch() {
         var b = batch(["azul.pdf"])
         b.apply([suggestion("azul.pdf", .new(name: "Azul"), .core)], games: [root])

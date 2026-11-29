@@ -101,7 +101,7 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`) → `{"id": sha256, "pages": n}` |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
-| `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done}}`: OCR progress; asking puts the book first in the OCR queue |
+| `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}}`: OCR progress (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
 | `DELETE /v1/rulebooks/<sha256>` | forget the book and cancel its OCR (the user removed it) |
 
