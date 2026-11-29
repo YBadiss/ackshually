@@ -26,5 +26,5 @@ With `mutool clean`, every page of 7 rulebooks read the same. On those already w
 kills when memory runs out; over the cap, the original is kept. Its two temporary files go on disk (deleted when it
 ends), not in `/dev/shm`, which is RAM.
 
-**Needs:** `mupdf-tools` on the droplet (Ubuntu 26.04: MuPDF 1.27, installed 2026-11-29; it segfaults recompressing some books' images, e.g. a Dilemme du Roi copy, which then stay as they came; MuPDF 1.28 handles them). `deploy.sh` warns when
+**Needs:** MuPDF 1.28.7's `mutool` on the droplet, built from source into `/usr/local/bin` (`Server/scripts/install-mupdf.sh`, installed 2026-11-29). Not Ubuntu 26.04's `mupdf-tools` (1.27): it segfaults recompressing some books' images (a Dilemme du Roi copy), which 1.28 shrinks (21.4 → 17.1 MB, 22 s, 310 MB). `deploy.sh` warns when
 it's missing; without it books are kept as they come.

@@ -122,7 +122,7 @@ mutool is capped at `SHRINK_MEMORY_MB` (800: it decodes the images, ~375 MB for 
 process the kernel kills when memory runs out, never the server. mutool works on two temporary files (the system's
 temporary folder, not `/dev/shm`, which would take RAM), deleted when it ends: the only time a rulebook is on disk. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
 Ghostscript was tried and rejected: it rewrites fonts and loses ligatures in the text ("first" read "rst").
-The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` (Ubuntu 26.04's `mupdf-tools`, 1.27; it segfaults on some books' images, which then stay as they came: 1.28 doesn't).
+The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` MuPDF 1.28.7 built from source in `/usr/local/bin` ([`scripts/install-mupdf.sh`](scripts/install-mupdf.sh)); not Ubuntu's `mupdf-tools` 1.27, which segfaults recompressing some books' images.
 
 **Find Online (#57):** the app asks for a game ("Root with Riverfolk and Underworld"); the server searches and,
 for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).

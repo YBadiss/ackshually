@@ -25,7 +25,7 @@ for v in ANTHROPIC_API_KEY; do
 done
 # Big rulebooks are shrunk with MuPDF (src/shrink.ts); without it they're kept as they come.
 if ! (mutool clean 2>&1 || true) | grep -q subsample-dpi; then
-  echo "Warning: no mutool with image subsampling: big rulebooks won't be shrunk (Server/README.md)" >&2
+  echo "Warning: no mutool with image subsampling: big rulebooks won't be shrunk (Server/scripts/install-mupdf.sh)" >&2
 fi
 CHECK
 
