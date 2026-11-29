@@ -180,6 +180,55 @@ final class FindOnlineModelTests: XCTestCase {
         XCTAssertNil(l.findOnline)
     }
 
+    /// Owner's TestFlight report: Cancel did nothing. Cancel (and a swipe down, and the close after Add) sets the
+    /// sheet's binding to false, which must hide the sheet and stop the search; the downloads go to S14 only from
+    /// `findOnlineDismissed`.
+    func testCancelClosesTheSheetAndStopsTheSearch() async throws {
+        let finder = ScriptedFinder(events: F.events, pause: .milliseconds(50))
+        let l = library(finder)
+        l.startFindOnline()
+        XCTAssertTrue(l.showsFindOnline(from: nil))
+        XCTAssertFalse(l.showsFindOnline(from: "some-game"), "not over a game page")
+        let m = try XCTUnwrap(l.findOnline)
+        m.query = F.query
+        m.search()
+        l.cancelFindOnline()
+        XCTAssertFalse(l.showsFindOnline(from: nil), "the sheet goes away")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(m.rows.isEmpty, "the search stopped")
+        l.findOnlineDismissed()
+        XCTAssertNil(l.findOnline)
+        XCTAssertNil(l.review)
+        l.startFindOnline()
+        XCTAssertTrue(l.showsFindOnline(from: nil), "it opens again")
+    }
+
+    /// Add's close goes the same way: the sheet hides, then the books reach S14 once it's gone.
+    func testClosingAfterAddHandsTheBooksOn() async throws {
+        let l = library(ScriptedFinder(events: F.events))
+        l.startFindOnline()
+        let m = try XCTUnwrap(l.findOnline)
+        m.query = F.query
+        m.search()
+        try await until { m.phase == .done }
+        m.add()
+        try await until { m.finished != nil }
+        l.cancelFindOnline()
+        XCTAssertFalse(l.showsFindOnline(from: nil))
+        l.findOnlineDismissed()
+        XCTAssertEqual(l.review?.groups.first?.books.count, 3, "the downloads aren't thrown away")
+    }
+
+    /// Open in Browser shows the row's own URL: the PDF for a direct link, the page for a link row; never anything
+    /// the in-app browser can't open.
+    func testThePreviewIsTheRowsURL() throws {
+        XCTAssertEqual(PreviewPage(F.law)?.url, F.law.url)
+        XCTAssertEqual(PreviewPage(F.link)?.url, F.link.url, "a link row opens its page")
+        var odd = F.law
+        odd.url = URL(string: "ftp://example.com/rules.pdf")!
+        XCTAssertNil(PreviewPage(odd))
+    }
+
     func testUnavailableWithoutAServer() {
         let l = library(ScriptedFinder(available: false))
         XCTAssertFalse(l.canFindOnline)

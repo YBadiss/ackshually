@@ -6,7 +6,8 @@ struct FindOnlineActions {
     var toggle: (_ id: String) -> Void
     var add: () -> Void
     var cancel: () -> Void
-    var open: (URL) -> Void
+    /// The in-app browser on a found book.
+    var open: (PreviewPage) -> Void
     /// nil: no dictation.
     var dictate: (() -> Void)?
 

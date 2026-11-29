@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A found book's download (S15), under its row once Add is tapped: waiting, a progress bar, done, or why it failed,
-/// with Open in Safari when the site refuses app downloads.
+/// with Open in Browser when the site refuses app downloads (the in-app browser gets past its bot check; share the PDF
+/// to the app from there).
 struct FoundDownloadStatus: View {
     var download: FindOnlineModel.Download
     /// For VoiceOver ("Downloading Law of Woodland Court").
@@ -31,7 +32,7 @@ struct FoundDownloadStatus: View {
                     .foregroundStyle(theme.colors.destructive)
                     .accessibilityIdentifier("foundError")
                 if openInBrowser {
-                    Button("Open in Safari", systemImage: "safari", action: onOpen)
+                    Button("Open in Browser", systemImage: "safari", action: onOpen)
                         .font(theme.font.footnote)
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("openInSafari")

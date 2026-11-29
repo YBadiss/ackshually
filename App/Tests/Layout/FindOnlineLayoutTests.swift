@@ -40,10 +40,31 @@ final class FindOnlineLayoutTests: XCTestCase {
                       "the older version says a newer one exists, unticked")
     }
 
+    /// Every row has Open in Browser beside its tick, apart from it (looking never ticks), inside the width, at the
+    /// default and the largest text size.
+    func testEveryRowCanBeOpenedInTheBrowser() async throws {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let h = await hosted(FindOnlineFixtures.results, typeSize: size)
+            var seen = 0
+            for row in FindOnlineFixtures.rows() {
+                let name = row.book.url.lastPathComponent
+                guard let rowFrame = h.frame("found-\(name)") else { continue }
+                let preview = try XCTUnwrap(h.frame("preview-\(name)"), "\(row.book.title) at \(size)")
+                seen += 1
+                XCTAssertFalse(preview.intersects(rowFrame.insetBy(dx: 1, dy: 1)), "the browser button isn't part of the tick's button")
+                XCTAssertLessThanOrEqual(preview.maxX, h.window.bounds.width + 0.5, "inside the width at \(size)")
+                XCTAssertGreaterThanOrEqual(preview.width, 43.5, "a full tap target")
+            }
+            XCTAssertGreaterThan(seen, 0)
+        }
+        let h = await hosted(FindOnlineFixtures.noPDF)
+        XCTAssertNotNil(h.frame("preview-moonlit-harbour"), "a link row has it too")
+    }
+
     func testAFailedDownloadShowsItsMessageAndSafari() async throws {
         let h = await hosted(FindOnlineFixtures.downloadFailed)
         XCTAssertNotNil(h.frame("foundError"))
-        XCTAssertNotNil(h.frame("openInSafari"))
+        XCTAssertTrue(h.elements.contains { $0.identifier == "openInSafari" && $0.label == "Open in Browser" })
         XCTAssertTrue(h.elements.contains { $0.label == "Add 1" })
     }
 

@@ -3,13 +3,15 @@ import AckshuallyCore
 
 /// A book Find Online found (S15): a tick (on when official and current), its title, Core / Add-on and the site it's
 /// from, the version and language, a note (an older version is flagged), and, once Add is tapped, its download:
-/// waiting, a progress bar, done, or why it failed. A link (BoardGameGeek, a publisher's page) has no tick: tapping
-/// it opens the page.
+/// waiting, a progress bar, done, or why it failed. Open in Browser (the trailing button, apart from the tick) shows the
+/// PDF or the page in the in-app browser before ticking. A link (BoardGameGeek, a publisher's page) has no tick:
+/// tapping it opens the page there too.
 struct FoundRulebookRow: View {
     var row: FindOnlineModel.Row
     /// Ticking is off while downloading.
     var isEnabled = true
     var onToggle: () -> Void
+    /// The in-app browser on this book's URL.
     var onOpen: () -> Void
     @Environment(\.theme) private var theme
 
@@ -17,19 +19,30 @@ struct FoundRulebookRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
-            Button(action: book.downloadable ? onToggle : onOpen) {
-                HStack(alignment: .top, spacing: theme.spacing.l) {
-                    leading
-                    details
+            HStack(alignment: .top, spacing: theme.spacing.m) {
+                Button(action: book.downloadable ? onToggle : onOpen) {
+                    HStack(alignment: .top, spacing: theme.spacing.l) {
+                        leading
+                        details
+                    }
+                    .contentShape(.rect)
                 }
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .disabled(book.downloadable && !isEnabled)
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(book.downloadable ? (row.isTicked ? "Ticked" : "Not ticked") : "Link")
+                .accessibilityHint(book.downloadable ? "" : "Opens in the browser")
+                .accessibilityIdentifier("found-\(book.url.lastPathComponent)")
+                // Its own button, so looking at a book never ticks it.
+                Button("Open in Browser", systemImage: "safari", action: onOpen)
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+                    .contentShape(.rect)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Open \(book.title) in Browser")
+                    .accessibilityIdentifier("preview-\(book.url.lastPathComponent)")
             }
-            .buttonStyle(.plain)
-            .disabled(book.downloadable && !isEnabled)
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(book.downloadable ? (row.isTicked ? "Ticked" : "Not ticked") : "Link")
-            .accessibilityHint(book.downloadable ? "" : "Opens in Safari")
-            .accessibilityIdentifier("found-\(book.url.lastPathComponent)")
             FoundDownloadStatus(download: row.download, title: book.title, onOpen: onOpen)
                 .padding(.leading, theme.size.tick + theme.spacing.l)
         }
