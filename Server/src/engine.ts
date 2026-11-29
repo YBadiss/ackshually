@@ -13,6 +13,7 @@ import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
 import { downloadPDF, FetchRefused, matchesBook } from './find/download.ts'
 import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/search.ts'
+import { type Shrinker, shrinkPDF } from './shrink.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
 // the answer and its highlights come back as one stream. The server holds the API key; rulebooks are kept in
@@ -24,7 +25,8 @@ import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/sea
 //   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection)
 //   DELETE /v1/rulebooks/<sha256> forget the book and cancel its OCR (the user removed it)
-//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}}
+//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}}; a big one is kept shrunk
+//                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?,
 //                                  pages?: "auto"} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
@@ -32,8 +34,9 @@ import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/sea
 //   POST /v1/rulebooks/search     {query} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
 //                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", message})
 //   POST /v1/rulebooks/fetch      {url, game?, title?} → the PDF (application/pdf; x-rulebook-id: its sha256,
-//                                 x-rulebook-pages, x-ocr-state), downloaded by the server, checked and stored like
-//                                 an upload; or an error with a short message for the row
+//                                 x-rulebook-pages, x-ocr-state), downloaded by the server, checked, shrunk when big
+//                                 and stored like an upload (the id is that of the bytes sent back); or an error with
+//                                 a short message for the row
 
 export class HttpError extends Error {
   readonly status: number
@@ -72,8 +75,8 @@ export class RulebookStore {
     return e.pdf
   }
 
-  put(pdf: Uint8Array): string {
-    const id = createHash('sha256').update(pdf).digest('hex')
+  /** Keeps `pdf` under `id` (default: its own sha256; a shrunk upload keeps the id of the bytes the app sent). */
+  put(pdf: Uint8Array, id: string = sha256(pdf)): string {
     if (!this.get(id)) {
       this.entries.set(id, { pdf, lastUsed: this.now(), version: 0 })
       this.bytes += pdf.length
@@ -119,6 +122,8 @@ export class RulebookStore {
     this.onDrop(id)
   }
 }
+
+const sha256 = (pdf: Uint8Array): string => createHash('sha256').update(pdf).digest('hex')
 
 interface BookRef {
   id: string
@@ -201,6 +206,8 @@ export interface EngineDeps {
   log: (fields: Record<string, unknown>) => void
   /** OCR for pages without a text layer; null turns it off. */
   ocr?: OcrEngine | null
+  /** Shrinks big rulebooks on arrival (shrink.ts); null or absent: kept as they come. */
+  shrinker?: Shrinker | null
   /** Find Online downloads: which addresses may be connected to (tests allow their loopback server). */
   isAllowedAddress?: (address: string) => boolean
 }
@@ -225,6 +232,15 @@ export class EngineRoutes {
       },
     })
     this.rulebooks.onDrop = (id) => this.ocr.cancel(id)
+  }
+
+  /** `pdf`, or its shrunk copy when it's big (parsed either way; the original must already parse). */
+  private async shrink(pdf: Uint8Array, rulebook: RulebookIndex, client: string) {
+    const c = this.deps.config
+    const started = Date.now()
+    const s = await shrinkPDF(pdf, rulebook, { shrinker: this.deps.shrinker ?? null, aboveBytes: c.shrinkAboveBytes, parse: (p) => this.parsed.get(p) })
+    if (s.outcome !== 'small') this.deps.log({ event: 'shrink', client, outcome: s.outcome, bytes: pdf.length, keptBytes: s.pdf.length, durationMs: Date.now() - started })
+    return s
   }
 
   private ocrStatus(id: string): OcrStatus {
@@ -293,15 +309,26 @@ export class EngineRoutes {
     }
     if (req.method === 'PUT' && path === '/v1/rulebooks') {
       const pdf = new Uint8Array(await readBody(req, this.deps.config.maxPDFBytes))
+      // The app knows the book by the sha256 of what it sent, whatever the server keeps.
+      const id = sha256(pdf)
+      let kept = this.rulebooks.get(id)
       let pages: number
-      try {
-        pages = (await this.parsed.get(pdf)).pageCount
-      } catch {
-        throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
+      if (kept) {
+        pages = (await this.parsed.get(kept)).pageCount
+      } else {
+        let rulebook: RulebookIndex
+        try {
+          rulebook = await this.parsed.get(pdf)
+        } catch {
+          throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
+        }
+        const s = await this.shrink(pdf, rulebook, client)
+        kept = s.pdf
+        pages = s.rulebook.pageCount
+        this.rulebooks.put(kept, id)
       }
-      const id = this.rulebooks.put(pdf)
-      this.ocr.add(id, pdf)
-      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, pages })
+      this.ocr.add(id, kept)
+      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages })
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id) }))
       return true
@@ -425,9 +452,11 @@ export class EngineRoutes {
       this.deps.log({ event: 'fetch_refused', client, reason: 'title mismatch' })
       throw new HttpError(422, 'invalid_request_error', `Doesn't look like ${names[0]}'s rules`)
     }
+    const downloaded = pdf.length
+    ;({ pdf, rulebook } = await this.shrink(pdf, rulebook, client))
     const id = this.rulebooks.put(pdf)
     this.ocr.add(id, pdf)
-    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, pages: rulebook.pageCount, source: new URL(finalURL).hostname })
+    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: downloaded, keptBytes: pdf.length, pages: rulebook.pageCount, source: new URL(finalURL).hostname })
     res.writeHead(200, {
       'content-type': 'application/pdf',
       'content-length': String(pdf.length),

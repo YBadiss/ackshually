@@ -6,6 +6,7 @@ import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
+import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import type { Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
@@ -54,6 +55,8 @@ export interface AppOptions {
   newChallenge?: () => string
   /** Tests: Find Online may download from their loopback server. */
   isAllowedAddress?: (address: string) => boolean
+  /** Shrinks big rulebooks on arrival; default: `mutool` per the config (tests pass a stand-in). */
+  shrinker?: Shrinker | null
 }
 
 async function readJSON(req: IncomingMessage, max: number): Promise<Record<string, unknown>> {
@@ -89,7 +92,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     newChallenge: options.newChallenge,
   })
   const ocr = config.ocrWorkers > 0 ? new TesseractJsEngine({ workers: config.ocrWorkers }) : null
-  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log, ocr, isAllowedAddress: options.isAllowedAddress })
+  const shrinker =
+    options.shrinker !== undefined
+      ? options.shrinker
+      : config.shrinkTool
+        ? mutoolShrinker({ bin: config.shrinkTool, dpi: config.shrinkDPI, timeoutMs: config.shrinkTimeoutMs })
+        : null
+  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
   // Find Online downloads (one per ticked row) cost no tokens: their own, larger per-minute allowance.
   const fetchLimiter = new RateLimiter(config.requestsPerMinute * 3)
 

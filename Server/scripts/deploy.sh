@@ -23,6 +23,10 @@ node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error(`
 for v in ANTHROPIC_API_KEY; do
   grep -qE "^$v=." "$env_file" || { echo "$v is not set in $env_file" >&2; exit 1; }
 done
+# Big rulebooks are shrunk with MuPDF (src/shrink.ts); without it they're kept as they come.
+if ! (mutool clean 2>&1 || true) | grep -q subsample-dpi; then
+  echo "Warning: no mutool with image subsampling: big rulebooks won't be shrunk (Server/README.md)" >&2
+fi
 CHECK
 
 ssh "$SERVER" "mkdir -p $DIR/Server $DIR/Engine $BASE/data"
