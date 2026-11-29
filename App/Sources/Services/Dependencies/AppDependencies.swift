@@ -12,6 +12,8 @@ struct AppDependencies: Sendable {
     var suggestions: any RulebookSuggestions
     /// Books on the server: upload, OCR progress, the OCR'd copy (#56).
     var preparation: any BookPreparation
+    /// Find Online: the server's rulebook search and downloads (#57).
+    var finder: any RulebookFinding
 
     static func live() -> AppDependencies {
         let credentials = LiveCredentials()
@@ -19,7 +21,8 @@ struct AppDependencies: Sendable {
         return AppDependencies(credentials: credentials, settings: settings, library: FileLibraryStorage(),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
-                               preparation: LiveBookPreparation(credentials: credentials))
+                               preparation: LiveBookPreparation(credentials: credentials),
+                               finder: LiveRulebookFinder(credentials: credentials))
     }
 }
 

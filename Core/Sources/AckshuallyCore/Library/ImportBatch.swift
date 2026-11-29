@@ -44,6 +44,8 @@ public struct ImportBatch: Sendable, Equatable {
         case suggested
         /// No suggestion (no server route, offline, an error): one game per file, the user sorts.
         case unsorted
+        /// Find Online (#57): placed by the search, which named the game and each book's role.
+        case found
     }
 
     public private(set) var sorting: [Book]
@@ -93,7 +95,7 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// Places every file still sorting: by its suggestion when there is one; otherwise as if unsorted.
     /// New games with the same name (ignoring case) share a group; existing games get one group each.
-    public mutating func apply(_ suggestions: [RulebookSorter.Suggestion], games: [LibraryEntry]) {
+    public mutating func apply(_ suggestions: [RulebookSorter.Suggestion], games: [LibraryEntry], found: Bool = false) {
         let byFile = Dictionary(suggestions.map { ($0.fileName, $0) }, uniquingKeysWith: { a, _ in a })
         let pending = sorting
         sorting = []
@@ -118,7 +120,7 @@ public struct ImportBatch: Sendable, Equatable {
                 }
             }
         }
-        origin = placed ? .suggested : .unsorted
+        origin = placed ? (found ? .found : .suggested) : .unsorted
         fixCore()
     }
 

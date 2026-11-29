@@ -1,0 +1,215 @@
+import Foundation
+
+/// One book Find Online found (#57): a row of the server's `POST /v1/rulebooks/search` (`Server/src/find/rows.ts`).
+/// The server has already checked it: an official site's PDF, or a link (BoardGameGeek, a publisher's page).
+public struct FoundRulebook: Codable, Equatable, Sendable, Identifiable {
+    /// The base game ("Root", also on Riverfolk's rules); nil from an older server.
+    public var game: String?
+    public var title: String
+    public var role: BookRole
+    public var url: URL
+    public var sourceDomain: String
+    public var version: String?
+    public var language: String?
+    public var isOfficial: Bool
+    /// False: a newer version of this book exists (the note says which).
+    public var isCurrent: Bool
+    /// A PDF the server can fetch; false: a page to open in Safari.
+    public var downloadable: Bool
+    public var note: String?
+
+    public var id: String { url.absoluteString }
+
+    /// Ticked by default: official, current and a PDF.
+    public var isSuggested: Bool { isOfficial && isCurrent && downloadable }
+
+    public init(game: String? = nil, title: String, role: BookRole, url: URL, sourceDomain: String, version: String? = nil,
+                language: String? = nil, isOfficial: Bool = true, isCurrent: Bool = true, downloadable: Bool = true, note: String? = nil) {
+        self.game = game
+        self.title = title
+        self.role = role
+        self.url = url
+        self.sourceDomain = sourceDomain
+        self.version = version
+        self.language = language
+        self.isOfficial = isOfficial
+        self.isCurrent = isCurrent
+        self.downloadable = downloadable
+        self.note = note
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case game, title, role, url, sourceDomain, version, language, isOfficial, isCurrent, downloadable, note
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        game = try c.decodeIfPresent(String.self, forKey: .game)
+        title = try c.decode(String.self, forKey: .title)
+        role = try c.decode(String.self, forKey: .role) == "add_on" ? .addOn : .core
+        url = try c.decode(URL.self, forKey: .url)
+        sourceDomain = try c.decodeIfPresent(String.self, forKey: .sourceDomain) ?? url.host() ?? ""
+        version = try c.decodeIfPresent(String.self, forKey: .version)
+        language = try c.decodeIfPresent(String.self, forKey: .language)
+        isOfficial = try c.decodeIfPresent(Bool.self, forKey: .isOfficial) ?? false
+        isCurrent = try c.decodeIfPresent(Bool.self, forKey: .isCurrent) ?? true
+        downloadable = try c.decodeIfPresent(Bool.self, forKey: .downloadable) ?? false
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(game, forKey: .game)
+        try c.encode(title, forKey: .title)
+        try c.encode(role == .addOn ? "add_on" : "core", forKey: .role)
+        try c.encode(url, forKey: .url)
+        try c.encode(sourceDomain, forKey: .sourceDomain)
+        try c.encodeIfPresent(version, forKey: .version)
+        try c.encodeIfPresent(language, forKey: .language)
+        try c.encode(isOfficial, forKey: .isOfficial)
+        try c.encode(isCurrent, forKey: .isCurrent)
+        try c.encode(downloadable, forKey: .downloadable)
+        try c.encodeIfPresent(note, forKey: .note)
+    }
+}
+
+/// What a search streams.
+public enum FindEvent: Equatable, Sendable {
+    /// Searching the web for `detail`, or reading a page on `detail` (a host).
+    case searching(String)
+    case reading(String)
+    case found(FoundRulebook)
+    /// The search finished with `rows` rows.
+    case done(rows: Int)
+}
+
+public struct FindError: Error, Equatable, Sendable, CustomStringConvertible {
+    /// Short, for the screen.
+    public var message: String
+    /// The site refuses downloads that aren't a person's: the link still opens in Safari.
+    public var openInBrowser: Bool
+
+    public init(_ message: String, openInBrowser: Bool = false) {
+        self.message = message
+        self.openInBrowser = openInBrowser
+    }
+
+    public var description: String { message }
+}
+
+/// The server's NDJSON lines → `FindEvent`s. A line that isn't valid JSON, or a row that doesn't decode, is skipped
+/// (the rest of the search still shows); an `error` line ends the search.
+public struct FindLineParser: Sendable {
+    public private(set) var skipped = 0
+    public private(set) var finished = false
+
+    public init() {}
+
+    public mutating func parse(_ line: String) throws -> FindEvent? {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        guard let obj = try? JSONSerialization.jsonObject(with: Data(trimmed.utf8)) as? [String: Any],
+              let type = obj["type"] as? String else {
+            skipped += 1
+            return nil
+        }
+        switch type {
+        case "progress":
+            let detail = obj["detail"] as? String ?? ""
+            return obj["stage"] as? String == "read" ? .reading(detail) : .searching(detail)
+        case "row":
+            guard let row = obj["row"], let data = try? JSONSerialization.data(withJSONObject: row),
+                  let found = try? JSONDecoder().decode(FoundRulebook.self, from: data) else {
+                skipped += 1
+                return nil
+            }
+            return .found(found)
+        case "done":
+            finished = true
+            return .done(rows: obj["rows"] as? Int ?? 0)
+        case "error":
+            throw FindError(obj["message"] as? String ?? "The search stopped early. Try again.")
+        default:
+            return nil
+        }
+    }
+}
+
+/// A book the server downloaded for a ticked row: stored there by `id` (its sha256), so asking about it later needs
+/// no upload; `data` is kept in the library.
+public struct FetchedRulebook: Sendable, Equatable {
+    public var id: String
+    public var pages: Int
+    public var data: Data
+
+    public init(id: String, pages: Int, data: Data) {
+        self.id = id
+        self.pages = pages
+        self.data = data
+    }
+}
+
+extension RulebookServer {
+    /// Find Online: the server searches the web for the game's official rulebooks; rows stream in as they're found.
+    public func search(_ query: String) -> AsyncThrowingStream<FindEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    var req = request("v1/rulebooks/search", method: "POST")
+                    req.setValue("application/json", forHTTPHeaderField: "content-type")
+                    req.httpBody = try JSONSerialization.data(withJSONObject: ["query": query])
+                    req.timeoutInterval = max(timeout, 180)
+                    let (bytes, response) = try await authorized(req) { try await session.bytes(for: $0) }
+                    let http = response as? HTTPURLResponse
+                    guard http?.statusCode == 200 else {
+                        var body = ""
+                        for try await line in bytes.lines { body += line }
+                        throw ClaudeAPIError(status: http?.statusCode ?? 0, body: body,
+                                             retryAfter: http?.value(forHTTPHeaderField: "retry-after").flatMap(TimeInterval.init))
+                    }
+                    var parser = FindLineParser()
+                    for try await line in bytes.lines {
+                        if let event = try parser.parse(line) { continuation.yield(event) }
+                    }
+                    if !parser.finished { throw FindError("The search stopped early. Try again.") }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// One ticked row: the server downloads it, checks it's the game's PDF and keeps it; `progress` gets 0…1 as the
+    /// bytes arrive. Throws `FindError` with a short message for the row.
+    public func fetch(_ row: FoundRulebook, game: String?, progress: @Sendable (Double) -> Void = { _ in }) async throws -> FetchedRulebook {
+        var req = request("v1/rulebooks/fetch", method: "POST")
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        var body: [String: String] = ["url": row.url.absoluteString, "title": row.title]
+        if let game { body["game"] = game }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        req.timeoutInterval = max(timeout, 120)
+        let (bytes, response) = try await authorized(req) { try await session.bytes(for: $0) }
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 0
+        var data = Data()
+        let expected = Double(http?.expectedContentLength ?? -1)
+        var last = 0.0
+        for try await byte in bytes {
+            data.append(byte)
+            if status == 200, expected > 0, data.count % 65_536 == 0 {
+                let f = Double(data.count) / expected
+                if f - last >= 0.02 { last = f; progress(min(f, 1)) }
+            }
+        }
+        guard status == 200 else {
+            let error = ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self))
+            if status == 401 || status == 429 || status >= 500 && error.errorType == "api_error" { throw error }
+            throw FindError(error.message ?? "Couldn't download it", openInBrowser: error.errorType == "site_blocked")
+        }
+        progress(1)
+        let id = http?.value(forHTTPHeaderField: "x-rulebook-id") ?? Self.id(of: data)
+        return FetchedRulebook(id: id, pages: Int(http?.value(forHTTPHeaderField: "x-rulebook-pages") ?? "") ?? 0, data: data)
+    }
+}
