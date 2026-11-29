@@ -21,5 +21,10 @@ With `mutool clean`, every page of 7 rulebooks read the same. On those already w
 
 **Replaces:** the 50 MB Find Online cap (2026-11-29 Find Online, S15) and the 64 MB upload cap.
 
-**Needs:** a MuPDF on the droplet whose `mutool clean` has `--color-image-subsample-dpi` (`deploy.sh` warns
-otherwise; without it books are kept as they come).
+**Memory:** the droplet has 1 GB of RAM, and the server already uses ~400 MB. mutool decodes images (375 MB for a
+21 MB book), so it runs one book at a time, capped at 500 MB (`SHRINK_MEMORY_MB`), as the first process the kernel
+kills when memory runs out; over the cap, the original is kept. Its two temporary files go on disk (deleted when it
+ends), not in `/dev/shm`, which is RAM.
+
+**Needs:** `mupdf-tools` on the droplet (Ubuntu 26.04: MuPDF 1.27, installed 2026-11-29; it segfaults recompressing some books' images, e.g. a Dilemme du Roi copy, which then stay as they came; MuPDF 1.28 handles them). `deploy.sh` warns when
+it's missing; without it books are kept as they come.

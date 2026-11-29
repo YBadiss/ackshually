@@ -11,7 +11,7 @@ import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import { hashToken } from '../src/auth.ts'
 import { loadConfig } from '../src/config.ts'
 import { createApp } from '../src/server.ts'
-import { mutoolShrinker, type Shrinker, shrinkPDF } from '../src/shrink.ts'
+import { mutoolCommand, mutoolShrinker, type Shrinker, shrinkPDF } from '../src/shrink.ts'
 import { RateLimiter, Store } from '../src/store.ts'
 
 // Big rulebooks are shrunk on arrival, and only kept shrunk when every page reads the same.
@@ -55,6 +55,17 @@ describe('shrinkPDF', () => {
   })
 })
 
+describe('mutool command', () => {
+  it('on Linux: capped memory, killed first when memory runs out; elsewhere as is', () => {
+    const [cmd, argv] = mutoolCommand('mutool', ['clean', 'in.pdf', 'out.pdf'], 500 * 1024 * 1024, 'linux')
+    assert.equal(cmd, '/bin/sh')
+    assert.match(argv[1]!, /oom_score_adj/)
+    assert.deepEqual(argv.slice(2), ['sh', String(500 * 1024), 'mutool', 'clean', 'in.pdf', 'out.pdf'])
+    assert.deepEqual(mutoolCommand('mutool', ['clean'], 500 * 1024 * 1024, 'darwin'), ['mutool', ['clean']])
+    assert.deepEqual(mutoolCommand('mutool', ['clean'], 0, 'linux'), ['mutool', ['clean']])
+  })
+})
+
 const hasMutool = (() => {
   try {
     execFileSync('mutool', ['clean'], { stdio: 'pipe' })
@@ -66,7 +77,7 @@ const hasMutool = (() => {
 
 describe('mutool', { skip: hasMutool ? false : 'no mutool with image subsampling (brew install mupdf-tools)' }, () => {
   it('subsamples a 600 dpi scan, and leaves the text of a text PDF as it was', async () => {
-    const shrinker = mutoolShrinker({ bin: 'mutool', dpi: 200, timeoutMs: 30_000 })
+    const shrinker = mutoolShrinker({ bin: 'mutool', dpi: 200, timeoutMs: 30_000, memoryBytes: 0 })
     const scan = await rasterize(fixture, 600)
     const scanned = await shrinkPDF(scan, await RulebookIndex.open(scan), { shrinker, aboveBytes: 0, parse: RulebookIndex.open })
     assert.equal(scanned.outcome, 'shrunk')
@@ -79,7 +90,7 @@ describe('mutool', { skip: hasMutool ? false : 'no mutool with image subsampling
   })
 
   it('a missing tool is a failure, not an error', async () => {
-    assert.equal(await mutoolShrinker({ bin: 'no-such-mutool', dpi: 200, timeoutMs: 5000 })(fixture), null)
+    assert.equal(await mutoolShrinker({ bin: 'no-such-mutool', dpi: 200, timeoutMs: 5000, memoryBytes: 0 })(fixture), null)
   })
 })
 

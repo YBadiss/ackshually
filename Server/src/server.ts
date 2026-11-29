@@ -96,7 +96,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     options.shrinker !== undefined
       ? options.shrinker
       : config.shrinkTool
-        ? mutoolShrinker({ bin: config.shrinkTool, dpi: config.shrinkDPI, timeoutMs: config.shrinkTimeoutMs })
+        ? mutoolShrinker({ bin: config.shrinkTool, dpi: config.shrinkDPI, timeoutMs: config.shrinkTimeoutMs, memoryBytes: config.shrinkMemoryBytes })
         : null
   const engine = new EngineRoutes({ config, record: (r) => store.record(r), log, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
   // Find Online downloads (one per ticked row) cost no tokens: their own, larger per-minute allowance.

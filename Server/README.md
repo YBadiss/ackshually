@@ -117,10 +117,12 @@ through MuPDF's `mutool clean` (`SHRINK_TOOL`; empty turns it off): images above
 subsampled to it and recompressed as JPEG, fonts and page content are left alone. The copy is kept only when it
 saves at least 10% and every page still reads the same words; otherwise, or when mutool is missing, fails or takes
 longer than `SHRINK_TIMEOUT_SECONDS` (60), the original is kept. An upload's copy keeps the id of the bytes the app
-sent (like an OCR'd copy); a fetch sends the copy back and its id is the copy's. mutool works on two files in
-`/dev/shm` (memory), deleted when it ends. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
+sent (like an OCR'd copy); a fetch sends the copy back and its id is the copy's. One book at a time; on Linux
+mutool is capped at `SHRINK_MEMORY_MB` (500: it decodes the images, ~375 MB for a 21 MB book) and is the first
+process the kernel kills when memory runs out, never the server. mutool works on two temporary files (the system's
+temporary folder, not `/dev/shm`, which would take RAM), deleted when it ends: the only time a rulebook is on disk. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
 Ghostscript was tried and rejected: it rewrites fonts and loses ligatures in the text ("first" read "rst").
-The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` (`mutool clean | grep subsample`).
+The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` (Ubuntu 26.04's `mupdf-tools`, 1.27; it segfaults on some books' images, which then stay as they came: 1.28 doesn't).
 
 **Find Online (#57):** the app asks for a game ("Root with Riverfolk and Underworld"); the server searches and,
 for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
@@ -147,7 +149,7 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
   first KB, ≤ `FETCH_MAX_MB` (150), readable, and at least half the words of the game or book title on its first two
   pages or in its file name.
 
-Rulebooks are kept in memory only, never on disk. Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
+Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
 again (it checks with `HEAD` first).
 

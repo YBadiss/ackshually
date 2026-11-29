@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -21,17 +20,32 @@ export interface MutoolOptions {
   /** Images above 1.5× this resolution are subsampled to it. */
   dpi: number
   timeoutMs: number
+  /** On Linux, mutool's memory cap (it decodes the images: ~375 MB for a 21 MB rulebook). Over it, mutool fails and
+   *  the original is kept. 0 = no cap. */
+  memoryBytes: number
 }
 
-/** Where mutool's two files go for the few seconds it runs: memory (`/dev/shm`) on Linux, so rulebooks still never
- *  reach the disk on the server; the system's temporary folder elsewhere (a developer's Mac). */
-const scratch = existsSync('/dev/shm') ? '/dev/shm' : tmpdir()
+/** The command that runs mutool. On Linux (the droplet: 1 GB of RAM, the server already ~400 MB) mutool gets a memory
+ *  cap and is the first process the kernel kills when memory runs out, never the server. */
+export function mutoolCommand(bin: string, args: string[], memoryBytes: number, platform = process.platform): [string, string[]] {
+  if (platform !== 'linux' || memoryBytes <= 0) return [bin, args]
+  // No core dump: it would hold the book's bytes (Ubuntu's MuPDF 1.27 segfaults on some books' images).
+  const script = 'echo 1000 > /proc/self/oom_score_adj 2>/dev/null; ulimit -c 0; ulimit -v "$1" || exit 1; shift; exec "$@"'
+  return ['/bin/sh', ['-c', script, 'sh', String(Math.floor(memoryBytes / 1024)), bin, ...args]]
+}
 
-/** `mutool clean` with image subsampling and JPEG recompression, in a private temporary folder deleted after. */
+/** `mutool clean` with image subsampling and JPEG recompression, one book at a time (memory), in a private
+ *  temporary folder deleted when it ends. On disk, not in `/dev/shm`: that would take the server's RAM. */
 export function mutoolShrinker(o: MutoolOptions): Shrinker {
   const dpi = `${Math.round(o.dpi * 1.5)},${o.dpi}`
-  return async (pdf) => {
-    const dir = await mkdtemp(join(scratch, 'ackshually-shrink-'))
+  let last: Promise<unknown> = Promise.resolve()
+  const one = (pdf: Uint8Array): Promise<Uint8Array | null> => {
+    const run = last.then(() => shrinkOnce(pdf))
+    last = run.catch(() => {})
+    return run
+  }
+  const shrinkOnce = async (pdf: Uint8Array): Promise<Uint8Array | null> => {
+    const dir = await mkdtemp(join(tmpdir(), 'ackshually-shrink-'))
     try {
       const input = join(dir, 'in.pdf')
       const output = join(dir, 'out.pdf')
@@ -44,8 +58,9 @@ export function mutoolShrinker(o: MutoolOptions): Shrinker {
         '--color-image-recompress-method', 'jpeg:80', '--gray-image-recompress-method', 'jpeg:80',
         input, output,
       ]
+      const [cmd, argv] = mutoolCommand(o.bin, args, o.memoryBytes)
       const ok = await new Promise<boolean>((resolve) => {
-        execFile(o.bin, args, { timeout: o.timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1 << 20 }, (e) => resolve(!e))
+        execFile(cmd, argv, { timeout: o.timeoutMs, killSignal: 'SIGKILL', maxBuffer: 1 << 20 }, (e) => resolve(!e))
       })
       return ok ? new Uint8Array(await readFile(output)) : null
     } catch {
@@ -54,6 +69,7 @@ export function mutoolShrinker(o: MutoolOptions): Shrinker {
       await rm(dir, { recursive: true, force: true })
     }
   }
+  return one
 }
 
 export interface ShrinkOptions {

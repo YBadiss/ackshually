@@ -37,11 +37,12 @@ export interface Config {
   /** Answer engine: largest rulebook upload, and the in-memory rulebook cache (total size, idle lifetime). */
   maxPDFBytes: number
   /** Big rulebooks are shrunk on arrival (shrink.ts): above this size, with this `mutool` ('' = off), images
-   *  subsampled to this resolution, given this long. */
+   *  subsampled to this resolution, given this long and this much memory (Linux). */
   shrinkAboveBytes: number
   shrinkTool: string
   shrinkDPI: number
   shrinkTimeoutMs: number
+  shrinkMemoryBytes: number
   rulebookCacheBytes: number
   rulebookTTLMinutes: number
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
@@ -118,6 +119,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     shrinkTool: env.SHRINK_TOOL?.trim() ?? 'mutool',
     shrinkDPI: number('SHRINK_DPI', 200),
     shrinkTimeoutMs: number('SHRINK_TIMEOUT_SECONDS', 60) * 1000,
+    shrinkMemoryBytes: number('SHRINK_MEMORY_MB', 500) * 1024 * 1024,
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
