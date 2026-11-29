@@ -40,7 +40,7 @@ struct FindOnlineSheet: View {
                     Section {
                         ForEach(content.rows) { row in
                             FoundRulebookRow(row: row, isEnabled: !isDownloading,
-                                             onToggle: { actions.toggle(row.id) }, onOpen: { actions.open(row.book.url) })
+                                             onToggle: { actions.toggle(row.id) }, onOpen: { if let page = PreviewPage(row.book) { actions.open(page) } })
                         }
                     } footer: {
                         Text("Ticked: official and current. Downloads come from the publishers' sites.")

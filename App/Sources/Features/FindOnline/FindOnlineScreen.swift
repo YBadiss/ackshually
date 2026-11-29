@@ -1,13 +1,14 @@
 import SwiftUI
 import AckshuallyCore
 
-/// Find Online (S15) bound to the library's `FindOnlineModel` (from the environment), with dictation and Safari for
-/// links. Closes itself once every ticked book is downloaded; the library then opens the review (S14).
+/// Find Online (S15) bound to the library's `FindOnlineModel` (from the environment), with dictation and the in-app
+/// browser (a sheet over it) for looking at a book before ticking it. Closes itself once every ticked book is
+/// downloaded; the library then opens the review (S14).
 struct FindOnlineScreen: View {
     @Environment(LibraryModel.self) private var library: LibraryModel?
-    @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @State private var speech = SpeechInput()
+    @State private var preview: PreviewPage?
 
     var body: some View {
         if let library, let model = library.findOnline {
@@ -22,11 +23,15 @@ struct FindOnlineScreen: View {
                     toggle: { model.toggle($0) },
                     add: { model.add() },
                     cancel: { stopDictation(); library.cancelFindOnline(); dismiss() },
-                    open: { openURL($0) },
+                    open: { preview = $0 },
                     dictate: { dictate(model) }))
                 .onChange(of: speech.transcript) { _, text in if speech.isRecording, !text.isEmpty { model.query = text } }
                 .onChange(of: model.finished != nil) { _, done in if done { dismiss() } }
                 .alert("Dictation", item: $speech.error) { _ in } message: { Text($0) }
+                .sheet(item: $preview) { page in
+                    SafariPreview(url: page.url) { preview = nil }
+                        .ignoresSafeArea()
+                }
                 .onDisappear { stopDictation() }
         } else {
             Color.clear
@@ -52,7 +57,7 @@ extension View {
     /// Presents Find Online while `library` has a search started here (`gameID` nil: My Games). Closing it hands the
     /// downloaded books to the review (S14), which this view presents next with `addRulebooksSheet`.
     func findOnlineSheet(_ library: LibraryModel, from gameID: String? = nil) -> some View {
-        sheet(isPresented: Binding(get: { library.findOnline != nil && library.findOnline?.gameID == gameID },
+        sheet(isPresented: Binding(get: { library.showsFindOnline(from: gameID) },
                                    set: { if !$0 { library.cancelFindOnline() } }),
               onDismiss: { library.findOnlineDismissed() }) {
             FindOnlineScreen()

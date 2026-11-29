@@ -42,8 +42,11 @@ final class LibraryModel {
         get { review != nil && reviewIsShared }
         set { if !newValue && reviewIsShared { cancelReview() } }
     }
-    /// Find Online (#57, S15) while its sheet is up: from My Games (`gameID` nil) or a game's page.
+    /// Find Online (#57, S15) while its sheet is up: from My Games (`gameID` nil) or a game's page. Kept until the
+    /// sheet is gone (`findOnlineDismissed`), which hands its downloads to the review.
     private(set) var findOnline: FindOnlineModel?
+    /// The Find Online sheet should show; false (Cancel, a swipe down, the close after the downloads) lets it go.
+    private var findOnlineShown = false
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
     /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
@@ -462,13 +465,22 @@ final class LibraryModel {
         error = nil
         undoBar = nil
         findOnline = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID)
+        findOnlineShown = true
     }
 
-    /// Cancel, or a swipe down: the search and downloads stop.
-    func cancelFindOnline() { findOnline?.cancel() }
+    /// Cancel, a swipe down, or the close once every ticked book is in: the sheet goes and the search and downloads
+    /// stop (finished downloads are kept for the review).
+    func cancelFindOnline() {
+        findOnline?.cancel()
+        findOnlineShown = false
+    }
+
+    /// The Find Online sheet is up over My Games (`gameID` nil) or that game's page.
+    func showsFindOnline(from gameID: String?) -> Bool { findOnlineShown && findOnline != nil && findOnline?.gameID == gameID }
 
     /// The Find Online sheet is gone: what it downloaded goes to the review (S14), already grouped.
     func findOnlineDismissed() {
+        findOnlineShown = false
         guard let find = findOnline else { return }
         findOnline = nil
         guard let done = find.finished else { return find.cancel() }
