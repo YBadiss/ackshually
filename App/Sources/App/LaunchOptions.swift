@@ -16,14 +16,14 @@ import AckshuallyCore
 ///   -ask "question"            ask right away
 ///   -present YES               show the demo answer instantly (no streaming)
 ///   -detent collapsed|medium|expanded,  -card N (0-based step)
-///   -noKey YES                 ignore every credential (bundled token, token override, API key)
+///   -noKey YES                 ignore every credential (App Attest, developer token, token override)
 ///   -shareSample YES           share the sample to the app as Mail would (a copy in Documents/Inbox → onOpenURL),
 ///                              over whatever the other arguments opened (#55)
 /// Debug builds only (UI tests; see `ServerConfig`, `CredentialStore`):
 ///   -serverURL http://127.0.0.1:N   a local stub instead of the ackshually server
-///   -appToken fake-token            replaces the bundled token (never a real one)
-///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real bundled token and App Attest
-///   -noAttest YES                   no App Attest on a device either (the bundled or saved token answers)
+///   -devToken fake-token            replaces the built-in developer token (never a real one)
+///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real developer token and App Attest
+///   -noAttest YES                   no App Attest on a device either (the developer or saved token answers)
 @MainActor
 enum LaunchOptions {
     /// Debug builds, test runs: `CONSOLE_LOG_PATH=/abs/file` appends the app's stderr to that file. With

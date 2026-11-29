@@ -6,13 +6,12 @@ import AckshuallyCore
 /// across questions and exchanged again only when it expires or the server refuses it (Core's
 /// `SessionAuthenticator`). Owned by the credentials (`LiveCredentials`, `InMemoryCredentials`).
 ///
-/// App Attest during the rollout (#7): when attestation fails and the build has a bundled token, the token is
-/// exchanged instead and the reason is kept for Settings, so the owner can tell whether attestation works.
+/// The last App Attest outcome is kept for Settings ("App Attest · device:…", or why it failed).
 final class ServerSessions: Sendable {
     /// How the last App Attest exchange went, for Settings.
     enum AttestOutcome: Equatable, Sendable {
         case attested(subject: String)
-        case fellBack(reason: String)
+        case failed(reason: String)
     }
 
     private let device: any AppAttestDevice
@@ -46,7 +45,7 @@ final class ServerSessions: Sendable {
         switch route.proof {
         case .token(let token):
             return SessionAuthenticator { try await client.dev(token: token) }
-        case .appAttest(let fallback):
+        case .appAttest:
             let attest = AppAttestExchange(client: client, device: device, store: keys)
             return SessionAuthenticator { [outcome] in
                 do {
@@ -54,16 +53,15 @@ final class ServerSessions: Sendable {
                     outcome.value.withLock { $0 = .attested(subject: s.subject) }
                     return s
                 } catch {
-                    // A rate limit or a network failure isn't attestation failing: the caller sees it.
-                    guard let fallback, Self.fallsBack(after: error) else { throw error }
-                    outcome.value.withLock { $0 = .fellBack(reason: Self.reason(error)) }
-                    return try await client.dev(token: fallback)
+                    // A rate limit or a network failure isn't attestation failing.
+                    if Self.isAttestFailure(error) { outcome.value.withLock { $0 = .failed(reason: Self.reason(error)) } }
+                    throw error
                 }
             }
         }
     }
 
-    static func fallsBack(after error: Error) -> Bool {
+    static func isAttestFailure(_ error: Error) -> Bool {
         if error is URLError || error is CancellationError { return false }
         if let e = error as? ClaudeAPIError, e.status == 429 || e.status >= 500 { return false }
         return true

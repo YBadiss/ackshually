@@ -32,10 +32,10 @@ final class ServerRouteUITests: UITestCase {
         try await super.tearDown()
     }
 
-    /// `token` stands in for the bundled one; nil = a build without a bundled token.
+    /// `token` stands in for the Debug build's developer token (the simulator can't attest); nil = none.
     private func launch(token: String?, ask: String? = "Can I pass?") {
         var args = ["-pdfPath", pdfPath, "-isolatedCredentials", "YES", "-serverURL", stub.url]
-        if let token { args += ["-appToken", token] }
+        if let token { args += ["-devToken", token] }
         if let ask { args += ["-ask", ask] }
         app.launchArguments = args
         app.launch()
@@ -63,9 +63,9 @@ final class ServerRouteUITests: UITestCase {
         }
     }
 
-    /// Default experience: the bundled token answers through the server, nothing to enter; Answer Details and
-    /// Settings both say so.
-    func testBundledTokenAnswersThroughServer() {
+    /// The simulator's route: the Debug build's developer token, exchanged for a session, answers through the
+    /// server; Answer Details and Settings both say so.
+    func testDevTokenAnswersThroughServer() {
         launch(token: "fake-ok")
         XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["verdict"].label, "Yes, you may pass.")
@@ -85,12 +85,12 @@ final class ServerRouteUITests: UITestCase {
         let active = app.staticTexts["activeRoute"]
         XCTAssertTrue(active.waitForExistence(timeout: 3))
         XCTAssertEqual(active.label, "Answers by ackshually server")
-        XCTAssertEqual(app.staticTexts["activeRouteDetail"].label, "Built into this app · 127.0.0.1")
+        XCTAssertEqual(app.staticTexts["activeRouteDetail"].label, "Debug build token · 127.0.0.1")
         // The developer options stay folded away when the app is set up.
         XCTAssertFalse(any("tokenOverrideField").exists)
     }
 
-    /// No bundled token: asking opens Settings with the question kept; a token override saved there becomes
+    /// No developer token: asking opens Settings with the question kept; a token override saved there becomes
     /// the active route and answers through the server.
     func testTokenOverrideBecomesActiveRoute() {
         launch(token: nil)

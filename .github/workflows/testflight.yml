@@ -43,19 +43,19 @@ jobs:
       - uses: ./.github/actions/xcode-setup
 
       # Secrets go to files only: the git-ignored Secrets.xcconfig (read by Config/Base.xcconfig) and the .p8 key
-      # in the runner's temp folder. GitHub masks secret values in the log; nothing here prints them.
+      # in the runner's temp folder. GitHub masks secret values in the log; nothing here prints them. The build
+      # carries no long-lived token (#7): the app answers with App Attest.
       - name: Write signing config and API key
         env:
           DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
-          ACKSHUALLY_APP_TOKEN: ${{ secrets.ACKSHUALLY_APP_TOKEN }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
-          for v in DEVELOPMENT_TEAM ACKSHUALLY_APP_TOKEN ASC_KEY_ID ASC_KEY_P8_BASE64; do
+          for v in DEVELOPMENT_TEAM ASC_KEY_ID ASC_KEY_P8_BASE64; do
             [ -n "${!v}" ] || { echo "::error::Repository secret $v is not set"; exit 1; }
           done
           umask 077
-          printf 'DEVELOPMENT_TEAM = %s\nACKSHUALLY_APP_TOKEN = %s\n' "$DEVELOPMENT_TEAM" "$ACKSHUALLY_APP_TOKEN" > App/Config/Secrets.xcconfig
+          printf 'DEVELOPMENT_TEAM = %s\n' "$DEVELOPMENT_TEAM" > App/Config/Secrets.xcconfig
           key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
           grep -q 'BEGIN PRIVATE KEY' "$key" || { echo "::error::ASC_KEY_P8_BASE64 doesn't decode to a .p8 key"; exit 1; }
@@ -93,10 +93,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" ACKSHUALLY_COMMIT="$ACKSHUALLY_COMMIT" \
             ACKSHUALLY_BUILD_DATE="$ACKSHUALLY_BUILD_DATE" | xcbeautify --renderer github-actions
-          # The bundled token must be in the build: App Attest's fallback until a TestFlight build is confirmed
-          # attesting (#7); then this check and the token go.
-          token=$(/usr/libexec/PlistBuddy -c 'Print :AckshuallyAppToken' "$ARCHIVE/Products/Applications/Ackshually.app/Info.plist")
-          [ -n "$token" ] || { echo "::error::The archive has no bundled app token"; exit 1; }
+          # No long-lived token in a shipped build (#7): the developer token is Debug-only and the old key is gone.
+          plist="$ARCHIVE/Products/Applications/Ackshually.app/Info.plist"
+          if /usr/libexec/PlistBuddy -c 'Print :AckshuallyAppToken' "$plist" >/dev/null 2>&1; then
+            echo "::error::The archive still has the old AckshuallyAppToken key"; exit 1
+          fi
+          token=$(/usr/libexec/PlistBuddy -c 'Print :AckshuallyDevToken' "$plist" 2>/dev/null || true)
+          [ -z "$token" ] || { echo "::error::The archive carries a developer token"; exit 1; }
 
       - name: Export and upload to TestFlight
         if: ${{ !inputs.list_certificates }}

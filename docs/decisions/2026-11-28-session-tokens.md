@@ -4,4 +4,4 @@
 
 **Why:** Other frontends may come (a web app), and routes must not care which one calls. A bundled token is extractable, so a public build must not carry one. One server needs no self-verifying tokens, and a stored token can be revoked at once.
 
-**Status:** server built (#88); the app attests and exchanges (#7). Rollout: see [App Attest in the app](2026-11-28-app-attest-in-app.md).
+**Status:** done (#88, #90; the direct-token path removed 2026-11-29, see [No long-lived token](2026-11-29-no-long-lived-token.md)).

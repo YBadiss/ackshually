@@ -105,7 +105,7 @@ final class ViewerLayoutTests: XCTestCase {
     /// Settings: the Developer options are open when nothing is set up (the way to fix it is on screen)
     /// and folded away when the built-in token answers.
     func testSettingsOpensDeveloperOptionsOnlyWhenNothingIsSetUp() async throws {
-        for (status, open) in [(Fixtures.routeNone, true), (Fixtures.routeBundled, false)] {
+        for (status, open) in [(Fixtures.routeNone, true), (Fixtures.routeDevToken, false)] {
             let h = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
                 SettingsView(status: status, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
             }
@@ -120,7 +120,7 @@ final class ViewerLayoutTests: XCTestCase {
     func testSettingsShowsTheBuildLineLast() async throws {
         let text = Fixtures.buildInfo.text()
         let h = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
-            SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
+            SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
                          onDone: {}, buildInfo: text)
         }
         host = h
@@ -132,7 +132,7 @@ final class ViewerLayoutTests: XCTestCase {
         XCTAssertGreaterThan(line.frame.minY, effort.maxY, "the build line comes after the last row")
 
         let bare = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
-            SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+            SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
         }
         await bare.settle()
         XCTAssertNil(bare.element("buildInfo"))

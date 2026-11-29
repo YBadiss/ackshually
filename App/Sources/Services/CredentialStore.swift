@@ -2,11 +2,9 @@ import Foundation
 
 /// Where answers' credentials come from, in order (`AnswerRoute.resolve`):
 /// 1. App Attest, on a device that supports it (not the simulator): nothing to enter, nothing bundled;
-/// 2. the app token bundled with the build (`ServerConfig.bundledToken`): during the rollout (#7) also App
-///    Attest's fallback;
-/// 3. a developer token override saved in Settings → Developer (Keychain).
-/// Tokens are exchanged for a session at `/v1/auth/dev`. Answers always go through the server: there is no
-/// direct-to-Anthropic mode (run the server locally to test against it: `-serverURL`, `-appToken`).
+/// 2. Debug builds only: the developer token built in (`ServerConfig.devToken`), else one saved in Settings →
+///    Developer (Keychain), exchanged for a session at `/v1/auth/dev`. Release builds read neither (#7). Answers always go through the server: there is no
+/// direct-to-Anthropic mode (run the server locally to test against it: `-serverURL`, `-devToken`).
 ///
 /// Launch arguments: `-noKey YES` ignores all of them (the no-credential paths stay testable on any build).
 /// Debug builds: `-isolatedCredentials YES` (UI tests) keeps Keychain items under separate account names,
@@ -26,16 +24,25 @@ enum CredentialStore {
     static func active(attestSupported: Bool) -> ActiveCredential {
         if ignoresAll { return .none }
         if attestSupported { return .appAttest }
-        if ServerConfig.bundledToken != nil { return .bundledToken }
-        if saved(.tokenOverride) != nil { return .tokenOverride }
+        if ServerConfig.devToken != nil { return .devToken }
+        if savedOverride != nil { return .tokenOverride }
         return .none
     }
 
     /// App Attest or a token → the server, else nil (Settings opens on a real rulebook).
     static func route(attestSupported: Bool) -> AnswerRoute? {
         if ignoresAll { return nil }
-        return AnswerRoute.resolve(attestSupported: attestSupported, bundledToken: ServerConfig.bundledToken,
-                                   tokenOverride: saved(.tokenOverride), serverURL: ServerConfig.baseURL)
+        return AnswerRoute.resolve(attestSupported: attestSupported, devToken: ServerConfig.devToken,
+                                   tokenOverride: savedOverride, serverURL: ServerConfig.baseURL)
+    }
+
+    /// The token override, Debug builds only (Release has no Developer token field).
+    private static var savedOverride: String? {
+        #if DEBUG
+        saved(.tokenOverride)
+        #else
+        nil
+        #endif
     }
 
     /// The App Attest key's state (`KeychainAttestKeyStore`), JSON.

@@ -10,10 +10,9 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
 
     /// What the app shows the server to get a session.
     enum Proof: Hashable, Sendable {
-        /// App Attest (a real device). `fallback`: during the rollout (#7), a bundled token exchanged instead
-        /// when attestation fails, so a build never loses the ability to ask.
-        case appAttest(fallback: String?)
-        /// A developer token (`/v1/auth/dev`): the simulator, DEBUG builds, a token saved in Settings.
+        /// App Attest (a real device): the only credential a Release build has.
+        case appAttest
+        /// A developer token (`/v1/auth/dev`), Debug builds only: the simulator, a token saved in Settings.
         case token(String)
     }
 
@@ -31,12 +30,11 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
         func label(serverHost: String) -> String { self == .server ? "\(title) · \(serverHost)" : title }
     }
 
-    /// App Attest where the device supports it (the bundled token as its fallback); elsewhere the bundled token,
-    /// else a developer token override; otherwise none (Settings opens).
-    static func resolve(attestSupported: Bool, bundledToken: String?, tokenOverride: String?, serverURL: URL) -> AnswerRoute? {
-        let token = bundledToken.nonEmpty ?? tokenOverride.nonEmpty
-        if attestSupported { return .server(proof: .appAttest(fallback: token), url: serverURL) }
-        guard let token else { return nil }
+    /// App Attest where the device supports it; elsewhere the developer token, else a token override; otherwise
+    /// none (Settings opens).
+    static func resolve(attestSupported: Bool, devToken: String?, tokenOverride: String?, serverURL: URL) -> AnswerRoute? {
+        if attestSupported { return .server(proof: .appAttest, url: serverURL) }
+        guard let token = devToken.nonEmpty ?? tokenOverride.nonEmpty else { return nil }
         return .server(proof: .token(token), url: serverURL)
     }
 

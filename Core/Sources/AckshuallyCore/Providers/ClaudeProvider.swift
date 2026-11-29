@@ -1,7 +1,8 @@
 import Foundation
 
 /// How requests authenticate: straight to Anthropic with an API key (evals, local runs), or through the
-/// ackshually server (`Server/`) with an app token, which holds the API key and forwards the same request.
+/// ackshually server (`Server/`) with a bearer token, which must be a session token (bench exchanges its developer
+/// token first); the server holds the API key and forwards the same request.
 public enum Credential: Sendable, Equatable {
     case apiKey(String)
     case appToken(String)

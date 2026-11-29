@@ -42,21 +42,27 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Precedence
 
-    func testAppAttestWhereSupportedWithTheBundledTokenAsFallback() {
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, bundledToken: "b", tokenOverride: "o", serverURL: server),
-                       .server(proof: .appAttest(fallback: "b"), url: server))
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, bundledToken: nil, tokenOverride: nil, serverURL: server),
-                       .server(proof: .appAttest(fallback: nil), url: server), "a release build needs no token")
+    func testAppAttestWhereSupportedAndNoTokenWithIt() {
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, devToken: "d", tokenOverride: "o", serverURL: server),
+                       .server(proof: .appAttest, url: server), "a device attests: no token goes with it")
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, devToken: nil, tokenOverride: nil, serverURL: server),
+                       .server(proof: .appAttest, url: server), "a release build needs no token")
     }
 
-    func testWithoutAppAttestBundledThenOverride() {
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: "b", tokenOverride: "o", serverURL: server),
-                       .server(proof: .token("b"), url: server))
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: nil, tokenOverride: "o", serverURL: server),
+    func testWithoutAppAttestDevTokenThenOverride() {
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: "d", tokenOverride: "o", serverURL: server),
+                       .server(proof: .token("d"), url: server))
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: nil, tokenOverride: "o", serverURL: server),
                        .server(proof: .token("o"), url: server))
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, bundledToken: "", tokenOverride: "o", serverURL: server),
+        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: "", tokenOverride: "o", serverURL: server),
                        .server(proof: .token("o"), url: server))
-        XCTAssertNil(AnswerRoute.resolve(attestSupported: false, bundledToken: nil, tokenOverride: "", serverURL: server))
+        XCTAssertNil(AnswerRoute.resolve(attestSupported: false, devToken: nil, tokenOverride: "", serverURL: server))
+    }
+
+    /// Release builds carry no token (#7): the build setting is forced empty and `ServerConfig` reads it only in
+    /// Debug. Here (a Debug test build), the Info.plist key exists but is never a real token.
+    func testInfoPlistCarriesNoLegacyAppToken() {
+        XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "AckshuallyAppToken"), "the old key is gone")
     }
 
     func testTheServerAnswersThroughItsEngine() {
@@ -66,7 +72,6 @@ final class AnswerRouteTests: XCTestCase {
 
     func testDescriptionNeverContainsTheCredential() {
         XCTAssertFalse(AnswerRoute.server(proof: .token("ack_secret"), url: server).description.contains("ack_secret"))
-        XCTAssertFalse(AnswerRoute.server(proof: .appAttest(fallback: "ack_secret"), url: server).description.contains("ack_secret"))
     }
 
     func testBuiltInServerURLComesFromInfoPlist() {
