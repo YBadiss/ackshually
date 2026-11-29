@@ -2,24 +2,24 @@ import Foundation
 import Synchronization
 import AckshuallyCore
 
-/// Credentials kept in memory (previews, unit tests): a bundled token if given, what Settings saves, and App
+/// Credentials kept in memory (previews, unit tests): a developer token if given, what Settings saves, and App
 /// Attest when given a device (none by default, like the simulator).
 final class InMemoryCredentials: CredentialAccess {
     private let saved = Mutex<[CredentialItem: String]>([:])
-    let bundledToken: String?
+    let devToken: String?
     let serverURL: URL
     let sessions: ServerSessions
 
-    init(bundledToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.badyass.xyz")!,
+    init(devToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.badyass.xyz")!,
          attest: any AppAttestDevice = UnsupportedAttestDevice(), urlSession: URLSession = .shared) {
-        self.bundledToken = bundledToken
+        self.devToken = devToken
         self.serverURL = serverURL
         sessions = ServerSessions(device: attest, keys: InMemoryAttestKeyStore(), urlSession: urlSession)
     }
 
     var route: AnswerRoute? {
         let s = saved.withLock { $0 }
-        return AnswerRoute.resolve(attestSupported: sessions.attestSupported, bundledToken: bundledToken,
+        return AnswerRoute.resolve(attestSupported: sessions.attestSupported, devToken: devToken,
                                    tokenOverride: s[.tokenOverride], serverURL: serverURL)
     }
 
@@ -28,7 +28,7 @@ final class InMemoryCredentials: CredentialAccess {
     var status: RouteStatus {
         let s = saved.withLock { $0 }
         let active: ActiveCredential = sessions.attestSupported ? .appAttest
-            : bundledToken != nil ? .bundledToken
+            : devToken != nil ? .devToken
             : s[.tokenOverride] != nil ? .tokenOverride : .none
         return RouteStatus(active: active, serverHost: serverURL.host() ?? "", tokenOverrideSaved: s[.tokenOverride] != nil,
                            attest: sessions.lastAttestOutcome)

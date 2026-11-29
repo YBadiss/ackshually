@@ -153,8 +153,8 @@ scenarios: an empty library, and Root already in My Games with its Law of Root. 
 files sharing its suggested game are exactly the files of its expected game, and Root's go to the existing game in
 the second scenario), its role (core / add-on) and the not-a-rulebook flag. It sends only file names, PDF titles,
 page counts and the first two pages' text (≤1,500 characters each; ~4.5k input tokens for the set). Exits 1 when any
-file is wrong. `ANTHROPIC_API_KEY` calls Anthropic directly; `ACKSHUALLY_APP_TOKEN` + `--base-url` goes through the
-server, as the app does.
+file is wrong. `ANTHROPIC_API_KEY` calls Anthropic directly; `ACKSHUALLY_DEV_TOKEN` + `--base-url` goes through the
+server, as the app does (the developer token is exchanged for a session first; the server's `DEV_TOKENS` must list it).
 
 ## Results: what gets committed
 

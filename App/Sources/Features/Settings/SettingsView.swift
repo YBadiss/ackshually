@@ -49,9 +49,12 @@ struct SettingsView: View {
                 .listRowBackground(theme.colors.card)
                 Section {
                     DisclosureGroup("Developer", isExpanded: $showsDeveloper) {
+                        #if DEBUG
+                        // Debug builds only: Release builds answer with App Attest and read no token (#7).
                         CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: status.tokenOverrideSaved,
                                         fieldID: "tokenOverrideField", onSave: { onSave($0, .tokenOverride) },
                                         onRemove: { onRemove(.tokenOverride) })
+                        #endif
                         Button("Remove All Games", role: .destructive, action: askToRemoveAll)
                             .disabled(gameCount == 0)
                             .accessibilityIdentifier("removeAllGames")
@@ -65,7 +68,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("developerSection")
                 } footer: {
                     if showsDeveloper {
-                        Text("For development. The token built into the app comes first, then a token override, sent to the ackshually server and stored in this device's Keychain only.")
+                        Text("For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.")
                     }
                 }
                 .listRowBackground(theme.colors.card)
@@ -97,7 +100,7 @@ struct SettingsView: View {
 }
 
 #Preview("Bundled token") {
-    SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text())
         .themed()
 }

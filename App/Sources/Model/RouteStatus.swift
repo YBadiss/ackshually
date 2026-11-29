@@ -10,7 +10,7 @@ struct RouteStatus: Equatable {
 
     var title: String {
         switch active {
-        case .appAttest, .bundledToken, .tokenOverride: "Answers by ackshually server"
+        case .appAttest, .devToken, .tokenOverride: "Answers by ackshually server"
         case .none: "No answer service set up"
         }
     }
@@ -21,17 +21,22 @@ struct RouteStatus: Equatable {
             switch attest {
             case nil: "App Attest · this device · \(serverHost)"
             case .attested(let subject): "App Attest · \(subject) · \(serverHost)"
-            case .fellBack(let reason): "Built-in token (App Attest failed: \(reason)) · \(serverHost)"
+            case .failed(let reason): "App Attest failed: \(reason) · \(serverHost)"
             }
-        case .bundledToken: "Built into this app · \(serverHost)"
+        case .devToken: "Debug build token · \(serverHost)"
         case .tokenOverride: "Developer token · \(serverHost)"
-        case .none: "The sample rulebook still gets demo answers. Your own rulebooks need an access token (Developer, below)."
+        case .none:
+            #if DEBUG
+            "The sample rulebook still gets demo answers. Your own rulebooks need an access token (Developer, below)."
+            #else
+            "The sample rulebook still gets demo answers. Your own rulebooks need this device to verify the app with Apple (App Attest), which it can't."
+            #endif
         }
     }
 
     var footer: String? {
         switch active {
-        case .appAttest, .bundledToken, .tokenOverride:
+        case .appAttest, .devToken, .tokenOverride:
             "Your rulebooks go to the ackshually server, which keeps them for a while and asks Claude for you. It holds the Anthropic key and a daily limit."
         case .none: nil
         }
@@ -39,7 +44,7 @@ struct RouteStatus: Equatable {
 
     var systemImage: String {
         switch active {
-        case .appAttest, .bundledToken, .tokenOverride: "checkmark.seal.fill"
+        case .appAttest, .devToken, .tokenOverride: "checkmark.seal.fill"
         case .none: "exclamationmark.triangle.fill"
         }
     }

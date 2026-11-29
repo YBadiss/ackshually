@@ -8,7 +8,7 @@ usage:
             [--timeout SEC] [--no-schema] [--no-fallbacks] [--out DIR] [--resume DIR] [--base-url URL]
             [--pages all|auto] [--k N] [--neighbors N] [--max-pages N] [--excerpt pdf|text]
             [--full-if-coverage X] [--min-confidence X] [--no-page-fallback]
-            (env ACKSHUALLY_APP_TOKEN + --base-url: answer through the ackshually server)
+            (env ACKSHUALLY_DEV_TOKEN + --base-url: answer through the ackshually server)
   bench retrieve [--questions FILE] [--k N] [--neighbors N] [--explain QID,..]
                                    offline: pages page selection would send, retrieval recall
   bench report DIR                 regenerate DIR/report.md from DIR/results.jsonl
@@ -78,6 +78,12 @@ func resolveLocal(_ p: String) -> URL {
 }
 
 let fixturePath = benchDir.appendingPathComponent("fixtures/fake-rulebook.pdf")
+
+/// The server takes only session tokens: the developer token is exchanged once at /v1/auth/dev (sessions last
+/// SESSION_TTL_MINUTES, 60 by default, so a longer run needs a new one).
+func serverSession(_ baseURL: URL, devToken: String) async throws -> Credential {
+    .appToken(try await AuthClient(baseURL: baseURL, platform: .dev).dev(token: devToken).token)
+}
 
 switch cmd {
 case "fixture":
@@ -225,18 +231,19 @@ case "run":
         try FixtureRulebook.write(to: fixturePath)
     }
     let env = ProcessInfo.processInfo.environment
-    // ACKSHUALLY_APP_TOKEN + --base-url sends answers through the ackshually server (Server/), as the app does.
+    // ACKSHUALLY_DEV_TOKEN + --base-url sends answers through the ackshually server (Server/), as the app does.
     // The judge always calls Anthropic directly with ANTHROPIC_API_KEY.
-    let appToken = env["ACKSHUALLY_APP_TOKEN"].flatMap { $0.isEmpty ? nil : $0 }
-    if appToken != nil && baseURL.host == "api.anthropic.com" {
-        print("ACKSHUALLY_APP_TOKEN needs --base-url (the server's URL)"); exit(1)
+    let devToken = env["ACKSHUALLY_DEV_TOKEN"].flatMap { $0.isEmpty ? nil : $0 }
+    if devToken != nil && baseURL.host == "api.anthropic.com" {
+        print("ACKSHUALLY_DEV_TOKEN needs --base-url (the server's URL)"); exit(1)
     }
     let key = env["ANTHROPIC_API_KEY"] ?? ""
-    if key.isEmpty && (appToken == nil || !noJudge) {
+    if key.isEmpty && (devToken == nil || !noJudge) {
         log("⏸  ANTHROPIC_API_KEY is not set — nothing was sent. Export it and re-run the same command.")
         exit(2)
     }
-    let credential: Credential = appToken.map(Credential.appToken) ?? .apiKey(key)
+    let credential: Credential
+    if let devToken { credential = try await serverSession(baseURL, devToken: devToken) } else { credential = .apiKey(key) }
     let config = """
     - Date: \(Date())
     - Questions: `\(questions.lastPathComponent)`
@@ -264,8 +271,8 @@ case "sort":
     if !args.isEmpty { print("unknown arguments: \(args)\n\n\(usage)"); exit(1) }
     let env = ProcessInfo.processInfo.environment
     let credential: Credential
-    if let t = env["ACKSHUALLY_APP_TOKEN"], !t.isEmpty, baseURL.host != "api.anthropic.com" {
-        credential = .appToken(t)
+    if let t = env["ACKSHUALLY_DEV_TOKEN"], !t.isEmpty, baseURL.host != "api.anthropic.com" {
+        credential = try await serverSession(baseURL, devToken: t)
     } else if let k = env["ANTHROPIC_API_KEY"], !k.isEmpty {
         credential = .apiKey(k)
     } else {

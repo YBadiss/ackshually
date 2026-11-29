@@ -40,6 +40,6 @@ private struct SettingsSheetContent: View {
 #Preview("Nothing set up") { SettingsSheet {}.themed() }
 #Preview("Bundled token, dark") {
     SettingsSheet {}
-        .environment(\.dependencies, .inMemory(credentials: InMemoryCredentials(bundledToken: "fake")))
+        .environment(\.dependencies, .inMemory(credentials: InMemoryCredentials(devToken: "fake")))
         .themed().preferredColorScheme(.dark)
 }

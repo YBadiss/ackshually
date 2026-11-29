@@ -1,15 +1,14 @@
 import Foundation
 
-/// The ackshually server (`Server/`) and the app token that ships with the build (the simulator's and DEBUG
-/// builds' credential, and App Attest's fallback during the rollout, #7). Both come from build
-/// settings (`App/Config/Base.xcconfig`, the token from the git-ignored `Secrets.xcconfig`) through
-/// Info.plist (`AckshuallyServerURL`, `AckshuallyAppToken`).
+/// The ackshually server (`Server/`), and for Debug builds a developer token for the simulator (it can't attest).
+/// Both come from build settings (`App/Config/Base.xcconfig`, the token from the git-ignored `Secrets.xcconfig`)
+/// through Info.plist (`AckshuallyServerURL`, `AckshuallyDevToken`). Release builds carry no token (#7).
 ///
-/// Debug builds only (UI tests): `-serverURL http://127.0.0.1:…` points at a local stub and `-appToken …`
-/// replaces the bundled token with a fake one; `-isolatedCredentials YES` ignores the real bundled token.
+/// Debug builds only (UI tests): `-serverURL http://127.0.0.1:…` points at a local stub and `-devToken …`
+/// replaces the built-in developer token with a fake one; `-isolatedCredentials YES` ignores the real one.
 enum ServerConfig {
     static let urlKey = "AckshuallyServerURL"
-    static let tokenKey = "AckshuallyAppToken"
+    static let tokenKey = "AckshuallyDevToken"
 
     static var baseURL: URL {
         #if DEBUG
@@ -20,14 +19,16 @@ enum ServerConfig {
 
     static var host: String { baseURL.host() ?? baseURL.absoluteString }
 
-    /// The bundled token, nil when the build has none (empty or missing `Secrets.xcconfig`).
-    static var bundledToken: String? {
+    /// The developer token built into a Debug build; always nil in Release.
+    static var devToken: String? {
         #if DEBUG
         let d = UserDefaults.standard
-        if let t = d.string(forKey: "appToken") { return t.isEmpty ? nil : t }
+        if let t = d.string(forKey: "devToken") { return t.isEmpty ? nil : t }
         if d.bool(forKey: "isolatedCredentials") { return nil }
-        #endif
         return builtInToken
+        #else
+        return nil
+        #endif
     }
 
     private static let builtInURL: URL = {
@@ -38,10 +39,12 @@ enum ServerConfig {
         return u
     }()
 
+    #if DEBUG
     private static let builtInToken: String? = {
         let t = (Bundle.main.object(forInfoDictionaryKey: tokenKey) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        // An unset build setting can arrive literally as "$(ACKSHUALLY_APP_TOKEN)".
+        // An unset build setting can arrive literally as "$(ACKSHUALLY_DEV_TOKEN)".
         guard let t, !t.isEmpty, !t.hasPrefix("$(") else { return nil }
         return t
     }()
+    #endif
 }

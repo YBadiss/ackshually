@@ -29,7 +29,7 @@ targets:
       - path: Sources
     dependencies:
       - package: AckshuallyCore
-    # Server URL and the bundled app token (from the git-ignored Config/Secrets.xcconfig, optional).
+    # Server URL and, for Debug builds only, a developer token (from the git-ignored Config/Secrets.xcconfig, optional).
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
@@ -58,7 +58,7 @@ targets:
             LSItemContentTypes: [com.adobe.pdf]
         UIFileSharingEnabled: true
         AckshuallyServerURL: $(ACKSHUALLY_SERVER_URL)
-        AckshuallyAppToken: $(ACKSHUALLY_APP_TOKEN)
+        AckshuallyDevToken: $(ACKSHUALLY_DEV_TOKEN)
         AckshuallyCommit: $(ACKSHUALLY_COMMIT)
         AckshuallyBuildDate: $(ACKSHUALLY_BUILD_DATE)
     settings:
@@ -78,6 +78,8 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Config/Ackshually-Debug.entitlements
         Release:
           CODE_SIGN_ENTITLEMENTS: Config/Ackshually-Release.entitlements
+          # No long-lived token in a shipped build (#7): App Attest only. Wins over Secrets.xcconfig.
+          ACKSHUALLY_DEV_TOKEN: ""
   AckshuallyTests:
     type: bundle.unit-test
     platform: iOS

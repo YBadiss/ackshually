@@ -43,9 +43,9 @@ struct ScriptedAttestDevice: AppAttestDevice {
     func generateAssertion(_ keyID: String, clientDataHash: Data) async throws -> Data { Data("assertion".utf8) }
 }
 
-/// App Attest through `ServerSessions` and the credentials: attestation first, the rollout fallback to the bundled
-/// token when attestation is refused (and Settings says why), no fallback for a rate limit, one session source per
-/// route.
+/// App Attest through `ServerSessions` and the credentials: attestation, a refused attestation is an error that
+/// Settings explains (no token to fall back to), a rate limit isn't an attestation failure, one session source
+/// per route.
 final class ServerSessionsTests: XCTestCase {
     private let server = URL(string: "https://server.test")!
     private var urlSession: URLSession {
@@ -58,8 +58,8 @@ final class ServerSessionsTests: XCTestCase {
         AuthRouteStub.state.withLock { $0 = .init() }
     }
 
-    private func credentials(bundledToken: String? = "fake-bundled") -> InMemoryCredentials {
-        InMemoryCredentials(bundledToken: bundledToken, serverURL: server, attest: ScriptedAttestDevice(), urlSession: urlSession)
+    private func credentials(devToken: String? = nil) -> InMemoryCredentials {
+        InMemoryCredentials(devToken: devToken, serverURL: server, attest: ScriptedAttestDevice(), urlSession: urlSession)
     }
 
     func testAttestsWhereSupportedAndSettingsSaysSo() async throws {
@@ -73,14 +73,19 @@ final class ServerSessionsTests: XCTestCase {
         XCTAssertEqual(c.status.detail, "App Attest · device:abc · server.test")
     }
 
-    func testARejectedAttestationFallsBackToTheBundledToken() async throws {
+    func testARejectedAttestationIsAnErrorSettingsExplains() async throws {
         AuthRouteStub.state.withLock { $0.appleStatus = 401 }
-        let c = credentials()
-        let token = try await c.auth(for: try XCTUnwrap(c.route)).token()
-        XCTAssertEqual(token, "acks_3")
-        XCTAssertEqual(AuthRouteStub.state.withLock { $0.seen }.last, "/v1/auth/dev")
-        XCTAssertEqual(c.status.attest, .fellBack(reason: "App Attest rejected: nonce does not match the challenge"))
-        XCTAssertTrue(c.status.detail.hasPrefix("Built-in token (App Attest failed:"), c.status.detail)
+        let c = credentials(devToken: "fake-dev")
+        do {
+            _ = try await c.auth(for: try XCTUnwrap(c.route)).token()
+            XCTFail("expected the rejection")
+        } catch let e as ClaudeAPIError {
+            XCTAssertEqual(e.status, 401)
+            XCTAssertTrue(AnswerFailure(e, route: .server).opensSettings)
+        }
+        XCTAssertFalse(AuthRouteStub.state.withLock { $0.seen }.contains("/v1/auth/dev"), "no token to fall back to")
+        XCTAssertEqual(c.status.attest, .failed(reason: "App Attest rejected: nonce does not match the challenge"))
+        XCTAssertTrue(c.status.detail.hasPrefix("App Attest failed:"), c.status.detail)
     }
 
     func testARateLimitIsNotAnAttestationFailure() async throws {
@@ -93,17 +98,7 @@ final class ServerSessionsTests: XCTestCase {
             XCTAssertEqual(e.status, 429)
         }
         XCTAssertFalse(AuthRouteStub.state.withLock { $0.seen }.contains("/v1/auth/dev"))
-    }
-
-    func testWithoutAFallbackARejectedAttestationIsAnError() async throws {
-        AuthRouteStub.state.withLock { $0.appleStatus = 401 }
-        let c = credentials(bundledToken: nil)
-        do {
-            _ = try await c.auth(for: try XCTUnwrap(c.route)).token()
-            XCTFail("expected the rejection")
-        } catch let e as ClaudeAPIError {
-            XCTAssertEqual(AnswerFailure(e, route: .server).opensSettings, true)
-        }
+        XCTAssertNil(c.status.attest, "a rate limit says nothing about attestation")
     }
 
     func testOneSessionPerRouteReusedAcrossQuestions() async throws {
@@ -116,8 +111,8 @@ final class ServerSessionsTests: XCTestCase {
     }
 
     func testTheSimulatorExchangesTheToken() async throws {
-        let c = InMemoryCredentials(bundledToken: "fake-bundled", serverURL: server, urlSession: urlSession)
-        XCTAssertEqual(c.route, .server(proof: .token("fake-bundled"), url: server))
+        let c = InMemoryCredentials(devToken: "fake-dev", serverURL: server, urlSession: urlSession)
+        XCTAssertEqual(c.route, .server(proof: .token("fake-dev"), url: server))
         _ = try await c.auth(for: try XCTUnwrap(c.route)).token()
         XCTAssertEqual(AuthRouteStub.state.withLock { $0.seen }, ["/v1/auth/dev"])
     }

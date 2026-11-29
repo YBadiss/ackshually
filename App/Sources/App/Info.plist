@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AckshuallyAppToken</key>
-	<string>$(ACKSHUALLY_APP_TOKEN)</string>
+	<key>AckshuallyDevToken</key>
+	<string>$(ACKSHUALLY_DEV_TOKEN)</string>
 	<key>AckshuallyBuildDate</key>
 	<string>$(ACKSHUALLY_BUILD_DATE)</string>
 	<key>AckshuallyCommit</key>

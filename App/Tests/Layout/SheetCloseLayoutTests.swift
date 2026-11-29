@@ -27,7 +27,7 @@ final class SheetCloseLayoutTests: XCTestCase {
 
     func testSettingsClosesWithX() async throws {
         let h = await hosted {
-            SettingsView(status: Fixtures.routeBundled, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+            SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
         }
         try assertClosesWithX(h, "closeSettings", "Settings")
     }

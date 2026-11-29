@@ -11,14 +11,14 @@ final class DependenciesTests: XCTestCase {
         XCTAssertNil(none.provider(isSample: false), "a real rulebook without a credential: nobody answers")
         XCTAssertNil(none.claudeRoute)
 
-        let token = LiveAnswerProviders(credentials: InMemoryCredentials(bundledToken: "fake"), settings: InMemorySettings())
+        let token = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"), settings: InMemorySettings())
         XCTAssertEqual(token.provider(isSample: true)?.route, .server)
         // The server's answer engine (it joins the books, picks pages for a set too large to send whole and places
         // the highlights).
         XCTAssertTrue(token.provider(isSample: false)?.provider is ServerEngineProvider)
         XCTAssertEqual(token.serverHost, "ackshually.badyass.xyz")
 
-        let demo = LiveAnswerProviders(credentials: InMemoryCredentials(bundledToken: "fake"), settings: InMemorySettings(demoAnswers: true))
+        let demo = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"), settings: InMemorySettings(demoAnswers: true))
         XCTAssertEqual(demo.provider(isSample: true)?.route, .demo, "Demo Answers wins over a credential")
         XCTAssertTrue(demo.provider(isSample: false)?.provider is DemoProvider)
     }

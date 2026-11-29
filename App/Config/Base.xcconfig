@@ -1,12 +1,12 @@
 // Build settings for the app target (project.yml → configFiles). Read at runtime by `ServerConfig`
-// through Info.plist (AckshuallyServerURL, AckshuallyAppToken).
+// through Info.plist (AckshuallyServerURL, AckshuallyDevToken).
 
 // "//" starts a comment in xcconfig files, hence "$()".
 ACKSHUALLY_SERVER_URL = https:/$()/ackshually.badyass.xyz
 
-// The app token that ships with the build. Empty here; set it in the git-ignored Secrets.xcconfig
-// (copy Secrets.example.xcconfig). Without it the app needs a token or API key in Settings.
-ACKSHUALLY_APP_TOKEN =
+// A developer token for Debug builds in the simulator (it can't attest), exchanged at /v1/auth/dev. Empty here;
+// set it in the git-ignored Secrets.xcconfig. Release builds force it empty (project.yml): they use App Attest.
+ACKSHUALLY_DEV_TOKEN =
 
 // Which build this is, shown at the bottom of Settings (BuildInfo). The TestFlight workflow sets the commit
 // (short SHA) and the build date (yyyy-MM-dd, UTC); local builds say "dev".

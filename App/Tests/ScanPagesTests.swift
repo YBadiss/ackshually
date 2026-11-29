@@ -37,7 +37,10 @@ final class ScanPagesTests: XCTestCase {
 
     func testTitleIsTheDay() {
         let d = DateComponents(calendar: .current, year: 2026, month: 11, day: 28).date!
-        XCTAssertTrue(ScannedPDF.title(on: d).hasPrefix("Scan 28"), ScannedPDF.title(on: d))
+        // The day and month follow the locale ("Scan 28 nov." in French, "Scan Nov 28" on CI's en_US).
+        let title = ScannedPDF.title(on: d)
+        XCTAssertTrue(title.hasPrefix("Scan "), title)
+        XCTAssertTrue(title.contains("28"), title)
     }
 
     /// Save in the scanner: the PDF goes to the server (it starts reading while the user reviews) and the review opens
