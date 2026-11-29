@@ -36,6 +36,13 @@ export interface Config {
   dataFolder: string
   /** Answer engine: largest rulebook upload, and the in-memory rulebook cache (total size, idle lifetime). */
   maxPDFBytes: number
+  /** Big rulebooks are shrunk on arrival (shrink.ts): above this size, with this `mutool` ('' = off), images
+   *  subsampled to this resolution, given this long and this much memory (Linux). */
+  shrinkAboveBytes: number
+  shrinkTool: string
+  shrinkDPI: number
+  shrinkTimeoutMs: number
+  shrinkMemoryBytes: number
   rulebookCacheBytes: number
   rulebookTTLMinutes: number
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
@@ -107,12 +114,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dailyLimitTotal: number('DAILY_LIMIT_USD_TOTAL', 20),
     requestsPerMinute: number('REQUESTS_PER_MINUTE', 10),
     dataFolder: env.DATA_FOLDER?.trim() || './data',
-    maxPDFBytes: number('MAX_PDF_MB', 64) * 1024 * 1024,
+    maxPDFBytes: number('MAX_PDF_MB', 150) * 1024 * 1024,
+    shrinkAboveBytes: number('SHRINK_ABOVE_MB', 20) * 1024 * 1024,
+    shrinkTool: env.SHRINK_TOOL?.trim() ?? 'mutool',
+    shrinkDPI: number('SHRINK_DPI', 200),
+    shrinkTimeoutMs: number('SHRINK_TIMEOUT_SECONDS', 60) * 1000,
+    shrinkMemoryBytes: number('SHRINK_MEMORY_MB', 800) * 1024 * 1024,
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
     searchModel: env.SEARCH_MODEL?.trim() || 'claude-sonnet-5-5',
     searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),
-    fetchMaxBytes: number('FETCH_MAX_MB', 50) * 1024 * 1024,
+    fetchMaxBytes: number('FETCH_MAX_MB', 150) * 1024 * 1024,
   }
 }

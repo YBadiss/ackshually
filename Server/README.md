@@ -98,7 +98,7 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | Route | |
 |---|---|
 | `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing |
-| `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`) → `{"id": sha256, "pages": n}` |
+| `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`, 150) → `{"id": sha256, "pages": n}`; a big one is kept shrunk under the same id (below) |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}}`: OCR progress (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
@@ -111,13 +111,26 @@ into a copy of the PDF as invisible text, which replaces the upload under the sa
 one whose status was asked for last first. `ocr.state`: `checking`, `queued`, `reading`, `done`, `none` (nothing to
 read), `failed`, `off`. Like the PDFs, OCR results live in memory only.
 
+**Big rulebooks are shrunk on arrival** ([`src/shrink.ts`](src/shrink.ts)): publishers' print PDFs are often
+50–150 MB, mostly images. A rulebook over `SHRINK_ABOVE_MB` (20), uploaded or downloaded by Find Online, goes
+through MuPDF's `mutool clean` (`SHRINK_TOOL`; empty turns it off): images above 1.5× `SHRINK_DPI` (200) are
+subsampled to it and recompressed as JPEG, fonts and page content are left alone. The copy is kept only when it
+saves at least 10% and every page still reads the same words; otherwise, or when mutool is missing, fails or takes
+longer than `SHRINK_TIMEOUT_SECONDS` (60), the original is kept. An upload's copy keeps the id of the bytes the app
+sent (like an OCR'd copy); a fetch sends the copy back and its id is the copy's. One book at a time; on Linux
+mutool is capped at `SHRINK_MEMORY_MB` (800: it decodes the images, ~375 MB for a 21 MB book) and is the first
+process the kernel kills when memory runs out, never the server. mutool works on two temporary files (the system's
+temporary folder, not `/dev/shm`, which would take RAM), deleted when it ends: the only time a rulebook is on disk. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
+Ghostscript was tried and rejected: it rewrites fonts and loses ligatures in the text ("first" read "rst").
+The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` MuPDF 1.28.7 built from source in `/usr/local/bin` ([`scripts/install-mupdf.sh`](scripts/install-mupdf.sh)); not Ubuntu's `mupdf-tools` 1.27, which segfaults recompressing some books' images.
+
 **Find Online (#57):** the app asks for a game ("Root with Riverfolk and Underworld"); the server searches and,
 for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
 
 | Route | |
 |---|---|
 | `POST /v1/rulebooks/search` | `{query}` → NDJSON: `{type: "progress", stage: "search" \| "read", detail}`, then one `{type: "row", row}` per book, then `{type: "done", rows}` (or `{type: "error", message}` if it breaks after it started; an API error before any row comes back in Anthropic's shape, like `/v1/answer`). Counts against the per-minute limit and the daily caps |
-| `POST /v1/rulebooks/fetch` | `{url, game?, title?}` → the PDF (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
+| `POST /v1/rulebooks/fetch` | `{url, game?, title?}` → the PDF, shrunk when big (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
 
 - **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
   `SEARCH_MODEL` (Sonnet 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
@@ -133,10 +146,10 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
   for every result. SSRF guard: http(s) on default ports, no credentials, no local names; every address the host
   resolves to must be public (checked inside the socket's DNS lookup, so the address checked is the one connected
   to; IP literals checked directly); at most 4 redirects, each checked again; 60 s overall. Then: `%PDF-` in the
-  first KB, ≤ `FETCH_MAX_MB` (50), readable, and at least half the words of the game or book title on its first two
+  first KB, ≤ `FETCH_MAX_MB` (150), readable, and at least half the words of the game or book title on its first two
   pages or in its file name.
 
-Rulebooks are kept in memory only, never on disk. Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
+Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
 again (it checks with `HEAD` first).
 
