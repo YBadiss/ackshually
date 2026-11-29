@@ -78,7 +78,7 @@ final class ConsoleTourUITests: UITestCase {
         }
         let branch = app.buttons["branch-0"]
         dragUntil(0.98) { waitHittable(branch, false) }
-        XCTAssertFalse(branch.isHittable, "collapsed")
+        XCTAssertTrue(isOutOfReach(branch), "collapsed")
         let followUp = app.textFields["followUpField"]
         dragUntil(0.05) { waitHittable(followUp) }
         XCTAssertTrue(followUp.isHittable, "the follow-up field shows when expanded")

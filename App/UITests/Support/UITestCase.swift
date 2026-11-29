@@ -54,7 +54,19 @@ class UITestCase: XCTestCase {
     func waitForCard(_ value: String, timeout: TimeInterval = 5) -> Bool { wait(dots, "value == %@", value, timeout: timeout) }
 
     func waitHittable(_ e: XCUIElement, _ hittable: Bool = true, timeout: TimeInterval = 3) -> Bool {
-        wait(e, "hittable == %@", NSNumber(value: hittable), timeout: timeout)
+        guard !hittable else { return wait(e, "hittable == %@", NSNumber(value: true), timeout: timeout) }
+        let p = NSPredicate { [unowned self] _, _ in isOutOfReach(e) }
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: nil)], timeout: timeout) == .completed
+    }
+
+    /// Gone, empty or off screen, else not hittable. Asking `isHittable` of an element entirely off screen (a row of
+    /// a collapsed sheet) fails the test ("Activation point invalid and no suggested hit points") instead of
+    /// answering false, so the frame is checked first.
+    func isOutOfReach(_ e: XCUIElement) -> Bool {
+        guard e.exists else { return true }
+        let f = e.frame
+        if f.isEmpty || !app.windows.firstMatch.frame.intersects(f) { return true }
+        return !e.isHittable
     }
 
     /// Drags from an element to a point at `y` (fraction of the window height).
