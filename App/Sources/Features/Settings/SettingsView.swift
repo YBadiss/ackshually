@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Settings: which service answers (the bundled token, nothing to enter), demo mode, and a Developer
-/// disclosure with a token override. Keychain writes are the caller's.
+/// Settings: Appearance for everyone; for developers (Debug builds, or a session the server marks `developer`)
+/// also which service answers, demo mode, a Developer disclosure with a token override, and the answer engine.
+/// `sections` says which show (`SettingsSection.visible`). Keychain writes are the caller's.
 struct SettingsView: View {
     var status: RouteStatus
     @Binding var demo: Bool
+    /// Which sections show, in their order.
+    var sections: [SettingsSection] = SettingsSection.allCases
+    @Binding var appearance: AppearanceSetting
     var onSave: (String, CredentialItem) -> Void
     var onRemove: (CredentialItem) -> Void
     var onDone: () -> Void
@@ -15,12 +19,15 @@ struct SettingsView: View {
     var buildInfo = ""
     @State private var confirmingRemoveAll = false
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
-    @State private var showsDeveloper: Bool
+    @State private var developerExpanded: Bool
     @Environment(\.theme) private var theme
 
     init(status: RouteStatus, demo: Binding<Bool>, onSave: @escaping (String, CredentialItem) -> Void,
          onRemove: @escaping (CredentialItem) -> Void, onDone: @escaping () -> Void,
-         gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "") {
+         gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "",
+         sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system)) {
+        self.sections = sections
+        _appearance = appearance
         self.gameCount = gameCount
         self.buildInfo = buildInfo
         self.onRemoveAllGames = onRemoveAllGames
@@ -29,59 +36,16 @@ struct SettingsView: View {
         self.onSave = onSave
         self.onRemove = onRemove
         self.onDone = onDone
-        _showsDeveloper = State(initialValue: !status.isSetUp)
+        _developerExpanded = State(initialValue: !status.isSetUp)
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    RouteStatusRow(status: status)
-                } footer: {
-                    if let footer = status.footer { Text(footer) }
+                ForEach(sections) { section($0) }
+                if !buildInfo.isEmpty {
+                    Section {} footer: { VersionFooter(text: buildInfo) }
                 }
-                .listRowBackground(theme.colors.card)
-                Section {
-                    Toggle("Demo Answers", isOn: $demo)
-                } footer: {
-                    Text("Streams a scripted answer for the sample rulebook, with no API calls.")
-                }
-                .listRowBackground(theme.colors.card)
-                Section {
-                    DisclosureGroup("Developer", isExpanded: $showsDeveloper) {
-                        #if DEBUG
-                        // Debug builds only: Release builds answer with App Attest and read no token (#7).
-                        CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: status.tokenOverrideSaved,
-                                        fieldID: "tokenOverrideField", onSave: { onSave($0, .tokenOverride) },
-                                        onRemove: { onRemove(.tokenOverride) })
-                        #endif
-                        Button("Remove All Games", role: .destructive, action: askToRemoveAll)
-                            .disabled(gameCount == 0)
-                            .accessibilityIdentifier("removeAllGames")
-                            .confirmationDialog("Remove all \(gameCount) games?", isPresented: $confirmingRemoveAll,
-                                                titleVisibility: .visible) {
-                                Button("Remove All Games", role: .destructive, action: onRemoveAllGames)
-                            } message: {
-                                Text("Every rulebook PDF in My Games is removed from this device.")
-                            }
-                    }
-                    .accessibilityIdentifier("developerSection")
-                } footer: {
-                    if showsDeveloper {
-                        Text("For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.")
-                    }
-                }
-                .listRowBackground(theme.colors.card)
-                Section {
-                    LabeledContent("Model", value: "claude-sonnet-5-5")
-                    LabeledContent("Evidence", value: "JSON quotes")
-                    LabeledContent("Effort", value: "Low")
-                } header: {
-                    Text("Answer Engine")
-                } footer: {
-                    if !buildInfo.isEmpty { VersionFooter(text: buildInfo).padding(.top, theme.spacing.xl) }
-                }
-                .listRowBackground(theme.colors.card)
             }
             .scrollContentBackground(.hidden)
             .background(theme.colors.groupedBackground)
@@ -97,8 +61,94 @@ struct SettingsView: View {
     }
 
     private func askToRemoveAll() { confirmingRemoveAll = true }
+
+    @ViewBuilder private func section(_ section: SettingsSection) -> some View {
+        switch section {
+        case .appearance:
+            Section("Appearance") {
+                AppearancePicker(selection: $appearance)
+            }
+            .listRowBackground(theme.colors.card)
+        case .route:
+            Section {
+                RouteStatusRow(status: status)
+            } footer: {
+                if let footer = status.footer { Text(footer) }
+            }
+            .listRowBackground(theme.colors.card)
+        case .demoAnswers:
+            Section {
+                Toggle("Demo Answers", isOn: $demo)
+            } footer: {
+                Text("Streams a scripted answer for the sample rulebook, with no API calls.")
+            }
+            .listRowBackground(theme.colors.card)
+        case .developer:
+            developerSection
+        case .answerEngine:
+            Section {
+                LabeledContent("Model", value: "claude-sonnet-5-5")
+                LabeledContent("Evidence", value: "JSON quotes")
+                LabeledContent("Effort", value: "Low")
+            } header: {
+                Text("Answer Engine")
+            }
+            .listRowBackground(theme.colors.card)
+        }
+    }
+
+    private var developerSection: some View {
+        Section {
+            DisclosureGroup("Developer", isExpanded: $developerExpanded) {
+                #if DEBUG
+                // Debug builds only: Release builds answer with App Attest and read no token (#7).
+                CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: status.tokenOverrideSaved,
+                                fieldID: "tokenOverrideField", onSave: { onSave($0, .tokenOverride) },
+                                onRemove: { onRemove(.tokenOverride) })
+                #endif
+                Button("Remove All Games", role: .destructive, action: askToRemoveAll)
+                    .disabled(gameCount == 0)
+                    .accessibilityIdentifier("removeAllGames")
+                    .confirmationDialog("Remove all \(gameCount) games?", isPresented: $confirmingRemoveAll,
+                                        titleVisibility: .visible) {
+                        Button("Remove All Games", role: .destructive, action: onRemoveAllGames)
+                    } message: {
+                        Text("Every rulebook PDF in My Games is removed from this device.")
+                    }
+            }
+            .accessibilityIdentifier("developerSection")
+        } footer: {
+            if developerExpanded {
+                Text("For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.")
+            }
+        }
+        .listRowBackground(theme.colors.card)
+    }
 }
 
+#Preview("Everyone (not a developer)") {
+    @Previewable @State var appearance = AppearanceSetting.system
+    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: false),
+                 appearance: $appearance)
+        .themed()
+}
+#Preview("Everyone, dark") {
+    @Previewable @State var appearance = AppearanceSetting.dark
+    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: false),
+                 appearance: $appearance)
+        .themed()
+        .preferredColorScheme(.dark)
+}
+#Preview("Developer, dark") {
+    @Previewable @State var appearance = AppearanceSetting.dark
+    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: true),
+                 appearance: $appearance)
+        .themed()
+        .preferredColorScheme(.dark)
+}
 #Preview("Bundled token") {
     SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text())

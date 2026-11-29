@@ -24,11 +24,15 @@ public struct Session: Sendable, Equatable {
     public var expiresAt: Date
     /// `device:…` (App Attest), `dev:…` (a developer token).
     public var subject: String
+    /// The server lists the subject in `DEVELOPER_SUBJECTS`: the app shows its developer settings. Grants
+    /// nothing on the server; false when the server doesn't say.
+    public var developer: Bool
 
-    public init(token: String, expiresAt: Date, subject: String) {
+    public init(token: String, expiresAt: Date, subject: String, developer: Bool = false) {
         self.token = token
         self.expiresAt = expiresAt
         self.subject = subject
+        self.developer = developer
     }
 }
 

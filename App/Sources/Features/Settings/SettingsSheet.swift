@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// Settings bound to the app's credentials and settings (`AppDependencies`, from the environment).
+/// Settings bound to the app's credentials and settings (`AppDependencies`, from the environment) and the app's
+/// appearance (`AppearanceModel`, from the environment). Shows the sections this user has
+/// (`AppDependencies.settingsSections`).
 struct SettingsSheet: View {
     var onDone: () -> Void
     @Environment(\.dependencies) private var dependencies
     @Environment(LibraryModel.self) private var library: LibraryModel?
+    @Environment(AppearanceModel.self) private var appearance: AppearanceModel?
 
-    // The model built here is only kept the first time (`@State` below); later ones are dropped. The sheet's
-    // body rarely re-runs (environment changes), and building one only reads the credentials.
+    // The models built here are only kept the first time (`@State` below); later ones are dropped. The sheet's
+    // body rarely re-runs (environment changes), and building one only reads the credentials and settings.
     var body: some View {
         SettingsSheetContent(model: SettingsModel(credentials: dependencies.credentials, settings: dependencies.settings),
+                             appearance: appearance ?? AppearanceModel(settings: dependencies.settings),
+                             sections: dependencies.settingsSections,
                              gameCount: library?.games.count ?? 0, onRemoveAllGames: { library?.removeAllGames() },
                              onDone: onDone)
     }
@@ -18,12 +23,18 @@ struct SettingsSheet: View {
 private struct SettingsSheetContent: View {
     /// Seeded once per presentation (later inits of this view are discarded).
     @State private var model: SettingsModel
+    /// The app's (from the environment), else one for this presentation (previews).
+    @State private var appearance: AppearanceModel
+    var sections: [SettingsSection]
     var gameCount: Int
     var onRemoveAllGames: () -> Void
     var onDone: () -> Void
 
-    init(model: SettingsModel, gameCount: Int, onRemoveAllGames: @escaping () -> Void, onDone: @escaping () -> Void) {
+    init(model: SettingsModel, appearance: AppearanceModel, sections: [SettingsSection], gameCount: Int,
+         onRemoveAllGames: @escaping () -> Void, onDone: @escaping () -> Void) {
         _model = State(initialValue: model)
+        _appearance = State(initialValue: appearance)
+        self.sections = sections
         self.gameCount = gameCount
         self.onRemoveAllGames = onRemoveAllGames
         self.onDone = onDone
@@ -31,9 +42,11 @@ private struct SettingsSheetContent: View {
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var appearance = appearance
         SettingsView(status: model.status, demo: $model.demoAnswers,
                      onSave: { model.save($0, for: $1) }, onRemove: { model.save(nil, for: $0) }, onDone: onDone,
-                     gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text())
+                     gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text(),
+                     sections: sections, appearance: $appearance.setting)
     }
 }
 

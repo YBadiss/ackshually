@@ -15,7 +15,7 @@ protocol AnswerProviderFactory: Sendable {
 }
 
 /// The server's answer engine with the token the credentials give; the scripted demo only for the sample
-/// rulebook (or Demo Answers / `-demo YES`).
+/// rulebook (or Demo Answers / `-demo YES`, a developer setting: ignored for everyone else).
 struct LiveAnswerProviders: AnswerProviderFactory {
     /// The M1 answer config (`json` evidence, effort `low`: the server's engine defaults).
     static let model = "claude-sonnet-5-5"
@@ -24,6 +24,7 @@ struct LiveAnswerProviders: AnswerProviderFactory {
 
     func provider(isSample: Bool) -> (provider: any AnswerProvider, route: AnswerRoute.Kind)? {
         let demo = settings.demoAnswers
+            && SettingsSection.visible(for: settings).contains(.demoAnswers)
         if !demo, let (route, auth) = credentials.routeAuth {
             // The server joins the books, picks pages when a set is too large to send whole, and places the
             // highlights.

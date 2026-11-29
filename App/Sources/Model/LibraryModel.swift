@@ -63,6 +63,7 @@ final class LibraryModel {
     @ObservationIgnored private let suggestions: any RulebookSuggestions
     @ObservationIgnored private let preparation: any BookPreparation
     @ObservationIgnored private let finder: any RulebookFinding
+    @ObservationIgnored private let settings: any AppSettings
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
@@ -93,6 +94,7 @@ final class LibraryModel {
         suggestions = dependencies.suggestions
         preparation = dependencies.preparation
         finder = dependencies.finder
+        settings = dependencies.settings
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
         isLoaded = loadIndex
@@ -454,6 +456,11 @@ final class LibraryModel {
             addRulebooks([url], to: gameID)
             try? FileManager.default.removeItem(at: url)
         }
+    }
+
+    /// My Games shows the Settings button: this user has settings (`AppDependencies.settingsSections`).
+    var showsSettings: Bool {
+        SettingsSection.showsButton(SettingsSection.visible(for: settings))
     }
 
     /// Find Online is possible: the server route is set.
