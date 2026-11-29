@@ -25,7 +25,7 @@ export interface MutoolOptions {
   memoryBytes: number
 }
 
-/** The command that runs mutool. On Linux (the droplet: 1 GB of RAM, the server already ~400 MB) mutool gets a memory
+/** The command that runs mutool. On Linux (the droplet: 2 GB of RAM, the server alone ~400 MB) mutool gets a memory
  *  cap and is the first process the kernel kills when memory runs out, never the server. */
 export function mutoolCommand(bin: string, args: string[], memoryBytes: number, platform = process.platform): [string, string[]] {
   if (platform !== 'linux' || memoryBytes <= 0) return [bin, args]

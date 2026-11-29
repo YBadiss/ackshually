@@ -21,8 +21,8 @@ With `mutool clean`, every page of 7 rulebooks read the same. On those already w
 
 **Replaces:** the 50 MB Find Online cap (2026-11-29 Find Online, S15) and the 64 MB upload cap.
 
-**Memory:** the droplet has 1 GB of RAM, and the server already uses ~400 MB. mutool decodes images (375 MB for a
-21 MB book), so it runs one book at a time, capped at 500 MB (`SHRINK_MEMORY_MB`), as the first process the kernel
+**Memory:** the droplet was resized from 1 GB to 2 GB of RAM for this (2026-11-29); the server alone uses ~400 MB. mutool decodes images (375 MB for a
+21 MB book), so it runs one book at a time, capped at 800 MB (`SHRINK_MEMORY_MB`), as the first process the kernel
 kills when memory runs out; over the cap, the original is kept. Its two temporary files go on disk (deleted when it
 ends), not in `/dev/shm`, which is RAM.
 

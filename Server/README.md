@@ -118,7 +118,7 @@ subsampled to it and recompressed as JPEG, fonts and page content are left alone
 saves at least 10% and every page still reads the same words; otherwise, or when mutool is missing, fails or takes
 longer than `SHRINK_TIMEOUT_SECONDS` (60), the original is kept. An upload's copy keeps the id of the bytes the app
 sent (like an OCR'd copy); a fetch sends the copy back and its id is the copy's. One book at a time; on Linux
-mutool is capped at `SHRINK_MEMORY_MB` (500: it decodes the images, ~375 MB for a 21 MB book) and is the first
+mutool is capped at `SHRINK_MEMORY_MB` (800: it decodes the images, ~375 MB for a 21 MB book) and is the first
 process the kernel kills when memory runs out, never the server. mutool works on two temporary files (the system's
 temporary folder, not `/dev/shm`, which would take RAM), deleted when it ends: the only time a rulebook is on disk. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
 Ghostscript was tried and rejected: it rewrites fonts and loses ligatures in the text ("first" read "rst").

@@ -119,7 +119,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     shrinkTool: env.SHRINK_TOOL?.trim() ?? 'mutool',
     shrinkDPI: number('SHRINK_DPI', 200),
     shrinkTimeoutMs: number('SHRINK_TIMEOUT_SECONDS', 60) * 1000,
-    shrinkMemoryBytes: number('SHRINK_MEMORY_MB', 500) * 1024 * 1024,
+    shrinkMemoryBytes: number('SHRINK_MEMORY_MB', 800) * 1024 * 1024,
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
