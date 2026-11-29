@@ -66,7 +66,7 @@ export class Sessions {
     return Number(this.db.prepare(`DELETE FROM sessions WHERE subject = ?`).run(subject).changes)
   }
 
-  /** Startup: sessions of developer tokens no longer in APP_TOKENS end. */
+  /** Startup: sessions of developer tokens no longer in DEV_TOKENS end. */
   keepDevSubjects(names: Iterable<string>): void {
     const keep = new Set([...names].map((n) => `dev:${n}`))
     const rows = this.db.prepare(`SELECT DISTINCT subject FROM sessions WHERE subject LIKE 'dev:%'`).all() as { subject: string }[]

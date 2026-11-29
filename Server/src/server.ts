@@ -2,7 +2,6 @@ import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
 import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
-import { authenticate } from './auth.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
@@ -77,7 +76,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const limiter = options.limiter ?? new RateLimiter(config.requestsPerMinute)
   const now = options.now ?? Date.now
   const sessions = new Sessions(store.db, now)
-  sessions.keepDevSubjects(config.tokens.values())
+  sessions.keepDevSubjects(config.devTokens.values())
   const auth = new AuthRoutes({
     config,
     sessions,
@@ -102,13 +101,14 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       sendError(res, 401, 'authentication_error', 'App token expired', { 'www-authenticate': 'Bearer error="invalid_token"' })
       return undefined
     }
-    // Rollout only (#7): builds from before session tokens send their developer app token directly. Treated as an
-    // implicit /v1/auth/dev exchange. Removed once every build in use exchanges it.
-    const name = authenticate(req.headers.authorization, config.tokens)
-    if (name) return { subject: `dev:${name}`, platform: 'dev', expiresAt: Infinity }
-    sendError(res, 401, 'authentication_error', 'Missing or unknown app token')
+    sendError(res, 401, 'authentication_error', 'Missing or unknown session token')
     return undefined
   }
+
+  /** A developer subject has its own, smaller cap: a leaked dev token can't spend a device's share. */
+  const overDailyCap = (client: string): boolean =>
+    store.spentToday(client) >= (client.startsWith('dev:') ? config.dailyLimitPerDev : config.dailyLimitPerClient) ||
+    store.spentToday() >= config.dailyLimitTotal
 
   async function authRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const ip = clientIP(req)
@@ -136,7 +136,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
     }
-    if (path === '/v1/answer' && (store.spentToday(client) >= config.dailyLimitPerClient || store.spentToday() >= config.dailyLimitTotal)) {
+    if (path === '/v1/answer' && overDailyCap(client)) {
       log({ event: 'daily_limit', client })
       return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow")
     }
@@ -158,7 +158,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (wait > 0) {
       return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
     }
-    if (store.spentToday(client) >= config.dailyLimitPerClient || store.spentToday() >= config.dailyLimitTotal) {
+    if (overDailyCap(client)) {
       log({ event: 'daily_limit', client })
       return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow")
     }

@@ -1,7 +1,7 @@
 // Attested devices and sessions, on the server's database (run on the droplet, or locally against ./data).
 // Usage:
 //   npm run devices -- list
-//   npm run devices -- revoke <subject>   e.g. device:1a2b3c4d5e6f, or dev:<name> (also remove it from APP_TOKENS)
+//   npm run devices -- revoke <subject>   e.g. device:1a2b3c4d5e6f, or dev:<name> (also remove it from DEV_TOKENS)
 // A revoked device can't get a session again; its open sessions end at once.
 import { join, resolve } from 'node:path'
 import { Devices } from '../src/devices.ts'

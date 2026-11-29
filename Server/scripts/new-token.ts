@@ -1,4 +1,5 @@
-// Prints a new app token and the APP_TOKENS entry for the server's env file.
+// Prints a new developer token and its DEV_TOKENS entry for the server's env file (the simulator, local tools;
+// exchanged at /v1/auth/dev for a session). No shipped build carries one.
 // Usage: npm run token -- <client-name>   (e.g. yacine-iphone)
 import { hashToken, newToken } from '../src/auth.ts'
 
@@ -8,5 +9,5 @@ if (!name || !/^[\w.-]+$/.test(name)) {
   process.exit(1)
 }
 const token = newToken()
-console.log(`Token (put it in the app, then forget it):\n  ${token}\n`)
-console.log(`Add to APP_TOKENS in the server env file (comma-separated):\n  ${name}:${hashToken(token)}`)
+console.log(`Token (put it in App/Config/Secrets.xcconfig or Settings → Developer, then forget it):\n  ${token}\n`)
+console.log(`Add to DEV_TOKENS in the server env file (comma-separated):\n  ${name}:${hashToken(token)}`)
