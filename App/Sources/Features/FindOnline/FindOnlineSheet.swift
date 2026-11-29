@@ -1,10 +1,12 @@
 import SwiftUI
 import AckshuallyCore
 
-/// S15 · Find Online: type or dictate a game and its expansions, the server searches the publishers' sites, and the
-/// books stream in as rows, ticked when official and current (older versions are flagged and unticked). Add N has
-/// the server download each ticked book; each row shows its progress or why it failed. Then the review (S14) opens
-/// with the books already grouped under their game.
+/// S15 · Find Online, steps 1–3, one sheet:
+///   1. Type or dictate a game and its expansions; the books stream in, ticked when official and current (older
+///      versions flagged and unticked); Open in Browser on each. **Download N** (the step's one action).
+///   3. **Getting N Books**: each file's steps (download → shrink → read → sort); no action but Cancel, and the
+///      confirm step comes by itself. Every file failed: **Try Again** or **Back to Results**.
+/// Step 4 (confirm) is `FoundConfirmView`. Cancel closes the sheet at every step.
 struct FindOnlineSheet: View {
     var title: String
     @Binding var query: String
@@ -13,59 +15,89 @@ struct FindOnlineSheet: View {
     var actions: FindOnlineActions
     @Environment(\.theme) private var theme
 
-    private var isDownloading: Bool { content.phase == .downloading }
-
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    FindQueryField(text: $query, isListening: isListening, onDictate: isDownloading ? nil : actions.dictate,
-                                   onSubmit: actions.search)
-                } footer: {
-                    if content.phase == .idle {
-                        Text("Finds the official rulebook PDFs on the publishers' sites. Name the expansions you have.")
-                    }
-                }
-                .listRowBackground(theme.colors.card)
-
-                if let status = content.status {
-                    Section {
-                        FindStatusRow(text: status, isWorking: content.isWorking, isFailure: content.isFailure,
-                                      onRetry: content.isFailure && content.canSearch ? actions.search : nil)
-                    }
-                    .listRowBackground(theme.colors.card)
-                }
-
-                if !content.rows.isEmpty {
-                    Section {
-                        ForEach(content.rows) { row in
-                            FoundRulebookRow(row: row, isEnabled: !isDownloading,
-                                             onToggle: { actions.toggle(row.id) }, onOpen: { if let page = PreviewPage(row.book) { actions.open(page) } })
-                        }
-                    } footer: {
-                        Text("Ticked: official and current. Downloads come from the publishers' sites.")
-                    }
-                    .listRowBackground(theme.colors.card)
+                if content.isProcessing {
+                    processing
+                } else {
+                    results
                 }
             }
             .scrollContentBackground(.hidden)
             .background(theme.colors.groupedBackground)
             .animation(.default, value: content.rows.map(\.id))
-            .navigationTitle(title)
+            .navigationTitle(content.isProcessing ? content.processingTitle : title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel, action: actions.cancel)
                         .accessibilityIdentifier("findCancel")
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(content.addTitle, role: .confirm, action: actions.add)
-                        .disabled(!content.canAdd)
-                        .accessibilityIdentifier("findAdd")
+                if !content.isProcessing {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(content.downloadTitle, action: actions.download)
+                            .disabled(!content.canDownload)
+                            .accessibilityIdentifier("findDownload")
+                    }
                 }
             }
         }
         .accessibilityIdentifier("findOnlineSheet")
+    }
+
+    /// Step 1: the field, what the search is doing, the rows.
+    @ViewBuilder private var results: some View {
+        Section {
+            FindQueryField(text: $query, isListening: isListening, onDictate: actions.dictate, onSubmit: actions.search)
+        } footer: {
+            if content.phase == .idle {
+                Text("Finds the official rulebook PDFs on the publishers' sites. Name the expansions you have.")
+            }
+        }
+        .listRowBackground(theme.colors.card)
+
+        if let status = content.status {
+            Section {
+                FindStatusRow(text: status, isWorking: content.isWorking, isFailure: content.isFailure,
+                              onRetry: content.isFailure && content.canSearch ? actions.search : nil)
+            }
+            .listRowBackground(theme.colors.card)
+        }
+
+        if !content.rows.isEmpty {
+            Section {
+                ForEach(content.rows) { row in
+                    FoundRulebookRow(row: row, onToggle: { actions.toggle(row.id) },
+                                     onOpen: { if let page = PreviewPage(row.book) { actions.open(page) } })
+                }
+            } footer: {
+                Text("Ticked: official and current. Nothing is downloaded until Download.")
+            }
+            .listRowBackground(theme.colors.card)
+        }
+    }
+
+    /// Step 3: each ticked file's steps; every file failed: the two ways on.
+    @ViewBuilder private var processing: some View {
+        Section {
+            ForEach(content.items) { item in
+                FindProcessingRow(item: item, onOpen: { if let page = PreviewPage(item.book) { actions.open(page) } })
+            }
+        } footer: {
+            if let status = content.status { Text(status).accessibilityIdentifier("processingNote") }
+        }
+        .listRowBackground(theme.colors.card)
+
+        if content.phase == .allFailed {
+            Section {
+                Button("Try Again", action: actions.retry)
+                    .accessibilityIdentifier("findTryAgain")
+                Button("Back to Results", action: actions.backToResults)
+                    .accessibilityIdentifier("findBackToResults")
+            }
+            .listRowBackground(theme.colors.card)
+        }
     }
 }
 
@@ -75,10 +107,10 @@ struct FindOnlineSheet: View {
 #Preview("Nothing found") { FindOnlineFixtureSheet(model: FindOnlineFixtures.nothing).themed() }
 #Preview("No official PDF") { FindOnlineFixtureSheet(model: FindOnlineFixtures.noPDF, title: "Find Rulebooks").themed() }
 #Preview("Search failed") { FindOnlineFixtureSheet(model: FindOnlineFixtures.failed).themed() }
-#Preview("Downloading") { FindOnlineFixtureSheet(model: FindOnlineFixtures.downloading).themed() }
-#Preview("Download failed") { FindOnlineFixtureSheet(model: FindOnlineFixtures.downloadFailed).themed() }
+#Preview("Processing") { FindOnlineFixtureSheet(model: FindOnlineFixtures.processing).themed() }
+#Preview("All failed") { FindOnlineFixtureSheet(model: FindOnlineFixtures.allFailed).themed() }
 #Preview("AX5") { FindOnlineFixtureSheet(model: FindOnlineFixtures.results).themed().dynamicTypeSize(.accessibility5) }
-#Preview("Dark") { FindOnlineFixtureSheet(model: FindOnlineFixtures.downloadFailed).themed().preferredColorScheme(.dark) }
+#Preview("Dark") { FindOnlineFixtureSheet(model: FindOnlineFixtures.processing).themed().preferredColorScheme(.dark) }
 #Preview("iPhone SE", traits: .fixedLayout(width: 375, height: 667)) { FindOnlineFixtureSheet(model: FindOnlineFixtures.results).themed() }
 #Preview("Landscape", traits: .landscapeLeft) { FindOnlineFixtureSheet(model: FindOnlineFixtures.results).themed() }
 #Preview("iPad", traits: .fixedLayout(width: 1024, height: 1366)) {

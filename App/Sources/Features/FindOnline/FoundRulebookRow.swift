@@ -1,15 +1,12 @@
 import SwiftUI
 import AckshuallyCore
 
-/// A book Find Online found (S15): a tick (on when official and current), its title, Core / Add-on and the site it's
-/// from, the version and language, a note (an older version is flagged), and, once Add is tapped, its download:
-/// waiting, a progress bar, done, or why it failed. Open in Browser (the trailing button, apart from the tick) shows the
+/// A book Find Online found (S15, step 1): a tick (on when official and current), its title, Core / Add-on and the site
+/// it's from, the version and language, and a note (an older version is flagged). Open in Browser (the trailing button, apart from the tick) shows the
 /// PDF or the page in the in-app browser before ticking. A link (BoardGameGeek, a publisher's page) has no tick:
 /// tapping it opens the page there too.
 struct FoundRulebookRow: View {
     var row: FindOnlineModel.Row
-    /// Ticking is off while downloading.
-    var isEnabled = true
     var onToggle: () -> Void
     /// The in-app browser on this book's URL.
     var onOpen: () -> Void
@@ -28,7 +25,6 @@ struct FoundRulebookRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .disabled(book.downloadable && !isEnabled)
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(book.downloadable ? (row.isTicked ? "Ticked" : "Not ticked") : "Link")
                 .accessibilityHint(book.downloadable ? "" : "Opens in the browser")
@@ -43,8 +39,6 @@ struct FoundRulebookRow: View {
                     .accessibilityLabel("Open \(book.title) in Browser")
                     .accessibilityIdentifier("preview-\(book.url.lastPathComponent)")
             }
-            FoundDownloadStatus(download: row.download, title: book.title, onOpen: onOpen)
-                .padding(.leading, theme.size.tick + theme.spacing.l)
         }
         .padding(.vertical, theme.spacing.xxs)
     }
@@ -88,17 +82,13 @@ struct FoundRulebookRow: View {
 
 #Preview("States") {
     List {
-        FoundRulebookRow(row: FindOnlineFixtures.rows()[0], onToggle: {}, onOpen: {})
-        FoundRulebookRow(row: FindOnlineFixtures.rows()[1], onToggle: {}, onOpen: {})
-        FoundRulebookRow(row: FindOnlineFixtures.rows([FindOnlineFixtures.link])[0], onToggle: {}, onOpen: {})
-        ForEach(FindOnlineFixtures.downloading.rows) { FoundRulebookRow(row: $0, isEnabled: false, onToggle: {}, onOpen: {}) }
-        ForEach(FindOnlineFixtures.downloadFailed.rows.suffix(2)) { FoundRulebookRow(row: $0, onToggle: {}, onOpen: {}) }
+        ForEach(FindOnlineFixtures.rows(FindOnlineFixtures.books + [FindOnlineFixtures.link])) { FoundRulebookRow(row: $0, onToggle: {}, onOpen: {}) }
     }
     .themed()
 }
 #Preview("AX5, dark") {
     List {
-        ForEach(FindOnlineFixtures.downloadFailed.rows) { FoundRulebookRow(row: $0, onToggle: {}, onOpen: {}) }
+        ForEach(FindOnlineFixtures.rows()) { FoundRulebookRow(row: $0, onToggle: {}, onOpen: {}) }
     }
     .themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

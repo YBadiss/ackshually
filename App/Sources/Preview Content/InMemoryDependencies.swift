@@ -82,32 +82,37 @@ struct ScriptedSuggestions: RulebookSuggestions {
 }
 
 /// Find Online for previews and tests (#57): a fixed search (events, then an optional failure) after an optional
-/// pause between events, and per-URL download outcomes (a fixed PDF by default). Records what was fetched.
+/// pause between events, and per-URL imports: by default every step succeeds (the book small, read, sorted with the
+/// search's role); `failures` stops one at a step. Records the queries and the imports.
 final class ScriptedFinder: RulebookFinding, @unchecked Sendable {
     let isAvailable: Bool
     let events: [FindEvent]
     let failure: (any Error & Sendable)?
     let pause: Duration
-    /// URL → failure; others download `pdf`.
-    let failures: [URL: FindError]
+    /// URL → where and why its import stops.
+    let failures: [URL: ImportFailure]
+    /// URL → its shrink (from, to); others are small.
+    let shrinks: [URL: (Int, Int)]
     let pdf: Data
-    /// Each download waits this long (previews: to see progress).
-    let downloadTime: Duration
-    private let state = Mutex<(queries: [String], fetched: [URL])>(([], []))
+    /// Each step waits this long (previews and the cancel test: to see the steps).
+    let stepTime: Duration
+    private let state = Mutex<(queries: [String], imported: [URL])>(([], []))
 
     init(available: Bool = true, events: [FindEvent] = [], failure: (any Error & Sendable)? = nil, pause: Duration = .zero,
-         failures: [URL: FindError] = [:], pdf: Data = Data("%PDF-1.7 found".utf8), downloadTime: Duration = .zero) {
+         failures: [URL: ImportFailure] = [:], shrinks: [URL: (Int, Int)] = [:], pdf: Data = Data("%PDF-1.7 found".utf8),
+         stepTime: Duration = .zero) {
         isAvailable = available
         self.events = events
         self.failure = failure
         self.pause = pause
         self.failures = failures
+        self.shrinks = shrinks
         self.pdf = pdf
-        self.downloadTime = downloadTime
+        self.stepTime = stepTime
     }
 
     var queries: [String] { state.withLock { $0.queries } }
-    var fetched: [URL] { state.withLock { $0.fetched } }
+    var imported: [URL] { state.withLock { $0.imported } }
 
     func search(_ query: String) -> AsyncThrowingStream<FindEvent, Error> {
         state.withLock { $0.queries.append(query) }
@@ -125,15 +130,29 @@ final class ScriptedFinder: RulebookFinding, @unchecked Sendable {
         }
     }
 
-    func fetch(_ row: FoundRulebook, game: String?, progress: @escaping @Sendable (Double) -> Void) async throws -> FetchedRulebook {
-        state.withLock { $0.fetched.append(row.url) }
-        if downloadTime > .zero {
-            for step in 1...4 {
-                try await Task.sleep(for: downloadTime / 4)
-                progress(Double(step) / 4)
+    func importBook(_ row: FoundRulebook, game: String?) -> AsyncThrowingStream<ImportEvent, Error> {
+        state.withLock { $0.imported.append(row.url) }
+        let failure = failures[row.url], shrink = shrinks[row.url], stepTime = stepTime, size = pdf.count
+        let id = RulebookServer.id(of: pdf)
+        let steps: [(ImportFailure.Step, ImportEvent)] = [
+            (.download, .downloading(bytes: size / 2, total: size)), (.download, .downloaded(bytes: size)),
+            (.shrink, shrink.map { .shrunk(from: $0.0, to: $0.1) } ?? .shrinkSkipped), (.read, .reading),
+            (.sort, .sorted(SortedBook(game: row.game ?? game, role: row.role, title: row.title, firstPages: "\(row.title) · page one"))),
+            (.sort, .ready(id: id, pages: 1, bytes: size)),
+        ]
+        return AsyncThrowingStream { c in
+            let task = Task {
+                for (step, e) in steps {
+                    if stepTime > .zero { try? await Task.sleep(for: stepTime) }
+                    if Task.isCancelled { return c.finish(throwing: CancellationError()) }
+                    if let failure, failure.step == step { return c.finish(throwing: failure) }
+                    c.yield(e)
+                }
+                c.finish()
             }
+            c.onTermination = { _ in task.cancel() }
         }
-        if let f = failures[row.url] { throw f }
-        return FetchedRulebook(id: RulebookServer.id(of: pdf), pages: 1, data: pdf)
     }
+
+    func pdf(id: String) async throws -> Data { pdf }
 }

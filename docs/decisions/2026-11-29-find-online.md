@@ -1,5 +1,7 @@
 # Find Online: the server searches and downloads; the app reviews
 
+*Amended by [2026-11-29 Find Online in steps](2026-11-29-find-online-steps.md): Download, processing, one confirm, instead of Add N then S14.*
+
 **Decision:** ＋ → **Find Online** (and **Find Rulebooks** on a game page, its name pre-filled) opens S15: a field with
 dictation, then rows streaming in from `POST /v1/rulebooks/search`. One Claude request is built by the server (Sonnet
 5.5, effort medium, web search ×6 and web fetch ×4; rehosts blocked). Each row is checked there before it's sent:

@@ -83,6 +83,10 @@ export interface DownloadOptions {
   timeoutMs: number
   /** Tests allow the loopback test server; production keeps the default. */
   isAllowedAddress?: (address: string) => boolean
+  /** The client hung up: stop downloading. */
+  signal?: AbortSignal
+  /** Bytes so far and the declared size (0 when the site doesn't say), as they arrive. */
+  onProgress?: (bytes: number, total: number) => void
 }
 
 export interface Downloaded {
@@ -143,7 +147,8 @@ function get(url: URL, allowed: (a: string) => boolean, signal: AbortSignal): Pr
 
 export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Downloaded> {
   const allowed = o.isAllowedAddress ?? isPublicAddress
-  const signal = AbortSignal.timeout(o.timeoutMs)
+  const timeout = AbortSignal.timeout(o.timeoutMs)
+  const signal = o.signal ? AbortSignal.any([timeout, o.signal]) : timeout
   let url = checkURL(raw, allowed)
   for (let hop = 0; ; hop++) {
     let res: IncomingMessage
@@ -152,6 +157,7 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
     } catch (e) {
       const code = (e as { code?: string }).code
       if (code === 'EBLOCKED') throw new FetchRefused("Can't download from that address", 400, String(e))
+      if (o.signal?.aborted) throw new FetchRefused('Cancelled', 499)
       if (signal.aborted) throw new FetchRefused('The site took too long', 504)
       throw new FetchRefused("Couldn't reach the site", 502, String(e))
     }
@@ -184,6 +190,7 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
           throw new FetchRefused(tooBig(o.maxBytes), 413)
         }
         chunks.push(chunk)
+        o.onProgress?.(size, declared)
         // Stop early on a web page or anything else that isn't a PDF.
         if (!checked && size >= 1024) {
           checked = true
@@ -195,6 +202,7 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
       }
     } catch (e) {
       if (e instanceof FetchRefused) throw e
+      if (o.signal?.aborted) throw new FetchRefused('Cancelled', 499)
       if (signal.aborted) throw new FetchRefused('The site took too long', 504)
       throw new FetchRefused('The download was cut off', 502, String(e))
     }

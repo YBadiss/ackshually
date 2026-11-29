@@ -9,7 +9,7 @@ import { defaultSelectionOptions, type PageSelectionMode } from '../../Engine/sr
 import type { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
-import { OcrQueue, type OcrStatus } from './ocr.ts'
+import { firstPagesLimit, leadPages, OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
 import { downloadPDF, FetchRefused, matchesBook } from './find/download.ts'
 import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/search.ts'
@@ -37,6 +37,12 @@ import { type Shrinker, shrinkPDF } from './shrink.ts'
 //                                 x-rulebook-pages, x-ocr-state), downloaded by the server, checked, shrunk when big
 //                                 and stored like an upload (the id is that of the bytes sent back); or an error with
 //                                 a short message for the row
+//   POST /v1/rulebooks/import     {url, game?, title?, role?} → NDJSON, one line per step for that file (S15):
+//                                 {step: "download", bytes, total}…, {step: "downloaded", bytes}, {step: "shrink",
+//                                 from, to} or {step: "shrink", skipped: true}, {step: "read", done: false}…,
+//                                 {step: "sorted", game, role, title, firstPages}, {step: "ready", id, pages, bytes};
+//                                 or {step: "failed", at, message, openInBrowser}. The bytes are then at
+//                                 GET /v1/rulebooks/<id>/pdf. Hanging up stops it and forgets the book.
 
 export class HttpError extends Error {
   readonly status: number
@@ -349,6 +355,10 @@ export class EngineRoutes {
       await this.search(req, res, client)
       return true
     }
+    if (req.method === 'POST' && path === '/v1/rulebooks/import') {
+      await this.importBook(req, res, client)
+      return true
+    }
     if (req.method === 'POST' && path === '/v1/rulebooks/fetch') {
       await this.fetchBook(req, res, client)
       return true
@@ -419,44 +429,58 @@ export class EngineRoutes {
   }
 
   /** Find Online (#57): one ticked row → the server downloads the PDF, checks it and keeps it like an upload. */
-  private async fetchBook(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
-    const b = await readJSON(req)
+  /** Downloads one ticked row and checks it (a PDF, under the cap, readable, the game's or the book's); throws
+   *  `FetchRefused` with the row's message. `onStep` hears the download's progress. */
+  private async download(b: Record<string, unknown>, client: string, signal?: AbortSignal, onProgress?: (bytes: number, total: number) => void) {
     const c = this.deps.config
     if (typeof b.url !== 'string' || b.url.length > 2000) throw new HttpError(400, 'invalid_request_error', 'url required')
+    const url = b.url
     const names = [b.game, b.title].filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.slice(0, 200))
     let pdf: Uint8Array
     let finalURL: string
     try {
-      ;({ bytes: pdf, finalURL } = await downloadPDF(b.url, {
+      ;({ bytes: pdf, finalURL } = await downloadPDF(url, {
         maxBytes: Math.min(c.fetchMaxBytes, c.maxPDFBytes),
         maxRedirects: 4,
         timeoutMs: 60_000,
         isAllowedAddress: this.deps.isAllowedAddress,
+        signal,
+        onProgress,
       }))
     } catch (e) {
-      if (e instanceof FetchRefused) {
-        this.deps.log({ event: 'fetch_refused', client, reason: e.message.slice(0, 200) })
-        // `site_blocked`: the app offers to open the link in Safari instead.
-        throw new HttpError(e.status, e.openInBrowser ? 'site_blocked' : 'invalid_request_error', e.userMessage)
-      }
+      if (e instanceof FetchRefused) this.deps.log({ event: 'fetch_refused', client, reason: e.message.slice(0, 200) })
       throw e
     }
     let rulebook: RulebookIndex
     try {
       rulebook = await this.parsed.get(pdf)
     } catch {
-      throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
+      throw new FetchRefused('Not a readable PDF', 422)
     }
     const firstPages = rulebook.pageTexts.slice(0, 2).join(' ')
-    if (names.length > 0 && !matchesBook(names, firstPages, finalURL) && !matchesBook(names, firstPages, b.url)) {
+    if (names.length > 0 && !matchesBook(names, firstPages, finalURL) && !matchesBook(names, firstPages, url)) {
       this.deps.log({ event: 'fetch_refused', client, reason: 'title mismatch' })
-      throw new HttpError(422, 'invalid_request_error', `Doesn't look like ${names[0]}'s rules`)
+      throw new FetchRefused(`Doesn't look like ${names[0]}'s rules`, 422)
     }
-    const downloaded = pdf.length
-    ;({ pdf, rulebook } = await this.shrink(pdf, rulebook, client))
+    return { pdf, rulebook, finalURL }
+  }
+
+  /** Find Online (#57): one ticked row → the server downloads the PDF, checks it and keeps it like an upload. */
+  private async fetchBook(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
+    const b = await readJSON(req)
+    let got: Awaited<ReturnType<EngineRoutes['download']>>
+    try {
+      got = await this.download(b, client)
+    } catch (e) {
+      // `site_blocked`: the app offers to open the link in the browser instead.
+      if (e instanceof FetchRefused) throw new HttpError(e.status, e.openInBrowser ? 'site_blocked' : 'invalid_request_error', e.userMessage)
+      throw e
+    }
+    const downloaded = got.pdf.length
+    const { pdf, rulebook } = await this.shrink(got.pdf, got.rulebook, client)
     const id = this.rulebooks.put(pdf)
     this.ocr.add(id, pdf)
-    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: downloaded, keptBytes: pdf.length, pages: rulebook.pageCount, source: new URL(finalURL).hostname })
+    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: downloaded, keptBytes: pdf.length, pages: rulebook.pageCount, source: new URL(got.finalURL).hostname })
     res.writeHead(200, {
       'content-type': 'application/pdf',
       'content-length': String(pdf.length),
@@ -465,6 +489,79 @@ export class EngineRoutes {
       'x-ocr-state': this.ocrStatus(id).state,
     })
     res.end(pdf)
+  }
+
+  /** How long the import waits for the first pages to be read (OCR) before it goes on with what it has. */
+  static readWaitMs = 90_000
+
+  /** Find Online, S15 (#57): one ticked row through every step, each reported as it happens: download, shrink
+   *  (big files), read (the first pages' text, OCR'd when needed), sorted (the search's game and role, with the first
+   *  pages' text), ready. The app then takes the bytes from /pdf. */
+  private async importBook(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
+    const b = await readJSON(req)
+    if (typeof b.url !== 'string' || b.url.length > 2000) throw new HttpError(400, 'invalid_request_error', 'url required')
+    const abort = new AbortController()
+    res.on('close', () => abort.abort())
+    res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' })
+    const send = (line: Record<string, unknown>): void => {
+      if (!abort.signal.aborted) res.write(JSON.stringify(line) + '\n')
+    }
+    let at = 'download'
+    let id: string | null = null
+    try {
+      let last = 0
+      const got = await this.download(b, client, abort.signal, (bytes, total) => {
+        // A line every ~2% (or 256 KB without a size): enough for a progress bar.
+        if (bytes - last >= (total > 0 ? total / 50 : 262_144)) {
+          last = bytes
+          send({ step: 'download', bytes, total })
+        }
+      })
+      send({ step: 'downloaded', bytes: got.pdf.length })
+      at = 'shrink'
+      const shrunk = await this.shrink(got.pdf, got.rulebook, client)
+      send(shrunk.outcome === 'shrunk' ? { step: 'shrink', from: got.pdf.length, to: shrunk.pdf.length } : { step: 'shrink', skipped: true })
+      if (abort.signal.aborted) return
+      at = 'read'
+      id = this.rulebooks.put(shrunk.pdf)
+      this.ocr.add(id, shrunk.pdf)
+      this.ocr.want(id)
+      send({ step: 'read', done: false })
+      const firstPages = await this.firstPages(id, shrunk.rulebook, abort.signal)
+      if (abort.signal.aborted) return
+      at = 'sort'
+      const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 200) : null
+      const game = typeof b.game === 'string' && b.game.trim() ? b.game.trim().slice(0, 200) : null
+      send({ step: 'sorted', game, role: b.role === 'add_on' ? 'add_on' : 'core', title, firstPages })
+      send({ step: 'ready', id, pages: shrunk.rulebook.pageCount, bytes: shrunk.pdf.length })
+      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: got.pdf.length, keptBytes: shrunk.pdf.length, pages: shrunk.rulebook.pageCount, source: new URL(got.finalURL).hostname, via: 'import' })
+    } catch (e) {
+      if (e instanceof FetchRefused) {
+        send({ step: 'failed', at, message: e.userMessage, openInBrowser: e.openInBrowser })
+      } else if (e instanceof HttpError) {
+        send({ step: 'failed', at, message: e.message, openInBrowser: false })
+      } else {
+        this.deps.log({ event: 'import_error', client, at, error: String(e).slice(0, 300) })
+        send({ step: 'failed', at, message: "Couldn't process it. Try again.", openInBrowser: false })
+      }
+    } finally {
+      // Cancelled once it was stored: forget it again.
+      if (abort.signal.aborted && id) this.rulebooks.delete(id)
+      if (!res.writableEnded) res.end()
+    }
+  }
+
+  /** The first pages' text: the text layer, or once OCR has read them; what there is after `readWaitMs`. */
+  private async firstPages(id: string, rulebook: RulebookIndex, signal: AbortSignal): Promise<string> {
+    const own = rulebook.pageTexts.slice(0, leadPages).join('\n').trim().slice(0, firstPagesLimit)
+    const end = Date.now() + EngineRoutes.readWaitMs
+    while (!signal.aborted && Date.now() < end) {
+      const s = this.ocrStatus(id)
+      if (s.state === 'none' || s.state === 'off' || s.state === 'failed') return own
+      if (s.firstPages !== undefined) return s.firstPages || own
+      await new Promise((r) => setTimeout(r, 250))
+    }
+    return own
   }
 
   private async answer(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {

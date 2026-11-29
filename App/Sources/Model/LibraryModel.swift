@@ -464,12 +464,16 @@ final class LibraryModel {
         guard review == nil, findOnline == nil else { return }
         error = nil
         undoBar = nil
-        findOnline = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID)
+        let find = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID)
+        find.onProcessed = { [weak self, weak find] books, game, failed in
+            self?.stageFound(books, game: game, failed: failed, from: gameID)
+            find?.discardCopies()
+        }
+        findOnline = find
         findOnlineShown = true
     }
 
-    /// Cancel, a swipe down, or the close once every ticked book is in: the sheet goes and the search and downloads
-    /// stop (finished downloads are kept for the review).
+    /// Cancel (at any step) or a swipe down: the sheet goes; the search and the processing stop, and nothing is added.
     func cancelFindOnline() {
         findOnline?.cancel()
         findOnlineShown = false
@@ -478,41 +482,80 @@ final class LibraryModel {
     /// The Find Online sheet is up over My Games (`gameID` nil) or that game's page.
     func showsFindOnline(from gameID: String?) -> Bool { findOnlineShown && findOnline != nil && findOnline?.gameID == gameID }
 
-    /// The Find Online sheet is gone: what it downloaded goes to the review (S14), already grouped.
+    /// The Find Online sheet is gone: after Create / Add, the game's page opens; otherwise the copies go.
     func findOnlineDismissed() {
         findOnlineShown = false
-        guard let find = findOnline else { return }
+        let find = findOnline
         findOnline = nil
-        guard let done = find.finished else { return find.cancel() }
-        addFound(done.files, game: done.game, to: find.gameID)
-        find.discardCopies()
+        find?.cancel()
+        if let stage = foundStage {
+            foundStage = nil
+            discardStage(stage)
+        }
+        let next = afterFind
+        afterFind = nil
+        next?()
     }
 
-    /// Books from Find Online: copied into the library and reviewed (S14) under their game, an existing one when it
-    /// matches (the page it was started from, or the same name), each with the role the search gave it. The server
-    /// already has them (it downloaded them), so they're never uploaded.
-    func addFound(_ files: [FoundFile], game name: String, to gameID: String? = nil) {
-        guard review == nil, !files.isEmpty else { return }
-        let target = gameID.flatMap { index.entry(id: $0) }
-            ?? index.entries.first { $0.title.caseInsensitiveCompare(name) == .orderedSame }
-        var copied: [(fileName: String, title: String)] = []
-        var suggestions: [RulebookSorter.Suggestion] = []
-        for f in files {
+    // MARK: Find Online · confirm (step 4)
+
+    /// Step 4 of Find Online: the processed books, copied into the library but not added yet, under one game.
+    private(set) var foundStage: FoundStage?
+    /// What happens once the Find Online sheet is gone (the game's page after Create / Add).
+    @ObservationIgnored private var afterFind: (@MainActor () -> Void)?
+
+    /// The books from step 3 go into the library folder and into one group: an existing game when one matches (the
+    /// page the search started from, or the same name), else a new one. Nothing is in My Games until `confirmFound`.
+    func stageFound(_ books: [FindOnlineModel.Processed], game name: String, failed: [FindOnlineModel.Item], from gameID: String?) {
+        var staged: [FoundStage.Book] = []
+        for b in books {
             do {
-                let copy = try storage.importPDF(from: f.url)
-                let title = target.map { Self.bookTitle(f.title, in: $0) } ?? f.title
-                copied.append((copy.lastPathComponent, title))
-                suggestions.append(.init(fileName: copy.lastPathComponent, target: target.map { .existing(id: $0.id) } ?? .new(name: name),
-                                         role: f.role, title: title, reason: "From \(f.sourceDomain)", notARulebook: false))
+                let copy = try storage.importPDF(from: b.file.url)
+                staged.append(.init(fileName: copy.lastPathComponent, title: b.file.title, role: b.file.role, source: b.file.sourceDomain,
+                                    firstPages: b.firstPages, serverID: b.serverID))
+                serverIDs[copy.lastPathComponent] = b.serverID
             } catch {
                 self.error = "Import failed: \(error.localizedDescription)"
             }
         }
-        guard !copied.isEmpty else { return }
-        var batch = ImportBatch(files: copied, preferredGameID: gameID)
-        batch.apply(suggestions, games: index.entries, found: true)
-        review = batch
-        reviewIsShared = false
+        guard !staged.isEmpty else { return }
+        let existing = gameID.flatMap { index.entry(id: $0) } ?? index.entries.first { $0.title.caseInsensitiveCompare(name) == .orderedSame }
+        var stage = FoundStage(name: name, existingID: existing?.id, createsNew: existing == nil, books: staged,
+                               failed: failed.map { ($0.book.title, $0.failure?.message ?? "") }, gameID: gameID)
+        stage.rebuild(games: index.entries)
+        foundStage = stage
+    }
+
+    /// Add to <game> or Create new game (when one matched).
+    func setFoundCreatesNew(_ createsNew: Bool) {
+        guard foundStage?.existingID != nil else { return }
+        foundStage?.createsNew = createsNew
+        foundStage?.rebuild(games: index.entries)
+    }
+
+    func setFoundRole(_ fileName: String, _ role: BookRole) { foundStage?.setRole(fileName, role) }
+
+    /// Create Root / Add 2 Books to Root: the books go into My Games, the sheet closes and the game's page opens.
+    func confirmFound() {
+        guard let stage = foundStage else { return }
+        let batch = stage.batch
+        let created = index.add(batch)
+        storage.save(index)
+        for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
+        followOCR(batch.groups.flatMap(\.books).map(\.fileName))
+        foundStage = nil
+        let gameID = created.first ?? stage.existingID
+        afterFind = { [weak self] in if let gameID { self?.openAdded(gameID) } }
+        findOnline?.cancel()
+        findOnlineShown = false
+    }
+
+    /// Cancelled at step 4: the copies go, and the server forgets the books.
+    private func discardStage(_ stage: FoundStage) {
+        let names = stage.books.map(\.fileName)
+        let storage = storage
+        for name in names { Task { await storage.delete(fileName: name) } }
+        forgetOnServer(names)
     }
 
     private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {

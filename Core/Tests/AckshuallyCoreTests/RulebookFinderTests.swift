@@ -9,6 +9,7 @@ final class FindStubAPI: URLProtocol {
     nonisolated(unsafe) static var fetchStatus = 200
     nonisolated(unsafe) static var fetchBody = Data()
     nonisolated(unsafe) static var bodies: [[String: Any]] = []
+    nonisolated(unsafe) static var importBody = ""
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -25,6 +26,7 @@ final class FindStubAPI: URLProtocol {
         let path = request.url?.path ?? ""
         let (status, data, headers): (Int, Data, [String: String]) = switch path {
         case "/v1/rulebooks/search": (Self.searchStatus, Data(Self.searchBody.utf8), ["content-type": Self.searchStatus == 200 ? "application/x-ndjson" : "application/json"])
+        case "/v1/rulebooks/import": (200, Data(Self.importBody.utf8), ["content-type": "application/x-ndjson"])
         case "/v1/rulebooks/fetch":
             (Self.fetchStatus, Self.fetchBody, Self.fetchStatus == 200
                 ? ["content-type": "application/pdf", "content-length": "\(Self.fetchBody.count)", "x-rulebook-id": String(repeating: "a", count: 64), "x-rulebook-pages": "32"]
@@ -158,6 +160,52 @@ final class RulebookFinderTests: XCTestCase {
         FindStubAPI.fetchBody = Data(#"{"type":"error","error":{"type":"site_blocked","message":"The site doesn't allow app downloads. Open it in Safari"}}"#.utf8)
         do { _ = try await server().fetch(row, game: "Root"); XCTFail() } catch {
             XCTAssertEqual((error as? FindError)?.openInBrowser, true)
+        }
+    }
+
+    // MARK: Import
+
+    func testImportLinesBecomeSteps() throws {
+        var p = ImportLineParser()
+        XCTAssertEqual(try p.parse(#"{"step":"download","bytes":100,"total":400}"#), .downloading(bytes: 100, total: 400))
+        XCTAssertEqual(try p.parse(#"{"step":"downloaded","bytes":400}"#), .downloaded(bytes: 400))
+        XCTAssertEqual(try p.parse(#"{"step":"shrink","from":96000000,"to":18000000}"#), .shrunk(from: 96_000_000, to: 18_000_000))
+        XCTAssertEqual(try p.parse(#"{"step":"shrink","skipped":true}"#), .shrinkSkipped)
+        XCTAssertEqual(try p.parse(#"{"step":"read","done":false}"#), .reading)
+        XCTAssertEqual(try p.parse(#"{"step":"sorted","game":"Root","role":"add_on","title":"Riverfolk","firstPages":"Riverfolk Expansion"}"#),
+                       .sorted(SortedBook(game: "Root", role: .addOn, title: "Riverfolk", firstPages: "Riverfolk Expansion")))
+        XCTAssertNil(try p.parse("{broken"))
+        XCTAssertNil(try p.parse(#"{"step":"later"}"#))
+        XCTAssertFalse(p.isReady)
+        XCTAssertEqual(try p.parse(#"{"step":"ready","id":"abc","pages":32,"bytes":6700000}"#), .ready(id: "abc", pages: 32, bytes: 6_700_000))
+        XCTAssertTrue(p.isReady)
+        XCTAssertThrowsError(try p.parse(#"{"step":"failed","at":"download","message":"Not a PDF","openInBrowser":false}"#)) {
+            XCTAssertEqual($0 as? ImportFailure, ImportFailure(step: .download, message: "Not a PDF"))
+        }
+    }
+
+    func testImportStreamsAndSendsTheRow() async throws {
+        FindStubAPI.importBody = [#"{"step":"downloaded","bytes":10}"#, #"{"step":"shrink","skipped":true}"#, #"{"step":"read","done":false}"#,
+                                  #"{"step":"sorted","game":"Root","role":"core","title":"Law of Root","firstPages":"The Law of Root"}"#,
+                                  #"{"step":"ready","id":"abc","pages":32,"bytes":10}"#].joined(separator: "\n")
+        let row = try JSONDecoder().decode(FoundRulebook.self, from: Data(law.utf8))
+        var events: [ImportEvent] = []
+        for try await e in server().importBook(row, game: "Root") { events.append(e) }
+        XCTAssertEqual(events.count, 5)
+        XCTAssertEqual(events.last, .ready(id: "abc", pages: 32, bytes: 10))
+        XCTAssertEqual(FindStubAPI.bodies.last?["role"] as? String, "core")
+        XCTAssertEqual(FindStubAPI.bodies.last?["game"] as? String, "Root")
+    }
+
+    func testAnImportCutShortOrFailedSaysWhere() async throws {
+        let row = try JSONDecoder().decode(FoundRulebook.self, from: Data(law.utf8))
+        FindStubAPI.importBody = #"{"step":"downloaded","bytes":10}"#
+        do { for try await _ in server().importBook(row, game: nil) {}; XCTFail() } catch {
+            XCTAssertEqual((error as? ImportFailure)?.message, "It stopped early. Try again.")
+        }
+        FindStubAPI.importBody = #"{"step":"failed","at":"shrink","message":"Couldn't process it. Try again.","openInBrowser":false}"#
+        do { for try await _ in server().importBook(row, game: nil) {}; XCTFail() } catch {
+            XCTAssertEqual((error as? ImportFailure)?.step, .shrink)
         }
     }
 }

@@ -36,30 +36,67 @@ enum FindOnlineFixtures {
 
     static let query = "Woodland Court with Rivers"
 
-    static func model(_ phase: FindOnlineModel.Phase, rows: [FindOnlineModel.Row] = rows(), query: String = query) -> FindOnlineModel {
-        FindOnlineModel(query: query, phase: phase, rows: rows)
+    static func model(_ phase: FindOnlineModel.Phase, rows: [FindOnlineModel.Row] = rows(), items: [FindOnlineModel.Item] = [],
+                      query: String = query) -> FindOnlineModel {
+        FindOnlineModel(query: query, phase: phase, rows: rows, items: items)
     }
 
-    static var results: FindOnlineModel { model(.done) }
+    static var results: FindOnlineModel { model(.found) }
     static var searching: FindOnlineModel { model(.searching("woodlandgames.example"), rows: rows([law, learning])) }
     static var idle: FindOnlineModel { model(.idle, rows: [], query: "") }
-    static var nothing: FindOnlineModel { model(.done, rows: [], query: "Lanternfall") }
+    static var nothing: FindOnlineModel { model(.found, rows: [], query: "Lanternfall") }
     static var failed: FindOnlineModel { model(.failed("No connection. Try again."), rows: []) }
-    static var noPDF: FindOnlineModel { model(.done, rows: rows([link]), query: "Moonlit Harbour") }
-    static var downloading: FindOnlineModel {
-        var r = rows()
-        r[0].download = .done
-        r[2].download = .loading(0.4)
-        r[3].download = .waiting
-        return model(.downloading, rows: r)
+    static var noPDF: FindOnlineModel { model(.found, rows: rows([link]), query: "Moonlit Harbour") }
+
+    static func item(_ book: FoundRulebook, _ steps: [FindOnlineModel.Step: FindOnlineModel.StepState], failure: ImportFailure? = nil) -> FindOnlineModel.Item {
+        var i = FindOnlineModel.Item(book: book)
+        for (k, v) in steps { i.steps[k] = v }
+        i.failure = failure
+        return i
     }
-    static var downloadFailed: FindOnlineModel {
-        var r = rows()
-        r[0].download = .done
-        r[2].download = .failed("The site doesn't allow app downloads. Open it in Safari", openInBrowser: true)
-        r[2].isTicked = false
-        r[3].download = .failed("Not a PDF", openInBrowser: false)
-        r[3].isTicked = false
-        return model(.done, rows: r)
+
+    /// Step 3: one file done (shrunk), one reading, one downloading.
+    static var processingItems: [FindOnlineModel.Item] {
+        [item(law, [.download: .done("96 MB"), .shrink: .done("96 MB → 18 MB"), .read: .done(nil), .sort: .done("Core")]),
+         item(learning, [.download: .done("4.2 MB"), .shrink: .skipped, .read: .working(nil)]),
+         item(rivers, [.download: .working(0.4)])]
+    }
+    static var processing: FindOnlineModel { model(.processing, items: processingItems) }
+    static var allFailed: FindOnlineModel {
+        model(.allFailed, items: [
+            item(law, [.download: .failed], failure: ImportFailure(step: .download, message: "The site doesn't allow app downloads. Open it in Safari", openInBrowser: true)),
+            item(rivers, [.download: .failed], failure: ImportFailure(step: .download, message: "The file is gone from the site")),
+        ])
+    }
+
+    // MARK: Step 4
+
+    static let stageBooks: [FoundStage.Book] = [
+        .init(fileName: "woodland-law.pdf", title: "Law of Woodland Court", role: .core, source: "cdn.woodlandgames.example",
+              firstPages: "The Law of Woodland Court · October 2025 · Contents", serverID: "a"),
+        .init(fileName: "woodland-learning.pdf", title: "Learning to Play", role: .core, source: "cdn.woodlandgames.example",
+              firstPages: "Welcome to the Court. This book teaches you to play", serverID: "b"),
+        .init(fileName: "woodland-rivers.pdf", title: "Rivers Expansion Rules", role: .addOn, source: "cdn.woodlandgames.example",
+              firstPages: "Rivers · a new faction and the river board", serverID: "c"),
+    ]
+
+    /// A new game, every file in.
+    static var confirmNew: FoundConfirmContent {
+        var stage = FoundStage(name: "Woodland Court", existingID: nil, createsNew: true, books: stageBooks, failed: [], gameID: nil)
+        stage.rebuild(games: [])
+        return FoundConfirmContent(stage: stage, games: [])
+    }
+
+    /// Power Plant Rush is in My Games: Add is the default; one file failed.
+    static var confirmExisting: FoundConfirmContent {
+        let games = AddRulebooksFixtures.games
+        let books: [FoundStage.Book] = [
+            .init(fileName: "solar.pdf", title: "Solar Expansion", role: .addOn, source: "powerplantrush.example", firstPages: "Solar Expansion · new plants", serverID: "s"),
+            .init(fileName: "storms.pdf", title: "Storms", role: .addOn, source: "powerplantrush.example", firstPages: "Storms · weather cards", serverID: "t"),
+        ]
+        var stage = FoundStage(name: "Power Plant Rush", existingID: games[0].id, createsNew: false, books: books,
+                               failed: [("Promo Plants", "The file is gone from the site")], gameID: nil)
+        stage.rebuild(games: games)
+        return FoundConfirmContent(stage: stage, games: games)
     }
 }
