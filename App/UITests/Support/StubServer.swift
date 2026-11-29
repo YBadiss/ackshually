@@ -87,7 +87,7 @@ final class StubServer: @unchecked Sendable {
             response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
             return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
         }
-        if token == "fake-ok", let data = findOnline(req) {
+        if token == "fake-ok" || req.path.hasPrefix("/files/"), let data = findOnline(req) {
             return c.send(content: data, completion: .contentProcessed { _ in c.cancel() })
         }
         let uploaded = lock.withLock { self.uploaded }
@@ -128,7 +128,7 @@ final class StubServer: @unchecked Sendable {
         case ("POST", "/v1/rulebooks/search"):
             var out = line(["type": "progress", "stage": "search", "detail": "woodland court rules"])
             for b in Self.found {
-                out += line(["type": "row", "row": ["game": b.game, "title": b.title, "role": b.role, "url": "https://woodlandgames.example/\(b.file)",
+                out += line(["type": "row", "row": ["game": b.game, "title": b.title, "role": b.role, "url": "\(url)/files/\(b.file)",
                                                      "sourceDomain": "woodlandgames.example", "language": "en", "isOfficial": true,
                                                      "isCurrent": true, "downloadable": true]])
             }
@@ -145,6 +145,11 @@ final class StubServer: @unchecked Sendable {
             out += line(["step": "sorted", "game": b.game, "role": b.role, "title": b.title, "firstPages": "\(b.title) · page one"])
             out += line(["step": "ready", "id": b.file, "pages": 1, "bytes": pdf.count])
             return Data((head(200, ["content-type": "application/x-ndjson"]) + out).utf8)
+        case ("GET", let p) where p.hasPrefix("/files/"):
+            // The publisher's file itself, as the in-app browser opens it.
+            guard let b = Self.found.first(where: { p.hasSuffix($0.file) }) else { return nil }
+            let pdf = Self.pdf(b.title)
+            return Data(head(200, ["content-type": "application/pdf", "content-length": "\(pdf.count)"]).utf8) + pdf
         case ("HEAD", let p) where p.hasPrefix("/v1/rulebooks/"):
             // The server keeps what it processed: asking later needs no upload.
             guard Self.found.contains(where: { p.hasSuffix(Self.sha(Self.pdf($0.title))) }) else { return nil }
