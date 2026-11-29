@@ -12,6 +12,10 @@ export interface Config {
   /** Developer tokens for `/v1/auth/dev` (the simulator, local tools): sha256 hex → name. Empty (the default)
    *  turns the dev exchange off; no shipped build carries one. */
   devTokens: Map<string, string>
+  /** Subjects the clients treat as developers (`developer: true` on the exchanges and `GET /v1/me`): the
+   *  app shows its Settings to them. Exact subjects (`device:28321e727978`) or a prefix ending in `*` (`dev:*`).
+   *  Empty (the default): nobody. It grants nothing on the server. */
+  developerSubjects: string[]
   /** Daily spend cap per developer subject (`dev:<name>`), well under the per-device one. */
   dailyLimitPerDev: number
   /** Session tokens' lifetime (every exchange: App Attest, developer token). */
@@ -86,6 +90,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     devTokens.set(hash, name)
   }
 
+  const developerSubjects = list(env.DEVELOPER_SUBJECTS ?? '')
+  for (const s of developerSubjects) {
+    if (!/^[a-z]+:([0-9A-Za-z_.-]+|[0-9A-Za-z_.-]*\*)$/.test(s)) {
+      throw new Error(`DEVELOPER_SUBJECTS entry "${s}" must be a subject (device:1a2b3c4d5e6f) or a prefix ending in * (dev:*)`)
+    }
+  }
+
   const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
   for (const e of environments) {
     if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
@@ -98,6 +109,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicBaseURL: (env.ANTHROPIC_BASE_URL?.trim() || 'https://api.anthropic.com').replace(/\/+$/, ''),
     anthropicVersion: env.ANTHROPIC_VERSION?.trim() || '2026-10-21',
     devTokens,
+    developerSubjects,
     dailyLimitPerDev: number('DAILY_LIMIT_USD_PER_DEV', 1),
     sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
     attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
@@ -127,4 +139,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),
     fetchMaxBytes: number('FETCH_MAX_MB', 150) * 1024 * 1024,
   }
+}
+
+/** Whether a subject is listed in `DEVELOPER_SUBJECTS` (exactly, or under a `prefix*` entry). */
+export function isDeveloper(subject: string, patterns: readonly string[]): boolean {
+  return patterns.some((p) => (p.endsWith('*') ? subject.startsWith(p.slice(0, -1)) : subject === p))
 }

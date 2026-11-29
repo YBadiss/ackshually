@@ -7,7 +7,7 @@ import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
-import type { Config } from './config.ts'
+import { isDeveloper, type Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
 import { filterBetas, validate, ValidationError } from './validate.ts'
@@ -117,6 +117,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     sendError(res, 401, 'authentication_error', 'Missing or unknown session token')
     return undefined
   }
+
+  /** `GET /v1/me`: who the session is for, and whether clients treat it as a developer (`DEVELOPER_SUBJECTS`). */
+  const me = (session: Session) => ({
+    subject: session.subject,
+    developer: isDeveloper(session.subject, config.developerSubjects),
+    expiresAt: new Date(session.expiresAt).toISOString(),
+  })
 
   /** A developer subject has its own, smaller cap: a leaked dev token can't spend a device's share. */
   const overDailyCap = (client: string): boolean =>
@@ -251,6 +258,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (req.method === 'GET' && path === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
+    }
+    if (req.method === 'GET' && path === '/v1/me') {
+      const session = authorize(req, res)
+      if (!session) return
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      return void res.end(JSON.stringify(me(session)))
     }
     if (path === '/v1/answer' || path === '/v1/highlight' || path.startsWith('/v1/rulebooks')) {
       engineRoute(req, res, path).catch((e: unknown) => {
