@@ -93,7 +93,7 @@ describe('session tokens and the /v1/auth exchanges', () => {
 
   const start = async (overrides: Record<string, string> = {}, perMinute = 100): Promise<void> => {
     app?.close()
-    config = loadConfig({ APP_TOKENS: `test-phone:${hashToken(DEV_TOKEN)}`, ANTHROPIC_API_KEY: 'sk-ant-real', ...overrides })
+    config = loadConfig({ DEV_TOKENS: `test-phone:${hashToken(DEV_TOKEN)}`, ANTHROPIC_API_KEY: 'sk-ant-real', ...overrides })
     store = new Store(':memory:')
     app = createApp(config, store, {
       limiter: new RateLimiter(perMinute, () => clock),
@@ -236,14 +236,32 @@ describe('session tokens and the /v1/auth exchanges', () => {
     assert.equal((await post('/v1/auth/dev', { token: DEV_TOKEN, platform: 'toaster' })).status, 400)
   })
 
-  it('a developer token removed from APP_TOKENS ends its sessions at the next start', async () => {
+  it('a developer token removed from DEV_TOKENS ends its sessions at the next start', async () => {
     const s = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string }
     const db = store.db
-    createApp(loadConfig({ APP_TOKENS: '', ANTHROPIC_API_KEY: 'k' }), store).close()
+    createApp(loadConfig({ DEV_TOKENS: '', ANTHROPIC_API_KEY: 'k' }), store).close()
     assert.equal(new Sessions(db).check(s.token), undefined)
   })
 
-  it('rollout: a developer app token sent directly still works (implicit dev exchange)', async () => {
-    assert.equal((await head(DEV_TOKEN)).status, 404)
+  it('a developer token sent directly is refused: only session tokens work on the API routes', async () => {
+    assert.equal((await head(DEV_TOKEN)).status, 401)
+  })
+
+  it('the dev exchange is off without DEV_TOKENS', async () => {
+    await start({ DEV_TOKENS: '' })
+    const res = await post('/v1/auth/dev', { token: DEV_TOKEN })
+    assert.equal(res.status, 403)
+    assert.match(((await res.json()) as { error: { message: string } }).error.message, /off/)
+  })
+
+  it('a developer subject has its own, smaller daily cap', async () => {
+    await start({ DAILY_LIMIT_USD_PER_DEV: '0.5' })
+    const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string; subject: string }
+    const device = (await (await attest(production)).json()) as { token: string; subject: string }
+    const usage = { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }
+    for (const client of [dev.subject, device.subject]) store.record({ client, status: 200, durationMs: 1, usage, costUSD: 1 })
+    const answer = (t: string) => fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${t}` }, body: '{}' })
+    assert.equal((await answer(dev.token)).status, 429)
+    assert.notEqual((await answer(device.token)).status, 429) // $1 spent is under the device cap ($5)
   })
 })

@@ -18,7 +18,15 @@ import { RateLimiter, Store } from '../src/store.ts'
 // The engine routes end to end, against a fake Anthropic upstream that streams a canned answer (no key needed).
 
 const TOKEN = 'ack_test-token'
-const auth = { authorization: `Bearer ${TOKEN}` }
+/** The session from /v1/auth/dev, set for each test. */
+let auth = { authorization: '' }
+
+/** The test client's session: its developer token exchanged at /v1/auth/dev, like the simulator does. */
+async function exchange(base: string): Promise<string> {
+  const res = await fetch(`${base}/v1/auth/dev`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: TOKEN }) })
+  assert.equal(res.status, 200)
+  return ((await res.json()) as { token: string }).token
+}
 const fixture = new Uint8Array(readFileSync(join(import.meta.dirname, '../../evals/fixtures/fake-rulebook.pdf')))
 const fixtureID = createHash('sha256').update(fixture).digest('hex')
 
@@ -67,7 +75,7 @@ describe('engine routes', () => {
     })
     await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
     config = loadConfig({
-      APP_TOKENS: `test-phone:${hashToken(TOKEN)}`,
+      DEV_TOKENS: `test-phone:${hashToken(TOKEN)}`,
       ANTHROPIC_API_KEY: 'sk-ant-real',
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
     })
@@ -81,6 +89,7 @@ describe('engine routes', () => {
     app = createApp(config, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
+    auth = { authorization: `Bearer ${await exchange(base)}` }
   })
 
   after(() => {

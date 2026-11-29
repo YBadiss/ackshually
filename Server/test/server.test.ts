@@ -11,6 +11,13 @@ import { validate, ValidationError } from '../src/validate.ts'
 
 const TOKEN = 'ack_test-token'
 
+/** The test client's session: its developer token exchanged at /v1/auth/dev, like the simulator does. */
+async function exchange(base: string): Promise<string> {
+  const res = await fetch(`${base}/v1/auth/dev`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: TOKEN }) })
+  assert.equal(res.status, 200)
+  return ((await res.json()) as { token: string }).token
+}
+
 /** The body ClaudeProvider sends (json mode, excerpt as text, one follow-up). */
 const coreBody = (): { messages: { role: string; content: string | Record<string, unknown>[] }[]; [k: string]: unknown } => ({
   model: 'claude-sonnet-5-5',
@@ -70,6 +77,7 @@ describe('server', () => {
   let store: Store
   let seen: { headers: Record<string, unknown>; body: string }[] = []
   let upstreamStatus = 200
+  let session = ''
 
   before(async () => {
     upstream = createServer(async (req, res) => {
@@ -86,7 +94,7 @@ describe('server', () => {
     await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
     const upstreamURL = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`
     config = loadConfig({
-      APP_TOKENS: `test-phone:${hashToken(TOKEN)}`,
+      DEV_TOKENS: `test-phone:${hashToken(TOKEN)}`,
       ANTHROPIC_API_KEY: 'sk-ant-real',
       ANTHROPIC_BASE_URL: upstreamURL,
       MAX_BODY_MB: '1',
@@ -101,6 +109,7 @@ describe('server', () => {
     app = createApp(config, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
+    session = await exchange(base)
   })
 
   after(() => {
@@ -108,12 +117,12 @@ describe('server', () => {
     upstream.close()
   })
 
-  const post = (body: unknown, headers: Record<string, string> = { authorization: `Bearer ${TOKEN}` }) =>
+  const post = (body: unknown, headers: Record<string, string> = { authorization: `Bearer ${session}` }) =>
     fetch(`${base}/v1/messages`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 
   it('forwards a Core request with the real key and streams the response back unchanged', async () => {
     const res = await post(coreBody(), {
-      authorization: `Bearer ${TOKEN}`,
+      authorization: `Bearer ${session}`,
       'anthropic-beta': 'server-side-fallback-2026-07-01, some-other-beta',
       'x-api-key': 'sk-from-client',
     })
@@ -196,10 +205,10 @@ describe('server', () => {
   })
 
   it('stops at the daily limit', async () => {
-    const limited = createApp({ ...config, dailyLimitPerClient: 0.1 }, store, { limiter: new RateLimiter(100) })
+    const limited = createApp({ ...config, dailyLimitPerDev: 0.1 }, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => limited.listen(0, '127.0.0.1', r))
     const url = `http://127.0.0.1:${(limited.address() as AddressInfo).port}/v1/messages`
-    const send = () => fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(coreBody()) })
+    const send = () => fetch(url, { method: 'POST', headers: { authorization: `Bearer ${session}` }, body: JSON.stringify(coreBody()) })
     assert.equal((await send()).status, 200) // first one is under the cap; costs ~$0.2
     await new Promise((r) => setTimeout(r, 50))
     assert.equal((await send()).status, 429)

@@ -33,7 +33,7 @@ token without asking the store, and a self-verifying token couldn't be revoked b
 | Subject | Proof | Exchange endpoint |
 |---|---|---|
 | `device:<12 hex>` | App Attest: Apple vouches that the request comes from our app (team `V6C8VFG8GJ`, bundle `app.ackshually.viewer`) on a real device | `POST /v1/auth/challenge`, then `POST /v1/auth/apple` |
-| `dev:<name>` | a developer app token from `APP_TOKENS` (DEBUG builds, the simulator, local tools) | `POST /v1/auth/dev` |
+| `dev:<name>` | a developer token from `DEV_TOKENS` (the simulator, local tools; off when empty) | `POST /v1/auth/dev` |
 | `user:…` | later, for the web app: a user sign-in (Sign in with Apple / Google) | `/v1/auth/apple-id`, `/v1/auth/google` (not built) |
 | `android:…` | later, if there's an Android app: Play Integrity | `/v1/auth/play` (not built) |
 
@@ -70,18 +70,24 @@ App Attest proves the app, not the person: someone with a real device can make n
 device). Each key is its own subject with its own caps, the daily cap on new devices bounds how many, and the total
 daily cap bounds the spend.
 
-**Developer tokens:** `POST /v1/auth/dev {platform?, token}`. The simulator can't attest, so DEBUG builds keep a
-token (bundled, or Settings → Developer), and so do local tools. Removing a name from `APP_TOKENS` ends its sessions
-at the next start.
+**Developer tokens:** `POST /v1/auth/dev {platform?, token}`. The simulator can't attest, so Debug builds can carry a
+developer token (`Secrets.xcconfig`, or Settings → Developer in Debug builds), and so can local tools (bench). No
+shipped build carries one. Gated three ways, so a leaked one can't serve users:
+- off unless `DEV_TOKENS` lists it (empty by default: production can run with the dev exchange off);
+- each `dev:<name>` subject has its own small daily cap, `DAILY_LIMIT_USD_PER_DEV` (default $1, vs $5 per device),
+  plus the per-minute limit and the total daily cap;
+- removing a name from `DEV_TOKENS` ends its sessions at the next start (or `npm run devices -- revoke dev:<name>`).
+
+UI tests and CI never reach this server: they run against a local stub.
 
 **Platforms:** `platform` (`ios`, `android`, `web`, `dev`) is what the client says it is, logged with the
 session; nothing depends on it. The frontends are the iPhone app (App Attest; developer tokens in DEBUG builds and the
 simulator, which can't attest) and, later, a web app, which will sign users in (Sign in with Apple or Google →
 `/v1/auth/<provider>` → a `user:…` session). There's no Mac app.
 
-**Rollout (#7, temporary):** builds from before session tokens send their app token directly on the API routes. The
-middleware treats that as an implicit dev exchange (subject `dev:<name>`), so those builds keep working. It goes
-once the TestFlight builds in use exchange tokens; then `APP_TOKENS` holds only developer tokens.
+A token sent directly on an API route is refused (`401`): only session tokens work. (Until #7, builds carried a
+long-lived app token and sent it directly; `APP_TOKENS` is no longer read, and the server logs a reminder at start if
+the env file still has it.)
 
 ## Answer engine
 
@@ -120,7 +126,7 @@ scripts off.
 cd Server
 npm install                       # dev tools only (TypeScript, Node types)
 cp .env.example .env              # set ANTHROPIC_API_KEY
-npm run token -- my-laptop        # prints a token and the APP_TOKENS entry to put in .env
+npm run token -- my-laptop        # prints a developer token and the DEV_TOKENS entry to put in .env
 npm run dev                       # http://127.0.0.1:3002
 npm test                          # against a fake upstream, no key needed
 npm run typecheck
@@ -130,7 +136,7 @@ Bench through it, as the app would (the judge still calls Anthropic directly):
 
 ```sh
 cd evals
-ACKSHUALLY_APP_TOKEN=ack_... swift run bench run --questions questions/fixture.json --base-url http://127.0.0.1:3002
+ACKSHUALLY_DEV_TOKEN=ack_... swift run bench run --questions questions/fixture.json --base-url http://127.0.0.1:3002
 ```
 
 When Core starts sending a new request field, add it to `src/validate.ts` (and its test). Core's
@@ -157,7 +163,7 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
    (`deploy`), same values as recip.it.
 3. On the droplet, as `admin`:
    ```sh
-   # Env file (fill in the key and the APP_TOKENS from `npm run token -- <device>`)
+   # Env file (fill in the key; DEV_TOKENS only if a simulator or tool should reach production)
    sudo -u deploy install -m 600 /dev/null /home/deploy/secrets/ackshually-server.env
    sudo -u deploy nano /home/deploy/secrets/ackshually-server.env
    # Certificate, then an empty vhost owned by deploy so CI can update it
@@ -180,11 +186,11 @@ sudo -u deploy DATA_FOLDER=/var/www/ackshually/data npm run devices -- revoke de
 
 A revoked device's sessions end at once and it can't refresh (`403`).
 
-A developer token (a Mac, the simulator, a local tool):
+A developer token (the simulator, a local tool):
 
 1. On your machine, in `Server/`: `npm run token -- <name>` (e.g. `yacine-mac`). It prints the token (goes in the
    app's `Secrets.xcconfig` or Settings → Developer; only shown once) and a `<name>:<sha256>` entry.
-2. On the droplet, append the entry to `APP_TOKENS` (comma-separated) in
+2. On the droplet, append the entry to `DEV_TOKENS` (comma-separated) in
    `/home/deploy/secrets/ackshually-server.env`, then `sudo -u deploy pm2 restart ackshually-server`.
 
 The server reads the env file only at startup, hence the restart (a plain one: PM2 keeps the PORT and DATA_FOLDER the
@@ -200,14 +206,11 @@ sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
 ## The app's credentials
 
 On a device the app attests with App Attest (`AppAttestExchange` in Core, `LiveAppAttestDevice` in the app; the
-key's ID in the Keychain) and needs nothing bundled. The simulator can't attest, so it uses a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig` (copy
-`Secrets.example.xcconfig`, paste a token from `npm run token -- <name>`), which feeds `ACKSHUALLY_APP_TOKEN` into
-Info.plist, or a token saved in Settings → Developer. Either way it's exchanged at `/v1/auth/dev` for a session.
-
-**Rollout (#7):** TestFlight builds still carry the bundled token, as App Attest's fallback when attestation fails;
-Settings shows which one answers ("App Attest · device:…" or "Built-in token (App Attest failed: …)"). A bundled
-token is readable by anyone who has the app binary (it sits in Info.plist), so once a TestFlight build is confirmed
-attesting, release builds stop carrying one and that token is revoked.
+key's ID in the Keychain); Release and TestFlight builds carry no token at all. The simulator can't attest, so Debug
+builds can use a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig`
+(copy `Secrets.example.xcconfig`, paste a token from `npm run token -- <name>`), which feeds `ACKSHUALLY_DEV_TOKEN`
+into the Debug Info.plist, or a token saved in Settings → Developer (Debug builds only). Either way it's exchanged at
+`/v1/auth/dev` for a session, so it works only against a server whose `DEV_TOKENS` lists it.
 
 The app relies on the error shapes above: 401 → a new session, then "check your access token in Settings" if that
 fails too; 429 **with** `retry-after` →
@@ -217,5 +220,5 @@ of `retry-after`, or the app shows the wrong message.
 ## Not yet
 
 - **Apple's receipt / fraud metric** for App Attest (optional): would let the server see how many keys a device made.
-- **Other proofs**: Play Integrity (`/v1/auth/play`) for an Android app, a user sign-in for the web or a Mac build
-  that can't attest.
+- **Other proofs**: a user sign-in for the web app (Sign in with Apple / Google), Play Integrity (`/v1/auth/play`) if
+  there's ever an Android app.

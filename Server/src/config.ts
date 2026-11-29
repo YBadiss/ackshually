@@ -9,9 +9,11 @@ export interface Config {
   anthropicApiKey: string
   anthropicBaseURL: string
   anthropicVersion: string
-  /** sha256 hex of each long-lived app token → client name (logged and used for per-client limits). Optional:
-   *  release builds use App Attest instead (developer machines and the simulator keep one). */
-  tokens: Map<string, string>
+  /** Developer tokens for `/v1/auth/dev` (the simulator, local tools): sha256 hex → name. Empty (the default)
+   *  turns the dev exchange off; no shipped build carries one. */
+  devTokens: Map<string, string>
+  /** Daily spend cap per developer subject (`dev:<name>`), well under the per-device one. */
+  dailyLimitPerDev: number
   /** Session tokens' lifetime (every exchange: App Attest, developer token). */
   sessionTTLMs: number
   /** App Attest: `<team ID>.<bundle ID>` and the environments accepted. */
@@ -27,7 +29,7 @@ export interface Config {
   sortModels: Set<string>
   sortMaxTokens: number
   maxBodyBytes: number
-  /** Daily spend caps in USD (UTC day). The per-client cap applies to each app token and each device separately. */
+  /** Daily spend caps in USD (UTC day). The per-client cap applies to each device separately. */
   dailyLimitPerClient: number
   dailyLimitTotal: number
   requestsPerMinute: number
@@ -59,13 +61,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((s) => s.trim())
       .filter(Boolean)
 
-  const tokens = new Map<string, string>()
-  for (const entry of list(env.APP_TOKENS ?? '')) {
+  const devTokens = new Map<string, string>()
+  for (const entry of list(env.DEV_TOKENS ?? '')) {
     const [name, hash] = entry.split(':')
     if (!name || !hash || !/^[0-9a-f]{64}$/.test(hash)) {
-      throw new Error(`APP_TOKENS entry "${entry}" must be <name>:<sha256 hex> (create one with npm run token)`)
+      throw new Error(`DEV_TOKENS entry "${entry}" must be <name>:<sha256 hex> (create one with npm run token)`)
     }
-    tokens.set(hash, name)
+    devTokens.set(hash, name)
   }
 
   const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
@@ -79,7 +81,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicApiKey: required('ANTHROPIC_API_KEY'),
     anthropicBaseURL: (env.ANTHROPIC_BASE_URL?.trim() || 'https://api.anthropic.com').replace(/\/+$/, ''),
     anthropicVersion: env.ANTHROPIC_VERSION?.trim() || '2026-10-21',
-    tokens,
+    devTokens,
+    dailyLimitPerDev: number('DAILY_LIMIT_USD_PER_DEV', 1),
     sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
     attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
     attestEnvironments: environments as Set<AttestEnvironment>,

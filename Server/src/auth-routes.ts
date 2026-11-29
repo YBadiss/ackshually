@@ -1,7 +1,7 @@
 import type { X509Certificate } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { AttestError, clientDataHash, verifyAssertion, verifyAttestation } from './attest.ts'
-import { authenticate } from './auth.ts'
+import { devTokenName } from './auth.ts'
 import type { Config } from './config.ts'
 import { Challenges, Devices } from './devices.ts'
 import { HttpError } from './engine.ts'
@@ -15,7 +15,7 @@ import { RateLimiter } from './store.ts'
 //   POST /v1/auth/challenge  → {challenge}                       one-time, 5 minutes (App Attest's clientData)
 //   POST /v1/auth/apple      {platform, keyID, challenge, attestation}  first time: a new App Attest key
 //                            {platform, keyID, challenge, assertion}    afterwards: refresh with the attested key
-//   POST /v1/auth/dev        {platform?, token}                  a developer app token (APP_TOKENS)
+//   POST /v1/auth/dev        {platform?, token}                  a developer token (DEV_TOKENS; off when empty)
 //
 // Each answers {token, expiresAt, expiresIn, subject}. Errors come in Anthropic's shape like every route.
 
@@ -128,10 +128,12 @@ export class AuthRoutes {
     }
   }
 
-  /** A developer app token (DEBUG builds, the simulator, and the rollout period). */
+  /** A developer token (the simulator, local tools). Off when `DEV_TOKENS` is empty; its subjects get the small
+   *  `DAILY_LIMIT_USD_PER_DEV` cap. */
   dev(body: Record<string, unknown>, ip: string): Exchange {
     const platform = platformField(body, 'dev')
-    const name = authenticate(`Bearer ${stringField(body, 'token')}`, this.config.tokens)
+    if (this.config.devTokens.size === 0) throw new HttpError(403, 'permission_error', 'Developer tokens are off on this server')
+    const name = devTokenName(stringField(body, 'token'), this.config.devTokens)
     if (!name) {
       this.log({ event: 'dev_rejected', ip })
       throw new HttpError(401, 'authentication_error', 'Missing or unknown app token')
