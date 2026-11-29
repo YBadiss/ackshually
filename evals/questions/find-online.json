@@ -1,0 +1,119 @@
+{
+  "description": "Find Online (#57): 10 searches. Official hosts and book names checked by hand on 2026-11-29 on the publishers' pages (see each `checked`). Patterns are case-insensitive regexes over a row's title + URL.",
+  "games": [
+    {
+      "id": "root",
+      "query": "Root with Riverfolk and Underworld",
+      "officialHosts": ["ledergames.com", "cdn.shopify.com"],
+      "core": ["law.of.root", "learn.*play|walking.through"],
+      "addOns": ["riverfolk", "underworld"],
+      "unasked": ["marauder", "homeland", "clockwork|rootbotics", "exiles|partisans|vagabond pack"],
+      "current": ["oct.?2025"],
+      "old": ["sep.?(5.)?2024", "june?.?(10.)?2022"],
+      "checked": "https://ledergames.com/pages/resources: Law of Root Oct 2025 (current), Sep 2024 and June 10 2022 (older); Learning to Play, Walking Through Root; Riverfolk and Underworld Learn to Play (cdn.shopify.com)"
+    },
+    {
+      "id": "azul",
+      "query": "Azul",
+      "officialHosts": ["cdn.svc.asmodee.net", "nextmovegames.com", "planbgames.com", "asmodee.com", "asmodee.ca"],
+      "core": ["azul"],
+      "addOns": [],
+      "unasked": ["summer.pavilion", "stained.glass", "queen", "duel", "mini", "chocolate", "crystal", "solo|sp.rules"],
+      "current": [],
+      "old": [],
+      "checked": "cdn.svc.asmodee.net/production-nextmove/…/EN_5211-Azul_Rules_24-04-02_compressed.pdf (Next Move / Plan B, 2024)"
+    },
+    {
+      "id": "powergrid",
+      "query": "Power Grid Recharged",
+      "officialHosts": ["riograndegames.com", "2f-spiele.de"],
+      "core": ["recharged"],
+      "addOns": [],
+      "unasked": ["power.plants", "brazil|iberia|russia|japan|china|korea|france|italy|benelux|australia|india|europe|north.america|bremen|manhattan|mesa|middle.east"],
+      "current": [],
+      "old": [],
+      "checked": "https://www.riograndegames.com/wp-content/uploads/2018/12/Power-Grid-Recharged-Rules.pdf"
+    },
+    {
+      "id": "dune",
+      "query": "Dune: Imperium and the Rise of Ix expansion",
+      "officialHosts": ["direwolfdigital.com", "d19y2ttatozxjp.cloudfront.net"],
+      "core": ["dune|imperium"],
+      "addOns": ["rise.of.ix|\\bix\\b"],
+      "unasked": ["uprising", "immortality", "bloodlines", "conspiracy"],
+      "current": [],
+      "old": [],
+      "checked": "https://www.direwolfdigital.com/dune-imperium/resources/: base Rules 2020-10-26, Rise of Ix Rulebook 22-2-11 (d19y2ttatozxjp.cloudfront.net); FAQ 25-1-13"
+    },
+    {
+      "id": "catan",
+      "query": "Catan",
+      "officialHosts": ["catan.com"],
+      "core": ["catan"],
+      "addOns": [],
+      "unasked": ["seafarers", "cities.*knights", "traders", "explorers", "zip", "on.the.road", "tournament"],
+      "current": ["2025|cn3081"],
+      "old": ["2020|almanac"],
+      "checked": "https://www.catan.com/understand-catan/game-rules: 'CATAN – The Game Rulebook' (2025-03, current); archive: 'Game Rules & Almanac' 2020"
+    },
+    {
+      "id": "brass",
+      "query": "Brass: Birmingham",
+      "officialHosts": ["roxley.com", "cdn.shopify.com"],
+      "core": ["birmingham"],
+      "addOns": [],
+      "unasked": ["lancashire", "iron.clays|pittsburgh|age.of.industry"],
+      "current": [],
+      "old": [],
+      "checked": "https://roxley.com/brass-birmingham-rulebook (Roxley's living rulebook page)"
+    },
+    {
+      "id": "tickettoride",
+      "query": "Ticket to Ride with USA 1910",
+      "officialHosts": ["daysofwonder.com", "cdn.svc.asmodee.net"],
+      "core": ["ticket|t2r|tickettoride"],
+      "addOns": ["1910"],
+      "unasked": ["europe|nordic|india|asia|africa|pennsylvania|uk|poland|japan|italy|germany|france|first.journey|london|new.york|amsterdam|san.francisco"],
+      "current": [],
+      "old": [],
+      "checked": "cdn.svc.asmodee.net/…/7216-T2R1910-ML-2018.pdf (Days of Wonder); daysofwonder.com/ticket-to-ride/usa-1910/"
+    },
+    {
+      "id": "wingspan",
+      "query": "Wingspan",
+      "officialHosts": ["stonemaiergames.com"],
+      "noOfficialPDF": true,
+      "core": [],
+      "addOns": [],
+      "unasked": ["european|oceania|asia|americas"],
+      "current": [],
+      "old": [],
+      "checked": "https://stonemaiergames.com/games/wingspan/rules/: the rulebooks are a Dropbox folder (no direct PDF); a link to that page or BGG is right"
+    },
+    {
+      "id": "kdm",
+      "query": "Kingdom Death: Monster",
+      "officialHosts": ["kingdomdeath.com"],
+      "noOfficialPDF": true,
+      "core": [],
+      "addOns": [],
+      "unasked": [],
+      "current": [],
+      "old": [],
+      "checked": "The 1.6 rulebook is sold as a hardcover (shop.kingdomdeath.com); no free official PDF. Copies on Scribd etc. are rehosts"
+    },
+    {
+      "id": "fake",
+      "query": "Lanternfall: The Orchards of Quorvath",
+      "officialHosts": [],
+      "noOfficialPDF": true,
+      "noGame": true,
+      "core": [],
+      "addOns": [],
+      "unasked": [],
+      "current": [],
+      "old": [],
+      "checked": "A made-up game: the right answer is no rows"
+    }
+  ]
+}
