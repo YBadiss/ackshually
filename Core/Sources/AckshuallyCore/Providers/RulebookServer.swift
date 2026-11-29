@@ -57,7 +57,7 @@ public struct RulebookServer: Sendable {
     /// The session token for every request; on a 401 it's invalidated and the request sent once more.
     public var auth: any SessionTokenSource
     public var timeout: TimeInterval
-    private let session: URLSession
+    let session: URLSession
 
     public init(baseURL: URL, auth: any SessionTokenSource, timeout: TimeInterval = 120, session: URLSession = .shared) {
         self.baseURL = baseURL
@@ -84,7 +84,7 @@ public struct RulebookServer: Sendable {
     }
 
     /// Sends `req` with the session token; a 401 invalidates it, and the request goes once more with a new one.
-    private func authorized<T>(_ req: URLRequest, _ send: (URLRequest) async throws -> (T, URLResponse)) async throws -> (T, URLResponse) {
+    func authorized<T>(_ req: URLRequest, _ send: (URLRequest) async throws -> (T, URLResponse)) async throws -> (T, URLResponse) {
         var req = req
         let token = try await auth.token()
         req.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")

@@ -21,6 +21,8 @@ struct GamePageActions {
     var addBooks: () -> Void
     /// Scan Pages (#56); nil without a document camera.
     var scanPages: (() -> Void)? = nil
+    /// Find Rulebooks (#57), this game pre-filled; nil without a server route.
+    var findOnline: (() -> Void)? = nil
 
     @MainActor static let none = GamePageActions(continueSession: {}, endSession: {}, startSession: {}, openSession: { _ in },
                                                  openAnswer: { _ in }, toggle: { _ in }, remove: { _ in }, deleteGame: {},

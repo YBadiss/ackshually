@@ -27,7 +27,8 @@ struct LibraryScreen: View {
                 .navigationTitle("My Games")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    LibraryToolbar(onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
+                    LibraryToolbar(onFindOnline: library.canFindOnline ? { library.startFindOnline() } : nil,
+                                   onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
                                    onSettings: { settings = true })
                 }
                 .themeBackground(\.groupedBackground)
@@ -51,7 +52,8 @@ struct LibraryScreen: View {
             SettingsSheet { settings = false }
                 .themed()
         }
-        // S14: ＋ → "Add N Rulebooks".
+        // S15: ＋ → Find Online; S14: ＋ → "Add N Rulebooks".
+        .findOnlineSheet(library)
         .addRulebooksSheet(library)
         .alert("Rename Game", isPresented: $isRenaming, presenting: renaming) { game in
             TextField("Name", text: $newName)

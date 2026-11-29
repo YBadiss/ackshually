@@ -21,7 +21,8 @@ struct GamePageScreen: View {
                     if case .success(let urls) = result { library.addRulebooks(urls, to: gameID) }
                 }
                 .documentScanner(isPresented: $scanning) { library.addScan($0, to: gameID) }
-                // S14 with this game suggested.
+                // S15 (Find Rulebooks), then S14 with this game suggested.
+                .findOnlineSheet(library, from: gameID)
                 .addRulebooksSheet(library, from: gameID)
                 // "Removed Riverfolk · Undo" (#29: removing a book doesn't ask).
                 .undoBar(library)
@@ -45,7 +46,8 @@ struct GamePageScreen: View {
             renameBook: { library.renameBook($0, in: id, to: $1) },
             renameGame: { library.renameGame(id, to: $0) },
             addBooks: { importing = true },
-            scanPages: DocumentScanner.isSupported ? { scanning = true } : nil)
+            scanPages: DocumentScanner.isSupported ? { scanning = true } : nil,
+            findOnline: library.canFindOnline ? { library.startFindOnline(from: id) } : nil)
     }
 }
 

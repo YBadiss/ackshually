@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// My Games' toolbar: Settings and ＋ Add Rulebooks, a menu: Choose Files, Scan Pages (#56). No Select (#70): a game
+/// My Games' toolbar: Settings and ＋ Add Rulebooks, a menu: Find Online (#57), Choose Files, Scan Pages (#56). No Select (#70): a game
 /// is deleted by swipe or its long-press menu, and Settings → Remove All Games clears everything.
 struct LibraryToolbar: ToolbarContent {
+    /// nil: no server route (Find Online disabled).
+    var onFindOnline: (() -> Void)? = nil
     var onAdd: () -> Void
     /// nil: no document camera on this device.
     var onScan: (() -> Void)? = nil
@@ -15,7 +17,7 @@ struct LibraryToolbar: ToolbarContent {
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                AddRulebooksMenuItems(onChooseFiles: onAdd, onScan: onScan)
+                AddRulebooksMenuItems(onFindOnline: onFindOnline, onChooseFiles: onAdd, onScan: onScan)
             } label: {
                 Label("Add Rulebooks", systemImage: "plus")
             }
@@ -29,7 +31,7 @@ struct LibraryToolbar: ToolbarContent {
         List {}
             .navigationTitle("My Games")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { LibraryToolbar(onAdd: {}, onScan: {}, onSettings: {}) }
+            .toolbar { LibraryToolbar(onFindOnline: {}, onAdd: {}, onScan: {}, onSettings: {}) }
     }
     .themed()
 }

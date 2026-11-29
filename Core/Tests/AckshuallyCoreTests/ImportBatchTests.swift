@@ -43,7 +43,6 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertEqual(Set(b.fileNames).count, 6)
     }
 
-    /// PDFs shared while the sheet is open (#55): they join under Sorting… and the groups already made stay.
     /// A scan waits under Sorting… while the server reads its first pages; placing the files ends it.
     func testReadingMarksOnlyFilesStillSorting() {
         var b = batch(["scan.pdf", "azul.pdf"])
@@ -58,6 +57,20 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertFalse(b.isSorting)
     }
 
+    /// Find Online (#57): the search placed the books, so the note says where they came from.
+    func testFoundBooksAreMarkedFound() {
+        var b = batch(["law.pdf", "river.pdf"])
+        b.apply([suggestion("law.pdf", .new(name: "Woodland Court"), .core), suggestion("river.pdf", .new(name: "Woodland Court"))],
+                games: [], found: true)
+        XCTAssertEqual(b.origin, .found)
+        XCTAssertEqual(b.groups.map(\.name), ["Woodland Court"])
+        XCTAssertEqual(b.groups[0].books.map(\.role), [.core, .addOn])
+        var none = batch(["x.pdf"])
+        none.apply([], games: [], found: true)
+        XCTAssertEqual(none.origin, .unsorted, "nothing placed: the user sorts")
+    }
+
+    /// PDFs shared while the sheet is open (#55): they join under Sorting… and the groups already made stay.
     func testAddedFilesSortIntoTheOpenBatch() {
         var b = batch(["azul.pdf"])
         b.apply([suggestion("azul.pdf", .new(name: "Azul"), .core)], games: [root])

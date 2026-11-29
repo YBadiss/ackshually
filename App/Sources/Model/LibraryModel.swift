@@ -42,6 +42,8 @@ final class LibraryModel {
         get { review != nil && reviewIsShared }
         set { if !newValue && reviewIsShared { cancelReview() } }
     }
+    /// Find Online (#57, S15) while its sheet is up: from My Games (`gameID` nil) or a game's page.
+    private(set) var findOnline: FindOnlineModel?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
     /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
@@ -57,6 +59,7 @@ final class LibraryModel {
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private let suggestions: any RulebookSuggestions
     @ObservationIgnored private let preparation: any BookPreparation
+    @ObservationIgnored private let finder: any RulebookFinding
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
@@ -86,6 +89,7 @@ final class LibraryModel {
         providers = dependencies.providers
         suggestions = dependencies.suggestions
         preparation = dependencies.preparation
+        finder = dependencies.finder
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
         isLoaded = loadIndex
@@ -447,6 +451,56 @@ final class LibraryModel {
             addRulebooks([url], to: gameID)
             try? FileManager.default.removeItem(at: url)
         }
+    }
+
+    /// Find Online is possible: the server route is set.
+    var canFindOnline: Bool { finder.isAvailable }
+
+    /// ＋ → Find Online (My Games), or Find Rulebooks on a game's page (its name pre-filled).
+    func startFindOnline(from gameID: String? = nil) {
+        guard review == nil, findOnline == nil else { return }
+        error = nil
+        undoBar = nil
+        findOnline = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID)
+    }
+
+    /// Cancel, or a swipe down: the search and downloads stop.
+    func cancelFindOnline() { findOnline?.cancel() }
+
+    /// The Find Online sheet is gone: what it downloaded goes to the review (S14), already grouped.
+    func findOnlineDismissed() {
+        guard let find = findOnline else { return }
+        findOnline = nil
+        guard let done = find.finished else { return find.cancel() }
+        addFound(done.files, game: done.game, to: find.gameID)
+        find.discardCopies()
+    }
+
+    /// Books from Find Online: copied into the library and reviewed (S14) under their game, an existing one when it
+    /// matches (the page it was started from, or the same name), each with the role the search gave it. The server
+    /// already has them (it downloaded them), so they're never uploaded.
+    func addFound(_ files: [FoundFile], game name: String, to gameID: String? = nil) {
+        guard review == nil, !files.isEmpty else { return }
+        let target = gameID.flatMap { index.entry(id: $0) }
+            ?? index.entries.first { $0.title.caseInsensitiveCompare(name) == .orderedSame }
+        var copied: [(fileName: String, title: String)] = []
+        var suggestions: [RulebookSorter.Suggestion] = []
+        for f in files {
+            do {
+                let copy = try storage.importPDF(from: f.url)
+                let title = target.map { Self.bookTitle(f.title, in: $0) } ?? f.title
+                copied.append((copy.lastPathComponent, title))
+                suggestions.append(.init(fileName: copy.lastPathComponent, target: target.map { .existing(id: $0.id) } ?? .new(name: name),
+                                         role: f.role, title: title, reason: "From \(f.sourceDomain)", notARulebook: false))
+            } catch {
+                self.error = "Import failed: \(error.localizedDescription)"
+            }
+        }
+        guard !copied.isEmpty else { return }
+        var batch = ImportBatch(files: copied, preferredGameID: gameID)
+        batch.apply(suggestions, games: index.entries, found: true)
+        review = batch
+        reviewIsShared = false
     }
 
     private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {
