@@ -7,8 +7,9 @@
   It grants nothing on the server.
 - In the app, Settings has one section for everyone, **Appearance** (System / Light / Dark, segmented, default
   System, applied app-wide with `preferredColorScheme`). Everything that existed before (route status, Demo Answers,
-  Developer, Answer Engine) shows only in Debug builds or when the session says `developer: true`. The flag is kept
-  with the session in the Keychain cache, so Settings doesn't change shape at launch.
+  Developer, Answer Engine) shows only in Debug builds or when the session says `developer: true`. The flag from each
+  exchange is kept in the app's settings, so Settings has its shape at launch; Release builds get a session at
+  launch to bring it up to date.
 - The Settings button shows only when the visible set of settings isn't empty (always, today, because of Appearance).
 - Demo Answers is a developer setting; non-developers always get real answers.
 - The version line stays at the bottom of Settings for everyone (it's what the owner and testers quote in reports).
@@ -17,4 +18,4 @@
 that decides it for every frontend (the web app later). A hard-coded device in the app would need a new build per
 device and couldn't be changed from the server.
 
-**Replaces:** Settings showing every section to everyone (spec §S5 before this). Nothing is superseded.
+**Replaces:** Settings showing every section to everyone (it had no spec page; now S16). Nothing is superseded.

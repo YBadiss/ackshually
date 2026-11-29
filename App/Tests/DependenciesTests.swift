@@ -23,6 +23,16 @@ final class DependenciesTests: XCTestCase {
         XCTAssertTrue(demo.provider(isSample: false)?.provider is DemoProvider)
     }
 
+    /// Demo Answers is a developer setting: in Debug builds (these tests) it always applies.
+    func testDemoAnswersIsADeveloperSetting() {
+        XCTAssertTrue(SettingsSection.visible(debugBuild: false, developer: true).contains(.demoAnswers))
+        XCTAssertFalse(SettingsSection.visible(debugBuild: false, developer: false).contains(.demoAnswers),
+                       "everyone else gets real answers, whatever was stored")
+        let demo = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"),
+                                       settings: InMemorySettings(demoAnswers: true, lastSessionDeveloper: false))
+        XCTAssertEqual(demo.provider(isSample: false)?.route, .demo, "Debug build: Demo Answers applies")
+    }
+
     func testSettingsSavesCredentialsAndDemoFlag() {
         let credentials = InMemoryCredentials()
         let settings = InMemorySettings()

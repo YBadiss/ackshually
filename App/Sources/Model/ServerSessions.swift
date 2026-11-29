@@ -6,7 +6,8 @@ import AckshuallyCore
 /// across questions and exchanged again only when it expires or the server refuses it (Core's
 /// `SessionAuthenticator`). Owned by the credentials (`LiveCredentials`, `InMemoryCredentials`).
 ///
-/// The last App Attest outcome is kept for Settings ("App Attest · device:…", or why it failed).
+/// The last App Attest outcome is kept for Settings ("App Attest · device:…", or why it failed), and every
+/// exchange's developer flag goes to `onDeveloper` (the app keeps it in its settings: which Settings sections show).
 final class ServerSessions: Sendable {
     /// How the last App Attest exchange went, for Settings.
     enum AttestOutcome: Equatable, Sendable {
@@ -21,11 +22,14 @@ final class ServerSessions: Sendable {
     /// A class, so the exchange closures can share it (a `Mutex` can't be captured).
     private final class OutcomeBox: Sendable { let value = Mutex<AttestOutcome?>(nil) }
     private let outcome = OutcomeBox()
+    private let onDeveloper: @Sendable (Bool) -> Void
 
-    init(device: any AppAttestDevice, keys: any AttestKeyStore, urlSession: URLSession = .shared) {
+    init(device: any AppAttestDevice, keys: any AttestKeyStore, urlSession: URLSession = .shared,
+         onDeveloper: @escaping @Sendable (Bool) -> Void = { _ in }) {
         self.device = device
         self.keys = keys
         self.urlSession = urlSession
+        self.onDeveloper = onDeveloper
     }
 
     var attestSupported: Bool { device.isSupported }
@@ -44,13 +48,18 @@ final class ServerSessions: Sendable {
         let client = AuthClient(baseURL: route.url, session: urlSession)
         switch route.proof {
         case .token(let token):
-            return SessionAuthenticator { try await client.dev(token: token) }
+            return SessionAuthenticator { [onDeveloper] in
+                let s = try await client.dev(token: token)
+                onDeveloper(s.developer)
+                return s
+            }
         case .appAttest:
             let attest = AppAttestExchange(client: client, device: device, store: keys)
-            return SessionAuthenticator { [outcome] in
+            return SessionAuthenticator { [outcome, onDeveloper] in
                 do {
                     let s = try await attest.exchange()
                     outcome.value.withLock { $0 = .attested(subject: s.subject) }
+                    onDeveloper(s.developer)
                     return s
                 } catch {
                     // A rate limit or a network failure isn't attestation failing.

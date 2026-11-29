@@ -15,9 +15,12 @@ struct AppDependencies: Sendable {
     /// Find Online: the server's rulebook search and downloads (#57).
     var finder: any RulebookFinding
 
+    /// The Settings sections this user sees (all of them in Debug builds or for a developer session).
+    var settingsSections: [SettingsSection] { SettingsSection.visible(for: settings) }
+
     static func live() -> AppDependencies {
-        let credentials = LiveCredentials()
         let settings = UserDefaultsSettings()
+        let credentials = LiveCredentials(settings: settings)
         return AppDependencies(credentials: credentials, settings: settings, library: FileLibraryStorage(),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),

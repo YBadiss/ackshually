@@ -6,6 +6,11 @@ import AckshuallyCore
 protocol AppSettings: Sendable {
     /// Settings → Demo Answers, or `-demo YES`: the scripted demo even when a credential is set up.
     var demoAnswers: Bool { get nonmutating set }
+    /// Settings → Appearance (System when never set).
+    var appearance: AppearanceSetting { get nonmutating set }
+    /// The server's developer flag from the last session exchange (`DEVELOPER_SUBJECTS`), kept so Settings has
+    /// its shape at launch, before any exchange.
+    var lastSessionDeveloper: Bool { get nonmutating set }
     /// `-demoAnswer /abs/a.json`: the scripted answer the demo streams (spec §4 contract).
     var demoAnswer: Answer? { get }
     /// `-demoPace N`: stretch the demo stream's delays (0 = instant).
@@ -18,6 +23,16 @@ struct UserDefaultsSettings: AppSettings {
     var demoAnswers: Bool {
         get { defaults.bool(forKey: "demo") }
         nonmutating set { defaults.set(newValue, forKey: "demo") }
+    }
+
+    var appearance: AppearanceSetting {
+        get { defaults.string(forKey: "appearance").flatMap(AppearanceSetting.init(rawValue:)) ?? .system }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
+    }
+
+    var lastSessionDeveloper: Bool {
+        get { defaults.bool(forKey: "sessionDeveloper") }
+        nonmutating set { defaults.set(newValue, forKey: "sessionDeveloper") }
     }
 
     var demoAnswer: Answer? { defaults.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) }

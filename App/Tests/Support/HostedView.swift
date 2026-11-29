@@ -12,15 +12,16 @@ final class HostedView {
     let controller: UIHostingController<AnyView>
 
     /// `safeArea: false` (default) lays the view out like sheet content: no status bar or home
-    /// indicator insets from the simulator's screen.
-    init(size: CGSize, typeSize: DynamicTypeSize = .large, dark: Bool = false, safeArea: Bool = false,
+    /// indicator insets from the simulator's screen. `dark: nil` leaves the appearance to the system and the view
+    /// (`preferredColorScheme`), as in the app.
+    init(size: CGSize, typeSize: DynamicTypeSize = .large, dark: Bool? = false, safeArea: Bool = false,
          sizeClass: UIUserInterfaceSizeClass? = nil, @ViewBuilder _ content: () -> some View) {
         Self.enableAccessibility
         UIView.setAnimationsEnabled(false)
         controller = UIHostingController(rootView: AnyView(content().themed().transaction { $0.disablesAnimations = true }))
         if !safeArea { controller.safeAreaRegions = [] }
         controller.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(typeSize)
-        controller.traitOverrides.userInterfaceStyle = dark ? .dark : .light
+        if let dark { controller.traitOverrides.userInterfaceStyle = dark ? .dark : .light }
         if let sizeClass { controller.traitOverrides.horizontalSizeClass = sizeClass }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow()

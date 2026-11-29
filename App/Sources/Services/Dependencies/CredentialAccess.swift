@@ -19,12 +19,25 @@ extension CredentialAccess {
     var routeAuth: (route: AnswerRoute, auth: any SessionTokenSource)? {
         route.map { ($0, auth(for: $0)) }
     }
+
+    /// Gets a session now (at launch), so the server's developer flag is up to date before Settings opens.
+    /// Failures are left for the first question to report.
+    func refreshSession() async {
+        guard let auth = routeAuth?.auth else { return }
+        _ = try? await auth.token()
+    }
 }
 
 /// The app's credentials: App Attest (`LiveAppAttestDevice`, key state in the Keychain), `CredentialStore`
 /// (Keychain, bundled token) and `ServerConfig`.
 struct LiveCredentials: CredentialAccess {
-    let sessions = ServerSessions(device: LiveAppAttestDevice(), keys: KeychainAttestKeyStore())
+    let sessions: ServerSessions
+
+    /// Each exchange's developer flag is kept in `settings` (`lastSessionDeveloper`).
+    init(settings: any AppSettings) {
+        sessions = ServerSessions(device: LiveAppAttestDevice(), keys: KeychainAttestKeyStore(),
+                                  onDeveloper: { settings.lastSessionDeveloper = $0 })
+    }
 
     var route: AnswerRoute? { CredentialStore.route(attestSupported: sessions.attestSupported) }
 

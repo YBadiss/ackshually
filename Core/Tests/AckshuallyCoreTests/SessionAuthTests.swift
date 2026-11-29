@@ -45,7 +45,7 @@ final class AuthStubAPI: URLProtocol {
             s.seen.append((path, body, auth))
             func session(_ subject: String) -> (Int, String) {
                 s.issued += 1
-                return (200, #"{"token":"acks_\#(s.issued)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"\#(subject)"}"#)
+                return (200, #"{"token":"acks_\#(s.issued)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"\#(subject)"\#(subject.hasPrefix("dev:") ? #","developer":true"# : "")}"#)
             }
             func error(_ status: Int, _ type: String, _ message: String) -> (Int, String) {
                 (status, #"{"type":"error","error":{"type":"\#(type)","message":"\#(message)"}}"#)
@@ -135,6 +135,7 @@ final class SessionAuthTests: XCTestCase {
         let exchange = AppAttestExchange(client: client, device: device, store: store)
         let first = try await exchange.exchange()
         XCTAssertEqual(first.subject, "device:key1")
+        XCTAssertFalse(first.developer, "no developer flag: not a developer")
         XCTAssertEqual(store.load(), AttestKeyState(keyID: "key1", attested: true))
         let second = try await exchange.exchange()
         XCTAssertNotEqual(first.token, second.token)
@@ -218,6 +219,7 @@ final class SessionAuthTests: XCTestCase {
     func testDevExchange() async throws {
         let s = try await client.dev(token: "ack_dev")
         XCTAssertEqual(s.subject, "dev:laptop")
+        XCTAssertTrue(s.developer, "the server's developer flag comes with the session")
         do {
             _ = try await client.dev(token: "ack_wrong")
             XCTFail("expected 401")

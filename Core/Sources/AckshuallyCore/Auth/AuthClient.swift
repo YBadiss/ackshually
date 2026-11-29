@@ -56,7 +56,8 @@ public struct AuthClient: Sendable {
               let expiresIn = obj["expiresIn"] as? Double else {
             throw ClaudeAPIError(status: 0, body: "session: unreadable reply")
         }
-        return Session(token: token, expiresAt: Date().addingTimeInterval(expiresIn), subject: subject)
+        return Session(token: token, expiresAt: Date().addingTimeInterval(expiresIn), subject: subject,
+                       developer: obj["developer"] as? Bool ?? false)
     }
 
     private func post(_ path: String, _ body: [String: String]) async throws -> [String: Any] {

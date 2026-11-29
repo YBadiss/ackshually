@@ -7,6 +7,8 @@ struct AckshuallyApp: App {
     private let dependencies: AppDependencies
     @State private var library: LibraryModel
     @State private var voice = AskController()
+    /// Settings → Appearance, applied to the whole window (sheets and the PDF viewer follow it).
+    @State private var appearance: AppearanceModel
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -14,13 +16,16 @@ struct AckshuallyApp: App {
         let d = AppDependencies.live()
         dependencies = d
         _library = State(initialValue: LibraryModel(dependencies: d, loadIndex: false))
+        _appearance = State(initialValue: AppearanceModel(settings: d.settings))
     }
 
     var body: some Scene {
         WindowGroup {
             LibraryScreen(library: library, voice: voice)
                 .environment(\.dependencies, dependencies)
+                .environment(appearance)
                 .themed()
+                .preferredColorScheme(appearance.setting.colorScheme)
                 // PDFs shared from Files, Safari, Mail, Messages or AirDrop (#55): into "Add N Rulebooks" (S14),
                 // over whatever is showing. On a cold launch they wait for the library index.
                 .onOpenURL { library.receiveShared([$0]) }
@@ -28,6 +33,11 @@ struct AckshuallyApp: App {
                 .task {
                     await library.load()
                     LaunchOptions.apply(to: library)
+                }
+                // Release builds: a session now, so the server's developer flag (which Settings sections show)
+                // is current. Debug builds show them all anyway.
+                .task {
+                    if !SettingsSection.isDebugBuild { await dependencies.credentials.refreshSession() }
                 }
         }
         // Deleted games and removed books can be undone until the app goes to the background.
