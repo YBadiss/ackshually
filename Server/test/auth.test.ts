@@ -6,7 +6,7 @@ import { after, beforeEach, describe, it } from 'node:test'
 import { APPLE_APP_ATTEST_ROOT_CA, AttestError, clientDataHash, verifyAssertion, verifyAttestation, type AttestOptions } from '../src/attest.ts'
 import { hashToken } from '../src/auth.ts'
 import { decodeCBOR } from '../src/cbor.ts'
-import { loadConfig, type Config } from '../src/config.ts'
+import { isDeveloper, loadConfig, type Config } from '../src/config.ts'
 import { Devices } from '../src/devices.ts'
 import { createApp } from '../src/server.ts'
 import { Sessions } from '../src/sessions.ts'
@@ -254,6 +254,39 @@ describe('session tokens and the /v1/auth exchanges', () => {
     assert.match(((await res.json()) as { error: { message: string } }).error.message, /off/)
   })
 
+  it('every exchange says whether the subject is a developer (DEVELOPER_SUBJECTS); nobody by default', async () => {
+    const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { subject: string; developer: boolean }
+    const device = (await (await attest(production)).json()) as { subject: string; developer: boolean }
+    assert.equal(dev.developer, false)
+    assert.equal(device.developer, false)
+  })
+
+  it('DEVELOPER_SUBJECTS lists exact subjects and prefixes ending in *', async () => {
+    const device = (await (await attest(production)).json()) as { subject: string }
+    await start({ DEVELOPER_SUBJECTS: `dev:*, ${device.subject}` })
+    const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { developer: boolean }
+    assert.equal(dev.developer, true)
+    const again = (await (await attest(production)).json()) as { subject: string; developer: boolean }
+    assert.equal(again.subject, device.subject) // same key, same subject
+    assert.equal(again.developer, true)
+    const other = (await (await attest(development)).json()) as { developer: boolean }
+    assert.equal(other.developer, false)
+  })
+
+  it('GET /v1/me answers the session\'s subject and developer flag', async () => {
+    await start({ DEVELOPER_SUBJECTS: 'dev:test-phone' })
+    const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string }
+    const device = (await (await attest(production)).json()) as { token: string; subject: string }
+    const me = (t?: string) => fetch(`${base}/v1/me`, { headers: t ? { authorization: `Bearer ${t}` } : {} })
+    assert.deepEqual(await (await me(dev.token)).json(), { subject: 'dev:test-phone', developer: true, expiresAt: new Date(clock + 3600_000).toISOString() })
+    const d = (await (await me(device.token)).json()) as { subject: string; developer: boolean }
+    assert.equal(d.subject, device.subject)
+    assert.equal(d.developer, false)
+    assert.equal((await me()).status, 401)
+    clock += 3600_000
+    assert.equal((await me(dev.token)).status, 401)
+  })
+
   it('a developer subject has its own, smaller daily cap', async () => {
     await start({ DAILY_LIMIT_USD_PER_DEV: '0.5' })
     const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string; subject: string }
@@ -263,5 +296,24 @@ describe('session tokens and the /v1/auth exchanges', () => {
     const answer = (t: string) => fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${t}` }, body: '{}' })
     assert.equal((await answer(dev.token)).status, 429)
     assert.notEqual((await answer(device.token)).status, 429) // $1 spent is under the device cap ($5)
+  })
+})
+
+describe('DEVELOPER_SUBJECTS', () => {
+  it('matches exact subjects and prefixes ending in *', () => {
+    const patterns = ['device:28321e727978', 'dev:*']
+    assert.equal(isDeveloper('device:28321e727978', patterns), true)
+    assert.equal(isDeveloper('device:28321e727979', patterns), false)
+    assert.equal(isDeveloper('device:28321e72797', patterns), false)
+    assert.equal(isDeveloper('dev:yacine-mac', patterns), true)
+    assert.equal(isDeveloper('user:dev:x', patterns), false)
+    assert.equal(isDeveloper('dev:x', []), false)
+  })
+
+  it('refuses entries that are not subjects', () => {
+    for (const bad of ['*', 'device', 'device:', 'dev:a*b', 'Device:1']) {
+      assert.throws(() => loadConfig({ ANTHROPIC_API_KEY: 'k', DEVELOPER_SUBJECTS: bad }), /DEVELOPER_SUBJECTS/, bad)
+    }
+    assert.deepEqual(loadConfig({ ANTHROPIC_API_KEY: 'k', DEVELOPER_SUBJECTS: ' device:1a2b3c4d5e6f , dev:* ' }).developerSubjects, ['device:1a2b3c4d5e6f', 'dev:*'])
   })
 })

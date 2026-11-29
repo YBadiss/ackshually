@@ -44,7 +44,14 @@ A client:
 3. on a `401` (an expired session says `App token expired`, with `www-authenticate: Bearer error="invalid_token"`),
    exchanges its proof again and retries the call once.
 
-Each exchange answers `{token, expiresAt, expiresIn, subject}`; errors come in Anthropic's shape like every route.
+Each exchange answers `{token, expiresAt, expiresIn, subject, developer}`; errors come in Anthropic's shape like every
+route. `GET /v1/me` (with the session token) answers `{subject, developer, expiresAt}` for the session.
+
+**Developers:** `developer` is `true` when the subject is listed in `DEVELOPER_SUBJECTS` (comma-separated: exact
+subjects such as `device:28321e727978`, or a prefix ending in `*` such as `dev:*`; empty by default, so nobody). The
+server decides it so every frontend agrees on who is a developer without carrying a list; the iPhone app shows its
+Settings' developer sections (route status, Demo Answers, Developer, Answer Engine) only to developers and in Debug
+builds. It grants nothing on the server: caps, limits and routes are the same.
 Exchanges are limited per IP address (`AUTH_REQUESTS_PER_MINUTE`, plus nginx's `ackshually_auth` zone).
 
 **App Attest** ([`src/attest.ts`](src/attest.ts), [`src/auth-routes.ts`](src/auth-routes.ts)):
@@ -234,6 +241,14 @@ A developer token (the simulator, a local tool):
 
 The server reads the env file only at startup, hence the restart (a plain one: PM2 keeps the PORT and DATA_FOLDER the
 deploy script set). To revoke a developer token, delete its entry and restart: its sessions end.
+
+### Developer subjects
+
+To make a device a developer (its Settings show the developer sections): find its subject with `npm run devices --
+list` (above), add it to `DEVELOPER_SUBJECTS` in the env file (e.g. `DEVELOPER_SUBJECTS=device:1a2b3c4d5e6f,dev:*`),
+then `sudo -u deploy pm2 restart ackshually-server`. The flag comes with the next session (within
+`SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it away the same way. A reinstall is a new
+key, so a new subject.
 
 ### Usage
 

@@ -2,7 +2,7 @@ import type { X509Certificate } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { AttestError, clientDataHash, verifyAssertion, verifyAttestation } from './attest.ts'
 import { devTokenName } from './auth.ts'
-import type { Config } from './config.ts'
+import { isDeveloper, type Config } from './config.ts'
 import { Challenges, Devices } from './devices.ts'
 import { HttpError } from './engine.ts'
 import { PLATFORMS, Sessions, type Platform } from './sessions.ts'
@@ -17,7 +17,7 @@ import { RateLimiter } from './store.ts'
 //                            {platform, keyID, challenge, assertion}    afterwards: refresh with the attested key
 //   POST /v1/auth/dev        {platform?, token}                  a developer token (DEV_TOKENS; off when empty)
 //
-// Each answers {token, expiresAt, expiresIn, subject}. Errors come in Anthropic's shape like every route.
+// Each answers {token, expiresAt, expiresIn, subject, developer}. Errors come in Anthropic's shape like every route.
 
 export interface Exchange {
   token: string
@@ -26,6 +26,8 @@ export interface Exchange {
   /** Seconds. */
   expiresIn: number
   subject: string
+  /** The subject is in `DEVELOPER_SUBJECTS`: the client shows its developer settings. Grants nothing here. */
+  developer: boolean
 }
 
 type Log = (fields: Record<string, unknown>) => void
@@ -81,7 +83,13 @@ export class AuthRoutes {
 
   private issue(subject: string, platform: Platform): Exchange {
     const { token, expiresAt } = this.sessions.issue(subject, platform, this.config.sessionTTLMs)
-    return { token, expiresAt: new Date(expiresAt).toISOString(), expiresIn: Math.round((expiresAt - this.now()) / 1000), subject }
+    return {
+      token,
+      expiresAt: new Date(expiresAt).toISOString(),
+      expiresIn: Math.round((expiresAt - this.now()) / 1000),
+      subject,
+      developer: isDeveloper(subject, this.config.developerSubjects),
+    }
   }
 
   challenge(): { challenge: string } {
