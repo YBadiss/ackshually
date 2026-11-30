@@ -45,6 +45,8 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
 }
 
 const log = (fields: Record<string, unknown>): void => console.log(JSON.stringify({ ts: new Date().toISOString(), ...fields }))
+/** Engine log events kept in the database (`engine_events`). */
+const keptEvents = new Set(['answer', 'rulebook', 'rulebook_missing', 'shrink', 'ocr_queued', 'ocr_done', 'ocr_failed', 'engine_error'])
 
 export interface AppOptions {
   limiter?: RateLimiter
@@ -98,7 +100,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       : config.shrinkTool
         ? mutoolShrinker({ bin: config.shrinkTool, dpi: config.shrinkDPI, timeoutMs: config.shrinkTimeoutMs, memoryBytes: config.shrinkMemoryBytes })
         : null
-  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
+  // Engine timings and upload events also go to the database, where they can be read without the process logs.
+  const engineLog = (fields: Record<string, unknown>): void => {
+    log(fields)
+    if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
+  }
+  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log: engineLog, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
   // Find Online downloads (one per ticked row) cost no tokens: their own, larger per-minute allowance.
   const fetchLimiter = new RateLimiter(config.requestsPerMinute * 3)
 
