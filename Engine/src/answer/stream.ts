@@ -57,6 +57,10 @@ export interface RetrievalInfo {
   fallbackAfterSeconds: number | null
   discardedUsage: TokenUsage | null
   remappedPages: number
+  /** Index answers: one book whole as PDF, whole text, or the router's pages (`keyword` when the router failed). */
+  strategy?: 'whole_pdf' | 'whole_text' | 'routed' | 'keyword'
+  /** The router's call (its own model and cost). */
+  route?: { seconds: number; usage: TokenUsage; model: string; pages: number[] } | null
 }
 
 export type AnswerEvent =

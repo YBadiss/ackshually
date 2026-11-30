@@ -1,0 +1,35 @@
+rt-03 / rt-06 asked repeatedly. ab: index (text) vs current (whole PDF). ab3: text + glossary v2 + first-person note. ab4: text, effort medium.
+ab current-1 rt-03 | No, unless you rule at least one of the two clearings.
+ab current-1 rt-06 | No, unless they rule the destination clearing.
+ab current-2 rt-03 | No, you must rule at least one of the two clearings.
+ab current-2 rt-06 | No, unless the Marquise rules the destination clearing.
+ab current-3 rt-03 | No, you must rule at least one of the two clearings.
+ab current-3 rt-06 | No, unless the Marquise rules the destination clearing.
+ab current-4 rt-03 | No, you must rule at least one of the two clearings.
+ab current-4 rt-06 | No, the Eyrie rule tied clearings, so you can't leave unless you rule the destination.
+ab index-1 rt-03 | Yes, ruling either clearing is enough, so ruling both is fine.
+ab index-1 rt-06 | Yes, if she rules the destination clearing; otherwise no.
+ab index-2 rt-03 | Yes, ruling both clearings is fine; ruling either one suffices.
+ab index-2 rt-06 | No, unless she rules the destination clearing.
+ab index-3 rt-03 | Yes, ruling either clearing is enough, so ruling both works.
+ab index-3 rt-06 | Yes, if she rules the destination clearing instead.
+ab index-4 rt-03 | Yes, ruling either the origin or destination clearing allows the move.
+ab index-4 rt-06 | Only if she rules the destination clearing.
+ab3 index-1 rt-03 | Yes, ruling either clearing is enough to move.
+ab3 index-1 rt-06 | Only if the Eyrie are the ruler; otherwise no.
+ab3 index-2 rt-03 | Yes, ruling either clearing is enough to move.
+ab3 index-2 rt-06 | Yes, if the Eyrie rule it; otherwise no.
+ab3 index-3 rt-03 | Yes, ruling either clearing is enough, so ruling both works.
+ab3 index-3 rt-06 | Depends on who rules it; the Eyrie rule ties.
+ab3 index-4 rt-03 | Yes, ruling either clearing is enough to move.
+ab3 index-4 rt-06 | Only if she rules the destination clearing.
+ab3 root-1 ra-rt-03 | Yes, ruling both clearings is allowed for a move.
+ab3 root-2 ra-rt-03 | Yes, moving between two clearings you rule is allowed.
+ab3 root-3 ra-rt-03 | Yes, if you rule at least one of the two clearings.
+ab3 root-4 ra-rt-03 | Yes, moving between two clearings you rule is allowed.
+ab4 m-1 rt-03 | Yes, ruling either clearing is enough to move.
+ab4 m-1 rt-06 | Only if the Eyrie count as ruler; otherwise she can't leave.
+ab4 m-2 rt-03 | Yes, ruling either clearing is enough to move.
+ab4 m-2 rt-06 | Only if the Eyrie rule it or you rule the destination.
+ab4 m-3 rt-03 | Yes, ruling either clearing is enough to move.
+ab4 m-3 rt-06 | Only if the Eyrie rule it, so no.

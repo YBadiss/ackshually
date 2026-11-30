@@ -49,12 +49,28 @@ export interface Config {
   shrinkMemoryBytes: number
   rulebookCacheBytes: number
   rulebookTTLMinutes: number
+  /** Rulebooks kept on disk (bookDisk.ts): the folder ('' = memory only, the default without DATA_FOLDER) and
+   *  how long an unused book stays. */
+  rulebookDir: string
+  rulebookDiskDays: number
+  /** Each book's rule index, built at upload, and answers through it (docs/index-report.md). Needs the disk
+   *  store; on by default with it. */
+  indexBooks: boolean
+  /** A single book that fits whole goes as text too, not as the PDF (off: see docs/index-report.md). */
+  indexWholeText: boolean
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
   /** Find Online (#57): the search's model and effort, and the largest PDF the server downloads for it. */
   searchModel: string
   searchEffort: 'low' | 'medium' | 'high'
   fetchMaxBytes: number
+}
+
+function rulebookDir(env: Record<string, string | undefined>): string {
+  const dir = env.RULEBOOK_DIR?.trim()
+  if (dir !== undefined) return dir
+  const data = env.DATA_FOLDER?.trim()
+  return data ? `${data.replace(/\/+$/, '')}/rulebooks` : ''
 }
 
 function effort(v: string): 'low' | 'medium' | 'high' {
@@ -134,6 +150,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     shrinkMemoryBytes: number('SHRINK_MEMORY_MB', 800) * 1024 * 1024,
     rulebookCacheBytes: number('RULEBOOK_CACHE_MB', 512) * 1024 * 1024,
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
+    rulebookDir: rulebookDir(env),
+    rulebookDiskDays: number('RULEBOOK_DISK_DAYS', 90),
+    indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
+    indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
     searchModel: env.SEARCH_MODEL?.trim() || 'claude-sonnet-5-5',
     searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),

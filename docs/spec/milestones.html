@@ -24,6 +24,7 @@
 <li>Cost per question is tolerable, and caching makes follow-ups cheap.</li></ol>
 <p><b>Result:</b> 1 ✅ (Sonnet 27/28, Opus 28/28) · 2 ❌ (step 1 median 6.0 s; the PDF size sets a ~4–5 s floor) · 3 ✅ (94–97%; misses were our text extraction) · 4 ⚠️ barely exercised · 5 ✅ (Sonnet ~$0.28 for 20 questions). See <a href="../m1-report.md">m1-report.md</a> and <a href="../../evals/results/README.md">eval results</a>.</p>
 <p><b>Speed experiment (2026-11-21):</b> page selection reaches the step-1 target when retrieval hits, but its full-PDF fallback hurts the tail; not the default. Used today only for sets over 22 MB (<a href="../speed-report.md">speed report</a>; <a href="open-items.html">open item</a>).</p>
+<p><b>Rulebook index (2026-11-30):</b> several books in play answer through a per-book rule index and a Haiku page router: Root with 8 books from 7.0 / 9.1 s to 3.8 / 3.9 s to step 1 (median / p90), a quarter of the cost, no accuracy loss; books kept on the server's disk (<a href="../index-report.md">index report</a>).</p>
 
 </main>
 

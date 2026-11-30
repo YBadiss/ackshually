@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
+import { after, before, beforeEach, test } from 'node:test'
+import { ClaudeProvider, defaultConfig } from '../src/answer/provider.ts'
+import type { AnswerEvent, AnswerResult } from '../src/answer/stream.ts'
+import { RulebookContents } from '../src/books/contents.ts'
+import { buildBookIndex } from '../src/index/bookIndex.ts'
+import { GameIndex } from '../src/index/gameIndex.ts'
+import { defaultIndexOptions } from '../src/retrieval/pageIndex.ts'
+import { RulebookIndex } from '../src/retrieval/rulebook.ts'
+
+// The rulebook index end to end against a fake Messages API: the book index call, the page router, the text
+// excerpt with figure notes, and the PDF retry on not_covered (docs/index-report.md).
+
+const pdf = new Uint8Array(readFileSync(join(import.meta.dirname, '../../evals/fixtures/fake-rulebook.pdf')))
+let upstream: Server
+let baseURL = ''
+let bodies: Record<string, any>[] = []
+let confidence = 'stated'
+let routed = [3]
+
+const answerSSE = (): string => {
+  const text = JSON.stringify({
+    restated_question: 'Q?',
+    verdict: 'V.',
+    confidence,
+    steps: [{ title: 'Rule', text: 'T', evidence: [{ page: 3, quote: 'at the end of your turn you must discard all unused energy', box: null }] }],
+    branches: [],
+    assumptions: [],
+    needs_web: false,
+  })
+  const events = [
+    { type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 10 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
+    { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 50 } },
+    { type: 'message_stop' },
+  ]
+  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('')
+}
+
+before(async () => {
+  upstream = createServer(async (req, res) => {
+    let raw = ''
+    for await (const c of req) raw += c
+    const body = JSON.parse(raw)
+    bodies.push(body)
+    if (body.stream) {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      return void res.end(answerSSE())
+    }
+    const props = Object.keys(body.output_config.format.schema.properties)
+    const value = props.includes('glossary')
+      ? { glossary: [{ says: ['juice'], means: 'energy' }] }
+      : body.max_tokens === 1000
+        ? { pages: routed }
+        : { pages: [1, 2, 3, 4].map((page) => ({ page, topics: [`topic ${page}`], figures: page === 3 ? ['The track shows 2 cubes kept.'] : [] })) }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ model: body.model, content: [{ type: 'text', text: JSON.stringify(value) }], usage: { input_tokens: 100, output_tokens: 20 } }))
+  })
+  await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
+  baseURL = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`
+})
+after(() => upstream.close())
+beforeEach(() => {
+  bodies = []
+  confidence = 'stated'
+  routed = [3]
+})
+
+async function setup() {
+  const rb = await RulebookIndex.open(pdf)
+  const index = await buildBookIndex({ apiKey: 'k', baseURL, anthropicVersion: 'v' }, pdf, rb.pageTexts, 'Power Plant Rush')
+  const contents = new RulebookContents('Power Plant Rush', [{ title: 'Rules', role: 'core', pageCount: rb.pageCount }])
+  const gi = new GameIndex(rb, contents, [{ title: 'Rules', role: 'core', index }], [{ says: ['juice'], means: 'energy' }])
+  const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'k' }, { baseURL }))
+  return { rb, gi, provider, contents }
+}
+
+async function run(provider: ClaudeProvider, rb: RulebookIndex, gi: GameIndex, wholeTextTokens: number): Promise<{ events: AnswerEvent[]; result: AnswerResult }> {
+  const events: AnswerEvent[] = []
+  for await (const e of provider.answer({
+    pdf,
+    documentTitle: 'Power Plant Rush',
+    question: 'Do I keep my juice at the end of my turn?',
+    history: [],
+    pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false }) },
+    rulebook: rb,
+    index: gi,
+  })) events.push(e)
+  const done = events.find((e) => e.type === 'completed')
+  assert.ok(done && done.type === 'completed')
+  return { events, result: done.result }
+}
+
+test('book index: one call per part, every page numbered, figure notes kept', async () => {
+  const { gi } = await setup()
+  assert.equal(bodies.length, 1)
+  assert.equal(bodies[0]!.messages[0].content[0].type, 'document')
+  assert.match(gi.routerText(), /p3: topic 3/)
+  assert.match(gi.routerText(), /juice → energy/)
+  assert.match(gi.excerptText([3], 'X'), /What this page's pictures show: The track shows 2 cubes kept\./)
+  assert.match(gi.expand('my juice'), /\(energy\)/)
+})
+
+test('routed: the router picks pages, the excerpt goes as text with figure notes, pages come back as the book\'s', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  const { result } = await run(provider, rb, gi, 0)
+  const router = bodies.find((b) => !b.stream)!
+  assert.equal(router.model, 'claude-haiku-5-5')
+  assert.equal(router.system[1].cache_control.ttl, '1h')
+  const answer = bodies.find((b) => b.stream)!
+  const content = answer.messages[0].content as { type: string; text?: string }[]
+  assert.ok(content.every((c) => c.type === 'text'), 'no PDF in the request')
+  const excerpt = content.map((c) => c.text ?? '').join('\n')
+  assert.match(excerpt, /=== Rulebook page 3 ===/)
+  assert.match(excerpt, /The track shows 2 cubes kept/)
+  assert.equal(result.retrieval?.strategy, 'routed')
+  assert.deepEqual(result.retrieval?.route?.pages, [3])
+  assert.ok(result.retrieval!.selection.pages.includes(3))
+  assert.equal(result.answer?.steps[0]!.evidence[0]!.page, 3)
+  assert.equal(result.retrieval?.fallbackAfterSeconds, null)
+})
+
+test('short books go whole, as text, without a router call', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  const { result } = await run(provider, rb, gi, 20_000)
+  assert.equal(bodies.filter((b) => !b.stream).length, 0)
+  assert.equal(result.retrieval?.strategy, 'whole_text')
+  assert.deepEqual(result.retrieval?.selection.pages, [1, 2, 3, 4])
+  const text = bodies[0]!.messages[0].content.map((c: { text?: string }) => c.text ?? '').join('\n')
+  assert.match(text, /full text of the rulebook/)
+})
+
+test('not_covered from the text: asked again with the PDF', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  confidence = 'not_covered'
+  const { result, events } = await run(provider, rb, gi, 0)
+  const answers = bodies.filter((b) => b.stream)
+  assert.equal(answers.length, 2)
+  assert.ok(answers[1]!.messages[0].content.some((c: { type: string }) => c.type === 'document'), 'the retry carries the PDF')
+  assert.notEqual(result.retrieval?.fallbackAfterSeconds, null)
+  // The discarded attempt never reached the caller: one verdict only.
+  assert.equal(events.filter((e) => e.type === 'verdict').length, 1)
+})
+
+test('router failure: BM25 picks the pages instead', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  routed = [99]
+  const { result } = await run(provider, rb, gi, 0)
+  assert.equal(result.retrieval?.strategy, 'keyword')
+  assert.ok(result.retrieval!.selection.pages.length > 0)
+})
+
+test('one book that fits whole: the PDF, as before (no router)', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  const events: AnswerEvent[] = []
+  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'q', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions() }, rulebook: rb, index: gi })) events.push(e)
+  assert.equal(bodies.length, 1)
+  assert.ok(bodies[0]!.messages[0].content.some((c: { type: string }) => c.type === 'document'))
+  const done = events.find((e) => e.type === 'completed')
+  assert.ok(done?.type === 'completed' && done.result.retrieval?.strategy === 'whole_pdf')
+})

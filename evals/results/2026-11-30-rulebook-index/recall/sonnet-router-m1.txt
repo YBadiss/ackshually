@@ -1,0 +1,18 @@
+
+27 questions with expected pages (hit = at least one expected page among those sent)
+bm25@3       24/27
+bm25@4       24/27
+bm25@6       25/27
+bm25x@3      23/27
+bm25x@4      26/27
+bm25x@6      26/27
+haiku@3      27/27
+haiku@4      27/27
+haiku@6      27/27
+haiku+x@3    27/27
+haiku+x@4    27/27
+haiku+x@6    27/27
+haiku+bm25@3 27/27
+haiku+bm25@4 27/27
+haiku+bm25@6 27/27
+haiku router: median 1.05 s, p90 1.99 s, $0.0751 total
