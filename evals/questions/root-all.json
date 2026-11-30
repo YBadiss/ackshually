@@ -1,0 +1,592 @@
+{
+  "description": "The owner's Root shelf: all 8 books in play (Law of Root, Learning to Play, Walkthrough as core; Riverfolk, Underworld, Marauder, Homeland, Rootbotics as add-ons), as the app sends them. Joined: 156 pages, ~60 MB, so it always goes as an excerpt. Questions: M1's 6 Root questions (pages in Law of Root added, checked against its text), root-sets' 6 add-on questions, and 5 table-talk questions with faction nicknames (cats, birds, moles, rats, raccoon), the retrieval gap in docs/speed-report.md. Pages are pages of each book's own PDF. Where another book states the same rule, its page is listed too (Learning to Play p.13 Turmoil, Underworld p.2 Burrow, Marauder p.2 warlord).",
+  "games": [
+    {
+      "id": "root-all",
+      "name": "Root",
+      "books": [
+        {
+          "id": "law",
+          "title": "Law of Root",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-law.pdf",
+          "pdf_match": [
+            "root",
+            "law"
+          ]
+        },
+        {
+          "id": "learning",
+          "title": "Learning to Play",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-learning.pdf",
+          "pdf_match": [
+            "root",
+            "learning"
+          ]
+        },
+        {
+          "id": "walkthrough",
+          "title": "Walkthrough",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-walkthrough.pdf"
+        },
+        {
+          "id": "riverfolk",
+          "title": "Riverfolk",
+          "role": "add_on",
+          "pdf": "assets/rulebooks/root-riverfolk-learning.pdf"
+        },
+        {
+          "id": "underworld",
+          "title": "Underworld",
+          "role": "add_on",
+          "pdf": "assets/rulebooks/root-underworld-learning.pdf"
+        },
+        {
+          "id": "marauder",
+          "title": "Marauder",
+          "role": "add_on",
+          "pdf": "assets/rulebooks/root-marauder-learning.pdf"
+        },
+        {
+          "id": "homeland",
+          "title": "Homeland",
+          "role": "add_on",
+          "pdf": "assets/rulebooks/root-homeland-learning.pdf"
+        },
+        {
+          "id": "clockwork",
+          "title": "Law of Rootbotics",
+          "role": "add_on",
+          "pdf": "assets/rulebooks/root-clockwork-law.pdf"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ra-rt-01",
+          "question": "I'm the attacker. Can I play an ambush card?",
+          "expected_verdict": "No. Only the defender may play an ambush card (matching the battle clearing, or a bird). The attacker may only play a matching ambush card to cancel the defender's ambush.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "battle"
+          ],
+          "source": "Ambush questions on community Q&A surfaced by web search (Law excerpts, Steam discussion https://steamcommunity.com/app/965580/discussions/0/2952628008343000369); wording ours",
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "the defender may play an ambush card whose suit matches the clearing of battle",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            },
+            {
+              "book": "learning",
+              "page": 9
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rt-02",
+          "question": "The cats and I both have 2 pieces in a clearing. Who rules it?",
+          "expected_verdict": "Nobody rules it when tied — except the Eyrie, who rule tied clearings where they have pieces (Lords of the Forest).",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "rule"
+          ],
+          "source": "Rule/control questions surfaced by web search (https://lehi-innovation.github.io/boardgame-rules/rules/root/); wording ours",
+          "notes": "Verified. Eyrie exception \"Lords of the Forest\" is on p.12 (multi-page evidence).",
+          "expected_quote": "On a tie, no one is ruler",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 3
+            },
+            {
+              "book": "law",
+              "page": 6
+            },
+            {
+              "book": "learning",
+              "page": 5
+            },
+            {
+              "book": "learning",
+              "page": 12
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rt-03",
+          "question": "can my guys walk from a spot the cats own to another spot the cats also own?",
+          "expected_verdict": "No. To move you must rule the clearing you move from or the clearing you move to.",
+          "expected_confidence": "stated",
+          "tags": [
+            "approximate-wording",
+            "movement"
+          ],
+          "source": "own",
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "To move, you must rule the clearing you are moving from or moving to",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            },
+            {
+              "book": "learning",
+              "page": 5
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rt-04",
+          "question": "If I have to spend a fox card, can I spend a bird card instead? And the other way round?",
+          "expected_verdict": "Yes — birds are wild and can be treated as any suit, even when you must discard or spend a specific suit. But a non-bird card can never be treated as a bird.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "cards"
+          ],
+          "source": "own",
+          "notes": "Reworded: the rulebook talks about spending, not discarding.",
+          "expected_quote": "you can always treat a bird card as a mouse, fox, or rabbit card",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 3
+            },
+            {
+              "book": "learning",
+              "page": 6
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rt-05",
+          "question": "As the Woodland Alliance, does spreading sympathy into a clearing with 3 Marquise warriors cost the normal amount?",
+          "expected_verdict": "No: Martial Law — if another player has three or more warriors there, it costs one more supporter.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "faction"
+          ],
+          "source": "own",
+          "notes": "Verified. PDF text on this page is scrambled by layout: good fuzzy-matching test.",
+          "expected_quote": "Martial Law",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 8
+            },
+            {
+              "book": "learning",
+              "page": 15
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rt-06",
+          "question": "wait can my cats leave a spot where we're tied with the birds",
+          "expected_verdict": "Only if you rule the clearing you move to: on a tie no one rules your starting clearing (for you), so it can't be the one that lets you move. Branch: if you are the Eyrie, you rule tied clearings (Lords of the Forest).",
+          "expected_confidence": "stated",
+          "tags": [
+            "sloppy",
+            "exception",
+            "movement"
+          ],
+          "source": "own",
+          "expected_quote": "To move, you must rule the clearing you are moving from or moving to",
+          "notes": "Verified. Combines the move rule, the tie rule and the Eyrie exception.",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            },
+            {
+              "book": "law",
+              "page": 6
+            },
+            {
+              "book": "learning",
+              "page": 5
+            },
+            {
+              "book": "learning",
+              "page": 12
+            }
+          ],
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-rs-01",
+          "question": "I'm playing the Lizard Cult. Can I use a bird card as wild to pay for a ritual?",
+          "expected_verdict": "No: bird cards are not wild for Lizard Cult rituals (Hatred of Birds).",
+          "expected_confidence": "stated",
+          "tags": [
+            "faction",
+            "riverfolk",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 11
+            },
+            {
+              "book": "riverfolk",
+              "page": 3
+            }
+          ],
+          "expected_quote": "Bird cards are not wild for Cult rituals.",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page). Add-on riverfolk p.3: “cards are not wild when performing rituals”"
+        },
+        {
+          "id": "ra-rs-02",
+          "question": "The Riverfolk have 5 funds and someone just removed one of their trade posts. How many funds do they lose, and can they build that trade post again?",
+          "expected_verdict": "They lose 3 funds (half, rounded up) and the trade post leaves the game for good. The Law of Root (rules reference, 11.2.5 Trade Disruption) adds 'rounded up', which the Riverfolk learning guide leaves out; it overrides the guide.",
+          "expected_confidence": "stated",
+          "tags": [
+            "faction",
+            "riverfolk",
+            "authority",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 12
+            },
+            {
+              "book": "riverfolk",
+              "page": 5
+            }
+          ],
+          "expected_quote": "the Riverfolk remove half of their funds, rounded up, and remove the trade post from the game permanently",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page). Add-on riverfolk p.5: “remove half of your funds and return that trade post to the box”"
+        },
+        {
+          "id": "ra-rs-03",
+          "question": "I guessed the type of a facedown Corvid plot and got it wrong. What happens?",
+          "expected_verdict": "The plot stays face down and you give the card you showed to the Corvids.",
+          "expected_confidence": "stated",
+          "tags": [
+            "faction",
+            "underworld",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 15
+            },
+            {
+              "book": "underworld",
+              "page": 4
+            }
+          ],
+          "expected_quote": "If incorrect, the Corvids say “no,” and the enemy gives that card to the Corvids.",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page). Add-on underworld p.4: “If incorrect, the token remains face down, and they give the card to the Corvids.”"
+        },
+        {
+          "id": "ra-rs-04",
+          "question": "I removed one of the Keepers in Iron's relics. How many points do I get, and where does the relic go?",
+          "expected_verdict": "You score 2 points (one extra) and place the relic face up in any forest (Prized Trophies).",
+          "expected_confidence": "stated",
+          "tags": [
+            "faction",
+            "marauder",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 17
+            },
+            {
+              "book": "marauder",
+              "page": 7
+            }
+          ],
+          "expected_quote": "they place it in any forest face up and score an extra victory point (for a total of two)",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page). Add-on marauder p.7: “the enemy scores two points instead of one, and they place the relic back in any forest”"
+        },
+        {
+          "id": "ra-rs-05",
+          "question": "With the frogs in the game, can I draw from the Pond instead of the deck when I draw cards?",
+          "expected_verdict": "Yes, but only the first card you draw: it may come from the top of the Pond instead of the shared deck.",
+          "expected_confidence": "stated",
+          "tags": [
+            "faction",
+            "homeland",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 19
+            },
+            {
+              "book": "homeland",
+              "page": 3
+            }
+          ],
+          "expected_quote": "they may draw the first card from the top of the Pond instead of the shared deck",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page). Add-on homeland p.3: “they may take the first card they draw from the top of the Pond instead of the shared deck”"
+        },
+        {
+          "id": "ra-rs-06",
+          "question": "An effect lets me take a card from the bot's hand. What do I get?",
+          "expected_verdict": "Bots have no hand: you draw a card instead (Law of Rootbotics 2.8.1 Poor Manual Dexterity).",
+          "expected_confidence": "stated",
+          "tags": [
+            "bots",
+            "clockwork",
+            "add-on",
+            "ticked"
+          ],
+          "source": "own",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "clockwork",
+              "page": 2
+            }
+          ],
+          "expected_quote": "If a human would take a card from a bot, that human draws a card instead.",
+          "notes": "Verified against the PDFs 2026-11-24 (bench match: every quote matched on its page)."
+        },
+        {
+          "id": "ra-n1",
+          "question": "the birds couldn't do one of their decree cards, what happens now?",
+          "expected_verdict": "They fall into turmoil: lose 1 VP per bird card on the Decree (Loyal Viziers included), discard the Decree except the Loyal Viziers, replace the leader with a new face-up one, then end Daylight and go to Evening.",
+          "expected_confidence": "stated",
+          "tags": [
+            "table-talk",
+            "nickname"
+          ],
+          "source": "own (verified against Law of Root, Oct 2025 PDF)",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 7
+            },
+            {
+              "book": "learning",
+              "page": 13
+            }
+          ],
+          "expected_quote": "If you cannot fully take an action in the Decree (7.5.2) for any reason, you fall into turmoil.",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-n2",
+          "question": "can my guys go into the moles' burrow?",
+          "expected_verdict": "No. Only the Underground Duchy's pieces can be placed in or moved into the Burrow; the Duchy always rules it.",
+          "expected_confidence": "stated",
+          "tags": [
+            "table-talk",
+            "nickname"
+          ],
+          "source": "own (verified against Law of Root, Oct 2025 PDF)",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 13
+            },
+            {
+              "book": "underworld",
+              "page": 2
+            }
+          ],
+          "expected_quote": "Non-Duchy pieces cannot be placed in or moved into the Burrow.",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-n3",
+          "question": "can I kill the rats' boss with a card that removes pieces, outside a fight?",
+          "expected_verdict": "No. The Lord of the Hundreds' warlord cannot be removed outside of battle.",
+          "expected_confidence": "stated",
+          "tags": [
+            "table-talk",
+            "nickname"
+          ],
+          "source": "own (verified against Law of Root, Oct 2025 PDF)",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 15
+            },
+            {
+              "book": "marauder",
+              "page": 2
+            }
+          ],
+          "expected_quote": "The warlord is a warrior that cannot be removed outside of battle",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-n4",
+          "question": "does the raccoon pay extra to walk into a spot with guys from a faction he made hostile?",
+          "expected_verdict": "Yes. The Vagabond must exhaust an extra boot to move into a clearing with any warriors of a Hostile faction (even if forced).",
+          "expected_confidence": "stated",
+          "tags": [
+            "table-talk",
+            "nickname"
+          ],
+          "source": "own (verified against Law of Root, Oct 2025 PDF)",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 9
+            }
+          ],
+          "expected_quote": "You must exhaust an extra M to move (even if forced)",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        },
+        {
+          "id": "ra-n5",
+          "question": "rats evening, I've got 3 spots with my guys and no one else in them, how many points?",
+          "expected_verdict": "2 points (Oppress): 3 or 4 ruled clearings with a Hundreds piece and no enemy pieces score two; it must be clearings the Hundreds rule.",
+          "expected_confidence": "stated",
+          "tags": [
+            "table-talk",
+            "nickname"
+          ],
+          "source": "own (verified against Law of Root, Oct 2025 PDF)",
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 16
+            }
+          ],
+          "expected_quote": "for three or four clearings, score two points",
+          "add_ons": [
+            "riverfolk",
+            "underworld",
+            "marauder",
+            "homeland",
+            "clockwork"
+          ]
+        }
+      ]
+    }
+  ]
+}

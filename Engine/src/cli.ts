@@ -15,6 +15,7 @@ const usage = `usage (from Engine/):
   npm run engine -- render-diffs [--swift DIR] [--ts DIR]
                                                       crops where the engines disagree (red Swift, blue TS)
   npm run engine -- run [options]                      live eval through this engine (see src/run.ts)
+  npm run engine -- index-eval build|recall|run [options]  rulebook index experiment (see src/indexEval.ts)
   npm run engine -- ocr-eval [--lang eng]             scanned variants of Azul / Power Grid, OCR'd, vs the text PDFs`
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -61,6 +62,11 @@ switch (cmd) {
   case 'run': {
     const { run } = await import('./run.ts')
     await run(root, args)
+    break
+  }
+  case 'index-eval': {
+    const { indexEval } = await import('./indexEval.ts')
+    await indexEval(root, args)
     break
   }
   case 'ocr-eval': {

@@ -110,13 +110,31 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}}`: OCR progress (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
-| `DELETE /v1/rulebooks/<sha256>` | forget the book and cancel its OCR (the user removed it) |
+| `DELETE /v1/rulebooks/<sha256>` | forget the book (memory and disk) and cancel its OCR (the user removed it) |
+
+**Books on disk** ([`src/bookDisk.ts`](src/bookDisk.ts)): besides the in-memory store (`RULEBOOK_CACHE_MB`,
+`RULEBOOK_TTL_MINUTES`), every book is kept in `RULEBOOK_DIR` (default `$DATA_FOLDER/rulebooks`; off without a data
+folder) until it has gone `RULEBOOK_DISK_DAYS` (90) unused: its PDF (shrunk, OCR'd), its OCR outcome and its rule
+index. A book that left memory, or a restart, costs a disk read, not an upload from the phone. `DELETE` removes the
+files.
+
+**Rule index** ([docs/index-report.md](../docs/index-report.md), `Engine/src/index/`; `INDEX_BOOKS=0` turns it off,
+on by default with the disk store): once a book's OCR is over, Haiku reads the PDF (page images included, 20 pages
+a call) and writes, for each page, its topics and what its pictures show that the text doesn't. The first answer
+on a set of books starts a table-talk glossary for that set (Sonnet, from what it knows of the game: "rats" → Lord of
+the Hundreds), kept on disk. When every book in play has an index, `/v1/answer` goes through it: one book that fits whole still
+goes as the PDF (`INDEX_WHOLE_TEXT=1` sends its text instead: faster, but see the report's accuracy section);
+several books send the pages a Haiku router picks from the index and glossary, plus BM25's best two, as text with
+the figure notes; a `not_covered` answer is asked again with the PDF
+(the whole book, or a 12-page excerpt when the set is too big to send). Until then, answers go as before. Index,
+glossary and router calls count against the daily caps (`server:index` for the builds; the router on the client's
+own row).
 
 **OCR (spec S2, #56):** each upload is checked page by page (`Engine/src/ocr/detect.ts`); pages with no real text
 layer are OCR'd in the background with tesseract.js (`OCR_WORKERS`, default 1; 0 turns OCR off) and written back
 into a copy of the PDF as invisible text, which replaces the upload under the same id. One book at a time, the
 one whose status was asked for last first. `ocr.state`: `checking`, `queued`, `reading`, `done`, `none` (nothing to
-read), `failed`, `off`. Like the PDFs, OCR results live in memory only.
+read), `failed`, `off`. The outcome is kept with the book on disk, so a restart doesn't read it again.
 
 **Big rulebooks are shrunk on arrival** ([`src/shrink.ts`](src/shrink.ts)): publishers' print PDFs are often
 50–150 MB, mostly images. A rulebook over `SHRINK_ABOVE_MB` (20), uploaded or downloaded by Find Online, goes

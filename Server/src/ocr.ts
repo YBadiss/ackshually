@@ -54,6 +54,8 @@ export interface OcrQueueOptions {
   engine: OcrEngine | null
   /** The OCR'd copy of book `id` is ready. */
   onDone: (id: string, pdf: Uint8Array) => void
+  /** The book's OCR is over (any outcome but a cancel): it can be indexed, and its outcome kept. */
+  onFinished?: (id: string, status: OcrStatus) => void
   log: (fields: Record<string, unknown>) => void
   now?: () => number
 }
@@ -98,6 +100,12 @@ export class OcrQueue {
       abort: new AbortController(),
     })
     this.pump()
+  }
+
+  /** A book whose OCR finished before (kept on disk): its outcome, without reading it again. */
+  restore(id: string, status: OcrStatus): void {
+    if (!this.o.engine || this.jobs.has(id)) return
+    this.finished.set(id, status)
   }
 
   /** A client is looking at this book: it goes first. */
@@ -151,7 +159,9 @@ export class OcrQueue {
     const finish = (s: OcrStatus): void => {
       if (this.jobs.get(j.id) !== j) return
       this.jobs.delete(j.id)
-      this.finished.set(j.id, j.status.firstPages === undefined ? s : { ...s, firstPages: j.status.firstPages })
+      const done = j.status.firstPages === undefined ? s : { ...s, firstPages: j.status.firstPages }
+      this.finished.set(j.id, done)
+      this.o.onFinished?.(j.id, done)
     }
     // Pages are read in order, so the first ones come within seconds of the book's turn.
     const leadNeeded = (): number[] => j.pages.filter((p) => p <= leadPages)

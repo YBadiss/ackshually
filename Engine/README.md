@@ -14,6 +14,8 @@ The answer engine in TypeScript, run by the server (`Server/src/engine.ts`) for 
 | `src/books/contents.ts` | Several books joined (PDFium page import; same bytes on every join), table of contents note | `RulebookContents`, `RulebookJoiner` |
 | `src/answer/` | Contract, prompts, request body, SSE → incremental JSON → events, provider with page selection and full-PDF fallback, pricing | `Models`, `Prompts`, `ClaudeProvider`, `PageSelectingProvider`, `Streaming/`, `Pricing` |
 | `src/ocr/` | Pages without a real text layer (`detect.ts`), OCR with tesseract.js (`tesseractjs.ts`; `tesseract.ts` is the native binary, for comparisons), the words written back as an invisible text layer (`textLayer.ts`), and rasterised fixtures (`rasterize.ts`) | (none: Core has no OCR) |
+| `src/index/` | The rule index ([docs/index-report.md](../docs/index-report.md)): each book's page topics and figure notes (`bookIndex.ts`, Haiku reading the PDF once), the game's table-talk glossary, the page router and the text excerpt (`gameIndex.ts`), one JSON call (`claudeJSON.ts`). `ClaudeProvider` answers through it in the `index` page-selection mode | (none: server only) |
+| `src/indexEval.ts` | `npm run engine -- index-eval build\|recall\|run`: the index experiment (routers' recall offline, strategies live, bench-format records for `bench judge`) | – |
 | `src/highlights.ts` | The one place that combines answering and highlighting into a single stream | (app's `HighlightPlacer` and bench, separately) |
 
 Answering and highlighting are kept apart. Answering needs page *text*, for retrieval and for fixing a misnumbered

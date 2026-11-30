@@ -5,8 +5,12 @@ import { ClaudeProvider, defaultConfig, RulebookCache } from '../../Engine/src/a
 import type { TokenUsage } from '../../Engine/src/answer/stream.ts'
 import { type BookRole, joinRulebooks, type RulebookContents } from '../../Engine/src/books/contents.ts'
 import { matcherHighlighter, withHighlights } from '../../Engine/src/highlights.ts'
-import { defaultSelectionOptions, type PageSelectionMode } from '../../Engine/src/retrieval/pageIndex.ts'
-import type { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
+import { defaultIndexOptions, defaultSelectionOptions, type PageSelectionMode } from '../../Engine/src/retrieval/pageIndex.ts'
+import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
+import { type BookIndex, bookIndexVersion, buildBookIndex } from '../../Engine/src/index/bookIndex.ts'
+import { GameIndex, type Glossary, buildGlossary, glossaryVersion } from '../../Engine/src/index/gameIndex.ts'
+import type { ClaudeJSONConfig } from '../../Engine/src/index/claudeJSON.ts'
+import { BookDisk } from './bookDisk.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
 import { firstPagesLimit, leadPages, OcrQueue, type OcrStatus } from './ocr.ts'
@@ -17,7 +21,9 @@ import { type Shrinker, shrinkPDF } from './shrink.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
 // the answer and its highlights come back as one stream. The server holds the API key; rulebooks are kept in
-// memory only, for `rulebookTTLMinutes` after their last use, up to `rulebookCacheBytes` in all.
+// memory for `rulebookTTLMinutes` after their last use, up to `rulebookCacheBytes` in all, and on disk
+// (`rulebookDir`, bookDisk.ts) for `rulebookDiskDays`: a book that left memory comes back from disk. Each book gets
+// a rule index once, after OCR, and answers go through it when every book in play has one (docs/index-report.md).
 //
 //   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404
 //   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done, firstPages?}}: the book's OCR progress (S2); asking
@@ -58,8 +64,12 @@ export class HttpError extends Error {
  *  the same id (its OCR'd copy); `version` counts the replacements. */
 export class RulebookStore {
   private readonly entries = new Map<string, { pdf: Uint8Array; lastUsed: number; version: number }>()
-  /** Called for each book dropped (expired, evicted or deleted). */
+  /** Called for each book dropped from memory (expired, evicted or deleted). */
   onDrop: (id: string) => void = () => {}
+  /** Called when a book comes back from disk into memory. */
+  onLoad: (id: string, pdf: Uint8Array) => void = () => {}
+  /** Where books outlive memory; null: memory only. */
+  disk: BookDisk | null = null
   private bytes = 0
   private readonly maxBytes: number
   private readonly ttlMs: number
@@ -74,19 +84,38 @@ export class RulebookStore {
   get(id: string): Uint8Array | undefined {
     this.expire()
     const e = this.entries.get(id)
-    if (!e) return undefined
+    if (!e) return this.load(id)
     e.lastUsed = this.now()
     this.entries.delete(id)
     this.entries.set(id, e)
+    this.disk?.touch(id)
     return e.pdf
+  }
+
+  /** In memory or on disk, without loading it. */
+  has(id: string): boolean {
+    return this.entries.has(id) || (this.disk?.has(id) ?? false)
+  }
+
+  private load(id: string): Uint8Array | undefined {
+    const pdf = this.disk?.readPDF(id)
+    if (!pdf) return undefined
+    this.remember(id, pdf)
+    this.onLoad(id, pdf)
+    return pdf
+  }
+
+  private remember(id: string, pdf: Uint8Array): void {
+    this.entries.set(id, { pdf, lastUsed: this.now(), version: 0 })
+    this.bytes += pdf.length
+    while (this.bytes > this.maxBytes && this.entries.size > 1) this.drop(this.entries.keys().next().value!)
   }
 
   /** Keeps `pdf` under `id` (default: its own sha256; a shrunk upload keeps the id of the bytes the app sent). */
   put(pdf: Uint8Array, id: string = sha256(pdf)): string {
     if (!this.get(id)) {
-      this.entries.set(id, { pdf, lastUsed: this.now(), version: 0 })
-      this.bytes += pdf.length
-      while (this.bytes > this.maxBytes && this.entries.size > 1) this.drop(this.entries.keys().next().value!)
+      this.remember(id, pdf)
+      this.disk?.writePDF(id, pdf)
     }
     return id
   }
@@ -98,6 +127,7 @@ export class RulebookStore {
     this.bytes += pdf.length - e.pdf.length
     e.pdf = pdf
     e.version++
+    this.disk?.writePDF(id, pdf)
     return true
   }
 
@@ -105,9 +135,11 @@ export class RulebookStore {
     return this.entries.get(id)?.version ?? -1
   }
 
+  /** The user removed the book: gone from memory and disk. */
   delete(id: string): boolean {
-    const had = this.entries.has(id)
+    const had = this.has(id)
     this.drop(id)
+    this.disk?.delete(id)
     return had
   }
 
@@ -225,6 +257,16 @@ export class EngineRoutes {
   private readonly providers = new Map<string, ClaudeProvider>()
   private readonly documents = new Map<string, Promise<{ pdf: Uint8Array; contents: RulebookContents; rulebook: RulebookIndex }>>()
   private readonly deps: EngineDeps
+  /** Books on disk; null when the server keeps them in memory only. */
+  readonly disk: BookDisk | null
+  /** Rule indexes by book id (loaded from disk or built), and the books waiting to be indexed, one at a time. */
+  private readonly indexes = new Map<string, { bytes: string; index: BookIndex }>()
+  private indexChain: Promise<void> = Promise.resolve()
+  private readonly indexWanted = new Set<string>()
+  /** Glossaries by set of books (GameIndex.key), being built or built. */
+  private readonly glossaries = new Map<string, Promise<Glossary | null>>()
+  private readonly hashes = new Map<string, { version: number; length: number; sha: string }>()
+  private readonly gameIndexes = new WeakMap<RulebookIndex, { index: GameIndex; glossary: boolean }>()
   /** Books uploaded since the start (ids only), to tell a re-upload after expiry from a new book in the logs. */
   private readonly everSeen = new Set<string>()
 
@@ -238,8 +280,145 @@ export class EngineRoutes {
       onDone: (id, pdf) => {
         this.rulebooks.replace(id, pdf)
       },
+      // Kept with the book, so a restart doesn't read it again; then the book (its final text) is indexed.
+      onFinished: (id, status) => {
+        if (status.state !== 'failed') this.disk?.writeMeta(id, { ocr: status })
+        this.wantIndex(id)
+      },
     })
     this.rulebooks.onDrop = (id) => this.ocr.cancel(id)
+    const c = deps.config
+    this.disk = c.rulebookDir ? new BookDisk(c.rulebookDir, c.rulebookDiskDays, now) : null
+    this.rulebooks.disk = this.disk
+    // Back from disk: its OCR outcome as it was (or read it again), and its index if it has none yet.
+    this.rulebooks.onLoad = (id, pdf) => {
+      const meta = this.disk?.readMeta<{ ocr?: OcrStatus }>(id)
+      if (meta?.ocr && this.ocr.enabled) this.ocr.restore(id, meta.ocr)
+      else this.ocr.add(id, pdf)
+      if (meta?.ocr || !this.ocr.enabled) this.wantIndex(id)
+    }
+    if (this.disk) {
+      const removed = this.disk.sweep()
+      if (removed.length) deps.log({ event: 'rulebook_swept', count: removed.length })
+    }
+  }
+
+  // MARK: Rule index (docs/index-report.md)
+
+  private get jsonConfig(): ClaudeJSONConfig {
+    const c = this.deps.config
+    return { apiKey: c.anthropicApiKey, baseURL: c.anthropicBaseURL, anthropicVersion: c.anthropicVersion, timeoutMs: 180_000 }
+  }
+
+  /** The book's index for its current bytes, if built. */
+  private bookIndex(id: string): BookIndex | null {
+    const pdf = this.rulebooks.get(id)
+    if (!pdf) return null
+    let e = this.indexes.get(id)
+    if (!e) {
+      e = this.disk?.readIndex<{ bytes: string; index: BookIndex }>(id)
+      if (e) this.indexes.set(id, e)
+    }
+    if (!e || e.index.version !== bookIndexVersion || e.bytes !== this.bytesHash(id, pdf)) return null
+    return e.index
+  }
+
+  /** sha256 of the book's current bytes, hashed once per version (an OCR'd copy is a new version). */
+  private bytesHash(id: string, pdf: Uint8Array): string {
+    const v = this.rulebooks.version(id)
+    const h = this.hashes.get(id)
+    if (h && h.version === v && h.length === pdf.length) return h.sha
+    const sha = sha256(pdf)
+    this.hashes.set(id, { version: v, length: pdf.length, sha })
+    return sha
+  }
+
+  /** Index the book (its current bytes) when it has no index yet; one book at a time. */
+  private wantIndex(id: string): void {
+    if (!this.deps.config.indexBooks || this.indexWanted.has(id) || this.bookIndex(id)) return
+    this.indexWanted.add(id)
+    this.indexChain = this.indexChain.then(async () => {
+      try {
+        await this.buildIndex(id)
+      } catch (e) {
+        this.deps.log({ event: 'book_index_failed', id: id.slice(0, 12), error: String(e).slice(0, 300) })
+      } finally {
+        this.indexWanted.delete(id)
+      }
+    })
+  }
+
+  private async buildIndex(id: string): Promise<void> {
+    if (this.bookIndex(id)) return
+    const pdf = this.rulebooks.get(id)
+    if (!pdf) return
+    const rb = await this.parsed.get(pdf)
+    const index = await buildBookIndex(this.jsonConfig, pdf, rb.pageTexts, rb.pageTexts[0]?.trim().split('\n')[0]?.slice(0, 80) || 'rulebook')
+    // The bytes may have changed meanwhile (OCR'd copy): then this index is stale and the next one follows.
+    const entry = { bytes: this.bytesHash(id, pdf), index }
+    this.indexes.set(id, entry)
+    this.disk?.writeIndex(id, entry)
+    const u = engineUsage(index.usage, index.model)
+    const cost = costUSD(u)
+    this.deps.record({ client: 'server:index', status: 200, durationMs: index.ms, usage: u, costUSD: cost })
+    this.deps.log({ event: 'book_index', id: id.slice(0, 12), pages: index.pageCount, figures: index.pages.reduce((n, p) => n + p.figures.length, 0), durationMs: index.ms, costUSD: cost })
+  }
+
+  /** Resolves when every book asked for is indexed (tests). */
+  indexed(): Promise<void> {
+    return this.indexChain
+  }
+
+  /** The set's glossary: from disk, or built once in the background (null until then, and if it fails). */
+  private glossary(key: string, gameTitle: string, outline: string): Promise<Glossary | null> | Glossary | null {
+    const known = this.glossaries.get(key)
+    if (known) return known
+    const onDisk = this.disk?.readGlossary<Glossary>(key)
+    if (onDisk && onDisk.version === glossaryVersion) {
+      const p = Promise.resolve(onDisk)
+      this.glossaries.set(key, p)
+      return onDisk
+    }
+    const p = (async () => {
+      try {
+        const g = await buildGlossary(this.jsonConfig, gameTitle, outline)
+        this.disk?.writeGlossary(key, g)
+        const u = engineUsage(g.usage, g.model)
+        this.deps.record({ client: 'server:index', status: 200, durationMs: g.ms, usage: u, costUSD: costUSD(u) })
+        this.deps.log({ event: 'glossary', key: key.slice(0, 12), entries: g.entries.length, durationMs: g.ms, costUSD: costUSD(u) })
+        return g
+      } catch (e) {
+        this.deps.log({ event: 'glossary_failed', key: key.slice(0, 12), error: String(e).slice(0, 300) })
+        this.glossaries.delete(key)
+        return null
+      }
+    })()
+    this.glossaries.set(key, p)
+    return null
+  }
+
+  /** The books' game index, when every book is indexed; its glossary once built (the first answers go without). */
+  private async gameIndex(refs: BookRef[], gameTitle: string, d: { contents: RulebookContents; rulebook: RulebookIndex }): Promise<GameIndex | null> {
+    if (!this.deps.config.indexBooks) return null
+    const books = []
+    for (const [i, r] of refs.entries()) {
+      const index = this.bookIndex(r.id)
+      if (!index || index.pageCount !== d.contents.parts[i]?.pageCount) {
+        this.wantIndex(r.id)
+        return null
+      }
+      books.push({ title: r.title, role: r.role, index })
+    }
+    const key = GameIndex.key(gameTitle, refs).slice(0, 32)
+    const cached = this.gameIndexes.get(d.rulebook)
+    if (cached?.glossary) return cached.index
+    const bare = cached?.index ?? new GameIndex(d.rulebook, d.contents, books, null)
+    const g = this.glossary(key, gameTitle || refs[0]!.title, bare.outline())
+    const ready = g instanceof Promise ? await Promise.race([g, Promise.resolve(null)]) : g
+    const index = ready ? new GameIndex(d.rulebook, d.contents, books, ready.entries) : bare
+    // Per joined document (a new one when a book's bytes change): built once with its glossary.
+    this.gameIndexes.set(d.rulebook, { index, glossary: !!ready })
+    return index
   }
 
   /** `pdf`, or its shrunk copy when it's big (parsed either way; the original must already parse). */
@@ -281,7 +460,10 @@ export class EngineRoutes {
       d = (async () => {
         const joined = await joinRulebooks(refs.map((b, i) => ({ title: b.title, role: b.role, pdf: pdfs[i]! })), gameTitle, notInPlay)
         if (!joined) throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
-        return { pdf: joined.pdf, contents: joined.contents, rulebook: await this.parsed.get(joined.pdf) }
+        if (pdfs.length === 1) return { pdf: joined.pdf, contents: joined.contents, rulebook: await this.parsed.get(joined.pdf) }
+        // The books were parsed when they arrived: their pages, end to end, are the joined document's.
+        const parts = await Promise.all(pdfs.map((p) => this.parsed.get(p)))
+        return { pdf: joined.pdf, contents: joined.contents, rulebook: new RulebookIndex(joined.pdf, parts.flatMap((r) => r.pages)) }
       })()
       this.documents.set(key, d)
       if (this.documents.size > 16) this.documents.delete(this.documents.keys().next().value!)
@@ -341,6 +523,7 @@ export class EngineRoutes {
       const known = this.everSeen.has(id)
       this.everSeen.add(id)
       this.ocr.add(id, kept)
+      if (!this.ocr.enabled) this.wantIndex(id)
       // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
       // had this book before (expired or restarted since), so the app sent it again.
       this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known })
@@ -588,7 +771,14 @@ export class EngineRoutes {
     const timing: Record<string, number> = { documentMs: Date.now() - t0, readMs: t0 - started }
     let highlightMs = 0
     const ocrPending = refs.map((r) => this.ocrStatus(r.id).state).filter((s) => s === 'checking' || s === 'queued' || s === 'reading').length
-    const pages: PageSelectionMode = b.pages === 'auto' ? { kind: 'automatic', options: defaultSelectionOptions() } : { kind: 'full' }
+    const index = b.pages === 'auto' ? null : await this.gameIndex(refs, gameTitle, d)
+    const pages: PageSelectionMode =
+      b.pages === 'auto'
+        ? { kind: 'automatic', options: defaultSelectionOptions() }
+        : index
+          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: !c.indexWholeText }) }
+          : { kind: 'full' }
+    timing.indexMs = Date.now() - started - timing.documentMs! - timing.readMs!
     const events = this.provider(model).answer({
       pdf: d.pdf,
       documentTitle: d.contents.gameTitle || refs[0]!.title,
@@ -597,6 +787,7 @@ export class EngineRoutes {
       pageSelection: pages,
       rulebook: d.rulebook,
       contents: d.contents.needsPromptNote ? d.contents : null,
+      index,
     })
     let closed = false
     res.on('close', () => (closed = true))
@@ -604,6 +795,7 @@ export class EngineRoutes {
     let status = 200
     let opened = false
     let retrieval: Record<string, unknown> = {}
+    let routeUsage: Usage | null = null
     const matcher = matcherHighlighter(d.rulebook.matcher)
     const highlighter = {
       highlight: (e: Parameters<typeof matcher.highlight>[0]) => {
@@ -632,9 +824,12 @@ export class EngineRoutes {
               pagesSent: ri.selection.isFullDocument ? d.rulebook.pageCount : ri.selection.pages.length,
               prepareMs: Math.round(ri.prepareSeconds * 1000),
               excerptBytes: ri.excerptBytes,
-              fellBack: ri.fellBackToFullDocument,
+              fellBack: ri.fellBackToFullDocument || ri.fallbackAfterSeconds !== null,
               ...(ri.selection.reason ? { reason: ri.selection.reason } : {}),
+              ...(ri.strategy ? { strategy: ri.strategy } : {}),
+              ...(ri.route ? { routeMs: Math.round(ri.route.seconds * 1000) } : {}),
             }
+            routeUsage = ri.route ? engineUsage(ri.route.usage, ri.route.model) : null
           }
         }
         if (!opened) {
@@ -668,6 +863,8 @@ export class EngineRoutes {
       const cost = costUSD(u)
       const durationMs = Date.now() - started
       this.deps.record({ client, status, durationMs, usage: u, costUSD: cost })
+      // The page router's call is its own model: its own row.
+      if (routeUsage) this.deps.record({ client, status, durationMs: (retrieval.routeMs as number) ?? 0, usage: routeUsage, costUSD: costUSD(routeUsage) })
       this.deps.log({
         event: 'answer',
         client,

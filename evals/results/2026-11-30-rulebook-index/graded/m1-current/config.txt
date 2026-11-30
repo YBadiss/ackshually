@@ -1,0 +1,9 @@
+engine: TypeScript (Engine/, index-eval)
+strategy: current
+k: 5
+model: claude-sonnet-5-5
+mode: json
+effort: low
+questions: questions/m1.json
+router: claude-haiku-5-5
+judge: (bench judge)
