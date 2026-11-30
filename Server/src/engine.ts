@@ -225,6 +225,8 @@ export class EngineRoutes {
   private readonly providers = new Map<string, ClaudeProvider>()
   private readonly documents = new Map<string, Promise<{ pdf: Uint8Array; contents: RulebookContents; rulebook: RulebookIndex }>>()
   private readonly deps: EngineDeps
+  /** Books uploaded since the start (ids only), to tell a re-upload after expiry from a new book in the logs. */
+  private readonly everSeen = new Set<string>()
 
   constructor(deps: EngineDeps, now: () => number = Date.now) {
     this.deps = deps
@@ -295,6 +297,7 @@ export class EngineRoutes {
       const id = head[1]!
       const has = this.rulebooks.get(id) !== undefined
       if (has && req.method === 'GET') this.ocr.want(id)
+      if (!has && req.method === 'HEAD') this.deps.log({ event: 'rulebook_missing', client, id: id.slice(0, 12), known: this.everSeen.has(id) })
       res.writeHead(has ? 200 : 404, { 'content-type': 'application/json' })
       res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id) } : {}) }) : undefined)
       return true
@@ -314,7 +317,9 @@ export class EngineRoutes {
       return true
     }
     if (req.method === 'PUT' && path === '/v1/rulebooks') {
+      const started = Date.now()
       const pdf = new Uint8Array(await readBody(req, this.deps.config.maxPDFBytes))
+      const receivedMs = Date.now() - started
       // The app knows the book by the sha256 of what it sent, whatever the server keeps.
       const id = sha256(pdf)
       let kept = this.rulebooks.get(id)
@@ -333,8 +338,12 @@ export class EngineRoutes {
         pages = s.rulebook.pageCount
         this.rulebooks.put(kept, id)
       }
+      const known = this.everSeen.has(id)
+      this.everSeen.add(id)
       this.ocr.add(id, kept)
-      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages })
+      // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
+      // had this book before (expired or restarted since), so the app sent it again.
+      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known })
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id) }))
       return true
@@ -573,7 +582,12 @@ export class EngineRoutes {
     if (!c.allowedModels.has(model)) throw new HttpError(400, 'invalid_request_error', `model ${model} is not allowed`)
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
+    const t0 = Date.now()
     const d = await this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
+    // Stage timings (ms since the request started), logged with the answer: docs/index-report.md.
+    const timing: Record<string, number> = { documentMs: Date.now() - t0, readMs: t0 - started }
+    let highlightMs = 0
+    const ocrPending = refs.map((r) => this.ocrStatus(r.id).state).filter((s) => s === 'checking' || s === 'queued' || s === 'reading').length
     const pages: PageSelectionMode = b.pages === 'auto' ? { kind: 'automatic', options: defaultSelectionOptions() } : { kind: 'full' }
     const events = this.provider(model).answer({
       pdf: d.pdf,
@@ -589,8 +603,40 @@ export class EngineRoutes {
     let usage: Usage | null = null
     let status = 200
     let opened = false
+    let retrieval: Record<string, unknown> = {}
+    const matcher = matcherHighlighter(d.rulebook.matcher)
+    const highlighter = {
+      highlight: (e: Parameters<typeof matcher.highlight>[0]) => {
+        const h0 = performance.now()
+        try {
+          return matcher.highlight(e)
+        } finally {
+          highlightMs += performance.now() - h0
+        }
+      },
+    }
+    const mark = (k: string): void => {
+      timing[k] ??= Date.now() - started
+    }
     try {
-      for await (const e of withHighlights(events, matcherHighlighter(d.rulebook.matcher))) {
+      for await (const e of withHighlights(events, highlighter)) {
+        if (e.type === 'first_token') mark('firstTokenMs')
+        else if (e.type === 'verdict') mark('verdictMs')
+        else if (e.type === 'step' && e.index === 0) mark('step1Ms')
+        else if (e.type === 'highlight' && e.target.kind === 'step' && e.target.step === 0) mark('highlight1Ms')
+        else if (e.type === 'completed') {
+          mark('completedMs')
+          const ri = e.result.retrieval
+          if (ri) {
+            retrieval = {
+              pagesSent: ri.selection.isFullDocument ? d.rulebook.pageCount : ri.selection.pages.length,
+              prepareMs: Math.round(ri.prepareSeconds * 1000),
+              excerptBytes: ri.excerptBytes,
+              fellBack: ri.fellBackToFullDocument,
+              ...(ri.selection.reason ? { reason: ri.selection.reason } : {}),
+            }
+          }
+        }
         if (!opened) {
           res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' })
           opened = true
@@ -622,7 +668,25 @@ export class EngineRoutes {
       const cost = costUSD(u)
       const durationMs = Date.now() - started
       this.deps.record({ client, status, durationMs, usage: u, costUSD: cost })
-      this.deps.log({ event: 'answer', client, status, completed: usage !== null, durationMs, costUSD: cost, ...u })
+      this.deps.log({
+        event: 'answer',
+        client,
+        status,
+        completed: usage !== null,
+        durationMs,
+        costUSD: cost,
+        ...u,
+        books: refs.length,
+        pageCount: d.rulebook.pageCount,
+        documentBytes: d.pdf.length,
+        pagesMode: pages.kind,
+        followUp: (Array.isArray(b.history) && b.history.length > 0) || undefined,
+        ocrPending: ocrPending || undefined,
+        ...timing,
+        highlightMs: Math.round(highlightMs),
+        pagesSent: d.rulebook.pageCount,
+        ...retrieval,
+      })
     }
   }
 }

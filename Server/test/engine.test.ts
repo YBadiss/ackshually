@@ -102,6 +102,21 @@ describe('engine routes', () => {
     fetch(`${base}/v1/answer`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   const books = [{ id: fixtureID, title: 'Power Plant Rush', role: 'core' }]
 
+  it('keeps each answer\'s stage timings and the upload in the database (engine_events)', async () => {
+    await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })
+    await upload()
+    await (await ask({ books, gameTitle: 'Power Plant Rush', question: 'Fourth plant?' })).text()
+    const rows = store.db.prepare('SELECT event, client, detail FROM engine_events ORDER BY id').all() as { event: string; client: string; detail: string }[]
+    assert.deepEqual(rows.map((r) => r.event), ['rulebook_missing', 'rulebook', 'answer'])
+    const a = JSON.parse(rows[2]!.detail)
+    for (const k of ['documentMs', 'firstTokenMs', 'verdictMs', 'step1Ms', 'highlight1Ms', 'completedMs', 'highlightMs']) assert.equal(typeof a[k], 'number', k)
+    assert.ok(a.firstTokenMs <= a.verdictMs && a.verdictMs <= a.step1Ms && a.step1Ms <= a.completedMs)
+    assert.equal(a.pagesSent, 4)
+    assert.equal(a.pagesMode, 'full')
+    assert.equal(JSON.parse(rows[1]!.detail).known, false)
+    assert.ok(!rows[2]!.detail.includes('Fourth plant'), 'no question text')
+  })
+
   it('upload once (checked by hash), then answer with highlights in one stream', async () => {
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 404)
     const up = await upload()

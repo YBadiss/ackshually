@@ -257,6 +257,16 @@ sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
   "SELECT day, client, COUNT(*), ROUND(SUM(cost_usd), 3) FROM requests GROUP BY day, client ORDER BY day DESC LIMIT 20"
 ```
 
+Stage timings per answer (ms from the request: `documentMs` join + parse, `firstTokenMs`, `verdictMs`, `step1Ms`,
+`highlight1Ms`, `completedMs`, `highlightMs` spent matching, `pagesSent`), uploads (`receivedMs` is the upload
+itself; `known` = the server had the book before it expired) and HEAD misses are kept in `engine_events` (ids and
+numbers only):
+
+```sh
+sqlite3 -readonly /var/www/ackshually/data/ackshually.db \
+  "SELECT ts, event, json_extract(detail, '$.step1Ms'), json_extract(detail, '$.pagesSent'), detail FROM engine_events ORDER BY id DESC LIMIT 20"
+```
+
 ## The app's credentials
 
 On a device the app attests with App Attest (`AppAttestExchange` in Core, `LiveAppAttestDevice` in the app; the

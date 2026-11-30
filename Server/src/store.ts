@@ -39,6 +39,13 @@ export class Store {
         cost_usd REAL NOT NULL
       );
       CREATE INDEX IF NOT EXISTS requests_day_client ON requests (day, client);
+      CREATE TABLE IF NOT EXISTS engine_events (
+        id INTEGER PRIMARY KEY,
+        ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        event TEXT NOT NULL,
+        client TEXT,
+        detail TEXT NOT NULL
+      );
     `)
   }
 
@@ -62,6 +69,13 @@ export class Store {
         r.usage.cacheReadTokens,
         r.costUSD,
       )
+  }
+
+  /** An engine log line kept for later analysis (stage timings, uploads, cache misses; ids and numbers only, no
+   *  prompt, answer or rulebook content). */
+  event(fields: Record<string, unknown>): void {
+    const { event, client, ts: _ts, ...detail } = fields
+    this.db.prepare(`INSERT INTO engine_events (event, client, detail) VALUES (?, ?, ?)`).run(String(event), typeof client === 'string' ? client : null, JSON.stringify(detail))
   }
 
   /** Today's (UTC) spend, for one client or for everyone. */
