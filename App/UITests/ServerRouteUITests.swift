@@ -149,7 +149,7 @@ final class ServerRouteUITests: UITestCase {
         query.typeText("Woodland Court\n")
         let download = app.buttons["findDownload"]
         XCTAssertTrue(download.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitFor(download, \.label, "Download 2"), download.label)
+        XCTAssertTrue(waitFor(download, \.label, "Download 2 Books"), download.label)
 
         // Look at a result in the in-app browser, then Done: back on the results, ticks as they were.
         let preview = app.buttons["preview-woodland-law.pdf"]
@@ -160,14 +160,14 @@ final class ServerRouteUITests: UITestCase {
         done.tap()
         XCTAssertTrue(waitGone(done), "the browser closes")
         XCTAssertTrue(download.waitForExistence(timeout: 5), "still on the results")
-        XCTAssertEqual(download.label, "Download 2", "ticks kept")
+        XCTAssertEqual(download.label, "Download 2 Books", "ticks kept")
         XCTAssertTrue(query.exists)
 
         download.tap()
 
         let create = app.buttons["confirmFound"]
         XCTAssertTrue(create.waitForExistence(timeout: 15), "the confirm step comes by itself")
-        XCTAssertEqual(create.label, "Create Woodland Court")
+        XCTAssertEqual(create.label, "Create Woodland Court", "the checkmark's label")
         create.tap()
         XCTAssertTrue(waitGone(create), "the sheet closes")
         XCTAssertTrue(app.navigationBars["Woodland Court"].waitForExistence(timeout: 5) || app.staticTexts["Woodland Court"].waitForExistence(timeout: 5),

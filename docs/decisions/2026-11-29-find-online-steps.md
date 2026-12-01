@@ -1,5 +1,7 @@
 # Find Online in steps: Download, processing, one confirm
 
+*Amended by [2026-12-01 Buttons are icons](2026-12-01-icon-buttons.md): the download icon, the system checkmark and icon buttons instead of the labels below.*
+
 **Decision:** Find Online (S15) is one sheet in four steps, each with one action and no label used twice:
 1. **Found**: the results, ticked when official and current, with Open in Browser on each row. Nothing is downloaded or
    checked yet. Action: **Download N**.

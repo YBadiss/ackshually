@@ -3,8 +3,9 @@ import AckshuallyCore
 
 /// S15 · Find Online, step 4: the processed books under one game, before anything is in My Games. Each book: its cover,
 /// title, the start of its first page and where it's from, and a Core / Add-on menu (S14's row). When a game in My
-/// Games matched, Add to it or Create a new game. What failed is said on top. One button, which names its result:
-/// **Create Root** or **Add 2 Books to Root**; then the sheet closes on the game's page.
+/// Games matched, Add to it or Create a new game. What failed is said on top. The title and subtitle say what happens
+/// ("Root · Adding 2 books", "Woodland Court · New game · 3 books"); the one action is the system checkmark (VoiceOver:
+/// "Create Root", "Add 2 Books to Root"); then the sheet closes on the game's page.
 struct FoundConfirmView: View {
     var content: FoundConfirmContent
     var covers: [String: UIImage]
@@ -50,24 +51,19 @@ struct FoundConfirmView: View {
             }
             .scrollContentBackground(.hidden)
             .background(theme.colors.groupedBackground)
-            .safeAreaInset(edge: .bottom) {
-                Button(action: actions.confirm) {
-                    Text(content.buttonTitle)
-                        .font(theme.font.heroLine)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding(.horizontal, theme.spacing.sheetMargin)
-                .padding(.bottom, theme.spacing.m)
-                .accessibilityIdentifier("confirmFound")
-            }
             .navigationTitle(content.title)
+            .navigationSubtitle(content.subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel, action: actions.cancel)
+                    Button(role: .cancel, action: actions.cancel)
                         .accessibilityIdentifier("confirmCancel")
+                }
+                // The system confirm (checkmark); the title and subtitle say what it creates or adds.
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm, action: actions.confirm)
+                        .accessibilityLabel(content.confirmLabel)
+                        .accessibilityIdentifier("confirmFound")
                 }
             }
         }

@@ -49,7 +49,8 @@ final class FindOnlineModelTests: XCTestCase {
         m.search()
         try await until { m.phase == .found }
         XCTAssertEqual(finder.imported, [], "nothing is downloaded before Download")
-        XCTAssertEqual(FindOnlineContent(m).downloadTitle, "Download 3")
+        XCTAssertEqual(FindOnlineContent(m).downloadLabel, "Download 3 Books", "the icon's VoiceOver label")
+        XCTAssertEqual(FindOnlineContent(m).subtitle, "3 selected", "the count, under the title")
 
         m.download()
         XCTAssertEqual(m.phase, .processing)
@@ -65,7 +66,8 @@ final class FindOnlineModelTests: XCTestCase {
         let stage = try XCTUnwrap(l.foundStage, "step 4")
         let confirm = FoundConfirmContent(stage: stage, games: l.games)
         XCTAssertEqual(confirm.title, "Woodland Court")
-        XCTAssertEqual(confirm.buttonTitle, "Create Woodland Court")
+        XCTAssertEqual(confirm.confirmLabel, "Create Woodland Court")
+        XCTAssertEqual(confirm.subtitle, "New game · 3 books", "what the checkmark does")
         XCTAssertNil(confirm.existingTitle, "no game to add to")
         XCTAssertEqual(confirm.books.map(\.title), ["Law of Woodland Court", "Learning to Play", "Rivers Expansion Rules"])
         XCTAssertEqual(confirm.books.map(\.role), [.core, .core, .addOn])
@@ -96,10 +98,11 @@ final class FindOnlineModelTests: XCTestCase {
         XCTAssertEqual(m.phase, .confirm)
         var c = FoundConfirmContent(stage: try XCTUnwrap(l2.foundStage), games: l2.games)
         XCTAssertEqual(c.existingTitle, sample.title)
-        XCTAssertEqual(c.buttonTitle, "Add 3 Books to \(sample.title)")
+        XCTAssertEqual(c.confirmLabel, "Add 3 Books to \(sample.title)")
+        XCTAssertEqual(c.subtitle, "Adding 3 books")
         l2.setFoundCreatesNew(true)
         c = FoundConfirmContent(stage: try XCTUnwrap(l2.foundStage), games: l2.games)
-        XCTAssertEqual(c.buttonTitle, "Create Power Plant Rush", "a new game takes the search's name")
+        XCTAssertEqual(c.confirmLabel, "Create Power Plant Rush", "a new game takes the search's name")
         l2.setFoundCreatesNew(false)
         l2.confirmFound()
         XCTAssertEqual(l2.games.count, 1, "no second game")
@@ -120,7 +123,7 @@ final class FindOnlineModelTests: XCTestCase {
         l.findOnlineDismissed()
         _ = try await atConfirm(finder, from: game.id, in: l)
         let c = FoundConfirmContent(stage: try XCTUnwrap(l.foundStage), games: l.games)
-        XCTAssertEqual(c.buttonTitle, "Add 3 Books to \(game.title)")
+        XCTAssertEqual(c.confirmLabel, "Add 3 Books to \(game.title)")
         XCTAssertTrue(l.showsFindOnline(from: game.id))
     }
 
@@ -144,7 +147,7 @@ final class FindOnlineModelTests: XCTestCase {
         let c = FoundConfirmContent(stage: try XCTUnwrap(l.foundStage), games: l.games)
         XCTAssertEqual(c.books.count, 2)
         XCTAssertEqual(c.failureNote, "2 of 3 ready · 1 failed: Rivers Expansion Rules (The file is gone from the site)")
-        XCTAssertEqual(c.buttonTitle, "Create Woodland Court")
+        XCTAssertEqual(c.confirmLabel, "Create Woodland Court")
     }
 
     /// Every file fails: step 3 stays, says why per file, and offers Try Again or Back to Results.
@@ -243,11 +246,12 @@ final class FindOnlineModelTests: XCTestCase {
         m.toggle(F.rivers.id)
         m.toggle(F.link.id)
         XCTAssertEqual(m.ticked.map(\.book.title), ["Law of Woodland Court", "Learning to Play"])
-        XCTAssertEqual(FindOnlineContent(m).downloadTitle, "Download 2")
+        XCTAssertEqual(FindOnlineContent(m).downloadLabel, "Download 2 Books")
         m.toggle(F.law.id)
         m.toggle(F.learning.id)
         XCTAssertFalse(m.canDownload, "Download greyed with nothing ticked")
-        XCTAssertEqual(FindOnlineContent(m).downloadTitle, "Download")
+        XCTAssertEqual(FindOnlineContent(m).downloadLabel, "Download")
+        XCTAssertEqual(FindOnlineContent(m).subtitle, "", "nothing selected: no count")
     }
 
     func testStepLabels() {

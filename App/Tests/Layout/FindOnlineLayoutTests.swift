@@ -40,8 +40,9 @@ final class FindOnlineLayoutTests: XCTestCase {
     func testResultsFitWithDownloadAndOpenInBrowser() async throws {
         for size in [DynamicTypeSize.large, .accessibility5] {
             let h = await sheet(FindOnlineFixtures.results, typeSize: size)
-            XCTAssertTrue(h.elements.contains { $0.identifier == "findDownload" && $0.label == "Download 3" }, "Download N (\(size))")
+            XCTAssertTrue(h.elements.contains { $0.identifier == "findDownload" && $0.label == "Download 3 Books" }, "the download icon (\(size))")
             XCTAssertFalse(h.elements.contains { $0.label.hasPrefix("Add") }, "no Add at this step")
+            XCTAssertTrue(h.elements.contains { $0.label == "3 selected" }, "the count under the title (\(size))")
             var seen = 0
             for row in FindOnlineFixtures.rows() {
                 let name = row.book.url.lastPathComponent
@@ -102,8 +103,10 @@ final class FindOnlineLayoutTests: XCTestCase {
     func testConfirmNamesItsResult() async throws {
         for size in [DynamicTypeSize.large, .accessibility5] {
             let h = await confirm(FindOnlineFixtures.confirmNew, typeSize: size)
-            XCTAssertTrue(h.elements.contains { $0.identifier == "confirmFound" && $0.label == "Create Woodland Court" }, "\(size)")
-            try fits(h, "confirmFound", "the button at \(size)")
+            XCTAssertTrue(h.elements.contains { $0.identifier == "confirmFound" && $0.label == "Create Woodland Court" }, "the checkmark's label (\(size))")
+            try fits(h, "confirmFound", "the checkmark at \(size)")
+            XCTAssertTrue(h.elements.contains { $0.label == "New game · 3 books" }, "what it does, under the title (\(size))")
+            XCTAssertFalse(h.elements.contains { $0.label == "Create Woodland Court" && $0.identifier != "confirmFound" }, "no text button")
             XCTAssertNil(h.frame("confirmTarget"), "no game to add to")
             XCTAssertNil(h.frame("confirmFailures"))
             XCTAssertNotNil(h.frame("confirmCancel"))
@@ -119,6 +122,7 @@ final class FindOnlineLayoutTests: XCTestCase {
     func testConfirmAddsToAMatchingGameAndSaysWhatFailed() async throws {
         let h = await confirm(FindOnlineFixtures.confirmExisting)
         XCTAssertTrue(h.elements.contains { $0.identifier == "confirmFound" && $0.label == "Add 2 Books to Power Plant Rush" })
+        XCTAssertTrue(h.elements.contains { $0.label == "Adding 2 books" })
         XCTAssertNotNil(h.frame("confirmTarget"), "Add to it or Create New Game")
         let note = try XCTUnwrap(h.elements.first { $0.identifier == "confirmFailures" })
         XCTAssertTrue(note.label.contains("2 of 3 ready · 1 failed"), note.label)
@@ -130,5 +134,24 @@ final class FindOnlineLayoutTests: XCTestCase {
             let f = try XCTUnwrap(h.frame("found-law-oct-2025.pdf"), "\(size)")
             XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5)
         }
+    }
+
+    /// Owner's rule (2026-12-01): buttons are icons, and every icon has a VoiceOver label.
+    func testEveryIconButtonHasALabel() async throws {
+        var h = await sheet(FindOnlineFixtures.results)
+        let ids = ["findCancel", "findDownload"] + FindOnlineFixtures.rows().map { "preview-\($0.book.url.lastPathComponent)" }
+        for id in ids {
+            let e = try XCTUnwrap(h.elements.first { $0.identifier == id }, id)
+            XCTAssertFalse(e.label.isEmpty, "\(id) has a label")
+        }
+        h = await sheet(FindOnlineFixtures.allFailed)
+        for id in ["findTryAgain", "findBackToResults", "openInBrowser"] {
+            XCTAssertFalse(try XCTUnwrap(h.elements.first { $0.identifier == id }, id).label.isEmpty, id)
+        }
+        XCTAssertEqual(h.elements.first { $0.identifier == "openInBrowser" }?.label, "Open Law of Woodland Court in Browser")
+        h = await sheet(FindOnlineFixtures.failed)
+        XCTAssertEqual(h.elements.first { $0.identifier == "findRetry" }?.label, "Try Again")
+        h = await confirm(FindOnlineFixtures.confirmNew)
+        XCTAssertFalse(try XCTUnwrap(h.elements.first { $0.identifier == "confirmCancel" }).label.isEmpty)
     }
 }
