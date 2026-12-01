@@ -1,5 +1,5 @@
 {
-  "description": "Find Online (#57): 10 searches. Official hosts and book names checked by hand on 2026-11-29 on the publishers' pages (see each `checked`). Patterns are case-insensitive regexes over a row's title + URL.",
+  "description": "Find Online (#57): 13 searches (3 in French or German, #102). Official hosts and book names checked by hand on 2026-11-29 on the publishers' pages (see each `checked`). Patterns are case-insensitive regexes over a row's title + URL.",
   "games": [
     {
       "id": "root",
@@ -77,6 +77,42 @@
       "current": [],
       "old": [],
       "checked": "cdn.svc.asmodee.net/…/7216-T2R1910-ML-2018.pdf (Days of Wonder); daysofwonder.com/ticket-to-ride/usa-1910/"
+    },
+    {
+      "id": "azul-fr",
+      "query": "Azul",
+      "language": "fr",
+      "officialHosts": ["cdn.svc.asmodee.net", "nextmovegames.com", "planbgames.com", "asmodee.com", "asmodee.ca"],
+      "core": ["azul"],
+      "addOns": [],
+      "unasked": ["summer.pavilion", "stained.glass", "queen", "duel", "mini", "chocolate", "crystal", "solo|sp.rules"],
+      "current": [],
+      "old": [],
+      "checked": "https://www.nextmove-games.com/fr/azul/azul-game/ (2026-12-01): cdn.svc.asmodee.net/production-nextmove/uploads/2024/04/FR-Azul-Rules-Low-res.pdf"
+    },
+    {
+      "id": "azul-de",
+      "query": "Azul",
+      "language": "de",
+      "officialHosts": ["cdn.svc.asmodee.net", "nextmovegames.com", "planbgames.com", "asmodee.com", "asmodee.ca", "pegasus.de"],
+      "core": ["azul"],
+      "addOns": [],
+      "unasked": ["summer.pavilion", "stained.glass", "queen", "duel", "mini", "chocolate", "crystal", "solo|sp.rules"],
+      "current": [],
+      "old": [],
+      "checked": "https://www.nextmove-games.com/de/azul/azul-game/ (2026-12-01): cdn.svc.asmodee.net/production-nextmove/uploads/sites/5/2024/07/DE-Azul-Rules-Low-res.pdf"
+    },
+    {
+      "id": "catan-de",
+      "query": "Catan",
+      "language": "de",
+      "officialHosts": ["catan.de", "catan.com", "kosmos.de"],
+      "core": ["catan|anleitung|manual"],
+      "addOns": [],
+      "unasked": ["seefahrer", "st(ä|a)dte|ritter", "h(ä|a)ndler|barbaren", "entdecker", "5\\W6|erg(ä|a)nzung"],
+      "current": ["2025|4002051684655"],
+      "old": ["2022"],
+      "checked": "https://www.catan.de/spielregeln (2026-12-01): 'CATAN - Das Spiel Anleitung' /sites/default/files/2025-03/4002051684655_CAT_NE_Basis34_Manual_DE_web.pdf (current); Archiv: /sites/default/files/2022-08/CATAN-Das_Spiel-Manual2022.pdf (editions before 2025). Kosmos (the German publisher) hosts the same 2025 file on its shop CDN (kosmos.de/cdn/shop/files/4002051684655_CAT_NE_Basis34_Manual_DE_web_….pdf)"
     },
     {
       "id": "wingspan",

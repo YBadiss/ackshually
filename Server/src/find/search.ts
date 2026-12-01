@@ -27,7 +27,7 @@ export interface SearchOptions {
 export const defaultSearchOptions = (o: Pick<SearchOptions, 'apiKey'> & Partial<SearchOptions>): SearchOptions => ({
   baseURL: 'https://api.anthropic.com',
   anthropicVersion: '2026-10-21',
-  model: 'claude-sonnet-5-5',
+  model: 'claude-opus-5-5',
   effort: 'medium',
   maxSearches: 6,
   maxFetches: 4,
@@ -55,8 +55,15 @@ export class SearchAPIError extends Error {
 
 type Block = Record<string, unknown> & { type: string }
 
-export function searchRequestBody(query: string, o: SearchOptions, priorAssistant: Block[] | null, container: string | null = null): Record<string, unknown> {
-  const messages: unknown[] = [{ role: 'user', content: searchUserMessage(query) }]
+/** `language`: the ISO 639-1 code of the language the players want (#102); null: English. */
+export function searchRequestBody(
+  query: string,
+  o: SearchOptions,
+  priorAssistant: Block[] | null,
+  container: string | null = null,
+  language: string | null = null,
+): Record<string, unknown> {
+  const messages: unknown[] = [{ role: 'user', content: searchUserMessage(query, language) }]
   if (priorAssistant) messages.push({ role: 'assistant', content: priorAssistant })
   const body: Record<string, unknown> = {
     model: o.model,
@@ -94,12 +101,12 @@ export class RulebookSearch {
     this.o = o
   }
 
-  async *events(query: string, signal?: AbortSignal): AsyncGenerator<SearchEvent> {
+  async *events(query: string, signal?: AbortSignal, language: string | null = null): AsyncGenerator<SearchEvent> {
     let prior: Block[] | null = null
     // A paused turn (the server-tool loop hit its iteration limit) continues from what it wrote; at most twice.
     for (let turn = 0; turn < 3; turn++) {
       const blocks: Block[] = []
-      for await (const e of this.turn(searchRequestBody(query, this.o, prior, this.container), blocks, signal)) yield e
+      for await (const e of this.turn(searchRequestBody(query, this.o, prior, this.container, language), blocks, signal)) yield e
       if (this.stopReason !== 'pause_turn') break
       prior = [...(prior ?? []), ...blocks]
       this.parser.breakLine()

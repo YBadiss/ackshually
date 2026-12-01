@@ -104,11 +104,11 @@ These routes use the same session token, per-minute limit and daily spend cap as
 
 | Route | |
 |---|---|
-| `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing |
-| `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`, 150) → `{"id": sha256, "pages": n}`; a big one is kept shrunk under the same id (below) |
+| `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing; `x-rulebook-language` when the book's language is known |
+| `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`, 150) → `{"id": sha256, "pages": n, "ocr", "language"}`; a big one is kept shrunk under the same id (below) |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
-| `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}}`: OCR progress (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
+| `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
 | `DELETE /v1/rulebooks/<sha256>` | forget the book (memory and disk) and cancel its OCR (the user removed it) |
 
@@ -154,15 +154,21 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
 
 | Route | |
 |---|---|
-| `POST /v1/rulebooks/search` | `{query}` → NDJSON: `{type: "progress", stage: "search" \| "read", detail}`, then one `{type: "row", row}` per book, then `{type: "done", rows}` (or `{type: "error", message}` if it breaks after it started; an API error before any row comes back in Anthropic's shape, like `/v1/answer`). Counts against the per-minute limit and the daily caps |
-| `POST /v1/rulebooks/import` | `{url, game?, title?, role?}` → NDJSON, one line per step for that file (S15): `{step: "download", bytes, total}`…, `{step: "downloaded", bytes}`, `{step: "shrink", from, to}` or `{step: "shrink", skipped: true}`, `{step: "read", done: false}`, `{step: "sorted", game, role, title, firstPages}`, `{step: "ready", id, pages, bytes}`; or `{step: "failed", at, message, openInBrowser}`. The checks are `fetch`'s; the bytes are then at `GET /v1/rulebooks/<id>/pdf`. Hanging up stops it and forgets the book. Same allowance as `fetch` |
-| `POST /v1/rulebooks/fetch` | (builds before the steps; kept for them) `{url, game?, title?}` → the PDF, shrunk when big (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
+| `POST /v1/rulebooks/search` | `{query, language?}` (`language`: ISO 639-1, the players' language; absent: English) → NDJSON: `{type: "progress", stage: "search" \| "read", detail}`, then one `{type: "row", row}` per book, then `{type: "done", rows}` (or `{type: "error", message}` if it breaks after it started; an API error before any row comes back in Anthropic's shape, like `/v1/answer`). Counts against the per-minute limit and the daily caps |
+| `POST /v1/rulebooks/import` | `{url, game?, title?, role?}` → NDJSON, one line per step for that file (S15): `{step: "download", bytes, total}`…, `{step: "downloaded", bytes}`, `{step: "shrink", from, to}` or `{step: "shrink", skipped: true}`, `{step: "read", done: false}`, `{step: "sorted", game, role, title, firstPages, language}`, `{step: "ready", id, pages, bytes, language}`; or `{step: "failed", at, message, openInBrowser}`. The checks are `fetch`'s; the bytes are then at `GET /v1/rulebooks/<id>/pdf`. Hanging up stops it and forgets the book. Same allowance as `fetch` |
+| `POST /v1/rulebooks/fetch` | (builds before the steps; kept for them) `{url, game?, title?}` → the PDF, shrunk when big (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`, `x-rulebook-language`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
 
+- **Each book's language** (#102, [`src/language.ts`](src/language.ts)): detected once per book from its text layer
+  (after OCR for a scan) by counting common words page by page, no model call: an ISO 639-1 code (en, fr, de, es, it,
+  nl, pt, pl), `"multi"` for a book with one section per language, or `null` when there isn't enough text. Kept in
+  the book's meta on disk; a book kept from before gets it on its next `GET`. The engine doesn't use it: quotes are
+  verbatim, so they stay in the book's language.
 - **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
-  `SEARCH_MODEL` (Sonnet 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
-  (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. Prompt:
-  [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-11-29-find-online-sonnet-medium/README.md)
-  (~20 s, ~$0.16 a search; web searches are priced in at $0.01 each and count in the daily spend).
+  `SEARCH_MODEL` (Opus 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
+  (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. The user message names the players'
+  language: books in that language first, then the original-language ones, each row with its `language` (#102).
+  Prompt: [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-12-01-find-online-opus-languages/README.md)
+  (~30 s, ~$0.40 a search; web searches are priced in at $0.01 each and count in the daily spend).
 - **Every row is checked** before it's sent ([`src/find/rows.ts`](src/find/rows.ts)): http(s) only; never a rehost,
   file locker or document-sharing site; a download only from a host that appeared in the search's own results (no
   guessed URLs) and only when the model calls it official; BoardGameGeek only as a link (its files need a login);

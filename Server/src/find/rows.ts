@@ -9,6 +9,8 @@
 //   - BoardGameGeek is a link to the game's page, never a download (its files need a login).
 // `sourceDomain` is always taken from the URL, never from the model.
 
+import { bookLanguage } from '../language.ts'
+
 export type Role = 'core' | 'add_on'
 
 export interface FoundRow {
@@ -21,7 +23,7 @@ export interface FoundRow {
   sourceDomain: string
   /** "Oct 2025", "2nd edition", "v1.2"; null when unknown. */
   version: string | null
-  /** ISO 639-1 ("en"); null when unknown. */
+  /** ISO 639-1 ("en"), or "multi"; null when unknown. */
   language: string | null
   isOfficial: boolean
   /** False when a newer version of the same book exists (the note says which). */
@@ -125,7 +127,7 @@ export function checkRow(raw: unknown, seen: string): RowCheck {
     url: url.toString(),
     sourceDomain: host,
     version: str(r.version, 60),
-    language: str(r.language, 12)?.toLowerCase() ?? null,
+    language: bookLanguage(r.language),
     isCurrent: r.isCurrent !== false,
     note: str(r.note, 200),
   }

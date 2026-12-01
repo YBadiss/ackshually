@@ -18,6 +18,7 @@ import { costUSD, type Usage } from './usage.ts'
 import { downloadPDF, FetchRefused, matchesBook } from './find/download.ts'
 import { defaultSearchOptions, RulebookSearch, SearchAPIError } from './find/search.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
+import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
 // the answer and its highlights come back as one stream. The server holds the API key; rulebooks are kept in
@@ -25,28 +26,36 @@ import { type Shrinker, shrinkPDF } from './shrink.ts'
 // (`rulebookDir`, bookDisk.ts) for `rulebookDiskDays`: a book that left memory comes back from disk. Each book gets
 // a rule index once, after OCR, and answers go through it when every book in play has one (docs/index-report.md).
 //
-//   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404
-//   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done, firstPages?}}: the book's OCR progress (S2); asking
-//                                 puts the book first in the OCR queue (it's the one on screen)
+// Each book's language (#102: "fr", "multi", or null when unknown) is detected once from its text (language.ts), at
+// upload, fetch or import, again after OCR when the text layer had too little text, and lazily on GET for a book
+// kept from before; it's kept with the book's meta on disk. The engine doesn't use it: quotes are copied verbatim
+// from the book, so they stay in its language, and the answer follows the question's language.
+//
+//   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404; x-rulebook-language
+//                                 when its language is known
+//   GET  /v1/rulebooks/<sha256>   {id, present, ocr: {state, pages, done, firstPages?}, language}: the book's OCR progress
+//                                 (S2) and language (#102); asking puts the book first in the OCR queue (it's the one on
+//                                 screen)
 //   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection)
 //   DELETE /v1/rulebooks/<sha256> forget the book and cancel its OCR (the user removed it)
-//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}}; a big one is kept shrunk
+//   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
 //                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?,
 //                                  pages?: "auto"} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
-//   POST /v1/rulebooks/search     {query} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
+//   POST /v1/rulebooks/search     {query, language?} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
 //                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", message})
 //   POST /v1/rulebooks/fetch      {url, game?, title?} → the PDF (application/pdf; x-rulebook-id: its sha256,
-//                                 x-rulebook-pages, x-ocr-state), downloaded by the server, checked, shrunk when big
+//                                 x-rulebook-pages, x-ocr-state, x-rulebook-language), downloaded by the server, checked, shrunk when big
 //                                 and stored like an upload (the id is that of the bytes sent back); or an error with
 //                                 a short message for the row
 //   POST /v1/rulebooks/import     {url, game?, title?, role?} → NDJSON, one line per step for that file (S15):
 //                                 {step: "download", bytes, total}…, {step: "downloaded", bytes}, {step: "shrink",
 //                                 from, to} or {step: "shrink", skipped: true}, {step: "read", done: false}…,
-//                                 {step: "sorted", game, role, title, firstPages}, {step: "ready", id, pages, bytes};
+//                                 {step: "sorted", game, role, title, firstPages, language}, {step: "ready", id, pages,
+//                                 bytes, language};
 //                                 or {step: "failed", at, message, openInBrowser}. The bytes are then at
 //                                 GET /v1/rulebooks/<id>/pdf. Hanging up stops it and forgets the book.
 
@@ -267,6 +276,8 @@ export class EngineRoutes {
   private readonly glossaries = new Map<string, Promise<Glossary | null>>()
   private readonly hashes = new Map<string, { version: number; length: number; sha: string }>()
   private readonly gameIndexes = new WeakMap<RulebookIndex, { index: GameIndex; glossary: boolean }>()
+  /** Each book's detected language, once known (also on disk, in its meta). */
+  private readonly languages = new Map<string, BookLanguage>()
   /** Books uploaded since the start (ids only), to tell a re-upload after expiry from a new book in the logs. */
   private readonly everSeen = new Set<string>()
 
@@ -282,11 +293,16 @@ export class EngineRoutes {
       },
       // Kept with the book, so a restart doesn't read it again; then the book (its final text) is indexed.
       onFinished: (id, status) => {
-        if (status.state !== 'failed') this.disk?.writeMeta(id, { ocr: status })
+        if (status.state !== 'failed') this.disk?.updateMeta(id, { ocr: status })
         this.wantIndex(id)
+        // The OCR'd text can tell the language the upload's text layer couldn't.
+        if (!this.languages.has(id)) void this.language(id)
       },
     })
-    this.rulebooks.onDrop = (id) => this.ocr.cancel(id)
+    this.rulebooks.onDrop = (id) => {
+      this.ocr.cancel(id)
+      this.languages.delete(id)
+    }
     const c = deps.config
     this.disk = c.rulebookDir ? new BookDisk(c.rulebookDir, c.rulebookDiskDays, now) : null
     this.rulebooks.disk = this.disk
@@ -301,6 +317,31 @@ export class EngineRoutes {
       const removed = this.disk.sweep()
       if (removed.length) deps.log({ event: 'rulebook_swept', count: removed.length })
     }
+  }
+
+  /** The book's language (#102): kept, or detected from its text now and kept. Unknown (null) while OCR still has
+   *  pages to read isn't kept: the OCR'd text decides. */
+  async language(id: string): Promise<BookLanguage> {
+    if (this.languages.has(id)) return this.languages.get(id)!
+    const kept = this.disk?.readMeta<{ language?: BookLanguage }>(id)?.language
+    if (kept !== undefined) {
+      this.languages.set(id, kept)
+      return kept
+    }
+    const pdf = this.rulebooks.get(id)
+    if (!pdf) return null
+    let found: BookLanguage
+    try {
+      found = detectLanguage((await this.parsed.get(pdf)).pageTexts)
+    } catch {
+      return null
+    }
+    const state = this.ocrStatus(id).state
+    if (found !== null || (state !== 'checking' && state !== 'queued' && state !== 'reading')) {
+      this.languages.set(id, found)
+      this.disk?.updateMeta(id, { language: found })
+    }
+    return found
   }
 
   // MARK: Rule index (docs/index-report.md)
@@ -480,12 +521,15 @@ export class EngineRoutes {
       const has = this.rulebooks.get(id) !== undefined
       if (has && req.method === 'GET') this.ocr.want(id)
       if (!has && req.method === 'HEAD') this.deps.log({ event: 'rulebook_missing', client, id: id.slice(0, 12), known: this.everSeen.has(id) })
-      res.writeHead(has ? 200 : 404, { 'content-type': 'application/json' })
-      res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id) } : {}) }) : undefined)
+      // A book kept from before languages were detected gets one now (the app asks after it opens a game).
+      const language = has ? await this.language(id) : null
+      res.writeHead(has ? 200 : 404, { 'content-type': 'application/json', ...(language ? { 'x-rulebook-language': language } : {}) })
+      res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id), language } : {}) }) : undefined)
       return true
     }
     if (req.method === 'DELETE' && head) {
       this.rulebooks.delete(head[1]!)
+      this.languages.delete(head[1]!)
       res.writeHead(204)
       res.end()
       return true
@@ -524,11 +568,12 @@ export class EngineRoutes {
       this.everSeen.add(id)
       this.ocr.add(id, kept)
       if (!this.ocr.enabled) this.wantIndex(id)
+      const language = await this.language(id)
       // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
       // had this book before (expired or restarted since), so the app sent it again.
-      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known })
+      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known, language })
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id) }))
+      res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id), language }))
       return true
     }
     if (req.method === 'POST' && path === '/v1/highlight') {
@@ -564,6 +609,9 @@ export class EngineRoutes {
     const b = await readJSON(req)
     const query = typeof b.query === 'string' ? b.query.replace(/\s+/g, ' ').trim() : ''
     if (!query || query.length > 300) throw new HttpError(400, 'invalid_request_error', 'query: 1 to 300 characters')
+    // The language the players want (#102), as the device's ISO 639-1 code; absent: English.
+    const language = b.language === undefined || b.language === null ? null : languageCode(b.language)
+    if (language === null && b.language !== undefined && b.language !== null) throw new HttpError(400, 'invalid_request_error', 'language: an ISO 639-1 code')
     const c = this.deps.config
     const search = new RulebookSearch(
       defaultSearchOptions({ apiKey: c.anthropicApiKey, baseURL: c.anthropicBaseURL, anthropicVersion: c.anthropicVersion, model: c.searchModel, effort: c.searchEffort }),
@@ -583,7 +631,7 @@ export class EngineRoutes {
       if (!res.write(JSON.stringify(e) + '\n')) await new Promise((r) => res.once('drain', r))
     }
     try {
-      for await (const e of search.events(query, abort.signal)) {
+      for await (const e of search.events(query, abort.signal, language)) {
         if (abort.signal.aborted) break
         if (e.type === 'row') rows++
         await write(e)
@@ -616,7 +664,7 @@ export class EngineRoutes {
       this.deps.record({ client, status, durationMs, usage: u, costUSD: cost })
       const reasons: Record<string, number> = {}
       for (const r of search.parser.rejected) reasons[r.reason] = (reasons[r.reason] ?? 0) + 1
-      this.deps.log({ event: 'search', client, status, rows, rejected: reasons, stopReason: search.stopReason, webFetches: search.webFetches, durationMs, costUSD: cost, ...u })
+      this.deps.log({ event: 'search', client, status, language, rows, rejected: reasons, stopReason: search.stopReason, webFetches: search.webFetches, durationMs, costUSD: cost, ...u })
     }
   }
 
@@ -672,13 +720,15 @@ export class EngineRoutes {
     const { pdf, rulebook } = await this.shrink(got.pdf, got.rulebook, client)
     const id = this.rulebooks.put(pdf)
     this.ocr.add(id, pdf)
-    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: downloaded, keptBytes: pdf.length, pages: rulebook.pageCount, source: new URL(got.finalURL).hostname })
+    const language = await this.language(id)
+    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: downloaded, keptBytes: pdf.length, pages: rulebook.pageCount, source: new URL(got.finalURL).hostname, language })
     res.writeHead(200, {
       'content-type': 'application/pdf',
       'content-length': String(pdf.length),
       'x-rulebook-id': id,
       'x-rulebook-pages': String(rulebook.pageCount),
       'x-ocr-state': this.ocrStatus(id).state,
+      ...(language ? { 'x-rulebook-language': language } : {}),
     })
     res.end(pdf)
   }
@@ -724,9 +774,11 @@ export class EngineRoutes {
       at = 'sort'
       const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 200) : null
       const game = typeof b.game === 'string' && b.game.trim() ? b.game.trim().slice(0, 200) : null
-      send({ step: 'sorted', game, role: b.role === 'add_on' ? 'add_on' : 'core', title, firstPages })
-      send({ step: 'ready', id, pages: shrunk.rulebook.pageCount, bytes: shrunk.pdf.length })
-      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: got.pdf.length, keptBytes: shrunk.pdf.length, pages: shrunk.rulebook.pageCount, source: new URL(got.finalURL).hostname, via: 'import' })
+      // A scanned book has no text yet but its OCR'd first pages: they give its language until OCR has read it all.
+      const language = (await this.language(id)) ?? detectLanguage([firstPages])
+      send({ step: 'sorted', game, role: b.role === 'add_on' ? 'add_on' : 'core', title, firstPages, language })
+      send({ step: 'ready', id, pages: shrunk.rulebook.pageCount, bytes: shrunk.pdf.length, language })
+      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: got.pdf.length, keptBytes: shrunk.pdf.length, pages: shrunk.rulebook.pageCount, source: new URL(got.finalURL).hostname, via: 'import', language })
     } catch (e) {
       if (e instanceof FetchRefused) {
         send({ step: 'failed', at, message: e.userMessage, openInBrowser: e.openInBrowser })
