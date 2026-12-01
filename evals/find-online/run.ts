@@ -2,7 +2,12 @@
 // (Server/src/find, the same request and row checks as POST /v1/rulebooks/search), scores the rows, and writes
 // evals/out/<stamp>-find-online-<label>/ (report.md, results.jsonl).
 //
-//   ANTHROPIC_API_KEY=… node evals/find-online/run.ts [--label NAME] [--effort low|medium|high] [--only root,azul] [--parallel 3]
+//   ANTHROPIC_API_KEY=… node evals/find-online/run.ts [--label NAME] [--model claude-opus-5-5] [--effort low|medium|high]
+//                        [--only root,azul] [--parallel 3]
+//   node evals/find-online/run.ts --rescore evals/out/<run>   (scores a recorded run again after a fix to the set)
+//
+// A game with a `language` (#102) is searched in that language, as the app sends the device's language; its core
+// books must then be found in that language (rows in other languages are fine: the app shows them marked).
 //
 // Scores per game (pass / fail / n/a):
 //   core     the official, current core rules are found (downloadable, role core, on an official host). Games with
@@ -22,6 +27,8 @@ import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 interface Game {
   id: string
   query: string
+  /** ISO 639-1: the language the players want (absent: English, as before #102). */
+  language?: string
   officialHosts: string[]
   noOfficialPDF?: boolean
   noGame?: boolean
@@ -38,14 +45,16 @@ const opt = (name: string, fallback: string): string => {
   const i = args.indexOf(`--${name}`)
   return i >= 0 && args[i + 1] ? args[i + 1]! : fallback
 }
+const rescore = opt('rescore', '')
 const key = process.env.ANTHROPIC_API_KEY
-if (!key) {
+if (!key && !rescore) {
   console.error('ANTHROPIC_API_KEY is not set')
   process.exit(2)
 }
 const root = join(import.meta.dirname, '..')
 const label = opt('label', 'run')
 const effort = opt('effort', 'medium') as 'low' | 'medium' | 'high'
+const model = opt('model', defaultSearchOptions({ apiKey: '' }).model)
 const only = opt('only', '')
 const parallel = Number(opt('parallel', '3'))
 /** Also download every ticked row (official and current) the way POST /v1/rulebooks/fetch does. */
@@ -72,8 +81,9 @@ function score(g: Game, rows: FoundRow[]) {
     if (g.noGame && rows.length) notes.push(`${rows.length} rows for a made-up game`)
     core = bad.length === 0 && (!g.noGame || rows.length === 0) ? 'pass' : 'fail'
   } else {
-    const missing = g.core.filter((p) => !rows.some((r) => isCore(r) && re(p).test(text(r)) && r.role === 'core' && r.downloadable && r.isCurrent && official(r)))
-    if (missing.length) notes.push(`no current official core book for /${missing.join('/, /')}/`)
+    const inLanguage = (r: FoundRow) => !g.language || r.language === g.language
+    const missing = g.core.filter((p) => !rows.some((r) => isCore(r) && re(p).test(text(r)) && r.role === 'core' && r.downloadable && r.isCurrent && official(r) && inLanguage(r)))
+    if (missing.length) notes.push(`no current official core book${g.language ? ` in ${g.language}` : ''} for /${missing.join('/, /')}/`)
     core = missing.length === 0 ? 'pass' : 'fail'
   }
 
@@ -108,14 +118,14 @@ function score(g: Game, rows: FoundRow[]) {
 }
 
 async function runGame(g: Game) {
-  const search = new RulebookSearch(defaultSearchOptions({ apiKey: key!, effort }))
+  const search = new RulebookSearch(defaultSearchOptions({ apiKey: key!, effort, model }))
   const started = performance.now()
   const rows: FoundRow[] = []
   const progress: string[] = []
   let firstRow: number | null = null
   let error: string | null = null
   try {
-    for await (const e of search.events(g.query)) {
+    for await (const e of search.events(g.query, undefined, g.language ?? null)) {
       if (e.type === 'row') {
         firstRow ??= (performance.now() - started) / 1000
         rows.push(e.row)
@@ -125,7 +135,7 @@ async function runGame(g: Game) {
     error = String(e).slice(0, 500)
   }
   const seconds = (performance.now() - started) / 1000
-  const usage = { ...search.usage, model: search.usage.model ?? 'claude-sonnet-5-5' }
+  const usage = { ...search.usage, model: search.usage.model ?? model }
   const s = score(g, rows)
   const downloads: { title: string; outcome: string }[] = []
   if (download) {
@@ -140,22 +150,32 @@ async function runGame(g: Game) {
       }
     }
   }
-  const result = { id: g.id, query: g.query, ...s, downloads, rows, rejected: search.parser.rejected, progress, stopReason: search.stopReason, error, seconds, firstRow, usage, costUSD: costUSD(usage) }
+  const result = { id: g.id, query: g.query, language: g.language ?? 'en', ...s, downloads, rows, rejected: search.parser.rejected, progress, stopReason: search.stopReason, error, seconds, firstRow, usage, costUSD: costUSD(usage) }
   console.error(`${g.id}: core ${s.core}, add-ons ${s.addOns}, versions ${s.versions}, rehosts ${s.rehosts} — ${rows.length} rows, ${seconds.toFixed(0)} s, $${result.costUSD.toFixed(3)}${error ? ' ERROR ' + error : ''}`)
   return result
 }
 
-const results: Awaited<ReturnType<typeof runGame>>[] = []
-const queue = [...games]
-await Promise.all(
-  Array.from({ length: Math.max(1, parallel) }, async () => {
-    for (let g = queue.shift(); g; g = queue.shift()) results.push(await runGame(g))
-  }),
-)
+type Result = Awaited<ReturnType<typeof runGame>>
+let results: Result[] = []
+if (rescore) {
+  results = readFileSync(join(rescore, 'results.jsonl'), 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as Result)
+    .filter((r) => games.some((g) => g.id === r.id))
+    .map((r) => ({ ...r, ...score(games.find((g) => g.id === r.id)!, r.rows) }))
+} else {
+  const queue = [...games]
+  await Promise.all(
+    Array.from({ length: Math.max(1, parallel) }, async () => {
+      for (let g = queue.shift(); g; g = queue.shift()) results.push(await runGame(g))
+    }),
+  )
+}
 results.sort((a, b) => games.findIndex((g) => g.id === a.id) - games.findIndex((g) => g.id === b.id))
 
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
-const out = join(root, 'out', `${stamp}-find-online-${label}`)
+const out = rescore || join(root, 'out', `${stamp}-find-online-${label}`)
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, 'results.jsonl'), results.map((r) => JSON.stringify(r)).join('\n') + '\n')
 
@@ -169,7 +189,7 @@ const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math
 const lines = [
   `# Find Online eval — ${label}`,
   '',
-  `${new Date().toISOString()} · model claude-sonnet-5-5 · effort ${effort} · ${results.length} games`,
+  `${new Date().toISOString()} · model ${results[0]?.usage.model ?? model} · effort ${effort} · ${results.length} games${rescore ? ' (re-scored)' : ''}`,
   '',
   `| | Core rules | Add-ons | Old versions | Rehosts refused |`,
   `|---|---|---|---|---|`,
@@ -190,7 +210,7 @@ const lines = [
   '## Rows',
   '',
   ...results.flatMap((r) => [
-    `### ${r.id} — "${r.query}"`,
+    `### ${r.id} — "${r.query}"${r.language === 'en' ? '' : ` (${r.language})`}`,
     '',
     ...(r.rows.length ? r.rows.map((x) => `- ${x.isCurrent ? '☑' : '☐'} **${x.title}** (${x.role}${x.downloadable ? '' : ', link'}) ${x.sourceDomain} · ${x.version ?? '—'} · ${x.language ?? '—'}${x.note ? ` — ${x.note}` : ''}`) : ['- (no rows)']),
     ...r.rejected.map((x) => `- refused (${x.reason}): \`${x.line.slice(0, 160).replace(/`/g, "'")}\``),

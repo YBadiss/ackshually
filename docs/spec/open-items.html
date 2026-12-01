@@ -25,7 +25,8 @@
   <li>Sessions: deleting a past session, and a cap or archive for old ones (each turn is a few KB with its raw output).</li>
   <li>Sessions: a past session whose books were later removed reopens with the books still there; its evidence pages can then point into the wrong book. Store evidence as (book, page) if it bites.</li>
   <li>Find Online (#57): Rio Grande Games (Power Grid) is behind a Cloudflare bot check, so its rows say "Open it in Safari". If more publishers do this, consider a share-back flow from Safari, not a way around the check.</li>
-  <li>Find Online: the eval (<code>evals/find-online</code>) covers 10 English games; add a non-English query and a game whose publisher changed (an old edition by another publisher).</li>
+  <li>Languages (#102): OCR reads English only (tesseract.js <code>eng</code>); add <code>fra</code>/<code>deu</code> once a scanned French or German book shows up. App UI localisation stays open in #102.</li>
+  <li>Find Online: the eval (<code>evals/find-online</code>) covers 10 English games and 3 French or German searches (#102); add a game whose publisher changed (an old edition by another publisher).</li>
   <li>Find Online: no search ran end to end against production yet (no developer token on the build machine); try one from the app on a device. Then remove <code>POST /v1/rulebooks/fetch</code> once no TestFlight build uses it.</li>
   <li>#51: distil an ended session into memories for the game (rulings from 👍 answers, house rules, corrections), shown read-only on the game page.</li>
 </ul>

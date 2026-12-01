@@ -96,7 +96,22 @@ describe('search rows', () => {
     assert.deepEqual(tools.map((t) => t.type), ['web_search_20260209', 'web_fetch_20260209'])
     assert.ok((tools[0]!.max_uses as number) <= 8)
     assert.ok((tools[0]!.blocked_domains as string[]).includes('scribd.com'))
-    assert.equal(body.model, 'claude-sonnet-5-5')
+    assert.equal(body.model, 'claude-opus-5-5')
+  })
+
+  it('asks for the players\' language (#102), English when the client sends none', () => {
+    const user = (language: string | null) => (searchRequestBody('Root', defaultSearchOptions({ apiKey: 'k' }), null, null, language).messages as { content: string }[])[0]!.content
+    assert.equal(user('fr'), 'Game and expansions: Root\nLanguage: French (fr)')
+    assert.equal(user(null), 'Game and expansions: Root\nLanguage: English (en)')
+  })
+
+  it("normalises a row's language: a region dropped, \"multi\" kept, anything else unknown", () => {
+    const lang = (language: unknown) => (checkRow(row({ language }), seen) as { row: { language: string | null } }).row.language
+    assert.equal(lang('fr-FR'), 'fr')
+    assert.equal(lang('DE'), 'de')
+    assert.equal(lang('multi'), 'multi')
+    assert.equal(lang('French'), null)
+    assert.equal(lang(null), null)
   })
 })
 
@@ -317,6 +332,14 @@ describe('find online routes', () => {
     assert.ok(Math.abs(store.spentToday('dev:test-phone') - expected) < 1e-9, String(store.spentToday('dev:test-phone')))
   })
 
+  it("passes the players' language to the search, and refuses one that isn't a language code", async () => {
+    const res = await search({ query: 'Root', language: 'fr-FR' })
+    assert.equal(res.status, 200)
+    await res.text()
+    assert.match((bodies[0]!.messages as { content: string }[])[0]!.content, /Language: French \(fr\)$/)
+    assert.equal((await search({ query: 'Root', language: 'français' })).status, 400)
+  })
+
   it('refuses bad bodies and passes the API error through before any row', async () => {
     assert.equal((await search({ query: '' })).status, 400)
     assert.equal((await search({})).status, 400)
@@ -341,6 +364,7 @@ describe('find online routes', () => {
     assert.equal(res.headers.get('content-type'), 'application/pdf')
     assert.equal(res.headers.get('x-rulebook-id'), fixtureID)
     assert.equal(res.headers.get('x-rulebook-pages'), '4')
+    assert.equal(res.headers.get('x-rulebook-language'), 'en')
     assert.deepEqual(new Uint8Array(await res.arrayBuffer()), fixture)
     // Asking about it later needs no upload.
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 200)
@@ -366,6 +390,8 @@ describe('find online routes', () => {
     const ready = lines.at(-1)
     assert.equal(ready.id, fixtureID)
     assert.equal(ready.pages, 4)
+    assert.equal(sorted.language, 'en')
+    assert.equal(ready.language, 'en')
     // The bytes are there for the app, and asking later needs no upload.
     const pdf = await fetch(`${base}/v1/rulebooks/${fixtureID}/pdf`, { headers: auth })
     assert.deepEqual(new Uint8Array(await pdf.arrayBuffer()), fixture)

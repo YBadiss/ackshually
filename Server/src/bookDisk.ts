@@ -4,7 +4,7 @@ import { join } from 'node:path'
 // Rulebooks on disk (docs/index-report.md): what the server keeps of a book between restarts and after it leaves
 // the in-memory store, so the app doesn't upload it again every evening and its index is built once. Per book id
 // (the sha256 of the bytes the app sent): `<id>.pdf` (the bytes the engine reads: shrunk, then OCR'd), `<id>.json`
-// (its OCR outcome) and `<id>.index.json` (its rule index); per set of books, `glossary-<key>.json`. A book unused
+// (its OCR outcome and language) and `<id>.index.json` (its rule index); per set of books, `glossary-<key>.json`. A book unused
 // for `days` days is removed (its PDF's modification time is its last use).
 
 const isID = (id: string): boolean => /^[0-9a-f]{64}$/.test(id)
@@ -79,6 +79,11 @@ export class BookDisk {
 
   writeMeta(id: string, meta: unknown): void {
     if (this.has(id)) this.write(this.path(id, '.json'), JSON.stringify(meta))
+  }
+
+  /** Sets some of the book's meta fields (its OCR outcome, its language), keeping the others. */
+  updateMeta(id: string, fields: Record<string, unknown>): void {
+    this.writeMeta(id, { ...(this.readMeta<Record<string, unknown>>(id) ?? {}), ...fields })
   }
 
   readIndex<T>(id: string): T | undefined {
