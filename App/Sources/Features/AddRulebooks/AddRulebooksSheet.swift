@@ -117,10 +117,11 @@ struct AddRulebooksSheet: View {
     }
 
     private func menu(for book: ImportBatch.Book) -> ReviewBookMenu {
-        ReviewBookMenu(targets: content.moveTargets(for: book.fileName), canSkip: batch.group(containing: book.fileName) != nil,
+        ReviewBookMenu(targets: content.moveTargets(for: book.fileName), language: book.language, canSkip: batch.group(containing: book.fileName) != nil,
                        onMove: { actions.moveTo(book.fileName, $0) }, onNewGame: { actions.moveToNewGame(book.fileName) },
                        onRename: { startRenaming(.book(book.fileName), current: book.title) },
-                       onSkip: { actions.skip([book.fileName]) })
+                       onSkip: { actions.skip([book.fileName]) },
+                       onLanguage: { actions.setLanguage(book.fileName, $0) })
     }
 
     /// Thumbnails rendered a bit wider than shown so small text-size changes reuse them (as in My Games).

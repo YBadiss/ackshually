@@ -163,14 +163,17 @@ public struct FetchedRulebook: Sendable, Equatable {
 }
 
 extension RulebookServer {
-    /// Find Online: the server searches the web for the game's official rulebooks; rows stream in as they're found.
-    public func search(_ query: String) -> AsyncThrowingStream<FindEvent, Error> {
+    /// Find Online: the server searches the web for the game's official rulebooks, books in `language` (ISO 639-1,
+    /// the players' language, #102) first; rows stream in as they're found.
+    public func search(_ query: String, language: String? = nil) -> AsyncThrowingStream<FindEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     var req = request("v1/rulebooks/search", method: "POST")
                     req.setValue("application/json", forHTTPHeaderField: "content-type")
-                    req.httpBody = try JSONSerialization.data(withJSONObject: ["query": query])
+                    var body = ["query": query]
+                    if let language { body["language"] = language }
+                    req.httpBody = try JSONSerialization.data(withJSONObject: body)
                     req.timeoutInterval = max(timeout, 180)
                     let (bytes, response) = try await authorized(req) { try await session.bytes(for: $0) }
                     let http = response as? HTTPURLResponse
@@ -255,12 +258,15 @@ public struct SortedBook: Equatable, Sendable {
     public var title: String?
     /// The first pages' text (≤1,500 characters): the cover text shown before adding.
     public var firstPages: String
+    /// The file's language as the server detected it (#102); nil: unknown (or an older server).
+    public var language: String?
 
-    public init(game: String? = nil, role: BookRole, title: String? = nil, firstPages: String = "") {
+    public init(game: String? = nil, role: BookRole, title: String? = nil, firstPages: String = "", language: String? = nil) {
         self.game = game
         self.role = role
         self.title = title
         self.firstPages = firstPages
+        self.language = language
     }
 }
 
@@ -307,7 +313,8 @@ public struct ImportLineParser: Sendable {
         case "read": return .reading
         case "sorted":
             return .sorted(SortedBook(game: o["game"] as? String, role: o["role"] as? String == "add_on" ? .addOn : .core,
-                                      title: o["title"] as? String, firstPages: o["firstPages"] as? String ?? ""))
+                                      title: o["title"] as? String, firstPages: o["firstPages"] as? String ?? "",
+                                      language: o["language"] as? String))
         case "ready":
             guard let id = o["id"] as? String else { return nil }
             isReady = true

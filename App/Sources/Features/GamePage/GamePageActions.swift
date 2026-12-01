@@ -23,6 +23,10 @@ struct GamePageActions {
     var scanPages: (() -> Void)? = nil
     /// Find Rulebooks (#57), this game pre-filled; nil without a server route.
     var findOnline: (() -> Void)? = nil
+    /// The next session's language (#102).
+    var setLanguage: (String) -> Void = { _ in }
+    /// A book's language, set by hand (nil: unknown).
+    var setBookLanguage: (String, String?) -> Void = { _, _ in }
 
     @MainActor static let none = GamePageActions(continueSession: {}, endSession: {}, startSession: {}, openSession: { _ in },
                                                  openAnswer: { _ in }, toggle: { _ in }, remove: { _ in }, deleteGame: {},

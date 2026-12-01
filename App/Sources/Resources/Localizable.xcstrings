@@ -1771,6 +1771,17 @@
         }
       }
     },
+    "In %@": {
+      "comment": "A rulebook found online in another language than the one searched, e.g. \"In English\"",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@"
+          }
+        }
+      }
+    },
     "In My Games": {
       "comment": "Badge on a group of rulebooks that goes to a game already in My Games",
       "localizations": {
@@ -1872,6 +1883,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
+          }
+        }
+      }
+    },
+    "Language": {
+      "comment": "A book's or a session's rulebook language (menu item, picker)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
+          }
+        }
+      }
+    },
+    "Language unknown": {
+      "comment": "A book whose language the server hasn't read yet",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue inconnue"
           }
         }
       }
@@ -2793,6 +2826,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reprendre la partie"
+          }
+        }
+      }
+    },
+    "Rulebook Language": {
+      "comment": "Find Online: the language of the rulebooks searched (VoiceOver, picker)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue des règles"
           }
         }
       }
@@ -3804,6 +3848,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "comment": "A book's language, not known",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inconnue"
           }
         }
       }

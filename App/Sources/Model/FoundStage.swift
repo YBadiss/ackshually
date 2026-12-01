@@ -12,6 +12,8 @@ struct FoundStage: Equatable {
         var source: String
         var firstPages: String
         var serverID: String
+        /// #102: the server's detection or the search's row; nil: unknown.
+        var language: String? = nil
         var id: String { fileName }
     }
 
@@ -52,6 +54,7 @@ struct FoundStage: Equatable {
             RulebookSorter.Suggestion(fileName: b.fileName, target: game.map { .existing(id: $0.id) } ?? .new(name: name), role: b.role,
                                       title: title, reason: Self.reason(b), notARulebook: false)
         }, games: games, found: true)
+        for b in books { if let l = b.language { batch.fillLanguage(b.fileName, l) } }
         self.batch = batch
     }
 

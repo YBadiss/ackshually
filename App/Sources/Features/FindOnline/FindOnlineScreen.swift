@@ -41,6 +41,7 @@ struct FindOnlineScreen: View {
         return FindOnlineSheet(
             title: model.gameID == nil ? String(localized: "Find Online") : String(localized: "Find Rulebooks"),
             query: $model.query,
+            language: $model.language,
             content: FindOnlineContent(model),
             isListening: speech.isRecording,
             actions: FindOnlineActions(

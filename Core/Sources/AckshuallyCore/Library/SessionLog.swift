@@ -45,14 +45,18 @@ public struct GameSession: Codable, Equatable, Sendable, Identifiable {
     public var books: [LibraryBook]
     /// Oldest first.
     public var turns: [SessionTurn]
+    /// The language it's played in (#102): answers use only that language's books. nil: sessions from before, or a
+    /// game whose books have no known language (every book).
+    public var language: String?
 
     public init(id: UUID = UUID(), started: Date = .now, ended: Date? = nil, books: [LibraryBook],
-                turns: [SessionTurn] = []) {
+                turns: [SessionTurn] = [], language: String? = nil) {
         self.id = id
         self.started = started
         self.ended = ended
         self.books = books
         self.turns = turns
+        self.language = language
     }
 
     public var isOngoing: Bool { ended == nil }
@@ -105,11 +109,11 @@ public struct SessionLog: Codable, Equatable, Sendable {
 
     // MARK: Starting and ending
 
-    /// Start Session: a new ongoing session with `books`; the one ongoing before it ends now.
+    /// Start Session: a new ongoing session with `books`, played in `language`; the one ongoing before it ends now.
     @discardableResult
-    public mutating func start(books: [LibraryBook], id: UUID = UUID(), at date: Date = .now) -> GameSession {
+    public mutating func start(books: [LibraryBook], language: String? = nil, id: UUID = UUID(), at date: Date = .now) -> GameSession {
         endOngoing(at: date)
-        let s = GameSession(id: id, started: date, books: books)
+        let s = GameSession(id: id, started: date, books: books, language: language)
         sessions.append(s)
         return s
     }

@@ -14,7 +14,8 @@ struct GamePageScreen: View {
     var body: some View {
         if let library, let game = library.game(gameID) {
             let log = library.sessions.log(gameID)
-            GamePageView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID),
+            GamePageView(content: GamePageContent(game, sessions: log, isOpening: library.opening == gameID,
+                                                  preferred: library.preferredLanguages),
                          actions: actions(library), export: GameExport(game: game, sessions: log), covers: library.covers,
                          loadCover: { await library.loadCover(fileName: $0, pixelWidth: $1, scale: $2) })
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
@@ -47,7 +48,9 @@ struct GamePageScreen: View {
             renameGame: { library.renameGame(id, to: $0) },
             addBooks: { importing = true },
             scanPages: DocumentScanner.isSupported ? { scanning = true } : nil,
-            findOnline: library.canFindOnline ? { library.startFindOnline(from: id) } : nil)
+            findOnline: library.canFindOnline ? { library.startFindOnline(from: id) } : nil,
+            setLanguage: { library.setPlayLanguage(id, $0) },
+            setBookLanguage: { library.setBookLanguage($0, in: id, to: $1) })
     }
 }
 

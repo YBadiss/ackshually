@@ -39,11 +39,12 @@ final class SessionsModel {
 
     // MARK: Starting and ending
 
-    /// Start Session with the game's books in play (core + ticked add-ons). The ongoing one, if any, ends.
+    /// Start Session with the game's books in play (core + ticked add-ons of its `playLanguage`), in that language.
+    /// The ongoing one, if any, ends.
     @discardableResult
     func start(_ game: LibraryEntry, at date: Date = .now) -> GameSession {
         var started: GameSession!
-        change(game.id) { started = $0.start(books: game.booksInPlay, at: date) }
+        change(game.id) { started = $0.start(books: game.booksInPlay, language: game.playLanguage, at: date) }
         return started
     }
 

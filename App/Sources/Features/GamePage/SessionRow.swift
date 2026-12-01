@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// A session as a navigation row (S12, S13): the day ("Tonight") and what was played ("Riverfolk · 6 questions"),
-/// with the system's disclosure chevron. A tap opens it; while its books are being joined, progress replaces the
-/// chevron.
+/// A session as a navigation row (S12, S13): the language's flag (#102), the day ("Tonight") and what was played
+/// ("Riverfolk · 6 questions"), with the system's disclosure chevron. A tap opens it; while its books are being
+/// joined, progress replaces the chevron.
 struct SessionRow: View {
     var day: String
     var detail: String
+    /// The session's language; nil: no flag.
+    var language: String? = nil
     var isOpening = false
     var action: () -> Void
     @Environment(\.theme) private var theme
@@ -14,9 +16,11 @@ struct SessionRow: View {
         Button(action: action) {
             HStack(spacing: theme.spacing.l) {
                 VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-                    Text(day)
-                        .font(theme.font.gameTitle)
-                        .foregroundStyle(theme.colors.label)
+                    HStack(spacing: theme.spacing.xs) {
+                        if let language { LanguageFlag(code: language) }
+                        Text(day).foregroundStyle(theme.colors.label)
+                    }
+                    .font(theme.font.gameTitle)
                     Text(detail)
                         .font(theme.font.gameDetail)
                         .foregroundStyle(theme.colors.secondaryLabel)
@@ -41,9 +45,10 @@ struct SessionRow: View {
 
 #Preview("States") {
     List {
-        SessionRow(day: "Tonight", detail: "Riverfolk, Underworld · 6 questions") {}
+        SessionRow(day: "Tonight", detail: "Riverfolk, Underworld · 6 questions", language: "fr") {}
         SessionRow(day: "Tonight", detail: "Riverfolk · 1 question", isOpening: true) {}
         SessionRow(day: "Saturday", detail: "No questions yet") {}
+        SessionRow(day: "Friday", detail: "Riverfolk · 3 questions", language: "en") {}
     }
     .themed()
 }

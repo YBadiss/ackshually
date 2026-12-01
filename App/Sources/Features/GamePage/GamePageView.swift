@@ -9,7 +9,8 @@ import AckshuallyCore
 /// S13 · Game page, pushed from My Games (Back and the edge swipe return). While a session is ongoing, a hero on
 /// top: its books as a pile of covers, Continue and End. New Session: the books as a sideways row of covers (tap an
 /// add-on to tick it; long-press → Make Core / Make Add-on, Rename…, Remove), ＋ Add (S14), then Start Session. Then
-/// Good Answers (the 👍 ones) and Past Sessions. Removing a book is undoable; the game's only book asks "Delete
+/// Good Answers (the 👍 ones) and Past Sessions (each with its language's flag, #102). A game with books in several
+/// languages asks for the language above the books; a cover's menu sets its language. Removing a book is undoable; the game's only book asks "Delete
 /// <game>?" first. Start Session while a session is ongoing asks first in an action sheet. The title menu renames the
 /// game; the share button exports it (S11).
 struct GamePageView: View {
@@ -85,7 +86,8 @@ struct GamePageView: View {
     }
 
     private var newSession: some View {
-        NewSessionSection(books: content.books, covers: covers, startTitle: content.startTitle,
+        NewSessionSection(books: content.books, languages: content.languages, language: content.language, onLanguage: actions.setLanguage,
+                          covers: covers, startTitle: content.startTitle,
                           isOpening: content.isOpening, startConfirmation: startConfirmation,
                           onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks, onScan: actions.scanPages,
                           onFindOnline: actions.findOnline) { book in
@@ -114,7 +116,7 @@ struct GamePageView: View {
                 PageHeading("Past Sessions").padding(.horizontal, theme.spacing.sheetMargin)
                 GroupedSection {
                     ForEach(content.past) { s in
-                        SessionRow(day: s.day, detail: s.detail) { actions.openSession(s.id) }
+                        SessionRow(day: s.day, detail: s.detail, language: s.language) { actions.openSession(s.id) }
                             .accessibilityIdentifier("pastSession-\(s.id)")
                     }
                 }
@@ -141,6 +143,7 @@ struct GamePageView: View {
             Button("Make Add-on", systemImage: "puzzlepiece.extension") { actions.setRole(book.fileName, .addOn) }
         }
         Button("Rename…", systemImage: "pencil") { startRenaming(.book(book.fileName), current: book.title) }
+        BookLanguageMenu(language: book.language) { actions.setBookLanguage(book.fileName, $0) }
         switch book.removal {
         case .none:
             EmptyView()
@@ -182,6 +185,13 @@ struct GamePageView: View {
 #Preview("Ongoing, past") { GamePageFixtures.page(GamePageFixtures.ongoing).themed() }
 #Preview("No sessions yet") { GamePageFixtures.page(GamePageFixtures.fresh).themed() }
 #Preview("Six books, +2") { GamePageFixtures.page(GamePageFixtures.manyBooks).themed() }
+#Preview("Two languages") { GamePageFixtures.page(GamePageFixtures.twoLanguages).themed() }
+#Preview("Two languages, no session, AX5") {
+    GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh).themed().dynamicTypeSize(.accessibility5)
+}
+#Preview("Two languages, small iPhone, dark", traits: .fixedLayout(width: 320, height: 568)) {
+    GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh).themed().preferredColorScheme(.dark)
+}
 #Preview("One book") { GamePageFixtures.page(GamePageFixtures.oneBook).themed() }
 #Preview("Opening") { GamePageFixtures.page(GamePageFixtures.opening).themed() }
 #Preview("AX5") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().dynamicTypeSize(.accessibility5) }

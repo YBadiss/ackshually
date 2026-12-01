@@ -30,17 +30,21 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     let isAvailable: Bool
     private let state: Mutex<(statuses: [ServerOCRStatus?], next: Int, uploads: Int, forgotten: [String])>
     let copyData: Data
+    /// The language the server replies with on upload.
+    let uploadLanguage: String?
 
-    init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8)) {
+    init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8),
+         uploadLanguage: String? = nil) {
         isAvailable = available
         state = Mutex((statuses, 0, 0, []))
         copyData = copy
+        self.uploadLanguage = uploadLanguage
     }
 
     var uploads: Int { state.withLock { $0.uploads } }
     var forgotten: [String] { state.withLock { $0.forgotten } }
 
-    func upload(_ pdf: Data) async throws { state.withLock { $0.uploads += 1 } }
+    func upload(_ pdf: Data) async throws -> String? { state.withLock { $0.uploads += 1 }; return uploadLanguage }
 
     func status(id: String) async throws -> ServerOCRStatus? {
         state.withLock { s in
@@ -96,7 +100,7 @@ final class ScriptedFinder: RulebookFinding, @unchecked Sendable {
     let pdf: Data
     /// Each step waits this long (previews and the cancel test: to see the steps).
     let stepTime: Duration
-    private let state = Mutex<(queries: [String], imported: [URL])>(([], []))
+    private let state = Mutex<(queries: [String], languages: [String], imported: [URL])>(([], [], []))
 
     init(available: Bool = true, events: [FindEvent] = [], failure: (any Error & Sendable)? = nil, pause: Duration = .zero,
          failures: [URL: ImportFailure] = [:], shrinks: [URL: (Int, Int)] = [:], pdf: Data = Data("%PDF-1.7 found".utf8),
@@ -112,10 +116,12 @@ final class ScriptedFinder: RulebookFinding, @unchecked Sendable {
     }
 
     var queries: [String] { state.withLock { $0.queries } }
+    /// The language each search asked for (#102), in order.
+    var languages: [String] { state.withLock { $0.languages } }
     var imported: [URL] { state.withLock { $0.imported } }
 
-    func search(_ query: String) -> AsyncThrowingStream<FindEvent, Error> {
-        state.withLock { $0.queries.append(query) }
+    func search(_ query: String, language: String) -> AsyncThrowingStream<FindEvent, Error> {
+        state.withLock { $0.queries.append(query); $0.languages.append(language) }
         let (events, failure, pause) = (events, failure, pause)
         return AsyncThrowingStream { c in
             let task = Task {

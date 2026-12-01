@@ -11,13 +11,16 @@ public struct ImportBatch: Sendable, Equatable {
         public var role: BookRole
         /// Why the suggestion put it here (or flagged it as not a rulebook).
         public var reason: String?
+        /// Its language (#102): from Find Online's row or the server's detection, or set in the review; nil: unknown.
+        public var language: String?
         public var id: String { fileName }
 
-        public init(fileName: String, title: String, role: BookRole = .core, reason: String? = nil) {
+        public init(fileName: String, title: String, role: BookRole = .core, reason: String? = nil, language: String? = nil) {
             self.fileName = fileName
             self.title = title
             self.role = role
             self.reason = reason
+            self.language = language
         }
     }
 
@@ -229,6 +232,22 @@ public struct ImportBatch: Sendable, Equatable {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         update(fileName) { $0.title = t }
+    }
+
+    /// The user sets a book's language in the review (#102; nil: unknown).
+    public mutating func setLanguage(_ fileName: String, to language: String?) {
+        let was = (groups, skipped)
+        defer { noteEdit(since: was) }
+        update(fileName) { $0.language = language }
+    }
+
+    /// A detected language (the server's, or Find Online's row) for a book that has none yet; not an edit.
+    public mutating func fillLanguage(_ fileName: String, _ language: String) {
+        if let b = sorting.firstIndex(where: { $0.fileName == fileName }) {
+            if sorting[b].language == nil { sorting[b].language = language }
+            return
+        }
+        update(fileName) { if $0.language == nil { $0.language = language } }
     }
 
     /// Only new games are renamed here (an existing game is renamed in "Playing with").

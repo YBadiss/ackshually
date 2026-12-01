@@ -36,10 +36,11 @@ final class BookPreparationModel {
         self.interval = interval
     }
 
-    /// Uploads `books` and follows their OCR. `onCopy`: a library book's OCR'd copy (file name, bytes). `onFinish`:
+    /// Uploads `books` and follows their OCR. `onLanguage`: a library book's language as the server detected it
+    /// (#102; file name, code), once known. `onCopy`: a library book's OCR'd copy (file name, bytes). `onFinish`:
     /// every book is read (or failed, or forgotten) and its copy handed back; not called when stopped.
-    func start(_ books: [Book], onCopy: @escaping @MainActor (String, Data) -> Void,
-               onFinish: (@MainActor () -> Void)? = nil) {
+    func start(_ books: [Book], onLanguage: (@MainActor (String, String) -> Void)? = nil,
+               onCopy: @escaping @MainActor (String, Data) -> Void, onFinish: (@MainActor () -> Void)? = nil) {
         task?.cancel()
         progress = nil
         guard preparation.isAvailable, !books.isEmpty else { onFinish?(); return }
@@ -55,6 +56,7 @@ final class BookPreparationModel {
                 var finished: [Int] = []
                 for (i, b) in pending.enumerated() {
                     guard let s = try? await preparation.status(id: b.id) else { finished.append(i); continue }
+                    if let language = s.language, let name = b.book.fileName { onLanguage?(name, language) }
                     if s.isWorking {
                         total += max(s.pages, 0)
                         done += min(s.done, s.pages)

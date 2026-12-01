@@ -118,6 +118,21 @@ final class ImportOCRTests: XCTestCase {
         XCTAssertEqual(l.review?.skipped, [])
     }
 
+    /// The review's rows get each book's language from the upload's reply (#102), without asking for its status (which
+    /// would take the scan's "being read" step above).
+    func testTheReviewGetsTheLanguageFromTheUpload() async throws {
+        let server = ScriptedPreparation(available: true, statuses: [ServerOCRStatus(state: .done, pages: 3, done: 3)],
+                                         uploadLanguage: "fr")
+        let l = library(server, ScriptedSuggestions(reply: .success([
+            .init(fileName: "power-grid.pdf", target: .new(name: "Power Grid"), role: .core, title: "Rulebook",
+                  reason: "cover", notARulebook: false),
+        ])))
+        l.addRulebooks(try picked("power-grid.pdf"))
+        await eventually("the language from the upload") {
+            l.review?.groups.flatMap(\.books).first?.language == "fr"
+        }
+    }
+
     /// A scan the server can't read (failed, or OCR off) is sorted at once, on its name.
     func testAScanTheServerCantReadIsSortedAtOnce() async throws {
         let server = ScriptedPreparation(available: true, statuses: [ServerOCRStatus(state: .failed, pages: 3, done: 0)])

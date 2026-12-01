@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// "Game and expansions…" (S15): what to search for, typed or dictated. Return searches; the microphone dictates
-/// (tap again to stop, which searches).
+/// "Game and expansions…" (S15): what to search for, typed or dictated, and in which language (#102: the flag next to
+/// the query, the device's language by default). Return searches; the microphone dictates (tap again to stop, which
+/// searches).
 struct FindQueryField: View {
     @Binding var text: String
+    /// ISO 639-1; the books in this language come first.
+    @Binding var language: String
     var isListening: Bool
     /// nil: no microphone button (no speech recognition here).
     var onDictate: (() -> Void)?
@@ -24,6 +27,7 @@ struct FindQueryField: View {
                 .focused($focused)
                 .onSubmit(onSubmit)
                 .accessibilityIdentifier("findQuery")
+            FindLanguageMenu(language: $language)
             if let onDictate {
                 Button(action: onDictate) {
                     Image(systemName: isListening ? "stop.circle.fill" : "mic")
@@ -44,15 +48,18 @@ struct FindQueryField: View {
 
 #Preview("Empty") {
     @Previewable @State var text = ""
-    List { FindQueryField(text: $text, isListening: false, onDictate: {}, onSubmit: {}) }.themed()
+    @Previewable @State var language = "fr"
+    List { FindQueryField(text: $text, language: $language, isListening: false, onDictate: {}, onSubmit: {}) }.themed()
 }
 #Preview("Listening, AX5") {
     @Previewable @State var text = "Woodland Court with Rivers"
-    List { FindQueryField(text: $text, isListening: true, onDictate: {}, onSubmit: {}) }
+    @Previewable @State var language = "de"
+    List { FindQueryField(text: $text, language: $language, isListening: true, onDictate: {}, onSubmit: {}) }
         .themed().dynamicTypeSize(.accessibility5)
 }
 #Preview("No microphone, dark") {
     @Previewable @State var text = "Woodland Court"
-    List { FindQueryField(text: $text, isListening: false, onDictate: nil, onSubmit: {}) }
+    @Previewable @State var language = "en"
+    List { FindQueryField(text: $text, language: $language, isListening: false, onDictate: nil, onSubmit: {}) }
         .themed().preferredColorScheme(.dark)
 }
