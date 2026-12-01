@@ -7,8 +7,9 @@ import AckshuallyCore
 protocol BookPreparation: Sendable {
     /// False without a server route: nothing is uploaded or shown.
     var isAvailable: Bool { get }
-    /// Sends the book unless the server has it.
-    func upload(_ pdf: Data) async throws
+    /// Sends the book unless the server has it; returns its language as the server knows it (nil for a scan not
+    /// read yet).
+    @discardableResult func upload(_ pdf: Data) async throws -> String?
     /// The book's OCR progress; nil when the server doesn't have it.
     func status(id: String) async throws -> ServerOCRStatus?
     /// The copy with the invisible text layer (once `status` says `hasCopy`).
@@ -27,7 +28,7 @@ struct LiveBookPreparation: BookPreparation {
 
     var isAvailable: Bool { server != nil }
 
-    func upload(_ pdf: Data) async throws { try await server?.upload(pdf) }
+    func upload(_ pdf: Data) async throws -> String? { try await server?.upload(pdf) }
 
     func status(id: String) async throws -> ServerOCRStatus? { try await server?.status(id: id) }
 

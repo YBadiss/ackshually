@@ -220,9 +220,9 @@ final class LibraryModel {
                 else { continue }
                 let id = RulebookServer.id(of: data)
                 self?.serverIDs[name] = id
-                try? await preparation.upload(data)
-                // Its language, for the review's rows (a scan's comes later, once OCR has read it).
-                if let language = (try? await preparation.status(id: id))?.language { self?.recordLanguage(name, language) }
+                // Its language, for the review's rows (a scan's comes later, once OCR has read it). From the upload's
+                // reply, not a status check: asking for the status would count as opening the book.
+                if let language = try? await preparation.upload(data) { self?.recordLanguage(name, language) }
                 // Cancelled or skipped while it was going up: forgotten again.
                 if self?.isImported(name) == false { self?.forgetOnServer([name]) }
             }

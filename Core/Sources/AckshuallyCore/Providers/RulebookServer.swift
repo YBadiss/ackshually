@@ -116,7 +116,9 @@ public struct RulebookServer: Sendable {
 
     /// Sends the book unless the server has it (checked by sha256 first, so an unchanged book is never resent).
     /// Callers sending the same book at once (a viewer's OCR progress and its first answer) share one upload.
-    public func upload(_ pdf: Data) async throws {
+    /// Returns the book's language as the server knows it (#102; nil for a scan not read yet).
+    @discardableResult
+    public func upload(_ pdf: Data) async throws -> String? {
         try await Self.uploads.once("\(baseURL.absoluteString) \(Self.id(of: pdf))") { try await send(pdf) }
     }
 
@@ -124,24 +126,27 @@ public struct RulebookServer: Sendable {
     private static let uploads = InFlight()
 
     private actor InFlight {
-        private var tasks: [String: Task<Void, Error>] = [:]
+        private var tasks: [String: Task<String?, Error>] = [:]
 
-        func once(_ key: String, _ work: @escaping @Sendable () async throws -> Void) async throws {
+        func once(_ key: String, _ work: @escaping @Sendable () async throws -> String?) async throws -> String? {
             if let running = tasks[key] { return try await running.value }
             let task = Task { try await work() }
             tasks[key] = task
             defer { tasks[key] = nil }
-            try await task.value
+            return try await task.value
         }
     }
 
-    private func send(_ pdf: Data) async throws {
+    private func send(_ pdf: Data) async throws -> String? {
         let (_, head) = try await data("v1/rulebooks/\(Self.id(of: pdf))", method: "HEAD")
-        if (head as? HTTPURLResponse)?.statusCode == 200 { return }
+        if let head = head as? HTTPURLResponse, head.statusCode == 200 {
+            return head.value(forHTTPHeaderField: "x-rulebook-language")
+        }
         var put = request("v1/rulebooks", method: "PUT")
         put.setValue("application/pdf", forHTTPHeaderField: "content-type")
         let (reply, resp) = try await authorized(put) { try await session.upload(for: $0, from: pdf) }
         try Self.check(reply, resp)
+        return (try? JSONSerialization.jsonObject(with: reply) as? [String: Any])?["language"] as? String
     }
 
     /// The book's OCR progress and language; nil when the server doesn't have it (never uploaded, or forgotten since).

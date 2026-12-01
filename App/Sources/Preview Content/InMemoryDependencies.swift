@@ -30,17 +30,21 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     let isAvailable: Bool
     private let state: Mutex<(statuses: [ServerOCRStatus?], next: Int, uploads: Int, forgotten: [String])>
     let copyData: Data
+    /// The language the server replies with on upload.
+    let uploadLanguage: String?
 
-    init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8)) {
+    init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8),
+         uploadLanguage: String? = nil) {
         isAvailable = available
         state = Mutex((statuses, 0, 0, []))
         copyData = copy
+        self.uploadLanguage = uploadLanguage
     }
 
     var uploads: Int { state.withLock { $0.uploads } }
     var forgotten: [String] { state.withLock { $0.forgotten } }
 
-    func upload(_ pdf: Data) async throws { state.withLock { $0.uploads += 1 } }
+    func upload(_ pdf: Data) async throws -> String? { state.withLock { $0.uploads += 1 }; return uploadLanguage }
 
     func status(id: String) async throws -> ServerOCRStatus? {
         state.withLock { s in

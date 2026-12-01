@@ -139,8 +139,8 @@ final class ServerEngineProviderTests: XCTestCase {
         let session = URLSession(configuration: c)
         let base = URL(string: "https://server.test")!
         let pdf = Data("%PDF-1.7 twice".utf8)
-        async let a: Void = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
-        async let b: Void = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
+        async let a = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
+        async let b = RulebookServer(baseURL: base, token: "t", session: session).upload(pdf)
         _ = try await (a, b)
         XCTAssertEqual(EngineStubAPI.seen.map(\.method), ["HEAD", "PUT"])
     }
