@@ -143,3 +143,5 @@ private struct AnswerSheetPreview: View {
 #Preview("Collapsed") { AnswerSheetPreview(model: Fixtures.model(detent: .collapsed)).themed() }
 #Preview("Branch, dark") { AnswerSheetPreview(model: Fixtures.model(.branch)).themed().preferredColorScheme(.dark) }
 #Preview("AX5") { AnswerSheetPreview(model: Fixtures.model()).themed().dynamicTypeSize(.accessibility5) }
+#Preview("French") { AnswerSheetPreview(model: Fixtures.model()).themed().previewInFrench() }
+#Preview("French, AX5") { AnswerSheetPreview(model: Fixtures.model()).themed().dynamicTypeSize(.accessibility5).previewInFrench() }

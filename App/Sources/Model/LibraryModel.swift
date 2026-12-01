@@ -208,7 +208,7 @@ final class LibraryModel {
     private func openFile(_ url: URL) -> ViewerModel? {
         if let v = viewer(for: .file(url)) { keep(v); return v }
         guard let rb = LoadedRulebook(url: url) else {
-            error = "Couldn't open \(url.lastPathComponent) as a PDF."
+            error = String(localized: "Couldn't open \(url.lastPathComponent) as a PDF.", comment: "Error: a file name or a game's name")
             return nil
         }
         return newViewer(rb, route: .file(url))
@@ -262,7 +262,7 @@ final class LibraryModel {
         }
         guard playing.booksInPlay.count > 1 else {
             guard let rb = storage.load(playing) else {
-                error = "Couldn't open \(game.title) as a PDF."
+                error = String(localized: "Couldn't open \(game.title) as a PDF.", comment: "Error: a file name or a game's name")
                 return false
             }
             attach(newViewer(rb, route: route), to: session, gameID: gameID)
@@ -280,7 +280,7 @@ final class LibraryModel {
         let storage = storage
         let rb = await Task.detached(priority: .userInitiated) { storage.load(game) }.value
         guard let rb else {
-            error = "Couldn't open the rulebooks of \(game.title)."
+            error = String(localized: "Couldn't open the rulebooks of \(game.title).", comment: "Error: a game's name")
             return
         }
         guard index.entry(id: game.id) != nil, let saved = sessions.session(game.id, session.id) else { return }
@@ -450,7 +450,7 @@ final class LibraryModel {
         Task {
             let url = await Task.detached(priority: .userInitiated) { try? ScannedPDF.write(images, title: title, in: folder) }.value
             guard let url else {
-                error = "Couldn't save the scanned pages."
+                error = String(localized: "Couldn't save the scanned pages.", comment: "Error after Scan Pages")
                 return
             }
             addRulebooks([url], to: gameID)
@@ -522,7 +522,7 @@ final class LibraryModel {
                                     firstPages: b.firstPages, serverID: b.serverID))
                 serverIDs[copy.lastPathComponent] = b.serverID
             } catch {
-                self.error = "Import failed: \(error.localizedDescription)"
+                self.error = String(localized: "Import failed: \(error.localizedDescription)", comment: "Error: the system's reason")
             }
         }
         guard !staged.isEmpty else { return }
@@ -584,7 +584,7 @@ final class LibraryModel {
                 let title = storage.title(of: copy)
                 copied.append((copy.lastPathComponent, target.map { Self.bookTitle(title, in: $0) } ?? title))
             } catch {
-                self.error = "Import failed: \(error.localizedDescription)"
+                self.error = String(localized: "Import failed: \(error.localizedDescription)", comment: "Error: the system's reason")
             }
         }
         return copied
@@ -627,9 +627,9 @@ final class LibraryModel {
         }
         let refused = urls.filter { !Self.isPDF($0) }
         if refused.count == 1 {
-            error = "Couldn't open \(refused[0].lastPathComponent) as a PDF."
+            error = String(localized: "Couldn't open \(refused[0].lastPathComponent) as a PDF.", comment: "Error: a file name or a game's name")
         } else if refused.count > 1 {
-            error = "Couldn't open \(refused.count) of the shared files as PDFs."
+            error = String(localized: "Couldn't open \(refused.count) of the shared files as PDFs.", comment: "Error: how many shared files weren't PDFs")
         }
     }
 

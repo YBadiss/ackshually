@@ -130,7 +130,7 @@ struct AddRulebooksSheet: View {
     }
 
     private func renameTitle(_ r: Renaming) -> String {
-        if case .group = r { "Rename Game" } else { "Rename Rulebook" }
+        if case .group = r { String(localized: "Rename Game") } else { String(localized: "Rename Rulebook") }
     }
 
     private func startRenaming(_ target: Renaming, current: String) {
@@ -159,3 +159,4 @@ struct AddRulebooksSheet: View {
 #Preview("iPad", traits: .fixedLayout(width: 1024, height: 1366)) {
     AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested).themed().environment(\.horizontalSizeClass, .regular)
 }
+#Preview("French, AX5") { AddRulebooksFixtures.sheet(AddRulebooksFixtures.suggested).themed().dynamicTypeSize(.accessibility5).previewInFrench() }

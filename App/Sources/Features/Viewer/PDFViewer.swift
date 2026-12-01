@@ -383,14 +383,16 @@ final class FitPagePDFView: PDFView {
     }
 
     private func updateAccessibilityValue() {
-        let zoom = fitWholePage ? "Whole page" : "Zoomed"
-        accessibilityValue = spotlightRegions > 0 ? "\(zoom), spotlight \(spotlightRegions)" : zoom
+        let zoom = fitWholePage ? String(localized: "Whole page", comment: "VoiceOver value of the PDF: zoomed out to the page")
+            : String(localized: "Zoomed", comment: "VoiceOver value of the PDF")
+        accessibilityValue = spotlightRegions > 0
+            ? String(localized: "\(zoom), spotlight \(spotlightRegions)", comment: "VoiceOver value of the PDF: the zoom, then how many passages are spotlit") : zoom
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         accessibilityIdentifier = "pdfView"
-        accessibilityValue = "Whole page"
+        accessibilityValue = String(localized: "Whole page", comment: "VoiceOver value of the PDF: zoomed out to the page")
     }
 
     required init?(coder: NSCoder) { super.init(coder: coder) }

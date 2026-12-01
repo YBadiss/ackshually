@@ -110,3 +110,5 @@ struct LibraryScreen: View {
     if let game = library.game(GamePageFixtures.sampleID) { library.sessions.start(game) }
     return LibraryScreen(library: library, voice: AskController()).themed()
 }
+#Preview("French, AX5") { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5).previewInFrench() }
+#Preview("French, empty") { LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()).themed().previewInFrench() }

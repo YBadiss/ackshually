@@ -11,7 +11,10 @@ struct ScanProgressLine: View {
 
     private var fraction: CGFloat { total > 0 ? CGFloat(min(done, total)) / CGFloat(total) : 0 }
 
-    private var label: String { waiting ? "Waiting to read scanned pages" : "Reading scanned pages \(done)/\(total)" }
+    private var label: String {
+        waiting ? String(localized: "Waiting to read scanned pages", comment: "Viewer: the server OCRs another book first")
+            : String(localized: "Reading scanned pages \(done)/\(total)", comment: "Viewer: OCR progress, pages done / total")
+    }
 
     var body: some View {
         HStack(spacing: theme.spacing.m) {

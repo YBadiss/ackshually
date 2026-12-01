@@ -31,15 +31,17 @@ extension EvidenceReport {
                 }
             }
         }
-        add(answer.steps, prefix: "") { i, s in "Step \(i + 1) · \(s.displayTitle(number: i + 1))" }
+        add(answer.steps, prefix: "") { i, s in String(localized: "Step \(i + 1) · \(s.displayTitle(number: i + 1))", comment: "Answer Details section: step number and title") }
         for b in answer.branches {
-            add(b.steps, prefix: "If \(b.condition) ") { i, s in "If \(b.condition.lowercasedFirst) · \(s.displayTitle(number: i + 1))" }
+            add(b.steps, prefix: "If \(b.condition) ") { i, s in
+                String(localized: "If \(b.condition.lowercasedFirst) · \(s.displayTitle(number: i + 1))", comment: "Answer Details section: a branch's condition, then the step title")
+            }
         }
         return reports
     }
 
     /// "p.12", or "Solar Expansion p.2" with several books.
-    var location: String { book?.label ?? "p.\(page)" }
+    var location: String { book?.label ?? PageReference.pageLabel(page) }
 
     /// Consecutive reports of the same step, in order (one list section per step).
     static func sections(_ reports: [EvidenceReport]) -> [(title: String, rows: [EvidenceReport])] {

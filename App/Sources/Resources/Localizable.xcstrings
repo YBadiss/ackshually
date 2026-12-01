@@ -1,0 +1,3824 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "": {
+      "shouldTranslate": false
+    },
+    "%@, page %lld": {
+      "comment": "VoiceOver: a book's title or the proof line, then a page number",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, page %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, page %2$lld"
+          }
+        }
+      }
+    },
+    "%@, pages %@": {
+      "comment": "VoiceOver: the proof line, then the cited page numbers",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, pages %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, pages %2$@"
+          }
+        }
+      }
+    },
+    "%@, spotlight %lld": {
+      "comment": "VoiceOver value of the PDF: the zoom, then how many passages are spotlit",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, spotlight %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, mise en évidence : %2$lld"
+          }
+        }
+      }
+    },
+    "%@. Undo available.": {
+      "comment": "VoiceOver announcement after a delete; the undo bar's text",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Annulation possible."
+          }
+        }
+      }
+    },
+    "%lld more books": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld livre de plus"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld livres de plus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld done": {
+      "comment": "Find Online subtitle while processing: books done of the total",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld done"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld terminés"
+          }
+        }
+      }
+    },
+    "%lld of %lld passages highlighted": {
+      "comment": "Answer Details summary",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld passages highlighted"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld passages sur %2$lld mis en évidence"
+          }
+        }
+      }
+    },
+    "%lld of %lld ready · %lld failed: %@": {
+      "comment": "Find Online: books ready of the total, how many failed, then each failed book with why",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld of %2$lld ready · %3$lld failed: %4$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld prêts · %3$lld en échec : %4$@"
+          }
+        }
+      }
+    },
+    "%lld pages": {
+      "comment": "Viewer title menu: a book's page count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld questions": {
+      "comment": "How many questions a session has",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld question"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld questions"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld question"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld questions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld regions": {
+      "comment": "VoiceOver: how many areas of the page are spotlit",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld region"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld regions"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zone"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld zones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rulebooks": {
+      "comment": "My Games row: the game's number of rulebooks (shown from 2)",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rulebook"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rulebooks"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld livret de règles"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld livrets de règles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld selected": {
+      "comment": "Find Online subtitle: number of ticked books",
+      "localizations": {
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sélectionné"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sélectionnés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A game has one session at a time. The new one starts with the books ticked.": {
+      "comment": "Game page dialog",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jeu n’a qu’une partie en cours à la fois. La nouvelle commence avec les livrets cochés."
+          }
+        }
+      }
+    },
+    "A game has one session at a time. The other one (%@) moves to Past Sessions.": {
+      "comment": "Viewer dialog before resuming a past session; when the other ongoing session was played (“Tonight”)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jeu n’a qu’une partie en cours à la fois. L’autre (%@) passe dans les parties précédentes."
+          }
+        }
+      }
+    },
+    "A past session. Resume it to ask more.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une partie terminée. Reprenez-la pour poser d’autres questions."
+          }
+        }
+      }
+    },
+    "Access Token Override": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton d’accès de remplacement"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter"
+          }
+        }
+      }
+    },
+    "Add %lld Books to %@": {
+      "comment": "Find Online: VoiceOver label of the checkmark; the number of books, then the game in My Games",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %#@books@ to %2$@"
+          },
+          "substitutions": {
+            "books": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "a Book"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Books"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter %#@books@ à %2$@"
+          },
+          "substitutions": {
+            "books": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "un livret"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg livrets"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add %lld Rulebooks": {
+      "comment": "Add Rulebooks sheet title; the number of picked files",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add a Rulebook"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld Rulebooks"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter un livret de règles"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter %lld livrets de règles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add Rulebooks": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter des règles"
+          }
+        }
+      }
+    },
+    "Add a Rulebook": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter des règles"
+          }
+        }
+      }
+    },
+    "Add the rulebook PDF for your game, then ask. Well, according to p.14…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez le PDF des règles de votre jeu, puis posez vos questions. Eh bien, d’après la p. 14…"
+          }
+        }
+      }
+    },
+    "Add to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à %@"
+          }
+        }
+      }
+    },
+    "Add-on": {
+      "comment": "A book's kind: an expansion's or add-on's rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension"
+          }
+        }
+      }
+    },
+    "Adding %lld books": {
+      "comment": "Find Online: subtitle when the books go to a game in My Games",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Adding %lld book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Adding %lld books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajout d’un livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajout de %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Allow Microphone and Speech Recognition in Settings to ask by voice.": {
+      "comment": "Dictation error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez le micro et la reconnaissance vocale dans Réglages pour poser vos questions à voix haute."
+          }
+        }
+      }
+    },
+    "Always in play": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours en jeu"
+          }
+        }
+      }
+    },
+    "Answer Details": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails de la réponse"
+          }
+        }
+      }
+    },
+    "Answer Engine": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moteur de réponse"
+          }
+        }
+      }
+    },
+    "Answered by": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répondu par"
+          }
+        }
+      }
+    },
+    "Answers by ackshually server": {
+      "comment": "Settings: how questions are answered",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses du serveur ackshually"
+          }
+        }
+      }
+    },
+    "Answers you gave a thumbs up, from every session.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réponses que vous avez approuvées, toutes parties confondues."
+          }
+        }
+      }
+    },
+    "App Attest failed: %@ · %@": {
+      "comment": "Settings: the server's reason (English), then its host",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "App Attest failed: %1$@ · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec d’App Attest : %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "App Attest · this device · %@": {
+      "comment": "Settings: the device proves it runs the app (App Attest is Apple's name); the server's host",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Attest · cet appareil · %@"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        }
+      }
+    },
+    "Ask a follow-up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre question…"
+          }
+        }
+      }
+    },
+    "Ask about the rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre question de règles…"
+          }
+        }
+      }
+    },
+    "Assumes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hypothèses"
+          }
+        }
+      }
+    },
+    "Back to Results": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour aux résultats"
+          }
+        }
+      }
+    },
+    "Bad answer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mauvaise réponse"
+          }
+        }
+      }
+    },
+    "Base game only": {
+      "comment": "Game page: the ongoing session has no add-on",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu de base seul"
+          }
+        }
+      }
+    },
+    "Box x %@ y %@ w %@ h %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Box x %1$@ y %2$@ w %3$@ h %4$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadre x %1$@ y %2$@ l %3$@ h %4$@"
+          }
+        }
+      }
+    },
+    "Choose Files": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir des fichiers"
+          }
+        }
+      }
+    },
+    "Claude is overloaded. Try again in a moment.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude est surchargé. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "Continue Session": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la partie"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        }
+      }
+    },
+    "Copy JSON": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le JSON"
+          }
+        }
+      }
+    },
+    "Core": {
+      "comment": "A book's kind: the base game's rulebook (not an expansion)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base"
+          }
+        }
+      }
+    },
+    "Couldn't Open the Rulebook": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir les règles"
+          }
+        }
+      }
+    },
+    "Couldn't open %@ as a PDF.": {
+      "comment": "Error: a file name or a game's name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir « %@ » comme PDF."
+          }
+        }
+      }
+    },
+    "Couldn't open %lld of the shared files as PDFs.": {
+      "comment": "Error: how many shared files weren't PDFs",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir %lld des fichiers partagés comme PDF."
+          }
+        }
+      }
+    },
+    "Couldn't open the rulebooks of %@.": {
+      "comment": "Error: a game's name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir les règles de %@."
+          }
+        }
+      }
+    },
+    "Couldn't reach the ackshually server. Try again in a moment.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre le serveur ackshually. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Couldn't save the scanned pages.": {
+      "comment": "Error after Scan Pages",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer les pages scannées."
+          }
+        }
+      }
+    },
+    "Couldn't sign in to the ackshually server.": {
+      "comment": "Find Online error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de se connecter au serveur ackshually."
+          }
+        }
+      }
+    },
+    "Couldn't start the microphone: %@": {
+      "comment": "Dictation error: the system's reason",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de démarrer le micro : %@"
+          }
+        }
+      }
+    },
+    "Create %@": {
+      "comment": "Find Online: VoiceOver label of the checkmark that creates the game; its name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer %@"
+          }
+        }
+      }
+    },
+    "Create New Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau jeu"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sombre"
+          }
+        }
+      }
+    },
+    "Debug build token · %@": {
+      "comment": "Settings: the developer token built into a debug build; the server's host",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton de la version de debug · %@"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Delete %@?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer %@ ?"
+          }
+        }
+      }
+    },
+    "Delete Game": {
+      "comment": "Undo menu action name (“Undo Delete Game”)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le jeu"
+          }
+        }
+      }
+    },
+    "Delete Games": {
+      "comment": "Undo menu action name, several games (“Undo Delete Games”)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les jeux"
+          }
+        }
+      }
+    },
+    "Deleted %@": {
+      "comment": "Undo bar after deleting a game; its name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ supprimé"
+          }
+        }
+      }
+    },
+    "Deleted %lld Games": {
+      "comment": "Undo bar after deleting several games",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Deleted %lld Game"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Deleted %lld Games"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jeu supprimé"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jeux supprimés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Demo Answers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses de démo"
+          }
+        }
+      }
+    },
+    "Demo answer: scripted, no API call.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse de démo : écrite d’avance, sans appel à l’API."
+          }
+        }
+      }
+    },
+    "Demo answer: scripted, no API call. Add a key in Settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse de démo : écrite d’avance, sans appel à l’API. Ajoutez une clé dans Réglages."
+          }
+        }
+      }
+    },
+    "Demo answers": {
+      "comment": "Answer Details: who answered (scripted demo, no server)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses de démo"
+          }
+        }
+      }
+    },
+    "Demo answers: no access token set": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponses de démo : aucun jeton d’accès"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Développeur"
+          }
+        }
+      }
+    },
+    "Developer token · %@": {
+      "comment": "Settings: a token pasted in Settings; the server's host",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton développeur · %@"
+          }
+        }
+      }
+    },
+    "Dictate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicter"
+          }
+        }
+      }
+    },
+    "Dictation": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictée"
+          }
+        }
+      }
+    },
+    "Discard %lld Rulebooks": {
+      "comment": "Add Rulebooks: the destructive button of the discard dialog; the number of picked files",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard the Rulebook"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discard %lld Rulebooks"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abandonner le livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Abandonner les %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Discard These Rulebooks?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner ces règles ?"
+          }
+        }
+      }
+    },
+    "Download": {
+      "comment": "Find Online: the download button (its VoiceOver label with nothing ticked, and the first step chip)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger"
+          }
+        }
+      }
+    },
+    "Download %lld Books": {
+      "comment": "Find Online: the download icon's VoiceOver label; the number of ticked books",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Download a Book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Download %lld Books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Télécharger un livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Télécharger %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Download failed": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec du téléchargement"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargé"
+          }
+        }
+      }
+    },
+    "Downloaded %@": {
+      "comment": "Find Online step chip: the file's size",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargé, %@"
+          }
+        }
+      }
+    },
+    "Downloaded from the publishers' sites. Check the games and kinds before adding.": {
+      "comment": "Add Rulebooks: note under the groups",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargés depuis les sites des éditeurs. Vérifiez les jeux et les types avant d’ajouter."
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement"
+          }
+        }
+      }
+    },
+    "Downloading %@": {
+      "comment": "Find Online step chip: download progress",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement de %@"
+          }
+        }
+      }
+    },
+    "Downloading %lld%%": {
+      "comment": "Find Online step chip: download progress, in percent",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement %lld %%"
+          }
+        }
+      }
+    },
+    "Effort": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        }
+      }
+    },
+    "End Session": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer la partie"
+          }
+        }
+      }
+    },
+    "End and Resume": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer et reprendre"
+          }
+        }
+      }
+    },
+    "End and Start New": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer et en commencer une"
+          }
+        }
+      }
+    },
+    "End the Ongoing Session?": {
+      "comment": "Game page: Start Session while one is ongoing",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer la partie en cours ?"
+          }
+        }
+      }
+    },
+    "End the Other Session?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer l’autre partie ?"
+          }
+        }
+      }
+    },
+    "Every rulebook PDF in My Games is removed from this device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les PDF de règles de Mes jeux sont supprimés de cet appareil."
+          }
+        }
+      }
+    },
+    "Evidence": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citations"
+          }
+        }
+      }
+    },
+    "Export Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter le jeu"
+          }
+        }
+      }
+    },
+    "Figure box": {
+      "comment": "Answer Details: a figure, outlined by its box",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadre de la figure"
+          }
+        }
+      }
+    },
+    "Figure on this page": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figure sur cette page"
+          }
+        }
+      }
+    },
+    "Figure, no usable box": {
+      "comment": "Answer Details: a figure whose box couldn't be used",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figure, cadre inutilisable"
+          }
+        }
+      }
+    },
+    "Find Online": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher en ligne"
+          }
+        }
+      }
+    },
+    "Find Rulebooks": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher les règles"
+          }
+        }
+      }
+    },
+    "Finds the official rulebook PDFs on the publishers' sites. Name the expansions you have.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouve les PDF officiels des règles sur les sites des éditeurs. Indiquez les extensions que vous avez."
+          }
+        }
+      }
+    },
+    "Follow-up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre question"
+          }
+        }
+      }
+    },
+    "For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour le développement. Sur un appareil, l’app utilise App Attest ; dans le simulateur, le jeton développeur intégré à cette version de debug passe d’abord, puis un jeton de remplacement, échangé avec le serveur ackshually et conservé uniquement dans le trousseau de cet appareil."
+          }
+        }
+      }
+    },
+    "From %@": {
+      "comment": "Find Online: where a downloaded book comes from; a website",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis %@"
+          }
+        }
+      }
+    },
+    "Game Removed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu supprimé"
+          }
+        }
+      }
+    },
+    "Game and expansions…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu et extensions…"
+          }
+        }
+      }
+    },
+    "Getting %lld Books": {
+      "comment": "Find Online title while the server downloads and reads the ticked books",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting a Book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting %lld Books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Récupération d’un livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Récupération de %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Go to Book": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller au livret"
+          }
+        }
+      }
+    },
+    "Goes on by itself when every file is done.": {
+      "comment": "Find Online: note under the books being processed",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La suite vient d’elle-même quand tous les fichiers sont prêts."
+          }
+        }
+      }
+    },
+    "Good Answers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonnes réponses"
+          }
+        }
+      }
+    },
+    "Good answer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonne réponse"
+          }
+        }
+      }
+    },
+    "Hide Answer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer la réponse"
+          }
+        }
+      }
+    },
+    "Hold to ask out loud, tap to dictate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez pour parler, touchez pour dicter"
+          }
+        }
+      }
+    },
+    "If %@": {
+      "comment": "Step card caption: a branch's condition",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si %@"
+          }
+        }
+      }
+    },
+    "If %@ · %@": {
+      "comment": "Answer Details section: a branch's condition, then the step title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "If %1$@ · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "If %@: %@": {
+      "comment": "VoiceOver for a branch card: its condition, then its verdict",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "If %1$@: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si %1$@ : %2$@"
+          }
+        }
+      }
+    },
+    "If…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si…"
+          }
+        }
+      }
+    },
+    "Import failed: %@": {
+      "comment": "Error: the system's reason",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de l’import : %@"
+          }
+        }
+      }
+    },
+    "In My Games": {
+      "comment": "Badge on a group of rulebooks that goes to a game already in My Games",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans Mes jeux"
+          }
+        }
+      }
+    },
+    "Inferred from the rules": {
+      "comment": "Proof line: deduced, not written as such",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déduit des règles"
+          }
+        }
+      }
+    },
+    "It couldn't be added.": {
+      "comment": "Find Online: the one ticked book failed",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’a pas pu être ajouté."
+          }
+        }
+      }
+    },
+    "It stopped early. Try again.": {
+      "comment": "Find Online: a book's processing ended without a result",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompu avant la fin. Réessayez."
+          }
+        }
+      }
+    },
+    "It's this game's only rulebook. The game, its PDF and its sessions are removed from this device.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce sont les seules règles de ce jeu. Le jeu, son PDF et ses parties sont supprimés de cet appareil."
+          }
+        }
+      }
+    },
+    "Its %lld questions move to Past Sessions.": {
+      "comment": "Game page dialog: the ongoing session's number of questions",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its question moves to Past Sessions."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its %lld questions move to Past Sessions."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Sa question passe dans les parties précédentes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ses %lld questions passent dans les parties précédentes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clair"
+          }
+        }
+      }
+    },
+    "Link": {
+      "comment": "Find Online: a result that is a web page, not a PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien"
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’écoute…"
+          }
+        }
+      }
+    },
+    "Main Answer": {
+      "comment": "Answer sheet: back from a branch to the main answer",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse principale"
+          }
+        }
+      }
+    },
+    "Make Add-on": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer en extension"
+          }
+        }
+      }
+    },
+    "Make Core": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer en base"
+          }
+        }
+      }
+    },
+    "Makes this the game's ongoing session, so you can ask again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En fait la partie en cours du jeu, pour poser d’autres questions"
+          }
+        }
+      }
+    },
+    "Matched": {
+      "comment": "Answer Details: the quote was found",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé"
+          }
+        }
+      }
+    },
+    "Matched in %lld pieces": {
+      "comment": "Answer Details: the quote was found in several pieces",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé en %lld morceaux"
+          }
+        }
+      }
+    },
+    "Matched on p.%lld": {
+      "comment": "Answer Details: the quote was found on another page",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé p. %lld"
+          }
+        }
+      }
+    },
+    "Matched on p.%lld, in %lld pieces": {
+      "comment": "Answer Details: found on another page, in several pieces",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Matched on p.%1$lld, in %2$lld pieces"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé p. %1$lld, en %2$lld morceaux"
+          }
+        }
+      }
+    },
+    "Matched, not located": {
+      "comment": "Answer Details: found in the text, but not where on the page",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé, non localisé"
+          }
+        }
+      }
+    },
+    "Matching…": {
+      "comment": "Answer Details: a quote being looked for on the page",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche…"
+          }
+        }
+      }
+    },
+    "Microphone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
+          }
+        }
+      }
+    },
+    "Move to…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer vers…"
+          }
+        }
+      }
+    },
+    "My Games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes jeux"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom"
+          }
+        }
+      }
+    },
+    "New Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau jeu"
+          }
+        }
+      }
+    },
+    "New Session": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle partie"
+          }
+        }
+      }
+    },
+    "New game": {
+      "comment": "Badge on a group of rulebooks that becomes a new game",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau jeu"
+          }
+        }
+      }
+    },
+    "New game · %lld books": {
+      "comment": "Find Online: subtitle when a new game is created; its number of books",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "New game · %lld book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "New game · %lld books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouveau jeu · %lld livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouveau jeu · %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Next step loading": {
+      "comment": "VoiceOver for the card of a step still streaming",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape suivante en cours de chargement"
+          }
+        }
+      }
+    },
+    "No Games Yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun jeu"
+          }
+        }
+      }
+    },
+    "No Questions Yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune question"
+          }
+        }
+      }
+    },
+    "No answer service set up": {
+      "comment": "Settings: how questions are answered",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun service de réponse configuré"
+          }
+        }
+      }
+    },
+    "No connection. Try again.": {
+      "comment": "Find Online error: offline",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de connexion. Réessayez."
+          }
+        }
+      }
+    },
+    "No internet connection.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de connexion Internet."
+          }
+        }
+      }
+    },
+    "No official rulebooks found. Check the name, or add the PDF yourself.": {
+      "comment": "Find Online status",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune règle officielle trouvée. Vérifiez le nom, ou ajoutez le PDF vous-même."
+          }
+        }
+      }
+    },
+    "No questions yet": {
+      "comment": "A session with no question asked",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune question"
+          }
+        }
+      }
+    },
+    "No rulebook passage for this case.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun passage des règles pour ce cas."
+          }
+        }
+      }
+    },
+    "None of them could be added.": {
+      "comment": "Find Online: every ticked book failed",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun n’a pu être ajouté."
+          }
+        }
+      }
+    },
+    "Not added. Long-press one to add it to a game.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ajoutés. Touchez-en un longuement pour l’ajouter à un jeu."
+          }
+        }
+      }
+    },
+    "Not covered by the rules": {
+      "comment": "Proof line: the rulebook doesn't say",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non couvert par les règles"
+          }
+        }
+      }
+    },
+    "Not matched": {
+      "comment": "Answer Details: the quote wasn't found",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introuvable"
+          }
+        }
+      }
+    },
+    "Not ticked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non coché"
+          }
+        }
+      }
+    },
+    "Not tonight": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas ce soir"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
+          }
+        }
+      }
+    },
+    "Open %@ in Browser": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %@ dans le navigateur"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
+    "Open in Browser": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans le navigateur"
+          }
+        }
+      }
+    },
+    "Opened %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvert %@"
+          }
+        }
+      }
+    },
+    "Opening the rulebooks": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture des règles"
+          }
+        }
+      }
+    },
+    "Opens in the browser": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’ouvre dans le navigateur"
+          }
+        }
+      }
+    },
+    "Part of the passage highlighted": {
+      "comment": "Note on the PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage mis en évidence en partie"
+          }
+        }
+      }
+    },
+    "Partly matched · %@": {
+      "comment": "Answer Details: how much of the quote was found",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé en partie · %@"
+          }
+        }
+      }
+    },
+    "Passage is on this page · couldn't mark it": {
+      "comment": "Note on the PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le passage est sur cette page · impossible de le marquer"
+          }
+        }
+      }
+    },
+    "Passage not found · showing the whole page": {
+      "comment": "Note on the PDF when the cited quote wasn't found",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage introuvable · page entière affichée"
+          }
+        }
+      }
+    },
+    "Past Sessions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parties précédentes"
+          }
+        }
+      }
+    },
+    "Playing with": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En jeu"
+          }
+        }
+      }
+    },
+    "Questions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        }
+      }
+    },
+    "Questions asked in this session show here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les questions posées pendant cette partie s’affichent ici."
+          }
+        }
+      }
+    },
+    "Quote %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Quote %1$lld of %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citation %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Read": {
+      "comment": "Find Online step chip: waiting to read the PDF's pages (imperative, like Download)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire"
+          }
+        }
+      }
+    },
+    "Read (done)": {
+      "comment": "Find Online step chip: the pages were read (past participle)",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Read"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lu"
+          }
+        }
+      }
+    },
+    "Read failed": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la lecture"
+          }
+        }
+      }
+    },
+    "Reading": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        }
+      }
+    },
+    "Reading %@…": {
+      "comment": "Find Online status: the server reads a web page; the site's domain",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de %@…"
+          }
+        }
+      }
+    },
+    "Reading scanned pages %lld/%lld": {
+      "comment": "Viewer: OCR progress, pages done / total",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Reading scanned pages %1$lld/%2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des pages scannées %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Reading scanned pages…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des pages scannées…"
+          }
+        }
+      }
+    },
+    "Reading the rulebook…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des règles…"
+          }
+        }
+      }
+    },
+    "Reading…": {
+      "comment": "Step card caption while the answer streams",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture…"
+          }
+        }
+      }
+    },
+    "Release to cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relâchez pour annuler"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
+          }
+        }
+      }
+    },
+    "Remove All Games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer tous les jeux"
+          }
+        }
+      }
+    },
+    "Remove Rulebook": {
+      "comment": "Undo menu action name (“Undo Remove Rulebook”)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer les règles"
+          }
+        }
+      }
+    },
+    "Remove all %lld games?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Remove the game?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Remove all %lld games?"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer le jeu ?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Supprimer les %lld jeux ?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Removed %@": {
+      "comment": "Undo bar after removing a rulebook from a game; its title",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ retiré"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer"
+          }
+        }
+      }
+    },
+    "Rename Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer le jeu"
+          }
+        }
+      }
+    },
+    "Rename Game…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer le jeu…"
+          }
+        }
+      }
+    },
+    "Rename Rulebook": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer les règles"
+          }
+        }
+      }
+    },
+    "Rename…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer…"
+          }
+        }
+      }
+    },
+    "Replace": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer"
+          }
+        }
+      }
+    },
+    "Resume Session": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la partie"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        }
+      }
+    },
+    "Scan %@": {
+      "comment": "Title of a scanned rulebook; the day it was scanned",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan du %@"
+          }
+        }
+      }
+    },
+    "Scan Pages": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanner des pages"
+          }
+        }
+      }
+    },
+    "Searching “%@”…": {
+      "comment": "Find Online status: the web search the server runs",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche « %@ »…"
+          }
+        }
+      }
+    },
+    "Searching…": {
+      "comment": "Find Online status",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche…"
+          }
+        }
+      }
+    },
+    "See the diagram, lower half": {
+      "comment": "Note on the PDF: the cited figure is in the page's lower half",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le schéma, en bas de la page"
+          }
+        }
+      }
+    },
+    "See the diagram, upper half": {
+      "comment": "Note on the PDF: the cited figure is in the page's upper half",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le schéma, en haut de la page"
+          }
+        }
+      }
+    },
+    "See the figure on this page": {
+      "comment": "Note on the PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la figure sur cette page"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher"
+          }
+        }
+      }
+    },
+    "Show Answer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher la réponse"
+          }
+        }
+      }
+    },
+    "Shows the next quote for this step": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche la citation suivante de cette étape"
+          }
+        }
+      }
+    },
+    "Shows the whole step": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche toute l’étape"
+          }
+        }
+      }
+    },
+    "Shrink": {
+      "comment": "Find Online step chip: waiting to make a big PDF smaller",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compresser"
+          }
+        }
+      }
+    },
+    "Shrink failed": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec de la compression"
+          }
+        }
+      }
+    },
+    "Shrink not needed": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression inutile"
+          }
+        }
+      }
+    },
+    "Shrinking": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression"
+          }
+        }
+      }
+    },
+    "Shrunk": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressé"
+          }
+        }
+      }
+    },
+    "Shrunk %@": {
+      "comment": "Find Online step chip: sizes before → after, “96 → 18 MB”",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressé, %@"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorer"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorés"
+          }
+        }
+      }
+    },
+    "Slide to cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez pour annuler"
+          }
+        }
+      }
+    },
+    "Something went wrong (HTTP %lld).": {
+      "comment": "Answer error: the HTTP status",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un problème est survenu (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "Something went wrong (HTTP %lld): %@": {
+      "comment": "Answer error: the HTTP status, then the server's message",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Something went wrong (HTTP %1$lld): %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un problème est survenu (HTTP %1$lld) : %2$@"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "comment": "Find Online step chip: waiting to tell core rules from add-ons",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classer"
+          }
+        }
+      }
+    },
+    "Sort failed": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec du classement"
+          }
+        }
+      }
+    },
+    "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to.": {
+      "comment": "Add Rulebooks: note when no suggestion came; “Move to” is the menu item",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classez-les vous-même : faites glisser un livret sur un autre jeu, ou touchez-le longuement → Déplacer vers."
+          }
+        }
+      }
+    },
+    "Sorted": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classé"
+          }
+        }
+      }
+    },
+    "Sorting": {
+      "comment": "Find Online step chip",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classement"
+          }
+        }
+      }
+    },
+    "Sorting…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classement…"
+          }
+        }
+      }
+    },
+    "Speech recognition isn't available right now.": {
+      "comment": "Dictation error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reconnaissance vocale n’est pas disponible pour le moment."
+          }
+        }
+      }
+    },
+    "Start Session": {
+      "comment": "Game page: the main button",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle partie"
+          }
+        }
+      }
+    },
+    "Start Session · %lld books": {
+      "comment": "Game page: the main button; the number of books ticked",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Start Session · %lld book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Start Session · %lld books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouvelle partie · %lld livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouvelle partie · %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Started %@": {
+      "comment": "Game page: when the ongoing session started; a weekday",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencée %@"
+          }
+        }
+      }
+    },
+    "Started on %@": {
+      "comment": "Game page: when the ongoing session started; a date, “14 Nov”",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencée le %@"
+          }
+        }
+      }
+    },
+    "Started today": {
+      "comment": "Game page: when the ongoing session started",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencée aujourd’hui"
+          }
+        }
+      }
+    },
+    "Started tonight": {
+      "comment": "Game page: when the ongoing session started",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencée ce soir"
+          }
+        }
+      }
+    },
+    "Started yesterday": {
+      "comment": "Game page: when the ongoing session started",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencée hier"
+          }
+        }
+      }
+    },
+    "Stated in the rules": {
+      "comment": "Proof line under the verdict: the rulebook says it",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrit dans les règles"
+          }
+        }
+      }
+    },
+    "Step %lld": {
+      "comment": "Step card title when the answer gave none",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %lld"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Step %1$lld of %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
+    "Step %lld · %@": {
+      "comment": "Answer Details section: step number and title",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Step %1$lld · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Step %lld, %@%@. %@": {
+      "comment": "VoiceOver for a step card: number, title, cited pages, then the step's text",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Step %1$lld, %2$@%3$@. %4$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape %1$lld, %2$@%3$@. %4$@"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étapes"
+          }
+        }
+      }
+    },
+    "Still reading scanned pages: the whole page for now.": {
+      "comment": "Note on the PDF while the server OCRs a scanned book",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des pages scannées en cours : la page entière pour l’instant."
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
+          }
+        }
+      }
+    },
+    "Stop Dictation": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la dictée"
+          }
+        }
+      }
+    },
+    "Stop dictation": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la dictée"
+          }
+        }
+      }
+    },
+    "Stopped before the end": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompue avant la fin"
+          }
+        }
+      }
+    },
+    "Streams a scripted answer for the sample rulebook, with no API calls.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche une réponse écrite d’avance pour les règles d’exemple, sans appel à l’API."
+          }
+        }
+      }
+    },
+    "Suggested from the titles and first pages. Check the groups before adding.": {
+      "comment": "Add Rulebooks: note under the groups",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggéré d’après les titres et les premières pages. Vérifiez les groupes avant d’ajouter."
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Système"
+          }
+        }
+      }
+    },
+    "That didn't work": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça n’a pas marché"
+          }
+        }
+      }
+    },
+    "The answer couldn't be read (%@).": {
+      "comment": "Answer error: the parser's reason, in English",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse n’a pas pu être lue (%@)."
+          }
+        }
+      }
+    },
+    "The sample rulebook still gets demo answers. Your own rulebooks need an access token (Developer, below).": {
+      "comment": "Settings, debug builds",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent un jeton d’accès (Développeur, plus bas)."
+          }
+        }
+      }
+    },
+    "The sample rulebook still gets demo answers. Your own rulebooks need this device to verify the app with Apple (App Attest), which it can't.": {
+      "comment": "Settings",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent que cet appareil vérifie l’app auprès d’Apple (App Attest), ce qu’il ne peut pas faire."
+          }
+        }
+      }
+    },
+    "The search failed. Try again.": {
+      "comment": "Find Online error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche a échoué. Réessayez."
+          }
+        }
+      }
+    },
+    "The server couldn't reach Claude. Try again in a moment.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur n’a pas pu joindre Claude. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "The server couldn't read this rulebook PDF.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur n’a pas pu lire ce PDF de règles."
+          }
+        }
+      }
+    },
+    "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a refusé votre jeton d’accès. Il est peut-être mal saisi ou révoqué : vérifiez-le dans Réglages."
+          }
+        }
+      }
+    },
+    "This rulebook is too large to send.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces règles sont trop volumineuses pour être envoyées."
+          }
+        }
+      }
+    },
+    "Ticked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coché"
+          }
+        }
+      }
+    },
+    "Ticked: official and current. Nothing is downloaded until you tap the download button.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cochés : officiels et à jour. Rien n’est téléchargé avant que vous touchiez le bouton de téléchargement."
+          }
+        }
+      }
+    },
+    "Ticks or unticks this add-on for the next session": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coche ou décoche cette extension pour la prochaine partie"
+          }
+        }
+      }
+    },
+    "Today": {
+      "comment": "When a session was played (a row title)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "Today's limit is reached. Try again tomorrow.": {
+      "comment": "Find Online: the server's daily cap",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limite du jour est atteinte. Réessayez demain."
+          }
+        }
+      }
+    },
+    "Today's question limit is reached. Try again tomorrow.": {
+      "comment": "Answer error: the server's daily cap",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limite de questions du jour est atteinte. Réessayez demain."
+          }
+        }
+      }
+    },
+    "Tonight": {
+      "comment": "When a session was played: today from 17:00 (a row title)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce soir"
+          }
+        }
+      }
+    },
+    "Too many questions at once. Try again in %lld minutes.": {
+      "comment": "Answer error: the per-minute limit; minutes to wait",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many questions at once. Try again in %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many questions at once. Try again in %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de questions à la fois. Réessayez dans %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de questions à la fois. Réessayez dans %lld minutes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Too many questions at once. Try again in %lld seconds.": {
+      "comment": "Answer error: the per-minute limit; seconds to wait",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many questions at once. Try again in %lld second."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many questions at once. Try again in %lld seconds."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de questions à la fois. Réessayez dans %lld seconde."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de questions à la fois. Réessayez dans %lld secondes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Too many questions at once. Try again in a moment.": {
+      "comment": "Answer error: the server's per-minute limit",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop de questions à la fois. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Too many searches. Try again in a minute.": {
+      "comment": "Find Online: the server's per-minute limit",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop de recherches. Réessayez dans une minute."
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "Try the Sample": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer l’exemple"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
+    "Waiting to read scanned pages": {
+      "comment": "Viewer: the server OCRs another book first",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de lecture des pages scannées"
+          }
+        }
+      }
+    },
+    "Was this right?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Était-ce juste ?"
+          }
+        }
+      }
+    },
+    "Where": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où"
+          }
+        }
+      }
+    },
+    "Whole page": {
+      "comment": "VoiceOver value of the PDF: zoomed out to the page",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page entière"
+          }
+        }
+      }
+    },
+    "With %@": {
+      "comment": "Game page: the session's add-ons, “Riverfolk and Underworld”",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec %@"
+          }
+        }
+      }
+    },
+    "With %@, %@ and %lld more": {
+      "comment": "Game page: the session's first two add-ons, then how many others",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "With %1$@, %2$@ and %3$lld more"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec %1$@, %2$@ et %#@more@"
+          },
+          "substitutions": {
+            "more": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg autre"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg autres"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "comment": "When a session was played (a row title)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier"
+          }
+        }
+      }
+    },
+    "You asked: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre question : %@"
+          }
+        }
+      }
+    },
+    "Your changes to the games and names are lost, and the copies are removed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications des jeux et des noms sont perdues, et les copies sont supprimées."
+          }
+        }
+      }
+    },
+    "Your rulebooks go to the ackshually server, which keeps them for a while and asks Claude for you. It holds the Anthropic key and a daily limit.": {
+      "comment": "Settings footer",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos règles sont envoyées au serveur ackshually, qui les garde un temps et interroge Claude pour vous. Il détient la clé Anthropic et une limite quotidienne."
+          }
+        }
+      }
+    },
+    "Zoomed": {
+      "comment": "VoiceOver value of the PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoomé"
+          }
+        }
+      }
+    },
+    "ackshually server": {
+      "comment": "Answer Details: who answered",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur ackshually"
+          }
+        }
+      }
+    },
+    "p.%lld": {
+      "comment": "A page number, abbreviated",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. %lld"
+          }
+        }
+      }
+    },
+    "page %lld": {
+      "comment": "VoiceOver: a page number",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "page %lld"
+          }
+        }
+      }
+    },
+    "“%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ »"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

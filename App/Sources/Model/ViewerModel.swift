@@ -147,7 +147,7 @@ final class ViewerModel {
                                noteKind: h.map { HighlightNoteKind($0.match) } ?? .info, location: location)
     }
 
-    static let readingNote = "Still reading scanned pages: the whole page for now."
+    static var readingNote: String { String(localized: "Still reading scanned pages: the whole page for now.", comment: "Note on the PDF while the server OCRs a scanned book") }
 
     func nextEvidence() {
         guard navigator.nextEvidence() else { return }

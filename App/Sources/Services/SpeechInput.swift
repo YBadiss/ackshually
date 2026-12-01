@@ -26,11 +26,11 @@ final class SpeechInput {
         error = nil
         transcript = ""
         guard await Self.authorize() else {
-            error = "Allow Microphone and Speech Recognition in Settings to ask by voice."
+            error = String(localized: "Allow Microphone and Speech Recognition in Settings to ask by voice.", comment: "Dictation error")
             return
         }
         guard let recognizer, recognizer.isAvailable else {
-            error = "Speech recognition isn't available right now."
+            error = String(localized: "Speech recognition isn't available right now.", comment: "Dictation error")
             return
         }
         do {
@@ -67,7 +67,7 @@ final class SpeechInput {
                 }
             }
         } catch {
-            self.error = "Couldn't start the microphone: \(error.localizedDescription)"
+            self.error = String(localized: "Couldn't start the microphone: \(error.localizedDescription)", comment: "Dictation error: the system's reason")
             teardown()
         }
     }

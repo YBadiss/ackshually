@@ -2,10 +2,10 @@ import SwiftUI
 
 /// A section heading on the game page (S13): "New Session", "Good Answers", "Past Sessions".
 struct PageHeading: View {
-    var title: String
+    var title: LocalizedStringKey
     @Environment(\.theme) private var theme
 
-    init(_ title: String) { self.title = title }
+    init(_ title: LocalizedStringKey) { self.title = title }
 
     var body: some View {
         Text(title)

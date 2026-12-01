@@ -72,7 +72,8 @@ private struct LoadedViewerScreen: View {
                 Button("End and Resume", action: onResume)
                     .accessibilityIdentifier("confirmResume")
             } message: {
-                Text("A game has one session at a time. \(info?.otherOngoing?.day ?? "The other") session moves to Past Sessions.")
+                Text("A game has one session at a time. The other one (\(info?.otherOngoing?.day ?? "")) moves to Past Sessions.",
+                     comment: "Viewer dialog before resuming a past session; when the other ongoing session was played (“Tonight”)")
             }
             .alert("Rename Game", isPresented: $renaming) {
                 TextField("Name", text: $newName)
@@ -89,7 +90,7 @@ private struct LoadedViewerScreen: View {
                 ForEach(Array(contents.parts.enumerated()), id: \.element.firstPage) { i, part in
                     Button { model.showBook(i) } label: {
                         Text(part.title)
-                        Text(part.pageCount == 1 ? "1 page" : "\(part.pageCount) pages")
+                        Text("\(part.pageCount) pages", comment: "Viewer title menu: a book's page count")
                     }
                 }
             }
@@ -102,7 +103,7 @@ private struct LoadedViewerScreen: View {
         }
     }
 
-    private var resumeTitle: String { "End \(info?.otherOngoing?.day ?? "This")'s Session?" }
+    private var resumeTitle: LocalizedStringKey { "End the Other Session?" }
 
     /// Resume Session: asks first when it would end the game's other ongoing session.
     private func resume() {

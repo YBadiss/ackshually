@@ -119,3 +119,5 @@ struct FindOnlineSheet: View {
 #Preview("iPad", traits: .fixedLayout(width: 1024, height: 1366)) {
     FindOnlineFixtureSheet(model: FindOnlineFixtures.results).themed().environment(\.horizontalSizeClass, .regular)
 }
+#Preview("French, AX5") { FindOnlineFixtureSheet(model: FindOnlineFixtures.results).themed().dynamicTypeSize(.accessibility5).previewInFrench() }
+#Preview("French, processing") { FindOnlineFixtureSheet(model: FindOnlineFixtures.processing).themed().previewInFrench() }

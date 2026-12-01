@@ -35,10 +35,14 @@ struct ProofLine: View {
 
     static func accessibilityText(_ c: Confidence, pages: [PageReference]) -> String {
         if pages.isEmpty { return c.phrase }
-        if pages.allSatisfy({ $0.book == nil }) {
-            return "\(c.phrase), page\(pages.count > 1 ? "s" : "") \(pages.map { String($0.page) }.joined(separator: ", "))"
+        if pages.count == 1, let p = pages.first, p.book == nil {
+            return String(localized: "\(c.phrase), page \(p.page)", comment: "VoiceOver: a book's title or the proof line, then a page number")
         }
-        return "\(c.phrase), \(pages.map(\.spokenLabel).joined(separator: "; "))"
+        if pages.allSatisfy({ $0.book == nil }) {
+            return String(localized: "\(c.phrase), pages \(pages.map { $0.page.formatted() }.formatted(.list(type: .and)))",
+                          comment: "VoiceOver: the proof line, then the cited page numbers")
+        }
+        return "\(c.phrase), \(pages.map(\.spoken).joined(separator: "; "))"
     }
 }
 

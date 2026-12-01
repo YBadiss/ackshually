@@ -5,7 +5,7 @@ import SwiftUI
 /// system document scanner. All lead to the "Add N Rulebooks" review.
 struct AddRulebooksMenuItems: View {
     /// "Find Online" (My Games) or "Find Rulebooks" (a game page).
-    var findTitle = "Find Online"
+    var findTitle: LocalizedStringKey = "Find Online"
     /// nil: no server route; Find Online shows, disabled.
     var onFindOnline: (() -> Void)? = nil
     var onChooseFiles: () -> Void

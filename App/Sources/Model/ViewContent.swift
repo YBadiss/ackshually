@@ -79,7 +79,7 @@ struct BranchRow: Identifiable, Equatable {
 
 extension Step {
     /// Caption title: the contract's `title`, else "Step N" (older answers, citations mode).
-    func displayTitle(number: Int) -> String { title ?? "Step \(number)" }
+    func displayTitle(number: Int) -> String { title ?? String(localized: "Step \(number)", comment: "Step card title when the answer gave none") }
 
     var citedPages: [Int] { evidence.map(\.page).uniqued() }
 }
@@ -95,6 +95,15 @@ extension StepCardContent {
 extension PageReference {
     /// A page of a one-book document ("p.3").
     static func page(_ p: Int) -> PageReference { PageReference(book: nil, page: p) }
+
+    /// VoiceOver: "Solar Expansion, page 2", "page 3".
+    var spoken: String {
+        book.map { String(localized: "\($0), page \(page)", comment: "VoiceOver: a book's title or the proof line, then a page number") }
+            ?? String(localized: "page \(page)", comment: "VoiceOver: a page number")
+    }
+
+    /// "p.3" (French "p. 3").
+    static func pageLabel(_ p: Int) -> String { String(localized: "p.\(p)", comment: "A page number, abbreviated") }
 }
 
 extension [PageReference] {
@@ -107,7 +116,7 @@ extension [PageReference] {
             else { groups.append((r.book, [r.page])) }
         }
         return groups.map { g in
-            let pages = g.pages.map { "p.\($0)" }.joined(separator: ", ")
+            let pages = g.pages.map(PageReference.pageLabel).joined(separator: ", ")
             return g.book.map { "\($0) \(pages)" } ?? pages
         }.joined(separator: "; ")
     }

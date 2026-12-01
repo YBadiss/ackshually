@@ -55,8 +55,8 @@ struct GamePageContent: Equatable {
             self.questionCount = questionCount
             self.books = books
             self.addOns = addOns
-            self.started = started ?? "Started \(day)"
-            self.questionText = questionText ?? (questionCount == 1 ? "1 question" : "\(questionCount) questions")
+            self.started = started ?? String(localized: "Started \(day)", comment: "Game page: when the ongoing session started; a weekday")
+            self.questionText = questionText ?? String(localized: "\(questionCount) questions", comment: "How many questions a session has")
         }
 
         init(_ s: GameSession, now: Date = .now) {
@@ -76,10 +76,12 @@ struct GamePageContent: Equatable {
         /// Hero line 2: "With Riverfolk and Underworld", "With Riverfolk, Underworld and 3 more", "Base game only".
         var withLine: String {
             switch addOns.count {
-            case 0: "Base game only"
-            case 1: "With \(addOns[0])"
-            case 2: "With \(addOns[0]) and \(addOns[1])"
-            default: "With \(addOns[0]), \(addOns[1]) and \(addOns.count - 2) more"
+            case 0: String(localized: "Base game only", comment: "Game page: the ongoing session has no add-on")
+            case 1, 2:
+                String(localized: "With \(addOns.formatted(.list(type: .and)))", comment: "Game page: the session's add-ons, “Riverfolk and Underworld”")
+            default:
+                String(localized: "With \(addOns[0]), \(addOns[1]) and \(addOns.count - 2) more",
+                       comment: "Game page: the session's first two add-ons, then how many others")
             }
         }
     }
@@ -109,7 +111,10 @@ struct GamePageContent: Equatable {
     var inPlayCount: Int { books.filter(\.inPlay).count }
 
     /// "Start Session · 3 books"; a one-book game just "Start Session".
-    var startTitle: String { books.count == 1 ? "Start Session" : "Start Session · \(inPlayCount) books" }
+    var startTitle: String {
+        books.count == 1 ? String(localized: "Start Session", comment: "Game page: the main button")
+            : String(localized: "Start Session · \(inPlayCount) books", comment: "Game page: the main button; the number of books ticked")
+    }
 
     /// Start Session while one is ongoing: "End Tonight's Session?" first (one ongoing session per game).
     var startEndsOngoing: Bool { ongoing != nil }

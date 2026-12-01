@@ -211,7 +211,7 @@ final class FindOnlineModel {
                 case .sorted(let s):
                     sorted = s
                     set(id, .read, .done(nil))
-                    set(id, .sort, .done(s.role == .core ? "Core" : "Add-on"))
+                    set(id, .sort, .done(s.role.displayName))
                 case .ready(let serverID, _, _):
                     let data = try await finder.pdf(id: serverID)
                     let title = sorted?.title ?? book.title
@@ -229,7 +229,7 @@ final class FindOnlineModel {
             fail(id, ImportFailure(step: current(id) ?? .download, message: Self.message(for: error)))
         }
         if !Task.isCancelled, items.first(where: { $0.id == id })?.result == nil, items.first(where: { $0.id == id })?.failure == nil {
-            fail(id, ImportFailure(step: current(id) ?? .download, message: "It stopped early. Try again."))
+            fail(id, ImportFailure(step: current(id) ?? .download, message: String(localized: "It stopped early. Try again.", comment: "Find Online: a book's processing ended without a result")))
         }
     }
 
@@ -300,11 +300,14 @@ final class FindOnlineModel {
         if let e = error as? FindError { return e.message }
         if let e = error as? ImportFailure { return e.message }
         if let e = error as? ClaudeAPIError {
-            if e.status == 429 { return e.retryAfter == nil ? "Today's limit is reached. Try again tomorrow." : "Too many searches. Try again in a minute." }
-            if e.status == 401 { return "Couldn't sign in to the ackshually server." }
-            return e.message ?? "The search failed. Try again."
+            if e.status == 429 {
+                return e.retryAfter == nil ? String(localized: "Today's limit is reached. Try again tomorrow.", comment: "Find Online: the server's daily cap")
+                    : String(localized: "Too many searches. Try again in a minute.", comment: "Find Online: the server's per-minute limit")
+            }
+            if e.status == 401 { return String(localized: "Couldn't sign in to the ackshually server.", comment: "Find Online error") }
+            return String(localized: "The search failed. Try again.", comment: "Find Online error")
         }
-        if error is URLError { return "No connection. Try again." }
-        return "The search failed. Try again."
+        if error is URLError { return String(localized: "No connection. Try again.", comment: "Find Online error: offline") }
+        return String(localized: "The search failed. Try again.", comment: "Find Online error")
     }
 }

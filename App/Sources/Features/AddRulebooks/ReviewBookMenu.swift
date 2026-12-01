@@ -28,7 +28,7 @@ struct ReviewBookMenu: View {
 }
 
 #Preview {
-    Text("Long-press me")
+    Text(verbatim: "Long-press me")
         .contextMenu {
             ReviewBookMenu(targets: AddRulebooksFixtures.suggested.moveTargets(for: "woodland-rivers.pdf"), canSkip: true,
                            onMove: { _ in }, onNewGame: {}, onRename: {}, onSkip: {})

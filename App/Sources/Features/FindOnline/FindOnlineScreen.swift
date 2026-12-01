@@ -39,7 +39,7 @@ struct FindOnlineScreen: View {
     private func steps(_ model: FindOnlineModel, _ library: LibraryModel) -> some View {
         @Bindable var model = model
         return FindOnlineSheet(
-            title: model.gameID == nil ? "Find Online" : "Find Rulebooks",
+            title: model.gameID == nil ? String(localized: "Find Online") : String(localized: "Find Rulebooks"),
             query: $model.query,
             content: FindOnlineContent(model),
             isListening: speech.isRecording,

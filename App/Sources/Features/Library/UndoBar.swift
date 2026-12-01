@@ -30,7 +30,7 @@ struct UndoBar: View {
         .legibleGlass(in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("undoBar")
-        .onAppear { AccessibilityNotification.Announcement("\(message). Undo available.").post() }
+        .onAppear { AccessibilityNotification.Announcement(String(localized: "\(message). Undo available.", comment: "VoiceOver announcement after a delete; the undo bar's text")).post() }
     }
 }
 

@@ -64,7 +64,7 @@ struct FoundStage: Equatable {
     /// Under the title: the start of the first pages' text, and the site.
     static func reason(_ b: Book) -> String {
         let text = b.firstPages.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard !text.isEmpty else { return "From \(b.source)" }
+        guard !text.isEmpty else { return String(localized: "From \(b.source)", comment: "Find Online: where a downloaded book comes from; a website") }
         let excerpt = text.count > 70 ? text.prefix(70).trimmingCharacters(in: .whitespaces) + "…" : text
         return "“\(excerpt)” · \(b.source)"
     }

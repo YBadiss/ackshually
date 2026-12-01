@@ -5,8 +5,8 @@ import SwiftUI
 /// Used on the answer sheet instead of a `List` so the sheet can measure its detents in one
 /// coordinate space and the shelf's peeking cards can span the full width.
 struct GroupedSection<Content: View>: View {
-    var title: String?
-    var footer: String?
+    var title: LocalizedStringKey?
+    var footer: LocalizedStringKey?
     @ViewBuilder var content: Content
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
@@ -54,7 +54,7 @@ struct GroupedSection<Content: View>: View {
                 ValueRow(title: "Two Batteries", systemImage: "arrow.triangle.branch", value: "Keep all 3.", accessory: .checkmark)
             }
             GroupedSection(title: "Assumes", footer: "Demo answer: scripted, no API call.") {
-                Text("The Battery is already one of your plants.")
+                Text(verbatim: "The Battery is already one of your plants.")
             }
         }
         .padding()

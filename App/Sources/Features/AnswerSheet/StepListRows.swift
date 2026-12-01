@@ -24,7 +24,7 @@ struct StepListRows: View {
 
     private func label(_ row: StepRow) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: theme.spacing.l) {
-            Text("\(row.index + 1)")
+            Text(row.index + 1, format: .number)
                 .font(theme.font.row.monospacedDigit())
                 .foregroundStyle(theme.colors.secondaryLabel)
             VStack(alignment: .leading, spacing: theme.spacing.xxs) {

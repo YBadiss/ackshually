@@ -27,36 +27,40 @@ struct AnswerFailure: Equatable {
         let server = route == .server
         switch e.status {
         case 401, 403:
-            return .init(message: "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.", opensSettings: true)
+            return .init(message: String(localized: "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.", comment: "Answer error"), opensSettings: true)
         case 429:
             if server, e.retryAfter == nil {
-                return .init(message: "Today's question limit is reached. Try again tomorrow.")
+                return .init(message: String(localized: "Today's question limit is reached. Try again tomorrow.", comment: "Answer error: the server's daily cap"))
             }
-            return .init(message: "Too many questions at once. Try again \(wait(e.retryAfter)).")
+            return .init(message: wait(e.retryAfter))
         case 529, 503:
-            return .init(message: "Claude is overloaded. Try again in a moment.")
+            return .init(message: String(localized: "Claude is overloaded. Try again in a moment.", comment: "Answer error"))
         case 502 where server:
-            return .init(message: "The server couldn't reach Claude. Try again in a moment.")
+            return .init(message: String(localized: "The server couldn't reach Claude. Try again in a moment.", comment: "Answer error"))
         case 413:
-            return .init(message: "This rulebook is too large to send.")
+            return .init(message: String(localized: "This rulebook is too large to send.", comment: "Answer error"))
         case 422 where server:
-            return .init(message: "The server couldn't read this rulebook PDF.")
+            return .init(message: String(localized: "The server couldn't read this rulebook PDF.", comment: "Answer error"))
         default:
-            if let m = e.message { return .init(message: "Something went wrong (HTTP \(e.status)): \(m)") }
-            return .init(message: e.status == 0 ? e.body : "Something went wrong (HTTP \(e.status)).")
+            if let m = e.message { return .init(message: String(localized: "Something went wrong (HTTP \(e.status)): \(m)", comment: "Answer error: the HTTP status, then the server's message")) }
+            return .init(message: e.status == 0 ? e.body : String(localized: "Something went wrong (HTTP \(e.status)).", comment: "Answer error: the HTTP status"))
         }
     }
 
     private static func wait(_ seconds: TimeInterval?) -> String {
-        guard let s = seconds, s > 0 else { return "in a moment" }
-        if s <= 60 { return "in \(Int(s.rounded(.up))) seconds" }
-        return "in \(Int((s / 60).rounded(.up))) minutes"
+        guard let s = seconds, s > 0 else {
+            return String(localized: "Too many questions at once. Try again in a moment.", comment: "Answer error: the server's per-minute limit")
+        }
+        if s <= 60 {
+            return String(localized: "Too many questions at once. Try again in \(Int(s.rounded(.up))) seconds.", comment: "Answer error: the per-minute limit; seconds to wait")
+        }
+        return String(localized: "Too many questions at once. Try again in \(Int((s / 60).rounded(.up))) minutes.", comment: "Answer error: the per-minute limit; minutes to wait")
     }
 
     private static func network(_ u: URLError, route: AnswerRoute.Kind) -> AnswerFailure {
-        if u.code == .notConnectedToInternet { return .init(message: "No internet connection.") }
+        if u.code == .notConnectedToInternet { return .init(message: String(localized: "No internet connection.", comment: "Answer error")) }
         if route == .server, [.cannotFindHost, .cannotConnectToHost, .timedOut].contains(u.code) {
-            return .init(message: "Couldn't reach the ackshually server. Try again in a moment.")
+            return .init(message: String(localized: "Couldn't reach the ackshually server. Try again in a moment.", comment: "Answer error"))
         }
         return .init(message: u.localizedDescription)
     }

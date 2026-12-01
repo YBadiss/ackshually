@@ -2,7 +2,7 @@ import AckshuallyCore
 
 extension LibraryEntry {
     /// "7 rulebooks" under the name in My Games (nil for one book).
-    var bookCountText: String? { books.count > 1 ? "\(books.count) rulebooks" : nil }
+    var bookCountText: String? { books.count > 1 ? String(localized: "\(books.count) rulebooks", comment: "My Games row: the game's number of rulebooks (shown from 2)") : nil }
 
     /// The game as `session` plays it: its core books and the add-ons ticked when the session started (S12). Book
     /// names, roles and removals since then apply; an add-on added since isn't in play.

@@ -21,7 +21,7 @@ final class SpotlightOverlayView: UIView {
     var spotlight: Spotlight? {
         didSet {
             guard spotlight != oldValue else { return }
-            accessibilityValue = spotlight.map { "\($0.regions.count) region(s)" }
+            accessibilityValue = spotlight.map { String(localized: "\($0.regions.count) regions", comment: "VoiceOver: how many areas of the page are spotlit") }
             setNeedsDisplay()
         }
     }

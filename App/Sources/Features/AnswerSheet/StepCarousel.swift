@@ -65,9 +65,10 @@ extension StepCarousel {
     static func accessibilityLabel(_ item: CardItem) -> String {
         switch item.content {
         case let .step(n, title, pages, text, _):
-            "Step \(n), \(title)\(pages.isEmpty ? "" : ", \(pages.map(\.spokenLabel).joined(separator: ", "))"). \(text)"
-        case .loading: "Next step loading"
-        case let .branch(c, v): "If \(c): \(v)"
+            String(localized: "Step \(n), \(title)\(pages.isEmpty ? "" : ", \(pages.map(\.spoken).joined(separator: ", "))"). \(text)",
+                   comment: "VoiceOver for a step card: number, title, cited pages, then the step's text")
+        case .loading: String(localized: "Next step loading", comment: "VoiceOver for the card of a step still streaming")
+        case let .branch(c, v): String(localized: "If \(c): \(v)", comment: "VoiceOver for a branch card: its condition, then its verdict")
         case let .web(_, w): "\(w.site), \(w.role): \(w.quote)"
         }
     }

@@ -32,7 +32,7 @@ struct MoreBooksTag: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Text("+\(count)")
+        Text(verbatim: "+\(count)")
             .font(theme.font.heroDetail.weight(.bold))
             .foregroundStyle(theme.colors.onCover)
             .padding(.horizontal, theme.spacing.m)
