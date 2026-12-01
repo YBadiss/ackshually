@@ -43,7 +43,7 @@ struct SessionQuestionsSheet: View {
                 }
                 if content.isOngoing {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("End Session", action: onEnd)
+                        Button("End Session", systemImage: "stop.circle", action: onEnd)
                             .accessibilityIdentifier("questionsEndSession")
                     }
                 }

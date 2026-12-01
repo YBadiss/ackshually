@@ -28,8 +28,12 @@ struct FindProcessingRow: View {
                     .accessibilityIdentifier("processingError")
                 if failure.openInBrowser {
                     Button("Open in Browser", systemImage: "safari", action: onOpen)
-                        .font(theme.font.footnote)
+                        .labelStyle(.iconOnly)
+                        .font(.title3)
+                        .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+                        .contentShape(.rect)
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("Open \(item.book.title) in Browser")
                         .accessibilityIdentifier("openInBrowser")
                 }
             }

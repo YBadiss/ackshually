@@ -77,26 +77,27 @@ struct AddRulebooksSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel, action: cancel)
+                    Button(role: .cancel, action: cancel)
                         .accessibilityIdentifier("addRulebooksCancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", role: .confirm, action: actions.add)
+                    Button(role: .confirm, action: actions.add)
                         .disabled(!content.canAdd)
+                        .accessibilityLabel(content.title)
                         .accessibilityIdentifier("addRulebooksConfirm")
                 }
             }
             .confirmationDialog("Discard These Rulebooks?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button(content.discardTitle, role: .destructive, action: actions.cancel)
                     .accessibilityIdentifier("discardRulebooks")
-                Button("Keep Editing", role: .cancel) {}
+                Button(role: .cancel) {}
             } message: {
                 Text("Your changes to the games and names are lost, and the copies are removed.")
             }
             .alert(renaming.map(renameTitle) ?? "", item: $renaming) { target in
                 TextField("Name", text: $newName)
                 Button("Rename") { rename(target) }
-                Button("Cancel", role: .cancel) {}
+                Button(role: .cancel) {}
             }
         }
         .accessibilityIdentifier("addRulebooksSheet")

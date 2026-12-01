@@ -33,7 +33,9 @@ struct CredentialField: View {
                 .accessibilityIdentifier("\(fieldID).save")
             Spacer()
             if isSaved {
-                Button("Remove", role: .destructive, action: onRemove)
+                Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
                     .accessibilityIdentifier("\(fieldID).remove")
             }
         }

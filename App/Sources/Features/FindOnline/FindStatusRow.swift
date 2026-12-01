@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The line above Find Online's results (S15): what the search is doing, nothing found, or why it failed (with Try
-/// Again as its own button, so VoiceOver reaches it).
+/// The line above Find Online's results (S15): what the search is doing, nothing found, or why it failed (with a Try
+/// Again icon as its own button, so VoiceOver reaches it).
 struct FindStatusRow: View {
     var text: String
     var isWorking: Bool
@@ -28,7 +28,10 @@ struct FindStatusRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("findStatus")
             if let onRetry {
-                Button("Try Again", action: onRetry)
+                Button("Try Again", systemImage: "arrow.clockwise", action: onRetry)
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+                    .contentShape(.rect)
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("findRetry")
             }

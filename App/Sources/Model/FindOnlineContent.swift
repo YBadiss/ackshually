@@ -29,8 +29,23 @@ struct FindOnlineContent: Equatable {
 
     var tickedCount: Int { rows.count { $0.isTicked && $0.book.downloadable } }
 
-    /// Step 1's action: "Download 3"; "Download" (greyed) with nothing ticked.
-    var downloadTitle: String { tickedCount == 0 ? "Download" : "Download \(tickedCount)" }
+    /// Step 1's action is a download icon; this is what VoiceOver says: "Download 3 Books", "Download" (greyed).
+    var downloadLabel: String {
+        switch tickedCount {
+        case 0: "Download"
+        case 1: "Download a Book"
+        default: "Download \(tickedCount) Books"
+        }
+    }
+
+    /// Under the title: "3 selected" in step 1 (the count isn't in the icon), "2 of 3 done" while processing.
+    var subtitle: String {
+        switch phase {
+        case .found: tickedCount == 0 ? "" : "\(tickedCount) selected"
+        case .processing: "\(items.count { $0.result != nil }) of \(items.count) done"
+        default: ""
+        }
+    }
     var canDownload: Bool { phase == .found && tickedCount > 0 }
 
     /// "Getting 3 Books", "Getting a Book".
