@@ -43,7 +43,7 @@ describe('search rows', () => {
     assert.equal(c.row.game, 'Root')
   })
 
-  it('refuses rehosts, unseen hosts, unofficial downloads and non-web URLs', () => {
+  it('refuses rehosts, unseen hosts and non-web URLs', () => {
     const reason = (o: Record<string, unknown>, s = seen) => {
       const c = checkRow(row(o), s)
       return 'rejected' in c ? c.rejected : 'kept'
@@ -51,11 +51,28 @@ describe('search rows', () => {
     assert.equal(reason({ url: 'https://www.scribd.com/document/1/root' }, seen + 'scribd.com'), 'rehost')
     assert.equal(reason({ url: 'https://drive.google.com/file/d/x' }, seen + 'drive.google.com'), 'rehost')
     assert.equal(reason({ url: 'https://files.example.org/root.pdf' }), 'unseen host')
-    assert.equal(reason({ isOfficial: false }), 'not official')
+    assert.equal(reason({ url: 'https://www.calameo.com/read/1' }, seen + 'calameo.com'), 'rehost')
+    assert.equal(reason({ url: 'https://fr.docplayer.fr/1-root.html' }, seen + 'docplayer.fr'), 'rehost')
     assert.equal(reason({ url: 'ftp://ledergames.com/root.pdf' }), 'not http(s)')
     assert.equal(reason({ url: 'https://user:pw@ledergames.com/root.pdf' }), 'credentials in url')
     assert.equal(reason({ title: '  ' }), 'no title')
     assert.equal(checkRow('nope', seen).hasOwnProperty('rejected'), true)
+  })
+
+  it("keeps a file on another site (a retailer, a rules site), official or not: information for the app, not a filter (#102)", () => {
+    const shop = 'https://media.play-in.com/pdf/rules_games/root_vf_regles_fr.pdf'
+    const official = checkRow(row({ url: shop, language: 'fr', note: "Matagot's file, hosted by Play-in" }), seen + 'media.play-in.com')
+    assert.ok('row' in official)
+    assert.equal(official.row.isOfficial, true)
+    assert.equal(official.row.downloadable, true)
+    assert.equal(official.row.sourceDomain, 'media.play-in.com')
+    const fan = checkRow(row({ url: shop, isOfficial: false, note: 'Fan translation' }), seen + 'media.play-in.com')
+    assert.ok('row' in fan)
+    assert.equal(fan.row.isOfficial, false)
+    assert.equal(fan.row.downloadable, true)
+    const unsure = checkRow(row({ url: shop, isOfficial: 'yes' }), seen + 'media.play-in.com')
+    assert.ok('row' in unsure)
+    assert.equal(unsure.row.isOfficial, false)
   })
 
   it('makes BoardGameGeek a link, never a download', () => {

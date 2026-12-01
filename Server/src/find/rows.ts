@@ -4,8 +4,9 @@
 // reaches the app, so the rules don't depend on the model following them:
 //   - http(s) URLs only, no credentials in the URL;
 //   - never a rehost, file locker or document-sharing site (`blockedHosts`);
-//   - a download only from a site the model actually saw in its search or fetch results (no guessed URLs), and
-//     only when the model says it's the publisher's or an official distributor's;
+//   - a link only to a site the model actually saw in its search or fetch results (no guessed URLs);
+//   - any other site may be listed (a retailer, a rules site; #102, owner's rule 2026-12-01): `isOfficial` says
+//     whether the model judged it the publisher's own file, for the app to tick, and never filters;
 //   - BoardGameGeek is a link to the game's page, never a download (its files need a login).
 // `sourceDomain` is always taken from the URL, never from the model.
 
@@ -25,6 +26,8 @@ export interface FoundRow {
   version: string | null
   /** ISO 639-1 ("en"), or "multi"; null when unknown. */
   language: string | null
+  /** The model judged it the publisher's (or localiser's) own file, wherever it's hosted: the app ticks it. Information,
+   *  not a filter (#102). */
   isOfficial: boolean
   /** False when a newer version of the same book exists (the note says which). */
   isCurrent: boolean
@@ -57,6 +60,14 @@ export const blockedHosts = [
   'slideshare.net',
   'academia.edu',
   'coursehero.com',
+  'studocu.com',
+  'docplayer.net',
+  'docplayer.fr',
+  'docplayer.org',
+  'docplayer.es',
+  'docplayer.it',
+  'calameo.com',
+  'dokumen.tips',
   'pdfhost.io',
   'drive.google.com',
   'docs.google.com',
@@ -132,8 +143,7 @@ export function checkRow(raw: unknown, seen: string): RowCheck {
     note: str(r.note, 200),
   }
   if (bggHosts.some((d) => onDomain(host, d))) return { row: { ...base, isOfficial: false, downloadable: false } }
-  if (r.isOfficial !== true) return { rejected: 'not official' }
-  return { row: { ...base, isOfficial: true, downloadable: r.kind !== 'page' } }
+  return { row: { ...base, isOfficial: r.isOfficial === true, downloadable: r.kind !== 'page' } }
 }
 
 /** Splits the model's text into lines and turns each JSON line into a checked row; other lines are ignored. */

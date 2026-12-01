@@ -1,6 +1,7 @@
 # Find Online: the server searches and downloads; the app reviews
 
 *Amended by [2026-11-29 Find Online in steps](2026-11-29-find-online-steps.md): Download, processing, one confirm, instead of Add N then S14.*
+*Amended by [2026-12-01 Find Online: any site](2026-12-01-find-online-any-site.md): any site that hosts the PDF may be listed, "official" only decides the tick; localised editions searched in their language.*
 
 **Decision:** ＋ → **Find Online** (and **Find Rulebooks** on a game page, its name pre-filled) opens S15: a field with
 dictation, then rows streaming in from `POST /v1/rulebooks/search`. One Claude request is built by the server (Sonnet

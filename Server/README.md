@@ -166,12 +166,14 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
 - **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
   `SEARCH_MODEL` (Opus 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
   (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. The user message names the players'
-  language: books in that language first, then the original-language ones, each row with its `language` (#102).
-  Prompt: [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-12-01-find-online-opus-languages/README.md)
+  language: it finds the game's publisher in that language and searches in it; books in that language first, then the
+  original-language ones, each row with its `language` (#102).
+  Prompt: [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-12-01-find-online-any-site/README.md)
   (~30 s, ~$0.40 a search; web searches are priced in at $0.01 each and count in the daily spend).
 - **Every row is checked** before it's sent ([`src/find/rows.ts`](src/find/rows.ts)): http(s) only; never a rehost,
-  file locker or document-sharing site; a download only from a host that appeared in the search's own results (no
-  guessed URLs) and only when the model calls it official; BoardGameGeek only as a link (its files need a login);
+  file locker or document-sharing site; a link only to a host that appeared in the search's own results (no guessed
+  URLs); any other site is fine (a retailer, a rules site: `isOfficial` says whether it's the publisher's own file,
+  for the app to tick, and never filters, #102); BoardGameGeek only as a link (its files need a login);
   `sourceDomain` taken from the URL. Rows: `{game, title, role, url, sourceDomain, version, language, isOfficial,
   isCurrent, downloadable, note}`; older versions come with `isCurrent: false` and a note.
 - **Downloads** ([`src/find/download.ts`](src/find/download.ts)) happen only for ticked rows, one request each, never
