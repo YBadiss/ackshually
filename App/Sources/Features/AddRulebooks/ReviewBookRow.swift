@@ -30,10 +30,10 @@ struct ReviewBookRow: View {
                     .font(theme.font.row)
                     .foregroundStyle(theme.colors.label)
                     .accessibilityIdentifier("reviewTitle")
-                Text(book.language.map(LanguageDisplay.label) ?? "Language unknown")
+                Text(book.language.map(LanguageDisplay.label) ?? String(localized: "Language unknown"))
                     .font(theme.font.gameDetail)
                     .foregroundStyle(theme.colors.secondaryLabel)
-                    .accessibilityLabel(book.language.map(LanguageDisplay.name) ?? "Language unknown")
+                    .accessibilityLabel(book.language.map(LanguageDisplay.name) ?? String(localized: "Language unknown"))
                     .accessibilityIdentifier("reviewLanguage")
                 if let reason = book.reason {
                     Text(reason)

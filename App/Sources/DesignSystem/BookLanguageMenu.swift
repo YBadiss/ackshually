@@ -28,14 +28,14 @@ struct BookLanguageMenu: View {
             }
         } label: {
             Label("Language", systemImage: "globe")
-            Text(language.map(LanguageDisplay.name) ?? "Unknown")
+            Text(language.map(LanguageDisplay.name) ?? String(localized: "Unknown"))
         }
         .accessibilityIdentifier("bookLanguage")
     }
 }
 
 #Preview("In a context menu") {
-    Text("Long-press me")
+    Text(verbatim: "Long-press me")
         .padding()
         .contextMenu { BookLanguageMenu(language: "fr") { _ in } }
         .themed()
