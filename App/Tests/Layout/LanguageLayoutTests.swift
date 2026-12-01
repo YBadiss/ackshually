@@ -40,6 +40,30 @@ final class LanguageLayoutTests: XCTestCase {
         inside(small, try XCTUnwrap(small.frame("sessionLanguage")), "the picker on a small iPhone")
     }
 
+    /// The flags take no row of their own: they sit on the heading's line, right-aligned to the margin, on the
+    /// smallest iPhone too. At the largest text size they don't fit there, and the menu goes on the line below.
+    func testTheFlagsAreOnTheHeadingsLine() async throws {
+        for size in [Self.mini, CGSize(width: 320, height: 568)] {
+            let h = await hosted(size: size) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
+            let heading = try XCTUnwrap(h.frame("newSessionHeading"), "the heading at \(size.width)")
+            let picker = try XCTUnwrap(h.frame("sessionLanguage"), "the picker at \(size.width)")
+            XCTAssertEqual(picker.midY, heading.midY, accuracy: 2, "on the heading's line at \(size.width)")
+            XCTAssertEqual(size.width - picker.maxX, heading.minX, accuracy: 1, "right-aligned to the margin at \(size.width)")
+        }
+        let ax = await hosted(typeSize: .accessibility5) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
+        let heading = try XCTUnwrap(ax.frame("newSessionHeading"))
+        let picker = try XCTUnwrap(ax.frame("sessionLanguage"))
+        XCTAssertGreaterThanOrEqual(picker.minY, heading.maxY - 0.5, "below the heading at AX5")
+    }
+
+    func testTheFlagsAreReadAsLanguageNames() async throws {
+        let h = await hosted { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
+        let picker = try XCTUnwrap(h.frame("sessionLanguage"))
+        let labels = h.elements.filter { picker.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width > 0 }.map(\.label)
+        XCTAssertTrue(labels.contains("English") && labels.contains("French"), "\(labels)")
+        XCTAssertFalse(labels.contains { $0.contains("🇫🇷") }, "VoiceOver reads the name, not the flag: \(labels)")
+    }
+
     func testOneLanguageHasNoPicker() async throws {
         let h = await hosted { GamePageFixtures.page(GamePageFixtures.fresh) }
         XCTAssertNil(h.frame("sessionLanguage"))
