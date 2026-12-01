@@ -49,21 +49,21 @@ struct ViewerMenu: ToolbarContent {
 
 #Preview("Answer hidden, demo") {
     NavigationStack {
-        Fixtures.pageBackdrop.navigationTitle("Power plant rush").navigationBarTitleDisplayMode(.inline)
+        Fixtures.pageBackdrop.navigationTitle(Text(verbatim: "Power plant rush")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ViewerMenu(hasAnswer: true, answerShown: false, isDemo: true, onShowAnswer: {}, onDetails: {}) }
     }
     .themed()
 }
 #Preview("Session") {
     NavigationStack {
-        Fixtures.pageBackdrop.navigationTitle("Power plant rush").navigationBarTitleDisplayMode(.inline)
+        Fixtures.pageBackdrop.navigationTitle(Text(verbatim: "Power plant rush")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ViewerMenu(hasAnswer: true, answerShown: true, isDemo: false, isSession: true, canEnd: true, onShowAnswer: {}, onDetails: {}) }
     }
     .themed()
 }
 #Preview("No answer") {
     NavigationStack {
-        Fixtures.pageBackdrop.navigationTitle("Power plant rush")
+        Fixtures.pageBackdrop.navigationTitle(Text(verbatim: "Power plant rush"))
             .toolbar { ViewerMenu(hasAnswer: false, answerShown: false, isDemo: false, onShowAnswer: {}, onDetails: {}) }
     }
     .themed()

@@ -222,7 +222,7 @@ final class AnswerSession {
         case .completed(let r):
             guard let final = r.answer else {
                 answer = a
-                fail(AnswerFailure(message: "The answer couldn't be read (\(r.parseError ?? "unknown error"))."))
+                fail(AnswerFailure(message: String(localized: "The answer couldn't be read (\(r.parseError ?? "unknown error")).", comment: "Answer error: the parser's reason, in English")))
                 return
             }
             a = Self.merged(a, with: LiveAnswer(question: a.question, answer: final))

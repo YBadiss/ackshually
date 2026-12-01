@@ -42,8 +42,8 @@ struct AnswerHeader: View {
         question
         // Native placeholders (redacted text) for the verdict and proof line on their way.
         Group {
-            Text("Keep 2 energy on the Battery, discard 1.").font(theme.font.verdict)
-            Text("Stated in the rules · p.3").font(theme.font.proof)
+            Text(verbatim: "Keep 2 energy on the Battery, discard 1.").font(theme.font.verdict)
+            Text(verbatim: "Stated in the rules · p.3").font(theme.font.proof)
         }
         .redacted(reason: .placeholder)
         .accessibilityHidden(true)

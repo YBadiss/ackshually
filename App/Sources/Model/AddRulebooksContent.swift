@@ -41,13 +41,13 @@ struct AddRulebooksContent: Equatable {
     /// "Discard 13 Rulebooks", "Discard the Rulebook": the confirmation's destructive button.
     var discardTitle: String {
         let n = batch.fileNames.count
-        return n == 1 ? "Discard the Rulebook" : "Discard \(n) Rulebooks"
+        return String(localized: "Discard \(n) Rulebooks", comment: "Add Rulebooks: the destructive button of the discard dialog; the number of picked files")
     }
 
     /// "Add 13 Rulebooks", "Add a Rulebook".
     var title: String {
         let n = batch.fileNames.count
-        return n == 1 ? "Add a Rulebook" : "Add \(n) Rulebooks"
+        return String(localized: "Add \(n) Rulebooks", comment: "Add Rulebooks sheet title; the number of picked files")
     }
 
     var canAdd: Bool { !batch.isSorting && batch.bookCount > 0 }
@@ -56,14 +56,17 @@ struct AddRulebooksContent: Equatable {
     var note: String? {
         switch batch.origin {
         case .sorting: nil
-        case .suggested: "Suggested from the titles and first pages. Check the groups before adding."
-        case .found: "Downloaded from the publishers' sites. Check the games and kinds before adding."
-        case .unsorted: "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to."
+        case .suggested: String(localized: "Suggested from the titles and first pages. Check the groups before adding.", comment: "Add Rulebooks: note under the groups")
+        case .found: String(localized: "Downloaded from the publishers' sites. Check the games and kinds before adding.", comment: "Add Rulebooks: note under the groups")
+        case .unsorted:
+            String(localized: "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to.", comment: "Add Rulebooks: note when no suggestion came; “Move to” is the menu item")
         }
     }
 
     /// "New game" / "In My Games".
-    static func badge(_ group: ImportBatch.Group) -> String { group.isNew ? "New game" : "In My Games" }
+    static func badge(_ group: ImportBatch.Group) -> String { group.isNew ? newGame : inMyGames }
+    static var newGame: String { String(localized: "New game", comment: "Badge on a group of rulebooks that becomes a new game") }
+    static var inMyGames: String { String(localized: "In My Games", comment: "Badge on a group of rulebooks that goes to a game already in My Games") }
 
     /// Every other group of the sheet, then games of My Games not in it yet.
     func moveTargets(for fileName: String) -> [MoveTarget] {

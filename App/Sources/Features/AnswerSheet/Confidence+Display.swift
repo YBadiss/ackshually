@@ -1,3 +1,4 @@
+import Foundation
 import AckshuallyCore
 
 /// How each confidence level reads on the proof line.
@@ -12,9 +13,9 @@ extension Confidence {
 
     var phrase: String {
         switch self {
-        case .stated: "Stated in the rules"
-        case .inferred: "Inferred from the rules"
-        case .notCovered: "Not covered by the rules"
+        case .stated: String(localized: "Stated in the rules", comment: "Proof line under the verdict: the rulebook says it")
+        case .inferred: String(localized: "Inferred from the rules", comment: "Proof line: deduced, not written as such")
+        case .notCovered: String(localized: "Not covered by the rules", comment: "Proof line: the rulebook doesn't say")
         }
     }
 }

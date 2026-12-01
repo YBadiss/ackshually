@@ -3,7 +3,8 @@ import SwiftUI
 /// A masked credential field with Save and, once one is saved, Remove. Pasting works as in any secure field.
 /// Two Form rows: the field, then the actions.
 struct CredentialField: View {
-    var title: String
+    var title: LocalizedStringKey
+    /// The token's shape ("ack_…"), not translated.
     var prompt: String
     var isSaved: Bool
     var fieldID: String
@@ -19,7 +20,7 @@ struct CredentialField: View {
             Text(title)
                 .font(theme.font.footnote.weight(.semibold))
                 .foregroundStyle(theme.colors.secondaryLabel)
-            SecureField(title, text: $value, prompt: Text(prompt))
+            SecureField(title, text: $value, prompt: Text(verbatim: prompt))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.done)

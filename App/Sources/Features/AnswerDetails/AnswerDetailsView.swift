@@ -14,7 +14,7 @@ struct AnswerDetailsView: View {
 
     private var summary: String {
         let spotlit = reports.filter { $0.match?.isSpotlit == true }.count
-        return "\(spotlit) of \(reports.count) passages highlighted"
+        return String(localized: "\(spotlit) of \(reports.count) passages highlighted", comment: "Answer Details summary")
     }
 
     var body: some View {

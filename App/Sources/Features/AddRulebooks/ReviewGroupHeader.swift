@@ -30,14 +30,14 @@ struct ReviewGroupHeader: View {
 
 #Preview {
     List {
-        Section { Text("Law of Root") } header: { ReviewGroupHeader(name: "Root", badge: "In My Games", onRename: nil) }
-        Section { Text("Azul") } header: { ReviewGroupHeader(name: "Azul", badge: "New game", onRename: {}) }
+        Section { Text(verbatim: "Law of Root") } header: { ReviewGroupHeader(name: "Root", badge: "In My Games", onRename: nil) }
+        Section { Text(verbatim: "Azul") } header: { ReviewGroupHeader(name: "Azul", badge: "New game", onRename: {}) }
     }
     .themed()
 }
 #Preview("AX5") {
     List {
-        Section { Text("Azul") } header: { ReviewGroupHeader(name: "Dune: Imperium Uprising", badge: "New game", onRename: {}) }
+        Section { Text(verbatim: "Azul") } header: { ReviewGroupHeader(name: "Dune: Imperium Uprising", badge: "New game", onRename: {}) }
     }
     .themed().dynamicTypeSize(.accessibility5)
 }

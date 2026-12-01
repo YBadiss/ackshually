@@ -82,6 +82,11 @@ jobs:
         with:
           cache: ${{ env.CACHE_MODE }}
 
+      # Seconds: the build's extracted strings against Localizable.xcstrings (no string missing, stale or without
+      # French). Fix: App/Scripts/strings.py sync, then translate (docs/decisions/2026-12-01-localisation.md).
+      - name: String Catalog (French)
+        run: python3 App/Scripts/strings.py check "$HOME/DerivedData"
+
       - name: Unit plan (unit and layout tests)
         run: |
           xcodebuild test-without-building -project App/Ackshually.xcodeproj -scheme Ackshually -testPlan Unit \

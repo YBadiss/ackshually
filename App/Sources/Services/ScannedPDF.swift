@@ -9,7 +9,7 @@ enum ScannedPDF {
 
     /// "Scan 28 Nov": the review sheet's suggested title until the user renames it.
     static func title(on date: Date = .now) -> String {
-        "Scan \(date.formatted(.dateTime.day().month(.abbreviated)))"
+        String(localized: "Scan \(date.formatted(.dateTime.day().month(.abbreviated)))", comment: "Title of a scanned rulebook; the day it was scanned")
     }
 
     static func data(from images: [UIImage], title: String) -> Data? {

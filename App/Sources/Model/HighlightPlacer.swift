@@ -4,10 +4,10 @@ import AckshuallyCore
 /// Evidence → where it lands on the PDF, and why.
 enum HighlightPlacer {
     /// Note shown on the PDF when a quote didn't match: absence of a spotlight is never silent.
-    static let notFoundNote = "Passage not found · showing the whole page"
-    static let notLocatedNote = "Passage is on this page · couldn't mark it"
+    static var notFoundNote: String { String(localized: "Passage not found · showing the whole page", comment: "Note on the PDF when the cited quote wasn't found") }
+    static var notLocatedNote: String { String(localized: "Passage is on this page · couldn't mark it", comment: "Note on the PDF") }
     /// Note when only part of the quote was found and spotlit (spec §4: partial beats whole page).
-    static let partialNote = "Part of the passage highlighted"
+    static var partialNote: String { String(localized: "Part of the passage highlighted", comment: "Note on the PDF") }
 
     /// Spec §4 order, M2 subset: quote match (continuous, then fragments, then partial) → box (if
     /// sane) → whole page, with a note saying which. Vision OCR and the repair call are later work.
@@ -42,14 +42,15 @@ enum HighlightPlacer {
             if check == .ok {
                 return Highlight(page: page, kind: .box(b), match: MatchInfo(result: .figureBox, detail: "figure box", rects: 1))
             }
-            let half = b.center.1 < 0.5 ? "upper half" : "lower half"
-            return Highlight(page: page, kind: .wholePage, note: "See the diagram, \(half)",
+            let note = b.center.1 < 0.5 ? String(localized: "See the diagram, upper half", comment: "Note on the PDF: the cited figure is in the page's upper half")
+                : String(localized: "See the diagram, lower half", comment: "Note on the PDF: the cited figure is in the page's lower half")
+            return Highlight(page: page, kind: .wholePage, note: note,
                              match: quoteInfo ?? MatchInfo(result: .figureNoBox, detail: "box \(check.rawValue)"))
         }
         if let quoteInfo {
             return Highlight(page: page, kind: .wholePage, note: notFoundNote, match: quoteInfo)
         }
-        return Highlight(page: page, kind: .wholePage, note: "See the figure on this page",
+        return Highlight(page: page, kind: .wholePage, note: String(localized: "See the figure on this page", comment: "Note on the PDF"),
                          match: MatchInfo(result: .figureNoBox, detail: "no quote, no box"))
     }
 }

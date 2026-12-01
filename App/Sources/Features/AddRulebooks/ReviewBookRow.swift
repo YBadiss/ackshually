@@ -44,7 +44,7 @@ struct ReviewBookRow: View {
                         Text("Add-on").tag(BookRole.addOn).selectionDisabled(isLastCore)
                     }
                 } label: {
-                    Label(role == .core ? "Core" : "Add-on", systemImage: "chevron.up.chevron.down")
+                    Label(role.displayName, systemImage: "chevron.up.chevron.down")
                         .labelStyle(TrailingIconLabelStyle())
                         .font(theme.font.rowValue)
                 }

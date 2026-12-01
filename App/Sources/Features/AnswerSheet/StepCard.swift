@@ -25,10 +25,10 @@ struct StepCard: View {
                         .font(theme.font.footnote).foregroundStyle(theme.colors.secondaryLabel)
                 }
             case .loading:
-                CardCaption(title: "Reading…", trailing: nil)
+                CardCaption(title: String(localized: "Reading…", comment: "Step card caption while the answer streams"), trailing: nil)
                 LoadingCardBody()
             case let .branch(condition, verdict):
-                CardCaption(title: "If \(condition.lowercasedFirst)", trailing: nil)
+                CardCaption(title: String(localized: "If \(condition.lowercasedFirst)", comment: "Step card caption: a branch's condition"), trailing: nil)
                 body(verdict, font: theme.font.cardStrong)
                 Text("No rulebook passage for this case.")
                     .font(theme.font.footnote).foregroundStyle(theme.colors.secondaryLabel)

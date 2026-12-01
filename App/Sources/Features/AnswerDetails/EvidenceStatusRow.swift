@@ -31,15 +31,22 @@ struct EvidenceStatusRow: View {
     }
 
     private var statusText: String {
-        guard let m = report.match else { return "Matching…" }
+        guard let m = report.match else { return String(localized: "Matching…", comment: "Answer Details: a quote being looked for on the page") }
         switch m.result {
-        case .matched: return m.layout == .fragments ? "Matched in \(m.fragments) pieces" : "Matched"
-        case .matchedOtherPage: return "Matched on p.\(m.matchedPage ?? report.page)" + (m.layout == .fragments ? ", in \(m.fragments) pieces" : "")
-        case .partial: return "Partly matched · \(m.coverage.formatted(.percent.precision(.fractionLength(0))))"
-        case .matchedNotLocated: return "Matched, not located"
-        case .notMatched: return "Not matched"
-        case .figureBox: return "Figure box"
-        case .figureNoBox: return "Figure, no usable box"
+        case .matched:
+            return m.layout == .fragments ? String(localized: "Matched in \(m.fragments) pieces", comment: "Answer Details: the quote was found in several pieces")
+                : String(localized: "Matched", comment: "Answer Details: the quote was found")
+        case .matchedOtherPage:
+            let page = m.matchedPage ?? report.page
+            return m.layout == .fragments
+                ? String(localized: "Matched on p.\(page), in \(m.fragments) pieces", comment: "Answer Details: found on another page, in several pieces")
+                : String(localized: "Matched on p.\(page)", comment: "Answer Details: the quote was found on another page")
+        case .partial:
+            return String(localized: "Partly matched · \(m.coverage.formatted(.percent.precision(.fractionLength(0))))", comment: "Answer Details: how much of the quote was found")
+        case .matchedNotLocated: return String(localized: "Matched, not located", comment: "Answer Details: found in the text, but not where on the page")
+        case .notMatched: return String(localized: "Not matched", comment: "Answer Details: the quote wasn't found")
+        case .figureBox: return String(localized: "Figure box", comment: "Answer Details: a figure, outlined by its box")
+        case .figureNoBox: return String(localized: "Figure, no usable box", comment: "Answer Details: a figure whose box couldn't be used")
         }
     }
 

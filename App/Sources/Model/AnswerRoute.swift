@@ -21,8 +21,8 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
 
         var title: String {
             switch self {
-            case .server: "ackshually server"
-            case .demo: "Demo answers"
+            case .server: String(localized: "ackshually server", comment: "Answer Details: who answered")
+            case .demo: String(localized: "Demo answers", comment: "Answer Details: who answered (scripted demo, no server)")
             }
         }
 

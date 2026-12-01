@@ -16,10 +16,10 @@ extension View {
 }
 
 #Preview {
-    NavigationStack { Fixtures.pageBackdrop.navigationTitle("Power plant rush").navigationBarTitleDisplayMode(.inline).viewerChrome() }
+    NavigationStack { Fixtures.pageBackdrop.navigationTitle(Text(verbatim: "Power plant rush")).navigationBarTitleDisplayMode(.inline).viewerChrome() }
         .themed()
 }
 #Preview("Dark") {
-    NavigationStack { Fixtures.pageBackdrop.navigationTitle("Power plant rush").navigationBarTitleDisplayMode(.inline).viewerChrome() }
+    NavigationStack { Fixtures.pageBackdrop.navigationTitle(Text(verbatim: "Power plant rush")).navigationBarTitleDisplayMode(.inline).viewerChrome() }
         .themed().preferredColorScheme(.dark)
 }

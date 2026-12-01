@@ -165,3 +165,12 @@ struct SettingsView: View {
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility5)
 }
+#Preview("French, AX5") {
+    @Previewable @State var appearance = AppearanceSetting.system
+    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: true, developer: true),
+                 appearance: $appearance)
+        .themed()
+        .dynamicTypeSize(.accessibility5)
+        .previewInFrench()
+}

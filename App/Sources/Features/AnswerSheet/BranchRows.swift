@@ -12,7 +12,7 @@ struct BranchRows: View {
         GroupedSection(title: "If…") {
             if showingBranch {
                 Button { onSelect(nil) } label: {
-                    ValueRow(title: "Main Answer", systemImage: "arrow.uturn.backward", value: nil, accessory: .none)
+                    ValueRow(title: String(localized: "Main Answer", comment: "Answer sheet: back from a branch to the main answer"), systemImage: "arrow.uturn.backward", value: nil, accessory: .none)
                 }
                 .accessibilityIdentifier("mainAnswer")
             }

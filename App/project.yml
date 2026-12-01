@@ -7,12 +7,19 @@ options:
   deploymentTarget:
     iOS: "27.0"
   createIntermediateGroups: true
+  # English is the development language; French is in the String Catalogs (#102). The app follows the device
+  # language and iOS's per-app language (Settings → ackshually → Language).
+  developmentLanguage: en
 packages:
   AckshuallyCore:
     path: ../Core
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    # Localizable.xcstrings / InfoPlist.xcstrings: the compiler extracts every localizable string on build;
+    # App/Scripts/strings.py syncs and checks them (CI fails on a string without French).
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
     MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
   configs:
@@ -37,6 +44,9 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleDisplayName: ackshually
+        CFBundleDevelopmentRegion: en
+        # The languages the app is in: iOS offers them under Settings → ackshually → Language.
+        CFBundleLocalizations: [en, fr]
         # From the build settings, so CI can set the build number (CURRENT_PROJECT_VERSION) per TestFlight upload.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

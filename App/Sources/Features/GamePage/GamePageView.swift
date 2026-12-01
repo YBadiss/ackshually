@@ -127,9 +127,9 @@ struct GamePageView: View {
     private var startConfirmation: (title: String, message: String)? {
         guard content.startEndsOngoing else { return nil }
         let n = content.ongoing?.questionCount ?? 0
-        return ("End \(content.ongoing?.day ?? "This")'s Session?",
-                n == 0 ? "A game has one session at a time. The new one starts with the books ticked."
-                    : "Its \(n == 1 ? "question moves" : "\(n) questions move") to Past Sessions.")
+        return (String(localized: "End the Ongoing Session?", comment: "Game page: Start Session while one is ongoing"),
+                n == 0 ? String(localized: "A game has one session at a time. The new one starts with the books ticked.", comment: "Game page dialog")
+                    : String(localized: "Its \(n) questions move to Past Sessions.", comment: "Game page dialog: the ongoing session's number of questions"))
     }
 
     /// A cover's long-press menu: Make Core / Make Add-on, Rename…, and Remove (a book goes at once, undoable; the
@@ -162,7 +162,7 @@ struct GamePageView: View {
         }
     }
 
-    private var renameTitle: String {
+    private var renameTitle: LocalizedStringKey {
         renaming == .game ? "Rename Game" : "Rename Rulebook"
     }
 
@@ -195,3 +195,5 @@ struct GamePageView: View {
 #Preview("Small iPhone, no session", traits: .fixedLayout(width: 320, height: 568)) {
     GamePageFixtures.page(GamePageFixtures.fresh).themed()
 }
+#Preview("French") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().previewInFrench() }
+#Preview("French, AX5") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().dynamicTypeSize(.accessibility5).previewInFrench() }

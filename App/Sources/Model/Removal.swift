@@ -27,16 +27,20 @@ struct Removal: Identifiable, Equatable {
     /// The bar's text: "Deleted Root", "Deleted 2 Games", "Removed Riverfolk".
     var message: String {
         switch kind {
-        case .games(let games): games.count == 1 ? "Deleted \(games[0].title)" : "Deleted \(games.count) Games"
-        case .book(let book, _, _): "Removed \(book.title)"
+        case .games(let games):
+            games.count == 1 ? String(localized: "Deleted \(games[0].title)", comment: "Undo bar after deleting a game; its name")
+                : String(localized: "Deleted \(games.count) Games", comment: "Undo bar after deleting several games")
+        case .book(let book, _, _): String(localized: "Removed \(book.title)", comment: "Undo bar after removing a rulebook from a game; its title")
         }
     }
 
     /// The undo menu's "Undo Delete Game".
     var actionName: String {
         switch kind {
-        case .games(let games): games.count == 1 ? "Delete Game" : "Delete Games"
-        case .book: "Remove Rulebook"
+        case .games(let games):
+            games.count == 1 ? String(localized: "Delete Game", comment: "Undo menu action name (“Undo Delete Game”)")
+                : String(localized: "Delete Games", comment: "Undo menu action name, several games (“Undo Delete Games”)")
+        case .book: String(localized: "Remove Rulebook", comment: "Undo menu action name (“Undo Remove Rulebook”)")
         }
     }
 }
