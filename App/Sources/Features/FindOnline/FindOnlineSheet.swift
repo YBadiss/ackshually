@@ -3,10 +3,12 @@ import AckshuallyCore
 
 /// S15 · Find Online, steps 1–3, one sheet:
 ///   1. Type or dictate a game and its expansions; the books stream in, ticked when official and current (older
-///      versions flagged and unticked); Open in Browser on each. **Download N** (the step's one action).
-///   3. **Getting N Books**: each file's steps (download → shrink → read → sort); no action but Cancel, and the
-///      confirm step comes by itself. Every file failed: **Try Again** or **Back to Results**.
-/// Step 4 (confirm) is `FoundConfirmView`. Cancel closes the sheet at every step.
+///      versions flagged and unticked); Open in Browser on each. The step's one action: the **download** icon ("3
+///      selected" under the title).
+///   3. **Getting N Books**: each file's steps (download → shrink → read → sort); no action but the close button,
+///      and the confirm step comes by itself. Every file failed: **Try Again** and **Back to Results** icons.
+/// Step 4 (confirm) is `FoundConfirmView`. The close button (×) cancels at every step. Buttons are icons, each with
+/// its VoiceOver label (owner's rule, 2026-12-01).
 struct FindOnlineSheet: View {
     var title: String
     @Binding var query: String
@@ -28,17 +30,28 @@ struct FindOnlineSheet: View {
             .background(theme.colors.groupedBackground)
             .animation(.default, value: content.rows.map(\.id))
             .navigationTitle(content.isProcessing ? content.processingTitle : title)
+            .navigationSubtitle(content.subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel, action: actions.cancel)
+                    Button(role: .cancel, action: actions.cancel)
                         .accessibilityIdentifier("findCancel")
                 }
                 if !content.isProcessing {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(content.downloadTitle, action: actions.download)
+                        Button("Download", systemImage: "arrow.down.circle", action: actions.download)
                             .disabled(!content.canDownload)
+                            .accessibilityLabel(content.downloadLabel)
                             .accessibilityIdentifier("findDownload")
+                    }
+                }
+                if content.phase == .allFailed {
+                    ToolbarItemGroup(placement: .bottomBar) {
+                        Button("Back to Results", systemImage: "arrow.uturn.backward", action: actions.backToResults)
+                            .accessibilityIdentifier("findBackToResults")
+                        Spacer()
+                        Button("Try Again", systemImage: "arrow.clockwise", action: actions.retry)
+                            .accessibilityIdentifier("findTryAgain")
                     }
                 }
             }
@@ -72,13 +85,13 @@ struct FindOnlineSheet: View {
                                      onOpen: { if let page = PreviewPage(row.book) { actions.open(page) } })
                 }
             } footer: {
-                Text("Ticked: official and current. Nothing is downloaded until Download.")
+                Text("Ticked: official and current. Nothing is downloaded until you tap the download button.")
             }
             .listRowBackground(theme.colors.card)
         }
     }
 
-    /// Step 3: each ticked file's steps; every file failed: the two ways on.
+    /// Step 3: each ticked file's steps (every file failed: the two ways on are in the bottom bar).
     @ViewBuilder private var processing: some View {
         Section {
             ForEach(content.items) { item in
@@ -88,16 +101,6 @@ struct FindOnlineSheet: View {
             if let status = content.status { Text(status).accessibilityIdentifier("processingNote") }
         }
         .listRowBackground(theme.colors.card)
-
-        if content.phase == .allFailed {
-            Section {
-                Button("Try Again", action: actions.retry)
-                    .accessibilityIdentifier("findTryAgain")
-                Button("Back to Results", action: actions.backToResults)
-                    .accessibilityIdentifier("findBackToResults")
-            }
-            .listRowBackground(theme.colors.card)
-        }
     }
 }
 

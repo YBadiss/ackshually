@@ -7,7 +7,7 @@ SCREENS.s13 = {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['The 
    ${[['#efe6d4',-11,-26,8],['#c98a3a',0,0,0],['#2f5e8c',11,26,8]].map(([c,r,x,y])=>`<div style="position:absolute;left:50%;top:${6+y}px;width:52px;height:70px;margin-left:-26px;border-radius:3px;background:${c};box-shadow:0 3px 8px rgba(0,0,0,.4);transform:translateX(${x}px) rotate(${r}deg)"></div>`).join('')}
   </div>
   <div style="position:relative;z-index:2;text-align:center;color:#fff"><b style="font-size:9.5px;display:block">Started tonight · 6 questions</b><span style="font-size:8px;opacity:.8">With Riverfolk and Underworld</span>
-   <div style="display:flex;gap:6px;justify-content:center;margin-top:7px"><span style="background:#fff;color:#5a4020;font-size:8.5px;font-weight:700;padding:4px 12px;border-radius:9px">▶ Continue</span><span style="background:rgba(255,255,255,.2);font-size:8.5px;padding:4px 12px;border-radius:9px">End</span></div></div>
+   <div style="display:flex;gap:6px;justify-content:center;margin-top:7px"><span style="background:#fff;color:#5a4020;font-size:8.5px;font-weight:700;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%">▶</span><span style="background:rgba(255,255,255,.2);font-size:8.5px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%">■</span></div></div>
   <div class="home" style="top:214px">
    <div style="font-size:11px;font-weight:700;margin-bottom:4px">New Session</div>
    <div style="display:flex;gap:6px;overflow:hidden">

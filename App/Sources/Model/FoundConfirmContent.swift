@@ -19,8 +19,8 @@ struct FoundConfirmContent: Equatable {
     /// The game's name, as the step's title.
     var title: String { stage.addsToExisting ? existingTitle ?? stage.name : group?.name ?? stage.name }
 
-    /// The one button: "Create Root", "Add 2 Books to Root", "Add a Book to Root".
-    var buttonTitle: String {
+    /// The step's confirm (the system checkmark) as VoiceOver says it: "Create Root", "Add 2 Books to Root".
+    var confirmLabel: String {
         guard stage.addsToExisting, let existingTitle else { return "Create \(title)" }
         return books.count == 1 ? "Add a Book to \(existingTitle)" : "Add \(books.count) Books to \(existingTitle)"
     }
@@ -31,6 +31,12 @@ struct FoundConfirmContent: Equatable {
         let total = books.count + stage.failed.count
         let list = stage.failed.map { "\($0.title) (\($0.message))" }.formatted(.list(type: .and))
         return "\(books.count) of \(total) ready · \(stage.failed.count) failed: \(list)"
+    }
+
+    /// Under the title, what the checkmark does: "New game · 3 books", "Adding 2 books".
+    var subtitle: String {
+        let n = books.count == 1 ? "1 book" : "\(books.count) books"
+        return stage.addsToExisting ? "Adding \(n)" : "New game · \(n)"
     }
 
     /// The header above the books: "New game" / "In My Games".

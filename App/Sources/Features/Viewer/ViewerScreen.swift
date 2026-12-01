@@ -77,7 +77,7 @@ private struct LoadedViewerScreen: View {
             .alert("Rename Game", isPresented: $renaming) {
                 TextField("Name", text: $newName)
                 Button("Rename") { onRenameGame(newName) }
-                Button("Cancel", role: .cancel) {}
+                Button(role: .cancel) {}
             }
     }
 

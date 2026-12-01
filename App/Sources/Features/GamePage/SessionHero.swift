@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The ongoing session at the top of a game page (S13): its books as a pile of covers on a backdrop taken from the
-/// top cover, "Started tonight · 6 questions", "With Riverfolk and Underworld", then Continue (white) and End. The
-/// backdrop runs up under the navigation bar. It looks the same in dark mode: its colours come from the cover.
+/// top cover, "Started tonight · 6 questions", "With Riverfolk and Underworld", then Continue (▶, white) and End (■) as icons.
+/// The backdrop runs up under the navigation bar. It looks the same in dark mode: its colours come from the cover.
 /// Landscape on a phone puts the pile beside the text.
 struct SessionHero: View {
     var session: GamePageContent.Session
@@ -66,7 +66,7 @@ struct SessionHero: View {
     private var continueButton: some View {
         Button(action: onContinue) {
             Label {
-                Text("Continue")
+                Text("Continue Session")
             } icon: {
                 if isOpening {
                     ProgressView().tint(backdrop)
@@ -74,10 +74,13 @@ struct SessionHero: View {
                     Image(systemName: "play.fill")
                 }
             }
+            .labelStyle(.iconOnly)
             .fontWeight(.semibold)
             .foregroundStyle(backdrop)
+            .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
         .tint(theme.colors.onCover)
         .disabled(isOpening)
         .accessibilityValue(isOpening ? "Opening the rulebooks" : "")
@@ -85,11 +88,15 @@ struct SessionHero: View {
     }
 
     private var endButton: some View {
-        Button("End", action: onEnd)
-            .buttonStyle(.bordered)
-            .tint(theme.colors.onCover)
-            .accessibilityLabel("End Session")
-            .accessibilityIdentifier("endSession")
+        Button(action: onEnd) {
+            Label("End Session", systemImage: "stop.fill")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .tint(theme.colors.onCover)
+        .accessibilityIdentifier("endSession")
     }
 }
 

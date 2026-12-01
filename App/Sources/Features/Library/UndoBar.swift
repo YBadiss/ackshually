@@ -16,7 +16,8 @@ struct UndoBar: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onUndo) {
-                Text("Undo")
+                Label("Undo", systemImage: "arrow.uturn.backward")
+                    .labelStyle(.iconOnly)
                     .font(theme.font.undoBar.weight(.semibold))
                     .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
                     .contentShape(.rect)

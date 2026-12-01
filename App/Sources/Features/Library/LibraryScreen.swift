@@ -58,7 +58,7 @@ struct LibraryScreen: View {
         .alert("Rename Game", isPresented: $isRenaming, presenting: renaming) { game in
             TextField("Name", text: $newName)
                 .accessibilityIdentifier("renameGameField")
-            Button("Cancel", role: .cancel) {}
+            Button(role: .cancel) {}
             Button("Rename") { library.renameGame(game.id, to: newName) }
         }
         .environment(library)

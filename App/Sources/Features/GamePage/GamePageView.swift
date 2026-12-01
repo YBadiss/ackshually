@@ -74,7 +74,7 @@ struct GamePageView: View {
         .alert(renameTitle, item: $renaming) { target in
             TextField("Name", text: $newName)
             Button("Rename") { rename(target) }
-            Button("Cancel", role: .cancel) {}
+            Button(role: .cancel) {}
         }
         .accessibilityIdentifier("gamePage")
     }
