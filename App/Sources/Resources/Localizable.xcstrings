@@ -777,6 +777,28 @@
         }
       }
     },
+    "Can't download from that address": {
+      "comment": "Find Online: a private or local address",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement impossible depuis cette adresse"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "comment": "Find Online: the download was cancelled",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulé"
+          }
+        }
+      }
+    },
     "Choose Files": {
       "localizations": {
         "fr": {
@@ -892,6 +914,17 @@
         }
       }
     },
+    "Couldn't process it. Try again.": {
+      "comment": "Find Online: a book's processing failed",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de le traiter. Réessayez."
+          }
+        }
+      }
+    },
     "Couldn't reach the ackshually server. Try again in a moment.": {
       "comment": "Answer error",
       "localizations": {
@@ -899,6 +932,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre le serveur ackshually. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Couldn't reach the site": {
+      "comment": "Find Online: download error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre le site"
           }
         }
       }
@@ -1211,6 +1255,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abandonner ces règles ?"
+          }
+        }
+      }
+    },
+    "Doesn't look like %@'s rules": {
+      "comment": "Find Online: the PDF isn't this game's rulebook; the game's name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça ne ressemble pas aux règles de %@"
           }
         }
       }
@@ -2204,6 +2259,39 @@
         }
       }
     },
+    "Not a PDF": {
+      "comment": "Find Online: the link isn't a PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas un PDF"
+          }
+        }
+      }
+    },
+    "Not a readable PDF": {
+      "comment": "Find Online: the PDF couldn't be read",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF illisible"
+          }
+        }
+      }
+    },
+    "Not a web address": {
+      "comment": "Find Online: a row's link can't be downloaded",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse web invalide"
+          }
+        }
+      }
+    },
     "Not added. Long-press one to add it to a game.": {
       "localizations": {
         "fr": {
@@ -2221,6 +2309,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non couvert par les règles"
+          }
+        }
+      }
+    },
+    "Not from the publisher": {
+      "comment": "Find Online: the link is a re-host, not the publisher's site",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas sur le site de l’éditeur"
           }
         }
       }
@@ -3336,6 +3435,28 @@
         }
       }
     },
+    "The download was cut off": {
+      "comment": "Find Online: download error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le téléchargement a été interrompu"
+          }
+        }
+      }
+    },
+    "The file is gone from the site": {
+      "comment": "Find Online: 404 on the publisher's site",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’est plus sur le site"
+          }
+        }
+      }
+    },
     "The sample rulebook still gets demo answers. Your own rulebooks need an access token (Developer, below).": {
       "comment": "Settings, debug builds",
       "localizations": {
@@ -3369,6 +3490,17 @@
         }
       }
     },
+    "The search stopped early. Try again.": {
+      "comment": "Find Online: the search ended before its results",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche s’est arrêtée trop tôt. Réessayez."
+          }
+        }
+      }
+    },
     "The server couldn't reach Claude. Try again in a moment.": {
       "comment": "Answer error",
       "localizations": {
@@ -3398,6 +3530,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le serveur a refusé votre jeton d’accès. Il est peut-être mal saisi ou révoqué : vérifiez-le dans Réglages."
+          }
+        }
+      }
+    },
+    "The site answered %@": {
+      "comment": "Find Online: the site's HTTP status code",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le site a répondu %@"
+          }
+        }
+      }
+    },
+    "The site doesn't allow app downloads. Open it in the browser.": {
+      "comment": "Find Online: the site blocks downloads that aren't a person's",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le site n’autorise pas le téléchargement par une app. Ouvrez-le dans le navigateur."
+          }
+        }
+      }
+    },
+    "The site took too long": {
+      "comment": "Find Online: download error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le site a mis trop de temps à répondre"
           }
         }
       }
@@ -3483,6 +3648,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce soir"
+          }
+        }
+      }
+    },
+    "Too big (over %@ MB)": {
+      "comment": "Find Online: the PDF is over the size cap, in megabytes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop volumineux (plus de %@ Mo)"
           }
         }
       }
@@ -3576,6 +3752,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trop de questions à la fois. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Too many redirects": {
+      "comment": "Find Online: download error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop de redirections"
           }
         }
       }

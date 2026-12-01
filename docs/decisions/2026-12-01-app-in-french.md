@@ -20,8 +20,11 @@
 - **Not translated:**
   - Answers: they follow the question's language. The demo answer is the English sample's.
   - The engine's diagnostics in Answer Details (match details, JSON).
-  - Server text the app shows as is: Find Online's row notes and server error messages. Server errors move to codes in the next PR, see below.
-- **Server errors:** the server sends a stable `code` with every error and failed step, and the app maps codes to localized strings. Any frontend can do the same, and the server needs no `Accept-Language`. The English `message` stays as a fallback for older apps and unknown codes.
+  - Find Online's row notes: the model writes them.
+- **Server errors are codes, not text.** The server sends a stable `code` (and `params`) with every Find Online failure, and the app maps the code to its own localized text (`ServerErrorText`). Any frontend can do the same, and the server needs no `Accept-Language`.
+  - The codes: `FetchCode` in `Server/src/find/download.ts` (`not_pdf`, `wrong_game` {game}, `too_big` {maxMB}, `site_blocked`, `site_error` {status}…), plus `failed`, `bad_request` and `search_stopped`.
+  - HTTP errors carry `error.code` too (`rate_limited`, `daily_limit`). The app already maps those by status.
+  - The English `message` stays, as the fallback for an older app or a code the app doesn't know yet.
 - **Checks:**
   - `App/Scripts/strings.py check <DerivedData>` runs in CI's Unit job and takes under a second. It syncs the build's extracted strings into a copy of the catalog, and fails on a string not in the catalog, a stale one, or one without French.
   - `strings.py sync` updates the catalog after a change.

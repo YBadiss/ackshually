@@ -179,6 +179,16 @@ describe('download guard', () => {
     it('reports a missing file', () => refused('/gone', /gone/))
     it('says to open a bot-checked site in the browser', () =>
       assert.rejects(downloadPDF(base + '/blocked', opts), (e: FetchRefused) => e.openInBrowser && /Open it in Safari/.test(e.userMessage)))
+    it('gives every refusal a stable code for the app to translate (#102)', async () => {
+      const code = (path: string) => downloadPDF(base + path, opts).then(() => 'ok', (e: FetchRefused) => ({ code: e.code, params: e.params }))
+      assert.deepEqual(await code('/page'), { code: 'not_pdf', params: {} })
+      assert.deepEqual(await code('/gone'), { code: 'file_gone', params: {} })
+      assert.deepEqual(await code('/blocked'), { code: 'site_blocked', params: {} })
+      assert.deepEqual(await code('/loop'), { code: 'too_many_redirects', params: {} })
+      const big = await code('/big')
+      assert.equal(typeof big === 'object' && big.code, 'too_big')
+      assert.equal(typeof big === 'object' && typeof big.params.maxMB, 'number')
+    })
   })
 })
 
@@ -399,18 +409,22 @@ describe('find online routes', () => {
 
   it('reports where an import stopped, with the row\'s message', async () => {
     let { lines } = await importBook({ url: `${siteBase}/page`, game: 'Azul' })
-    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', message: 'Not a PDF', openInBrowser: false })
+    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', code: 'not_pdf', params: {}, message: 'Not a PDF', openInBrowser: false })
     ;({ lines } = await importBook({ url: `${siteBase}/rules.pdf`, game: 'Azul', title: 'Azul Rulebook' }))
-    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', message: "Doesn't look like Azul's rules", openInBrowser: false })
+    assert.deepEqual(lines.at(-1), { step: 'failed', at: 'download', code: 'wrong_game', params: { game: 'Azul' }, message: "Doesn't look like Azul's rules", openInBrowser: false })
     ;({ lines } = await importBook({ url: 'http://10.0.0.1/rules.pdf', game: 'Azul' }))
     assert.equal(lines.at(-1).step, 'failed')
     assert.equal((await fetch(`${base}/v1/rulebooks/import`, { method: 'POST', headers: auth, body: '{}' })).status, 400)
   })
 
   it('fails a row with a short message: not a PDF, wrong book, private address', async () => {
-    const msg = async (r: Response) => ({ status: r.status, message: ((await r.json()) as { error: { message: string } }).error.message })
-    assert.deepEqual(await msg(await fetchBook({ url: `${siteBase}/page`, game: 'Azul' })), { status: 422, message: 'Not a PDF' })
-    assert.deepEqual(await msg(await fetchBook({ url: `${siteBase}/rules.pdf`, game: 'Azul', title: 'Azul Rulebook' })), { status: 422, message: "Doesn't look like Azul's rules" })
+    const msg = async (r: Response) => {
+      const { error } = (await r.json()) as { error: { message: string; code?: string } }
+      return { status: r.status, code: error.code, message: error.message }
+    }
+    assert.deepEqual(await msg(await fetchBook({ url: `${siteBase}/page`, game: 'Azul' })), { status: 422, code: 'not_pdf', message: 'Not a PDF' })
+    assert.deepEqual(await msg(await fetchBook({ url: `${siteBase}/rules.pdf`, game: 'Azul', title: 'Azul Rulebook' })),
+      { status: 422, code: 'wrong_game', message: "Doesn't look like Azul's rules" })
     assert.equal((await fetchBook({ url: 'http://10.0.0.1/rules.pdf', game: 'Azul' })).status, 400)
     assert.equal((await fetchBook({ url: 'file:///etc/passwd' })).status, 400)
     assert.equal((await fetchBook({})).status, 400)

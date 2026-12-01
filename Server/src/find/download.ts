@@ -13,17 +13,30 @@ import { hostOf, isBlockedHost } from './rows.ts'
 //   - at most `maxRedirects` redirects, each checked like the first URL; one overall timeout;
 //   - the body is read up to `maxBytes`, and must start like a PDF (`%PDF-` in its first 1 KB).
 
+/** Why a row was refused, as a stable code the app maps to its own (localized) text (#102); `FETCH_CODES` lists them.
+ *  The English `userMessage` stays for older apps and logs. */
+export type FetchCode =
+  | 'bad_url' | 'not_publisher' | 'blocked_address' | 'cancelled' | 'site_timeout' | 'site_unreachable'
+  | 'too_many_redirects' | 'site_blocked' | 'file_gone' | 'site_error' | 'too_big' | 'not_pdf' | 'cut_off'
+  | 'unreadable_pdf' | 'wrong_game'
+
 export class FetchRefused extends Error {
-  /** Short, shown on the row in the app. */
+  /** Stable, for the app to show in its own language. */
+  readonly code: FetchCode
+  /** What the code's text needs: `status` (site_error), `maxMB` (too_big), `game` (wrong_game). */
+  readonly params: Record<string, string | number>
+  /** Short, in English: the fallback shown by apps that don't know the code. */
   readonly userMessage: string
   readonly status: number
   /** The link still works in a browser (the site blocks downloads that aren't a person's). */
   readonly openInBrowser: boolean
-  constructor(userMessage: string, status = 422, detail?: string, openInBrowser = false) {
-    super(detail ?? userMessage)
+  constructor(code: FetchCode, userMessage: string, status = 422, o: { detail?: string; openInBrowser?: boolean; params?: Record<string, string | number> } = {}) {
+    super(o.detail ?? userMessage)
+    this.code = code
+    this.params = o.params ?? {}
     this.userMessage = userMessage
     this.status = status
-    this.openInBrowser = openInBrowser
+    this.openInBrowser = o.openInBrowser ?? false
   }
 }
 
@@ -101,16 +114,16 @@ export function checkURL(raw: string, allowed: (a: string) => boolean = isPublic
   try {
     url = new URL(raw)
   } catch {
-    throw new FetchRefused('Not a web address', 400)
+    throw new FetchRefused('bad_url', 'Not a web address', 400)
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new FetchRefused('Only web addresses (http, https)', 400)
-  if (url.username || url.password) throw new FetchRefused('Not a plain web address', 400)
-  if (url.port && url.port !== (url.protocol === 'https:' ? '443' : '80') && allowed === isPublicAddress) throw new FetchRefused('Not a plain web address', 400)
-  if (isBlockedHost(hostOf(url))) throw new FetchRefused('Not from the publisher', 422)
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new FetchRefused('bad_url', 'Only web addresses (http, https)', 400)
+  if (url.username || url.password) throw new FetchRefused('bad_url', 'Not a plain web address', 400)
+  if (url.port && url.port !== (url.protocol === 'https:' ? '443' : '80') && allowed === isPublicAddress) throw new FetchRefused('bad_url', 'Not a plain web address', 400)
+  if (isBlockedHost(hostOf(url))) throw new FetchRefused('not_publisher', 'Not from the publisher', 422)
   const literal = url.hostname.replace(/^\[|\]$/g, '')
-  if (isIP(literal) && !allowed(literal)) throw new FetchRefused("Can't download from that address", 400, `private address ${literal}`)
+  if (isIP(literal) && !allowed(literal)) throw new FetchRefused('blocked_address', "Can't download from that address", 400, { detail: `private address ${literal}` })
   if (/^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(url.hostname) && allowed === isPublicAddress) {
-    throw new FetchRefused("Can't download from that address", 400, `local name ${url.hostname}`)
+    throw new FetchRefused('blocked_address', "Can't download from that address", 400, { detail: `local name ${url.hostname}` })
   }
   return url
 }
@@ -156,28 +169,30 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
       res = await get(url, allowed, signal)
     } catch (e) {
       const code = (e as { code?: string }).code
-      if (code === 'EBLOCKED') throw new FetchRefused("Can't download from that address", 400, String(e))
-      if (o.signal?.aborted) throw new FetchRefused('Cancelled', 499)
-      if (signal.aborted) throw new FetchRefused('The site took too long', 504)
-      throw new FetchRefused("Couldn't reach the site", 502, String(e))
+      if (code === 'EBLOCKED') throw new FetchRefused('blocked_address', "Can't download from that address", 400, { detail: String(e) })
+      if (o.signal?.aborted) throw new FetchRefused('cancelled', 'Cancelled', 499)
+      if (signal.aborted) throw new FetchRefused('site_timeout', 'The site took too long', 504)
+      throw new FetchRefused('site_unreachable', "Couldn't reach the site", 502, { detail: String(e) })
     }
     const status = res.statusCode ?? 0
     if (status >= 300 && status < 400 && res.headers.location) {
       res.resume()
-      if (hop >= o.maxRedirects) throw new FetchRefused('Too many redirects', 502)
+      if (hop >= o.maxRedirects) throw new FetchRefused('too_many_redirects', 'Too many redirects', 502)
       url = checkURL(new URL(res.headers.location, url).toString(), allowed)
       continue
     }
     if (status !== 200) {
       res.resume()
       // Bot checks (Cloudflare's challenge, a plain 401/403): the user can still open the link in the browser.
-      if (status === 401 || status === 403 || status === 429 || res.headers['cf-mitigated']) throw new FetchRefused("The site doesn't allow app downloads. Open it in Safari", 502, `blocked ${status}`, true)
-      throw new FetchRefused(status === 404 || status === 410 ? 'The file is gone from the site' : `The site answered ${status}`, 502)
+      if (status === 401 || status === 403 || status === 429 || res.headers['cf-mitigated']) throw new FetchRefused('site_blocked', "The site doesn't allow app downloads. Open it in Safari", 502, { detail: `blocked ${status}`, openInBrowser: true })
+      throw status === 404 || status === 410
+        ? new FetchRefused('file_gone', 'The file is gone from the site', 502)
+        : new FetchRefused('site_error', `The site answered ${status}`, 502, { params: { status } })
     }
     const declared = Number(res.headers['content-length'] ?? 0)
     if (declared > o.maxBytes) {
       res.destroy()
-      throw new FetchRefused(tooBig(o.maxBytes), 413)
+      throw tooBig(o.maxBytes)
     }
     const chunks: Buffer[] = []
     let size = 0
@@ -187,7 +202,7 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
         size += chunk.length
         if (size > o.maxBytes) {
           res.destroy()
-          throw new FetchRefused(tooBig(o.maxBytes), 413)
+          throw tooBig(o.maxBytes)
         }
         chunks.push(chunk)
         o.onProgress?.(size, declared)
@@ -196,23 +211,26 @@ export async function downloadPDF(raw: string, o: DownloadOptions): Promise<Down
           checked = true
           if (!isPDF(Buffer.concat(chunks))) {
             res.destroy()
-            throw new FetchRefused('Not a PDF', 422)
+            throw new FetchRefused('not_pdf', 'Not a PDF', 422)
           }
         }
       }
     } catch (e) {
       if (e instanceof FetchRefused) throw e
-      if (o.signal?.aborted) throw new FetchRefused('Cancelled', 499)
-      if (signal.aborted) throw new FetchRefused('The site took too long', 504)
-      throw new FetchRefused('The download was cut off', 502, String(e))
+      if (o.signal?.aborted) throw new FetchRefused('cancelled', 'Cancelled', 499)
+      if (signal.aborted) throw new FetchRefused('site_timeout', 'The site took too long', 504)
+      throw new FetchRefused('cut_off', 'The download was cut off', 502, { detail: String(e) })
     }
     const bytes = new Uint8Array(Buffer.concat(chunks))
-    if (!isPDF(bytes)) throw new FetchRefused('Not a PDF', 422)
+    if (!isPDF(bytes)) throw new FetchRefused('not_pdf', 'Not a PDF', 422)
     return { bytes, finalURL: url.toString() }
   }
 }
 
-const tooBig = (max: number): string => `Too big (over ${Math.round(max / 1024 / 1024)} MB)`
+const tooBig = (max: number): FetchRefused => {
+  const maxMB = Math.round(max / 1024 / 1024)
+  return new FetchRefused('too_big', `Too big (over ${maxMB} MB)`, 413, { params: { maxMB } })
+}
 
 /** `%PDF-` within the first 1 KB (the spec allows leading junk). */
 export function isPDF(bytes: Uint8Array): boolean {

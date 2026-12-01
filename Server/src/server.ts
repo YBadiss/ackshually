@@ -23,10 +23,12 @@ import { filterBetas, validate, ValidationError } from './validate.ts'
 // Anthropic wire format itself, so re-serialising SDK events would only add a way to drift.
 
 /** Error in Anthropic's shape, so the app's existing error handling shows it. */
-function sendError(res: ServerResponse, status: number, type: string, message: string, headers: Record<string, string> = {}): void {
+/** Anthropic's error shape, plus an optional stable `code` (and `params`) the app shows in its own language (#102). */
+function sendError(res: ServerResponse, status: number, type: string, message: string, headers: Record<string, string> = {},
+                   o: { code?: string; params?: Record<string, string | number> } = {}): void {
   if (res.headersSent) return void res.end()
   res.writeHead(status, { 'content-type': 'application/json', ...headers })
-  res.end(JSON.stringify({ type: 'error', error: { type, message } }))
+  res.end(JSON.stringify({ type: 'error', error: { type, message, ...(o.code ? { code: o.code } : {}), ...(o.params ? { params: o.params } : {}) } }))
 }
 
 class TooLarge extends Error {}
@@ -140,14 +142,14 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   async function authRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const ip = clientIP(req)
     const wait = auth.limit(ip)
-    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
+    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     try {
       const body = await auth.handle(path, () => readJSON(req, 64 * 1024), ip)
       if (!body) return sendError(res, 404, 'not_found_error', 'Not found')
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(body))
     } catch (e) {
-      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message)
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
       throw e
     }
   }
@@ -161,16 +163,16 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     // and searches count against the per-minute limit (Find Online downloads against their own).
     if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE') {
       const wait = (path === '/v1/rulebooks/fetch' || path === '/v1/rulebooks/import' ? fetchLimiter : limiter).take(client)
-      if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
+      if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }
     if ((path === '/v1/answer' || path === '/v1/rulebooks/search') && overDailyCap(client)) {
       log({ event: 'daily_limit', client })
-      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow")
+      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
     }
     try {
       if (!(await engine.handle(req, res, path, client))) sendError(res, 404, 'not_found_error', 'Not found')
     } catch (e) {
-      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message)
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
       throw e
     }
   }
@@ -183,11 +185,11 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
 
     const wait = limiter.take(client)
     if (wait > 0) {
-      return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) })
+      return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }
     if (overDailyCap(client)) {
       log({ event: 'daily_limit', client })
-      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow")
+      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
     }
 
     let body: Buffer
