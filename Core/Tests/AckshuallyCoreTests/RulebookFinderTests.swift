@@ -84,7 +84,7 @@ final class RulebookFinderTests: XCTestCase {
     func testAnErrorLineEndsTheSearch() {
         var p = FindLineParser()
         XCTAssertThrowsError(try p.parse(#"{"type":"error","message":"The search stopped early. Try again."}"#)) {
-            XCTAssertEqual($0 as? FindError, FindError("The search stopped early. Try again."))
+            XCTAssertEqual($0 as? FindError, FindError("The search stopped early. Try again.", code: "search_stopped"))
         }
     }
 
@@ -123,7 +123,7 @@ final class RulebookFinderTests: XCTestCase {
             for try await _ in server().search("Root") {}
             XCTFail("expected an error")
         } catch {
-            XCTAssertEqual(error as? FindError, FindError("The search stopped early. Try again."))
+            XCTAssertEqual(error as? FindError, FindError("The search stopped early. Try again.", code: "search_stopped"))
         }
     }
 
@@ -152,9 +152,9 @@ final class RulebookFinderTests: XCTestCase {
     func testFetchFailuresCarryTheRowsMessage() async throws {
         let row = try JSONDecoder().decode(FoundRulebook.self, from: Data(law.utf8))
         FindStubAPI.fetchStatus = 422
-        FindStubAPI.fetchBody = Data(#"{"type":"error","error":{"type":"invalid_request_error","message":"Not a PDF"}}"#.utf8)
+        FindStubAPI.fetchBody = Data(#"{"type":"error","error":{"type":"invalid_request_error","message":"Not a PDF","code":"not_pdf"}}"#.utf8)
         do { _ = try await server().fetch(row, game: "Root"); XCTFail() } catch {
-            XCTAssertEqual(error as? FindError, FindError("Not a PDF"))
+            XCTAssertEqual(error as? FindError, FindError("Not a PDF", code: "not_pdf"))
         }
         FindStubAPI.fetchStatus = 502
         FindStubAPI.fetchBody = Data(#"{"type":"error","error":{"type":"site_blocked","message":"The site doesn't allow app downloads. Open it in Safari"}}"#.utf8)
@@ -180,7 +180,11 @@ final class RulebookFinderTests: XCTestCase {
         XCTAssertEqual(try p.parse(#"{"step":"ready","id":"abc","pages":32,"bytes":6700000}"#), .ready(id: "abc", pages: 32, bytes: 6_700_000))
         XCTAssertTrue(p.isReady)
         XCTAssertThrowsError(try p.parse(#"{"step":"failed","at":"download","message":"Not a PDF","openInBrowser":false}"#)) {
-            XCTAssertEqual($0 as? ImportFailure, ImportFailure(step: .download, message: "Not a PDF"))
+            XCTAssertEqual($0 as? ImportFailure, ImportFailure(step: .download, message: "Not a PDF", code: "failed"), "an older server: no code")
+        }
+        // #102: the code and its params, for the app's own text.
+        XCTAssertThrowsError(try p.parse(#"{"step":"failed","at":"download","code":"too_big","params":{"maxMB":60},"message":"Too big (over 60 MB)","openInBrowser":false}"#)) {
+            XCTAssertEqual($0 as? ImportFailure, ImportFailure(step: .download, message: "Too big (over 60 MB)", code: "too_big", params: ["maxMB": "60"]))
         }
     }
 

@@ -223,7 +223,7 @@ final class FindOnlineModel {
         } catch is CancellationError {
             return
         } catch let f as ImportFailure {
-            fail(id, f)
+            fail(id, f.localized)
         } catch {
             guard !Task.isCancelled else { return }
             fail(id, ImportFailure(step: current(id) ?? .download, message: Self.message(for: error)))
@@ -297,8 +297,8 @@ final class FindOnlineModel {
     }
 
     static func message(for error: Error) -> String {
-        if let e = error as? FindError { return e.message }
-        if let e = error as? ImportFailure { return e.message }
+        if let e = error as? FindError { return e.localizedMessage }
+        if let e = error as? ImportFailure { return e.localized.message }
         if let e = error as? ClaudeAPIError {
             if e.status == 429 {
                 return e.retryAfter == nil ? String(localized: "Today's limit is reached. Try again tomorrow.", comment: "Find Online: the server's daily cap")

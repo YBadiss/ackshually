@@ -1,4 +1,5 @@
 import XCTest
+import AckshuallyCore
 @testable import Ackshually
 
 /// The String Catalog as the app resolves it (#102): French is in the bundle, plurals pick the right variant in both
@@ -46,5 +47,17 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(fr("Add \(3) Books to \("Root")"), "Ajouter 3 livrets à Root")
         XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(1) more"), "Avec Riverfolk, Underworld et 1 autre")
         XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(4) more"), "Avec Riverfolk, Underworld et 4 autres")
+    }
+
+    /// #102: the server sends a code (and its params); the app says it in its language, and keeps the server's English
+    /// for a code it doesn't know (a newer server).
+    func testServerErrorCodesBecomeTheAppsText() {
+        let wrong = ImportFailure(step: .download, message: "server text", code: "wrong_game", params: ["game": "Azul"])
+        XCTAssertEqual(wrong.localized.message, String(localized: "Doesn't look like \("Azul")'s rules"))
+        XCTAssertNotEqual(wrong.localized.message, "server text")
+        XCTAssertEqual(ImportFailure(step: .download, message: "Something new", code: "brand_new").localized.message, "Something new")
+        XCTAssertEqual(ImportFailure(step: .download, message: "Older server").localized.message, "Older server")
+        XCTAssertEqual(fr("Too big (over \("60") MB)"), "Trop volumineux (plus de 60 Mo)")
+        XCTAssertEqual(FindError("x", code: "search_stopped").localizedMessage, String(localized: "The search stopped early. Try again."))
     }
 }

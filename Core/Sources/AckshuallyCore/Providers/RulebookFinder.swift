@@ -84,13 +84,19 @@ public enum FindEvent: Equatable, Sendable {
 }
 
 public struct FindError: Error, Equatable, Sendable, CustomStringConvertible {
-    /// Short, for the screen.
+    /// Short, in English (the server's): the fallback when the app doesn't know `code`.
     public var message: String
+    /// The server's stable code for it (`search_stopped`, `not_pdf`…), which the app shows in its own language (#102).
+    public var code: String?
+    /// What the code's text needs (`game`, `maxMB`, `status`).
+    public var params: [String: String]
     /// The site refuses downloads that aren't a person's: the link still opens in Safari.
     public var openInBrowser: Bool
 
-    public init(_ message: String, openInBrowser: Bool = false) {
+    public init(_ message: String, code: String? = nil, params: [String: String] = [:], openInBrowser: Bool = false) {
         self.message = message
+        self.code = code
+        self.params = params
         self.openInBrowser = openInBrowser
     }
 
@@ -100,6 +106,12 @@ public struct FindError: Error, Equatable, Sendable, CustomStringConvertible {
 /// The server's NDJSON lines → `FindEvent`s. A line that isn't valid JSON, or a row that doesn't decode, is skipped
 /// (the rest of the search still shows); an `error` line ends the search.
 public struct FindLineParser: Sendable {
+    /// A server event's `params` as strings (numbers too: they only fill in text).
+    static func params(_ value: Any?) -> [String: String] {
+        guard let d = value as? [String: Any] else { return [:] }
+        return d.mapValues { v in (v as? String) ?? (v as? NSNumber)?.stringValue ?? "\(v)" }
+    }
+
     public private(set) var skipped = 0
     public private(set) var finished = false
 
@@ -128,7 +140,8 @@ public struct FindLineParser: Sendable {
             finished = true
             return .done(rows: obj["rows"] as? Int ?? 0)
         case "error":
-            throw FindError(obj["message"] as? String ?? "The search stopped early. Try again.")
+            throw FindError(obj["message"] as? String ?? "The search stopped early. Try again.", code: obj["code"] as? String ?? "search_stopped",
+                            params: Self.params(obj["params"]))
         default:
             return nil
         }
@@ -171,7 +184,7 @@ extension RulebookServer {
                     for try await line in bytes.lines {
                         if let event = try parser.parse(line) { continuation.yield(event) }
                     }
-                    if !parser.finished { throw FindError("The search stopped early. Try again.") }
+                    if !parser.finished { throw FindError("The search stopped early. Try again.", code: "search_stopped") }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -206,7 +219,9 @@ extension RulebookServer {
         guard status == 200 else {
             let error = ClaudeAPIError(status: status, body: String(decoding: data, as: UTF8.self))
             if status == 401 || status == 429 || status >= 500 && error.errorType == "api_error" { throw error }
-            throw FindError(error.message ?? "Couldn't download it", openInBrowser: error.errorType == "site_blocked")
+            let body = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? [String: Any]
+            throw FindError(error.message ?? "Couldn't download it", code: body?["code"] as? String ?? "failed",
+                            params: FindLineParser.params(body?["params"]), openInBrowser: error.errorType == "site_blocked")
         }
         progress(1)
         let id = http?.value(forHTTPHeaderField: "x-rulebook-id") ?? Self.id(of: data)
@@ -253,13 +268,20 @@ public struct SortedBook: Equatable, Sendable {
 public struct ImportFailure: Error, Equatable, Sendable, CustomStringConvertible {
     public enum Step: String, CaseIterable, Sendable { case download, shrink, read, sort }
     public var step: Step
+    /// Short, in English (the server's), or the app's own localized text once it has mapped `code`.
     public var message: String
+    /// The server's stable code (`not_pdf`, `wrong_game`, `too_big`…), shown in the app's language (#102).
+    public var code: String?
+    /// What the code's text needs (`game`, `maxMB`, `status`).
+    public var params: [String: String]
     /// The site refuses downloads that aren't a person's: the link still opens in the browser.
     public var openInBrowser: Bool
 
-    public init(step: Step, message: String, openInBrowser: Bool = false) {
+    public init(step: Step, message: String, code: String? = nil, params: [String: String] = [:], openInBrowser: Bool = false) {
         self.step = step
         self.message = message
+        self.code = code
+        self.params = params
         self.openInBrowser = openInBrowser
     }
 
@@ -293,6 +315,7 @@ public struct ImportLineParser: Sendable {
         case "failed":
             throw ImportFailure(step: ImportFailure.Step(rawValue: o["at"] as? String ?? "") ?? .download,
                                 message: o["message"] as? String ?? "Couldn't process it. Try again.",
+                                code: o["code"] as? String ?? "failed", params: FindLineParser.params(o["params"]),
                                 openInBrowser: o["openInBrowser"] as? Bool ?? false)
         default: return nil
         }
@@ -324,7 +347,7 @@ extension RulebookServer {
                     for try await line in bytes.lines {
                         if let e = try parser.parse(line) { continuation.yield(e) }
                     }
-                    if !parser.isReady { throw ImportFailure(step: .download, message: "It stopped early. Try again.") }
+                    if !parser.isReady { throw ImportFailure(step: .download, message: "It stopped early. Try again.", code: "stopped_early") }
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

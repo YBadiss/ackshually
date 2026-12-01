@@ -46,7 +46,7 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
 //   POST /v1/rulebooks/search     {query, language?} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
-//                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", message})
+//                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", code, message})
 //   POST /v1/rulebooks/fetch      {url, game?, title?} → the PDF (application/pdf; x-rulebook-id: its sha256,
 //                                 x-rulebook-pages, x-ocr-state, x-rulebook-language), downloaded by the server, checked, shrunk when big
 //                                 and stored like an upload (the id is that of the bytes sent back); or an error with
@@ -56,16 +56,22 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 from, to} or {step: "shrink", skipped: true}, {step: "read", done: false}…,
 //                                 {step: "sorted", game, role, title, firstPages, language}, {step: "ready", id, pages,
 //                                 bytes, language};
-//                                 or {step: "failed", at, message, openInBrowser}. The bytes are then at
+//                                 or {step: "failed", at, code, params, message, openInBrowser}: `code` (FetchCode, find/download.ts)
+//                                 is for the app to say in its language; `message` is the English fallback. The bytes are then at
 //                                 GET /v1/rulebooks/<id>/pdf. Hanging up stops it and forgets the book.
 
 export class HttpError extends Error {
   readonly status: number
   readonly type: string
-  constructor(status: number, type: string, message: string) {
+  /** A stable code (and what its text needs) the app shows in its own language (#102); `message` is the English fallback. */
+  readonly code?: string
+  readonly params?: Record<string, string | number>
+  constructor(status: number, type: string, message: string, o: { code?: string; params?: Record<string, string | number> } = {}) {
     super(message)
     this.status = status
     this.type = type
+    this.code = o.code
+    this.params = o.params
   }
 }
 
@@ -652,7 +658,7 @@ export class EngineRoutes {
           res.end(body)
         } else {
           status = 502
-          await write({ type: 'error', message: 'The search stopped early. Try again.' })
+          await write({ type: 'error', code: 'search_stopped', message: 'The search stopped early. Try again.' })
         }
       }
       this.deps.log({ event: 'search_error', client, error: String(e).slice(0, 300) })
@@ -695,12 +701,12 @@ export class EngineRoutes {
     try {
       rulebook = await this.parsed.get(pdf)
     } catch {
-      throw new FetchRefused('Not a readable PDF', 422)
+      throw new FetchRefused('unreadable_pdf', 'Not a readable PDF', 422)
     }
     const firstPages = rulebook.pageTexts.slice(0, 2).join(' ')
     if (names.length > 0 && !matchesBook(names, firstPages, finalURL) && !matchesBook(names, firstPages, url)) {
       this.deps.log({ event: 'fetch_refused', client, reason: 'title mismatch' })
-      throw new FetchRefused(`Doesn't look like ${names[0]}'s rules`, 422)
+      throw new FetchRefused('wrong_game', `Doesn't look like ${names[0]}'s rules`, 422, { params: { game: names[0] ?? '' } })
     }
     return { pdf, rulebook, finalURL }
   }
@@ -713,7 +719,7 @@ export class EngineRoutes {
       got = await this.download(b, client)
     } catch (e) {
       // `site_blocked`: the app offers to open the link in the browser instead.
-      if (e instanceof FetchRefused) throw new HttpError(e.status, e.openInBrowser ? 'site_blocked' : 'invalid_request_error', e.userMessage)
+      if (e instanceof FetchRefused) throw new HttpError(e.status, e.openInBrowser ? 'site_blocked' : 'invalid_request_error', e.userMessage, { code: e.code, params: e.params })
       throw e
     }
     const downloaded = got.pdf.length
@@ -781,12 +787,12 @@ export class EngineRoutes {
       this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: got.pdf.length, keptBytes: shrunk.pdf.length, pages: shrunk.rulebook.pageCount, source: new URL(got.finalURL).hostname, via: 'import', language })
     } catch (e) {
       if (e instanceof FetchRefused) {
-        send({ step: 'failed', at, message: e.userMessage, openInBrowser: e.openInBrowser })
+        send({ step: 'failed', at, code: e.code, params: e.params, message: e.userMessage, openInBrowser: e.openInBrowser })
       } else if (e instanceof HttpError) {
-        send({ step: 'failed', at, message: e.message, openInBrowser: false })
+        send({ step: 'failed', at, code: 'bad_request', message: e.message, openInBrowser: false })
       } else {
         this.deps.log({ event: 'import_error', client, at, error: String(e).slice(0, 300) })
-        send({ step: 'failed', at, message: "Couldn't process it. Try again.", openInBrowser: false })
+        send({ step: 'failed', at, code: 'failed', message: "Couldn't process it. Try again.", openInBrowser: false })
       }
     } finally {
       // Cancelled once it was stored: forget it again.
