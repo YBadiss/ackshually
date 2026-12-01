@@ -9,15 +9,42 @@ public struct LibraryBook: Codable, Hashable, Sendable, Identifiable {
     /// Add-ons: ticked the last time the game was played, so the "Playing with" list starts from there.
     /// Ignored for core books, which are always in play.
     public var ticked: Bool
+    /// The book's language (#102): an ISO 639-1 code, `BookLanguage.multi` (one book in several languages), or nil
+    /// while unknown. Set by the server's detection (only while nil) or by the user.
+    public var language: String?
 
     public var id: String { fileName }
     public var inPlay: Bool { role == .core || ticked }
 
-    public init(fileName: String, title: String, role: BookRole = .core, ticked: Bool = true) {
+    public init(fileName: String, title: String, role: BookRole = .core, ticked: Bool = true, language: String? = nil) {
         self.fileName = fileName
         self.title = title
         self.role = role
         self.ticked = ticked
+        self.language = language
+    }
+
+    /// In a session played in `language` (nil: no language chosen, every book). A book in several languages or of
+    /// unknown language belongs to every language, so it's never left out.
+    public func belongs(to language: String?) -> Bool {
+        guard let language, let mine = self.language, mine != BookLanguage.multi else { return true }
+        return mine == language
+    }
+}
+
+/// Book languages (#102).
+public enum BookLanguage {
+    /// A book written in several languages (one section each).
+    public static let multi = "multi"
+
+    /// The language codes a session can be played in, from the books' languages: each language with a core book,
+    /// in the books' order (multi and unknown books aren't a language of their own).
+    public static func playable(_ books: [LibraryBook]) -> [String] {
+        var seen: [String] = []
+        for b in books where b.role == .core {
+            if let l = b.language, l != multi, !seen.contains(l) { seen.append(l) }
+        }
+        return seen
     }
 }
 
@@ -29,13 +56,17 @@ public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
     public var added: Date
     public var lastOpened: Date
     public var books: [LibraryBook]
+    /// The language the next session is played in (#102), remembered like the add-ons' ticks; a session's own
+    /// language when it's a copy for that session (`playing`). nil: every book, whatever its language.
+    public var playLanguage: String?
 
-    public init(id: String, title: String, added: Date, lastOpened: Date, books: [LibraryBook]) {
+    public init(id: String, title: String, added: Date, lastOpened: Date, books: [LibraryBook], playLanguage: String? = nil) {
         self.id = id
         self.title = title
         self.added = added
         self.lastOpened = lastOpened
         self.books = books
+        self.playLanguage = playLanguage
     }
 
     /// A game with one core book (the file name is its id).
@@ -49,9 +80,29 @@ public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
     public var addOns: [LibraryBook] { books.filter { $0.role == .addOn } }
     /// Only games with add-ons ask what you play with (S13).
     public var hasAddOns: Bool { books.contains { $0.role == .addOn } }
-    /// Core books and ticked add-ons, in the user's order: what answers use.
-    public var booksInPlay: [LibraryBook] { books.filter(\.inPlay) }
-    public var notInPlay: [LibraryBook] { books.filter { !$0.inPlay } }
+    /// Core books and ticked add-ons of the language played, in the user's order: what answers use.
+    public var booksInPlay: [LibraryBook] { books.filter { $0.inPlay && $0.belongs(to: playLanguage) } }
+    /// Unticked add-ons of the language played (books in other languages aren't part of the session at all).
+    public var notInPlay: [LibraryBook] { books.filter { !$0.inPlay && $0.belongs(to: playLanguage) } }
+
+    /// The languages a session can be played in (#102): each with at least one core book.
+    public var languages: [String] { BookLanguage.playable(books) }
+
+    /// The language the next session is played in: the one chosen last if it's still one of the game's, else the
+    /// first of `preferred` (the device's languages) the game has, else its first. nil for a game with no known
+    /// language.
+    public func nextLanguage(preferring preferred: [String] = []) -> String? {
+        let langs = languages
+        if let l = playLanguage, langs.contains(l) { return l }
+        return preferred.first { langs.contains($0) } ?? langs.first
+    }
+
+    /// The game as the next session would play it: `playLanguage` resolved (`nextLanguage`).
+    public func forNextSession(preferring preferred: [String] = []) -> LibraryEntry {
+        var g = self
+        g.playLanguage = nextLanguage(preferring: preferred)
+        return g
+    }
     public var coreCount: Int { books.filter { $0.role == .core }.count }
 
     public func book(_ fileName: String) -> LibraryBook? { books.first { $0.fileName == fileName } }
@@ -65,7 +116,7 @@ public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
     }
 
     // Index files from before several books (version 1) have `fileName` and no `books`.
-    enum CodingKeys: String, CodingKey { case id, title, added, lastOpened, books, fileName }
+    enum CodingKeys: String, CodingKey { case id, title, added, lastOpened, books, fileName, playLanguage }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -80,6 +131,7 @@ public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
             id = try c.decodeIfPresent(String.self, forKey: .id) ?? file
             books = [LibraryBook(fileName: file, title: title)]
         }
+        playLanguage = try c.decodeIfPresent(String.self, forKey: .playLanguage)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -89,6 +141,7 @@ public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
         try c.encode(added, forKey: .added)
         try c.encode(lastOpened, forKey: .lastOpened)
         try c.encode(books, forKey: .books)
+        try c.encodeIfPresent(playLanguage, forKey: .playLanguage)
     }
 }
 
@@ -178,7 +231,7 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
     public mutating func add(_ batch: ImportBatch, at date: Date = .now) -> [String] {
         var created: [String] = []
         for g in batch.groups where !g.books.isEmpty {
-            let books = g.books.map { LibraryBook(fileName: $0.fileName, title: $0.title, role: $0.role, ticked: true) }
+            let books = g.books.map { LibraryBook(fileName: $0.fileName, title: $0.title, role: $0.role, ticked: true, language: $0.language) }
             switch g.target {
             case .existing(let id):
                 guard index(of: id) != nil else { fallthrough }
@@ -241,6 +294,26 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
             guard b.role == .addOn else { return }
             b.ticked = ticked
         }
+    }
+
+    /// The user sets a book's language (#102; nil: unknown). It's never overwritten by detection afterwards.
+    public mutating func setLanguage(_ fileName: String, in id: String, to language: String?) {
+        update(fileName, in: id) { $0.language = language }
+    }
+
+    /// The server detected a book's language (#102): kept only while the book has none, so the user's choice wins.
+    /// Returns whether it changed.
+    @discardableResult
+    public mutating func fillLanguage(_ fileName: String, _ language: String) -> Bool {
+        guard let id = game(containing: fileName)?.id, game(containing: fileName)?.book(fileName)?.language == nil else { return false }
+        update(fileName, in: id) { $0.language = language }
+        return true
+    }
+
+    /// The language picked on the game page for the next session (#102).
+    public mutating func setPlayLanguage(_ id: String, _ language: String?) {
+        guard let i = index(of: id) else { return }
+        entries[i].playLanguage = language
     }
 
     /// Drops books whose file is gone (deleted outside the app, e.g. in the Files app), then games with no

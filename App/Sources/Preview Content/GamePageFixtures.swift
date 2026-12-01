@@ -44,6 +44,8 @@ enum GamePageFixtures {
         c["harbour.pdf"] = madeUpCover("Harbour", color: 0x3D7A5A)
         c["reference.pdf"] = madeUpCover("Reference", color: 0x7A3D6B)
         c["faq.pdf"] = madeUpCover("FAQ and Errata", color: 0xF2F2F2, text: 0x333333)
+        c["loi-de-root.pdf"] = madeUpCover("La Loi de Root", color: 0xC2552B)
+        c["riviere.pdf"] = madeUpCover("La Rivière", color: 0x2B7FA8)
         return c
     }()
 
@@ -69,7 +71,7 @@ enum GamePageFixtures {
 
     static let pastSessions: [GamePageContent.Session] = [
         .init(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000b")!, day: "Saturday", detail: "Solar Expansion · 3 questions",
-              questionCount: 3),
+              questionCount: 3, language: "en"),
         .init(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000c")!, day: "14 Nov", detail: "1 question", questionCount: 1),
     ]
 
@@ -106,6 +108,32 @@ enum GamePageFixtures {
                                ongoing: bigSession, past: pastSessions)
     }
 
+    // MARK: Languages (#102)
+
+    /// "Root" with English and French books, made up for the fixtures (generated covers and text, never the real
+    /// game's pages): the French session's books.
+    static let frenchBooks: [GamePageContent.Book] = [
+        .init(fileName: "loi-de-root.pdf", title: "La Loi de Root", role: .core, inPlay: true, isLastCore: false, language: "fr"),
+        .init(fileName: "riviere.pdf", title: "La Rivière", role: .addOn, inPlay: true, isLastCore: false, language: "fr"),
+        .init(fileName: "faq.pdf", title: "FAQ and Errata (2024)", role: .addOn, inPlay: false, isLastCore: false, language: "multi"),
+    ]
+
+    static let frenchTonight = GamePageContent.Session(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000f1")!, day: "Tonight",
+                                                       detail: "La Rivière · 2 questions", questionCount: 2,
+                                                       books: ["loi-de-root.pdf", "riviere.pdf"], addOns: ["La Rivière"],
+                                                       started: "Started tonight", language: "fr")
+
+    /// A game with books in two languages, French picked: the picker, the French books, a French session tonight and
+    /// an English one last week.
+    static let twoLanguages = GamePageContent(
+        gameTitle: "Root", core: [frenchBooks[0]], addOns: Array(frenchBooks.dropFirst()), languages: ["en", "fr"], language: "fr",
+        ongoing: frenchTonight,
+        past: [.init(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000f2")!, day: "Saturday", detail: "Riverfolk · 4 questions",
+                     questionCount: 4, language: "en")])
+
+    /// The same without a session: the picker right under "New Session".
+    static var twoLanguagesFresh: GamePageContent { var c = twoLanguages; c.ongoing = nil; c.past = []; return c }
+
     static func page(_ c: GamePageContent) -> some View {
         NavigationStack { GamePageView(content: c, actions: .none, covers: covers) }
     }
@@ -115,6 +143,15 @@ enum GamePageFixtures {
         let storage = InMemoryLibraryStorage()
         let model = LibraryModel(dependencies: .inMemory(library: storage))
         model.seedSampleSet()
+        return model
+    }
+
+    /// A library holding "Root" in two languages: the generated English sample as "Law of Root" and a generated French
+    /// book ("La Loi de Root", `FixtureRulebook.frenchRootPages`), each with its language, French picked.
+    static func frenchLibrary(storage: InMemoryLibraryStorage = InMemoryLibraryStorage()) -> LibraryModel {
+        let model = LibraryModel(dependencies: .inMemory(library: storage))
+        model.preferredLanguages = ["fr", "en"]
+        model.seedTwoLanguages()
         return model
     }
 

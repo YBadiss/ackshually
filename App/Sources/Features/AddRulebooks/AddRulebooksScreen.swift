@@ -27,7 +27,8 @@ struct AddRulebooksScreen: View {
                     renameBook: { library.renameReviewBook($0, to: $1) },
                     renameGroup: { library.renameReviewGroup($0, to: $1) },
                     add: { library.confirmReview() },
-                    cancel: { library.cancelReview() }))
+                    cancel: { library.cancelReview() },
+                    setLanguage: { library.setReviewLanguage($0, $1) }))
                 .interactiveDismissDisabled(batch.hasEdits)
         } else {
             Color.clear

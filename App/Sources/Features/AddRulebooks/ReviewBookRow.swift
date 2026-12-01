@@ -1,8 +1,9 @@
 import SwiftUI
 import AckshuallyCore
 
-/// A picked rulebook in "Add N Rulebooks" (S14): its first page, its title, why it was put here, and a Core /
-/// Add-on menu (hidden for skipped files). Rename is in the row's long-press menu (`ReviewBookMenu`), like Files.
+/// A picked rulebook in "Add N Rulebooks" (S14): its first page, its title, its language (#102: "🇫🇷 French", or
+/// "Language unknown" until the server has read it), why it was put here, and a Core / Add-on menu (hidden for
+/// skipped files). The language is set in the long-press menu. Rename is in the row's long-press menu (`ReviewBookMenu`), like Files.
 struct ReviewBookRow: View {
     var book: ImportBatch.Book
     var cover: UIImage?
@@ -29,6 +30,11 @@ struct ReviewBookRow: View {
                     .font(theme.font.row)
                     .foregroundStyle(theme.colors.label)
                     .accessibilityIdentifier("reviewTitle")
+                Text(book.language.map(LanguageDisplay.label) ?? "Language unknown")
+                    .font(theme.font.gameDetail)
+                    .foregroundStyle(theme.colors.secondaryLabel)
+                    .accessibilityLabel(book.language.map(LanguageDisplay.name) ?? "Language unknown")
+                    .accessibilityIdentifier("reviewLanguage")
                 if let reason = book.reason {
                     Text(reason)
                         .font(theme.font.gameDetail)
@@ -63,6 +69,8 @@ struct ReviewBookRow: View {
                       cover: LibraryFixtures.cover, role: .core, isLastCore: true, onSetRole: { _ in })
         ReviewBookRow(book: AddRulebooksFixtures.book("storms.pdf", "Storms", reason: "expansion"),
                       cover: nil, role: .addOn, onSetRole: { _ in })
+        ReviewBookRow(book: ImportBatch.Book(fileName: "loi.pdf", title: "La Loi de Root", reason: "base rules", language: "fr"),
+                      cover: nil, role: .core, onSetRole: { _ in })
         ReviewBookRow(book: AddRulebooksFixtures.book("score.pdf", "Score Pad", reason: "score sheet, not a rulebook"),
                       cover: nil, role: nil, onSetRole: { _ in })
     }

@@ -1,10 +1,15 @@
 import SwiftUI
 
-/// New Session on the game page (S13): the game's books as a sideways row of same-size covers, ending with ＋ Add,
-/// then Start Session. Core books are always in play; tap an add-on to tick it. The ticks start from the last
-/// session, so Start is usually one tap. `bookMenu` is each cover's long-press menu.
+/// New Session on the game page (S13): for a game with books in several languages, the language first (#102); then
+/// that language's books as a sideways row of same-size covers, ending with ＋ Add, then Start Session. Core books are
+/// always in play; tap an add-on to tick it. The language and ticks start from the last session, so Start is usually
+/// one tap. `bookMenu` is each cover's long-press menu.
 struct NewSessionSection<BookMenu: View>: View {
     var books: [GamePageContent.Book]
+    /// The game's languages (the picker shows with two or more) and the one picked.
+    var languages: [String] = []
+    var language: String? = nil
+    var onLanguage: (String) -> Void = { _ in }
     var covers: [String: UIImage]
     var startTitle: String
     var isOpening: Bool
@@ -22,6 +27,10 @@ struct NewSessionSection<BookMenu: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.l) {
             PageHeading("New Session").padding(.horizontal, theme.spacing.sheetMargin)
+            if languages.count > 1 {
+                SessionLanguagePicker(languages: languages, selection: language, onSelect: onLanguage)
+                    .padding(.horizontal, theme.spacing.sheetMargin)
+            }
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: theme.spacing.l) {
                     ForEach(books) { book in
@@ -60,6 +69,15 @@ private extension View {
                           isOpening: false, startConfirmation: nil, onToggle: { _ in }, onStart: {}, onAdd: {}) { _ in
             Button("Rename…") {}
         }
+    }
+    .themeBackground(\.groupedBackground)
+    .themed()
+}
+#Preview("Two languages") {
+    ScrollView {
+        NewSessionSection(books: GamePageFixtures.frenchBooks, languages: ["en", "fr"], language: "fr", covers: GamePageFixtures.covers,
+                          startTitle: "Start Session · 2 books", isOpening: false, startConfirmation: nil, onToggle: { _ in },
+                          onStart: {}, onAdd: {}) { _ in EmptyView() }
     }
     .themeBackground(\.groupedBackground)
     .themed()

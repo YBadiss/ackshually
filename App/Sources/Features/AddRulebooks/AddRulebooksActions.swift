@@ -12,6 +12,8 @@ struct AddRulebooksActions {
     var renameGroup: (String, String) -> Void
     var add: () -> Void
     var cancel: () -> Void
+    /// A book's language, set by hand (#102; nil: unknown).
+    var setLanguage: (String, String?) -> Void = { _, _ in }
 
     @MainActor static let none = AddRulebooksActions(move: { _, _, _ in }, moveTo: { _, _ in }, moveToNewGame: { _ in }, skip: { _ in },
                                           setRole: { _, _ in }, renameBook: { _, _ in }, renameGroup: { _, _ in },

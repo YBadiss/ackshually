@@ -2,9 +2,10 @@ import SwiftUI
 import AckshuallyCore
 
 /// S15 · Find Online, steps 1–3, one sheet:
-///   1. Type or dictate a game and its expansions; the books stream in, ticked when official and current (older
-///      versions flagged and unticked); Open in Browser on each. The step's one action: the **download** icon ("3
-///      selected" under the title).
+///   1. Type or dictate a game and its expansions, and pick the language (#102, the device's by default); the books
+///      stream in, that language's first, ticked when official and current (older versions flagged and unticked;
+///      books in other languages after them, marked); Open in Browser on each. The step's one action: the
+///      **download** icon ("3 selected" under the title).
 ///   3. **Getting N Books**: each file's steps (download → shrink → read → sort); no action but the close button,
 ///      and the confirm step comes by itself. Every file failed: **Try Again** and **Back to Results** icons.
 /// Step 4 (confirm) is `FoundConfirmView`. The close button (×) cancels at every step. Buttons are icons, each with
@@ -12,6 +13,8 @@ import AckshuallyCore
 struct FindOnlineSheet: View {
     var title: String
     @Binding var query: String
+    /// The language searched in (#102), picked next to the query.
+    @Binding var language: String
     var content: FindOnlineContent
     var isListening = false
     var actions: FindOnlineActions
@@ -62,7 +65,7 @@ struct FindOnlineSheet: View {
     /// Step 1: the field, what the search is doing, the rows.
     @ViewBuilder private var results: some View {
         Section {
-            FindQueryField(text: $query, isListening: isListening, onDictate: actions.dictate, onSubmit: actions.search)
+            FindQueryField(text: $query, language: $language, isListening: isListening, onDictate: actions.dictate, onSubmit: actions.search)
         } footer: {
             if content.phase == .idle {
                 Text("Finds the official rulebook PDFs on the publishers' sites. Name the expansions you have.")

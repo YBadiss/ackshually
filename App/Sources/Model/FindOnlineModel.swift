@@ -3,8 +3,9 @@ import Observation
 import AckshuallyCore
 
 /// Find Online (#57, S15), one step at a time, one sheet:
-///   1. **found**: the query, the rows as they stream in (ticked when official and current), Open in Browser on each.
-///      Nothing is downloaded or checked here.
+///   1. **found**: the query and its language (#102: the device's, or the one picked next to the query), the rows as
+///      they stream in (that language's first, ticked when official and current; the others after them, marked and
+///      ticked only when the language has none), Open in Browser on each. Nothing is downloaded or checked here.
 ///   2. **Download N** starts 3 for the ticked rows.
 ///   3. **processing**: the server takes each file through download → shrink → read → sort, two at a time, each row
 ///      showing its steps; then on to 4 by itself. All failed: Try Again or Back to Results.
@@ -45,6 +46,8 @@ final class FindOnlineModel {
     struct Row: Identifiable, Equatable {
         var book: FoundRulebook
         var isTicked: Bool
+        /// In another language than the one searched (#102): shown after the others, marked.
+        var isOtherLanguage = false
         var id: String { book.id }
     }
 
@@ -66,9 +69,19 @@ final class FindOnlineModel {
         var serverID: String
         /// The first pages' text: the cover text shown before adding.
         var firstPages: String
+        /// Its language (#102): the server's detection, else the search's row; nil: unknown.
+        var language: String? = nil
     }
 
     var query: String
+    /// The language the players want (#102): ISO 639-1; the device's by default. Changing it (the picker next to the
+    /// query) searches results already shown again in the new language.
+    var language: String {
+        didSet {
+            guard language != oldValue else { return }
+            if phase == .found || { if case .failed = phase { true } else { false } }() { search() }
+        }
+    }
     /// The game page this search started from (its game pre-filled); nil from My Games.
     let gameID: String?
     private(set) var phase: Phase = .idle
@@ -82,17 +95,20 @@ final class FindOnlineModel {
     /// Files processed at once.
     static let parallelImports = 2
 
-    init(finder: any RulebookFinding, query: String = "", gameID: String? = nil) {
+    init(finder: any RulebookFinding, query: String = "", gameID: String? = nil, language: String = "en") {
         self.finder = finder
         self.query = query
         self.gameID = gameID
+        self.language = language
     }
 
     /// Previews and layout tests: a screen in a given state, nothing running.
-    init(finder: any RulebookFinding = ScriptedFinder(), query: String, phase: Phase, rows: [Row], items: [Item] = []) {
+    init(finder: any RulebookFinding = ScriptedFinder(), query: String, phase: Phase, rows: [Row], items: [Item] = [],
+         language: String = "en") {
         self.finder = finder
         self.query = query
         self.gameID = nil
+        self.language = language
         self.phase = phase
         self.rows = rows
         self.items = items
@@ -115,12 +131,31 @@ final class FindOnlineModel {
 
     // MARK: 1 · Found
 
+    /// A row in the searched language (or one whose language is unknown or several) goes with that language's.
+    private func inLanguage(_ book: FoundRulebook) -> Bool {
+        guard let l = book.language, l != BookLanguage.multi else { return true }
+        return l == language
+    }
+
+    /// The searched language's rows first, each group in the order found.
+    private func insert(_ book: FoundRulebook) {
+        let other = !inLanguage(book)
+        let row = Row(book: book, isTicked: book.isSuggested && !other, isOtherLanguage: other)
+        if other { rows.append(row) } else { rows.insert(row, at: rows.firstIndex(where: \.isOtherLanguage) ?? rows.endIndex) }
+    }
+
+    /// No official book in the searched language: the others are ticked instead, so Download still gets the rules.
+    private func tickOtherLanguagesIfNeeded() {
+        guard !rows.contains(where: { $0.isTicked }), !rows.contains(where: { !$0.isOtherLanguage && $0.book.isSuggested }) else { return }
+        for i in rows.indices where rows[i].book.isSuggested { rows[i].isTicked = true }
+    }
+
     func search() {
         guard canSearch else { return }
         task?.cancel()
         rows = []
         phase = .searching("")
-        let stream = finder.search(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        let stream = finder.search(query.trimmingCharacters(in: .whitespacesAndNewlines), language: language)
         task = Task { [weak self] in
             do {
                 for try await event in stream {
@@ -129,11 +164,16 @@ final class FindOnlineModel {
                     case .searching(let q): self.phase = .searching(q)
                     case .reading(let host): self.phase = .searching(host)
                     case .found(let book):
-                        if !self.rows.contains(where: { $0.id == book.id }) { self.rows.append(Row(book: book, isTicked: book.isSuggested)) }
-                    case .done: self.phase = .found
+                        if !self.rows.contains(where: { $0.id == book.id }) { self.insert(book) }
+                    case .done:
+                        self.tickOtherLanguagesIfNeeded()
+                        self.phase = .found
                     }
                 }
-                if let self, self.isSearching { self.phase = .found }
+                if let self, self.isSearching {
+                    self.tickOtherLanguagesIfNeeded()
+                    self.phase = .found
+                }
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 self.phase = .failed(Self.message(for: error))
@@ -217,7 +257,10 @@ final class FindOnlineModel {
                     let title = sorted?.title ?? book.title
                     let url = try Self.write(data, title: title)
                     let file = FoundFile(url: url, title: title, role: sorted?.role ?? book.role, sourceDomain: book.sourceDomain)
-                    update(id) { $0.result = Processed(file: file, serverID: serverID, firstPages: sorted?.firstPages ?? "") }
+                    update(id) {
+                        $0.result = Processed(file: file, serverID: serverID, firstPages: sorted?.firstPages ?? "",
+                                              language: sorted?.language ?? book.language)
+                    }
                 }
             }
         } catch is CancellationError {

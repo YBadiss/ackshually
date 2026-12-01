@@ -34,12 +34,16 @@ public struct ServerOCRStatus: Codable, Equatable, Sendable {
     /// The words read on the book's first 2 pages, once those that need reading are read ("" when none does); nil
     /// before, or from an older server. The sorter (S14) waits for it to name a scan at import.
     public var firstPages: String?
+    /// The book's language as the server detected it from its text (#102): ISO 639-1, "multi", or nil while unknown
+    /// (no text yet) or from an older server. Not part of the server's `ocr` object: `status` fills it in.
+    public var language: String?
 
-    public init(state: State, pages: Int = 0, done: Int = 0, firstPages: String? = nil) {
+    public init(state: State, pages: Int = 0, done: Int = 0, firstPages: String? = nil, language: String? = nil) {
         self.state = state
         self.pages = pages
         self.done = done
         self.firstPages = firstPages
+        self.language = language
     }
 
     /// Still working: checking, queued or reading.
@@ -140,17 +144,19 @@ public struct RulebookServer: Sendable {
         try Self.check(reply, resp)
     }
 
-    /// The book's OCR progress; nil when the server doesn't have it (never uploaded, or forgotten since). Asking
-    /// also tells the server this is the book on screen: it is read first.
+    /// The book's OCR progress and language; nil when the server doesn't have it (never uploaded, or forgotten since).
+    /// Asking also tells the server this is the book on screen: it is read first.
     public func status(id: String) async throws -> ServerOCRStatus? {
         let (data, resp) = try await data("v1/rulebooks/\(id)", method: "GET")
         if (resp as? HTTPURLResponse)?.statusCode == 404 { return nil }
         try Self.check(data, resp)
-        struct Reply: Decodable { var present: Bool; var ocr: ServerOCRStatus? }
+        struct Reply: Decodable { var present: Bool; var ocr: ServerOCRStatus?; var language: String? }
         let r = try JSONDecoder().decode(Reply.self, from: data)
         guard r.present else { return nil }
         // An older server (no OCR) says nothing: nothing to read.
-        return r.ocr ?? ServerOCRStatus(state: .off)
+        var status = r.ocr ?? ServerOCRStatus(state: .off)
+        status.language = r.language
+        return status
     }
 
     /// The book as the server's engine reads it: once OCR is done, the copy with the invisible text layer.

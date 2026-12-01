@@ -1,9 +1,10 @@
 import Foundation
 import AckshuallyCore
 
-/// What a game's page (S13) shows: the ongoing session (Continue), the books as the next session's checklist
-/// (New Session; managed on the same rows), the 👍 answers of every session (Good Answers) and the past sessions.
-/// Built from the library index and the game's `SessionLog`; the leaf views render it.
+/// What a game's page (S13) shows: the ongoing session (Continue), the next session's language (#102, when the game
+/// has books in several) and its books as a checklist (New Session; managed on the same rows), the 👍 answers of every
+/// session (Good Answers) and the past sessions. Built from the library index and the game's `SessionLog`; the leaf
+/// views render it.
 struct GamePageContent: Equatable {
     /// What swipe → Remove does on a book (#29).
     enum Removal: Equatable {
@@ -25,6 +26,8 @@ struct GamePageContent: Equatable {
         var isLastCore: Bool
         /// The game's only book: removing it deletes the game (after asking).
         var isOnlyBook = false
+        /// ISO 639-1, "multi", or nil while unknown (#102).
+        var language: String? = nil
         var id: String { fileName }
 
         var removal: Removal { isOnlyBook ? .asksToDeleteGame : isLastCore ? .none : .undoable }
@@ -46,9 +49,12 @@ struct GamePageContent: Equatable {
         var started: String
         /// "6 questions", "No questions yet".
         var questionText: String
+        /// The language it's played in (#102): its flag on the hero and the row. nil: unknown (or from before).
+        var language: String?
 
         init(id: UUID, day: String, detail: String, questionCount: Int, books: [String] = [], addOns: [String] = [],
-             started: String? = nil, questionText: String? = nil) {
+             started: String? = nil, questionText: String? = nil, language: String? = nil) {
+            self.language = language
             self.id = id
             self.day = day
             self.detail = detail
@@ -62,7 +68,7 @@ struct GamePageContent: Equatable {
         init(_ s: GameSession, now: Date = .now) {
             self.init(id: s.id, day: s.dayLabel(now: now), detail: s.detail, questionCount: s.turns.count,
                       books: s.pileFileNames, addOns: s.addOnTitles, started: s.startedText(now: now),
-                      questionText: s.questionCountText)
+                      questionText: s.questionCountText, language: s.language)
         }
 
         /// The covers drawn in the pile: the top (last) ones, so the add-ons show.
@@ -97,8 +103,13 @@ struct GamePageContent: Equatable {
     }
 
     var gameTitle: String
+    /// The next session's books: those of `language` (and books of every or no known language).
     var core: [Book]
     var addOns: [Book]
+    /// The languages a session can be played in (each with a core book), and the one picked for the next session.
+    /// The picker shows only with two or more.
+    var languages: [String] = []
+    var language: String?
     var ongoing: Session?
     var goodAnswers: [GoodAnswer] = []
     var past: [Session] = []
@@ -106,6 +117,9 @@ struct GamePageContent: Equatable {
     var isOpening = false
 
     var books: [Book] { core + addOns }
+
+    /// Language first, then books (#102): only for a game with books in several languages.
+    var showsLanguagePicker: Bool { languages.count > 1 }
 
     /// The books a new session would start with: every core book and the ticked add-ons.
     var inPlayCount: Int { books.filter(\.inPlay).count }
@@ -119,23 +133,28 @@ struct GamePageContent: Equatable {
     /// Start Session while one is ongoing: "End Tonight's Session?" first (one ongoing session per game).
     var startEndsOngoing: Bool { ongoing != nil }
 
-    init(gameTitle: String, core: [Book], addOns: [Book], ongoing: Session? = nil, goodAnswers: [GoodAnswer] = [],
-         past: [Session] = [], isOpening: Bool = false) {
+    init(gameTitle: String, core: [Book], addOns: [Book], languages: [String] = [], language: String? = nil,
+         ongoing: Session? = nil, goodAnswers: [GoodAnswer] = [], past: [Session] = [], isOpening: Bool = false) {
         self.gameTitle = gameTitle
         self.core = core
         self.addOns = addOns
+        self.languages = languages
+        self.language = language
         self.ongoing = ongoing
         self.goodAnswers = goodAnswers
         self.past = past
         self.isOpening = isOpening
     }
 
-    init(_ game: LibraryEntry, sessions log: SessionLog, isOpening: Bool = false, now: Date = .now) {
-        let books = game.books.map {
+    /// `preferred`: the device's languages, for a game whose next language isn't chosen yet.
+    init(_ game: LibraryEntry, sessions log: SessionLog, isOpening: Bool = false, preferred: [String] = [], now: Date = .now) {
+        let next = game.forNextSession(preferring: preferred)
+        let books = next.books.filter { $0.belongs(to: next.playLanguage) }.map {
             Book(fileName: $0.fileName, title: $0.title, role: $0.role, inPlay: $0.inPlay, isLastCore: game.isLastCore($0.fileName),
-                 isOnlyBook: game.isOnlyBook($0.fileName))
+                 isOnlyBook: game.isOnlyBook($0.fileName), language: $0.language)
         }
         self.init(gameTitle: game.title, core: books.filter { $0.role == .core }, addOns: books.filter { $0.role == .addOn },
+                  languages: next.languages, language: next.playLanguage,
                   ongoing: log.ongoing.map { Session($0, now: now) },
                   goodAnswers: log.goodAnswers.map {
                       GoodAnswer(sessionID: $0.session.id, turnID: $0.turn.id, verdict: $0.turn.answer.verdict,

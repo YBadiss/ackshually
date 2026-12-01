@@ -78,6 +78,10 @@ final class LibraryModel {
     @ObservationIgnored private var shared: [URL] = []
     @ObservationIgnored private var sharedFlush: Task<Void, Never>?
 
+    /// The device's languages (#102), most preferred first: a game with books in several languages starts its first
+    /// session in the first of these it has. Tests set their own.
+    @ObservationIgnored var preferredLanguages: [String] = LanguageDisplay.device()
+
     /// False until the index is read; the list shows nothing (not "No Games Yet") until then.
     private(set) var isLoaded: Bool
 
@@ -143,7 +147,57 @@ final class LibraryModel {
         let inLibrary: Bool = if case .session? = v.route { true } else { false }
         let books = zip(rb.fileNames, rb.sources).map { BookPreparationModel.Book(fileName: inLibrary ? $0 : nil, pdf: $1.pdf) }
         for b in books { if let name = b.fileName { serverIDs[name] = RulebookServer.id(of: b.pdf) } }
-        v.preparation.start(books) { [weak self] name, data in self?.keepCopy(name, data) }
+        v.preparation.start(books, onLanguage: { [weak self] in self?.recordLanguage($0, $1) }) { [weak self] name, data in
+            self?.keepCopy(name, data)
+        }
+    }
+
+    // MARK: Languages (#102)
+
+    /// The server detected a book's language: kept for a book that has none (the user's choice wins), in the library
+    /// or in the review.
+    func recordLanguage(_ fileName: String, _ language: String) {
+        review?.fillLanguage(fileName, language)
+        guard index.fillLanguage(fileName, language) else { return }
+        storage.save(index)
+    }
+
+    /// Books from before languages (or whose detection waited for OCR) ask the server once their game's page opens:
+    /// its GET detects the language of a book it has; a book it doesn't have is uploaded first.
+    private func checkLanguages(_ gameID: String) {
+        guard preparation.isAvailable, let game = index.entry(id: gameID) else { return }
+        let names = game.books.filter { $0.language == nil }.map(\.fileName)
+        guard !names.isEmpty else { return }
+        let storage = storage, preparation = preparation
+        Task { [weak self] in
+            for name in names {
+                // Read and hashed off the main thread: a rulebook can be tens of MB.
+                guard let (data, id) = await Task.detached(priority: .utility, operation: { () -> (Data, String)? in
+                    guard let data = try? Data(contentsOf: storage.url(for: name)) else { return nil }
+                    return (data, RulebookServer.id(of: data))
+                }).value else { continue }
+                self?.serverIDs[name] = id
+                var status = try? await preparation.status(id: id)
+                if status == nil {
+                    try? await preparation.upload(data)
+                    status = try? await preparation.status(id: id)
+                }
+                if let language = status?.language { self?.recordLanguage(name, language) }
+            }
+        }
+    }
+
+    /// The language picked on the game page for the next session.
+    func setPlayLanguage(_ id: String, _ language: String) {
+        index.setPlayLanguage(id, language)
+        storage.save(index)
+    }
+
+    /// A book's language set by hand (its cover's menu); open viewers of sessions in that game pick up the change.
+    func setBookLanguage(_ fileName: String, in id: String, to language: String?) {
+        index.setLanguage(fileName, in: id, to: language)
+        storage.save(index)
+        restageViewers(of: id)
     }
 
     /// A library book's OCR'd copy replaces its file (only while the book is still in a game).
@@ -164,8 +218,11 @@ final class LibraryModel {
                 guard self?.isImported(name) == true,
                       let data = await Task.detached(priority: .utility, operation: { try? Data(contentsOf: storage.url(for: name)) }).value
                 else { continue }
-                self?.serverIDs[name] = RulebookServer.id(of: data)
+                let id = RulebookServer.id(of: data)
+                self?.serverIDs[name] = id
                 try? await preparation.upload(data)
+                // Its language, for the review's rows (a scan's comes later, once OCR has read it).
+                if let language = (try? await preparation.status(id: id))?.language { self?.recordLanguage(name, language) }
                 // Cancelled or skipped while it was going up: forgotten again.
                 if self?.isImported(name) == false { self?.forgetOnServer([name]) }
             }
@@ -190,7 +247,7 @@ final class LibraryModel {
                     (try? Data(contentsOf: storage.url(for: name))).map { BookPreparationModel.Book(fileName: name, pdf: $0) }
                 }
             }.value
-            follower.start(books) { name, data in self?.keepCopy(name, data) }
+            follower.start(books, onLanguage: { self?.recordLanguage($0, $1) }) { name, data in self?.keepCopy(name, data) }
                 onFinish: { self?.importsBeingRead[id] = nil }
         }
     }
@@ -238,6 +295,7 @@ final class LibraryModel {
             // it isn't the "next action" that dismisses the undo bar (#72).
             guard index.entry(id: id) != nil else { return false }
             markOpened(id)
+            checkLanguages(id)
             opens = true
         case .session(let gameID, let id):
             opens = openSession(gameID: gameID, id: id)
@@ -336,7 +394,14 @@ final class LibraryModel {
     /// Start Session on the game page: a new session with the books ticked (the ongoing one ends; the page asked
     /// first), then its viewer.
     func startSession(_ gameID: String) {
-        guard let game = index.entry(id: gameID), opening == nil else { return }
+        guard let saved = index.entry(id: gameID), opening == nil else { return }
+        // Played in the language picked (or the device's, for a game whose language was never picked), with only
+        // that language's books (#102); the language is remembered for next time, like the ticks.
+        let game = saved.forNextSession(preferring: preferredLanguages)
+        if game.playLanguage != saved.playLanguage {
+            index.setPlayLanguage(gameID, game.playLanguage)
+            storage.save(index)
+        }
         let session = sessions.start(game)
         for v in viewers where v.route?.gameID == gameID { v.session.isReadOnly = true }
         open(gameID, session.id)
@@ -471,7 +536,8 @@ final class LibraryModel {
         guard review == nil, findOnline == nil else { return }
         error = nil
         undoBar = nil
-        let find = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID)
+        let find = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID,
+                                   language: preferredLanguages.first ?? "en")
         find.onProcessed = { [weak self, weak find] books, game, failed in
             self?.stageFound(books, game: game, failed: failed, from: gameID)
             find?.discardCopies()
@@ -519,7 +585,7 @@ final class LibraryModel {
             do {
                 let copy = try storage.importPDF(from: b.file.url)
                 staged.append(.init(fileName: copy.lastPathComponent, title: b.file.title, role: b.file.role, source: b.file.sourceDomain,
-                                    firstPages: b.firstPages, serverID: b.serverID))
+                                    firstPages: b.firstPages, serverID: b.serverID, language: b.language))
                 serverIDs[copy.lastPathComponent] = b.serverID
             } catch {
                 self.error = String(localized: "Import failed: \(error.localizedDescription)", comment: "Error: the system's reason")
@@ -709,6 +775,7 @@ final class LibraryModel {
     func setReviewRole(_ fileName: String, _ role: BookRole) { review?.setRole(fileName, role) }
     func renameReviewBook(_ fileName: String, to title: String) { review?.renameBook(fileName, to: title) }
     func renameReviewGroup(_ id: String, to name: String) { review?.renameGroup(id, to: name) }
+    func setReviewLanguage(_ fileName: String, _ language: String?) { review?.setLanguage(fileName, to: language) }
 
     /// Add: the groups go into the library; skipped copies are removed. One new game from My Games opens its page;
     /// otherwise the sheet just closes.
@@ -771,6 +838,22 @@ final class LibraryModel {
         let id = url.lastPathComponent
         index.record(fileName: id, title: storage.title(of: url))
         index.addBook(LibraryBook(fileName: solar.lastPathComponent, title: "Solar Expansion", role: .addOn, ticked: true), to: id)
+        storage.save(index)
+    }
+
+    /// Root in two languages (#102, previews and tests): the generated sample as the English "Law of Root" and a
+    /// generated French book, French picked for the next session.
+    func seedTwoLanguages() {
+        guard let english = try? storage.sampleRulebook() else { return }
+        let id = english.lastPathComponent
+        index.record(fileName: id, title: "Root")
+        index.renameBook(id, in: id, to: "Law of Root")
+        index.setLanguage(id, in: id, to: "en")
+        let french = storage.url(for: "loi-de-root.pdf")
+        if (try? FixtureRulebook.write(to: french, pages: FixtureRulebook.frenchRootPages)) != nil {
+            index.addBook(LibraryBook(fileName: french.lastPathComponent, title: "La Loi de Root", language: "fr"), to: id)
+        }
+        index.setPlayLanguage(id, "fr")
         storage.save(index)
     }
 

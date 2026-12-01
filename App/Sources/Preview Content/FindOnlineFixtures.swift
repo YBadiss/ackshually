@@ -48,6 +48,19 @@ enum FindOnlineFixtures {
     static var failed: FindOnlineModel { model(.failed("No connection. Try again."), rows: []) }
     static var noPDF: FindOnlineModel { model(.found, rows: rows([link]), query: "Moonlit Harbour") }
 
+    // MARK: Languages (#102)
+
+    /// The French rules, made up like the others.
+    static let loi = FoundRulebook(game: "Woodland Court", title: "La Loi de Woodland Court", role: .core,
+                                   url: URL(string: "https://fr.woodlandgames.example/loi.pdf")!,
+                                   sourceDomain: "fr.woodlandgames.example", version: "Oct 2025", language: "fr")
+
+    /// Searched in French: the French book first and ticked, the English ones after it, marked and not ticked.
+    static var inFrench: FindOnlineModel {
+        FindOnlineModel(query: "Woodland Court", phase: .found, rows: [FindOnlineModel.Row(book: loi, isTicked: true)]
+            + [law, learning].map { FindOnlineModel.Row(book: $0, isTicked: false, isOtherLanguage: true) }, language: "fr")
+    }
+
     static func item(_ book: FoundRulebook, _ steps: [FindOnlineModel.Step: FindOnlineModel.StepState], failure: ImportFailure? = nil) -> FindOnlineModel.Item {
         var i = FindOnlineModel.Item(book: book)
         for (k, v) in steps { i.steps[k] = v }

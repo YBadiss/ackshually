@@ -54,6 +54,19 @@ public enum FixtureRulebook {
         ]),
     ]
 
+    /// A made-up French rulebook for "Root" (#102: a game with books in two languages), written for the fixtures:
+    /// generated text, never a page of the real game's rules.
+    public static let frenchRootPages: [Page] = [
+        Page(title: "La Loi de Root — règles de démonstration", paragraphs: [
+            "Ce livret est un exemple écrit pour les tests de l'application. Chaque joueur dirige une faction de la forêt et cherche à marquer le plus de points.",
+            "Pendant votre tour, vous pouvez déplacer vos guerriers vers une clairière adjacente si vous dirigez la clairière de départ ou celle d'arrivée.",
+        ]),
+        Page(title: "1. Fin du tour", paragraphs: [
+            "À la fin de votre tour, piochez une carte. Si vous avez plus de cinq cartes en main, défaussez jusqu'à cinq.",
+            "Une clairière est dirigée par le joueur qui y a le plus de guerriers et de bâtiments. En cas d'égalité, personne ne la dirige.",
+        ]),
+    ]
+
     /// Writes the fixture PDF (the base game, or `pages` such as `expansionPages`) and returns its URL.
     @discardableResult
     public static func write(to url: URL, pages: [Page] = pages) throws -> URL {

@@ -92,9 +92,9 @@ struct FindOnlineContent: Equatable {
         return "\(kind) · \(book.sourceDomain)"
     }
 
-    /// "Oct 2025 · EN"; nil when neither is known.
+    /// "Oct 2025 · 🇫🇷 French"; nil when neither is known.
     static func version(_ book: FoundRulebook) -> String? {
-        let parts = [book.version, book.language?.uppercased()].compactMap { $0 }
+        let parts = [book.version, book.language.map(LanguageDisplay.label)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

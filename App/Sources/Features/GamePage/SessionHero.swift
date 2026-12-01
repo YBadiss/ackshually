@@ -44,7 +44,12 @@ struct SessionHero: View {
 
     private var lines: some View {
         VStack(spacing: theme.spacing.xs) {
-            Text(session.heroLine).font(theme.font.heroLine)
+            // The session's language first (#102): its flag, read as the language's name.
+            HStack(spacing: theme.spacing.xs) {
+                if let language = session.language { LanguageFlag(code: language) }
+                Text(session.heroLine)
+            }
+            .font(theme.font.heroLine)
             Text(session.withLine).font(theme.font.heroDetail).opacity(0.8)
         }
         .foregroundStyle(theme.colors.onCover)

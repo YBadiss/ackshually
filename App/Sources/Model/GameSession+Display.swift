@@ -66,10 +66,11 @@ extension GameSession {
         addOnTitles.isEmpty ? questionCountText : "\(addOnTitles.formatted(.list(type: .and, width: .narrow))) · \(questionCountText)"
     }
 
-    /// The viewer's subtitle: the add-ons in play ("Riverfolk, Underworld"); a past session also says when it was.
+    /// The viewer's subtitle: the language's flag and the add-ons in play ("🇫🇷 · Riverfolk, Underworld"); a past
+    /// session also says when it was.
     func viewerSubtitle(now: Date = .now) -> String {
-        let books = addOnTitles.formatted(.list(type: .and, width: .narrow))
-        guard !isOngoing else { return books }
-        return books.isEmpty ? dayLabel(now: now) : "\(dayLabel(now: now)) · \(books)"
+        let books = addOnTitles.isEmpty ? nil : addOnTitles.formatted(.list(type: .and, width: .narrow))
+        let parts = [language.map(LanguageDisplay.flag)] + [isOngoing ? nil : dayLabel(now: now)] + [books]
+        return parts.compactMap { $0 }.joined(separator: " · ")
     }
 }

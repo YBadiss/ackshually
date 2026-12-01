@@ -6,6 +6,8 @@ struct FindOnlineFixtureSheet: View {
     var title = "Find Online"
 
     var body: some View {
-        FindOnlineSheet(title: title, query: $model.query, content: FindOnlineContent(model), actions: .none)
+        FindOnlineSheet(title: title, query: $model.query,
+                        language: $model.language,
+                        content: FindOnlineContent(model), actions: .none)
     }
 }

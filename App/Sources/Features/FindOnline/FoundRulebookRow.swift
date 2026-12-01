@@ -68,6 +68,12 @@ struct FoundRulebookRow: View {
                     .font(theme.font.gameDetail)
                     .foregroundStyle(theme.colors.secondaryLabel)
             }
+            if row.isOtherLanguage, let language = book.language {
+                Label("In \(LanguageDisplay.name(language))", systemImage: "globe")
+                    .font(theme.font.footnote)
+                    .foregroundStyle(theme.colors.secondaryLabel)
+                    .accessibilityIdentifier("foundOtherLanguage")
+            }
             if let note = book.note {
                 Label(note, systemImage: book.isCurrent ? "info.circle" : "clock.arrow.circlepath")
                     .font(theme.font.footnote)
