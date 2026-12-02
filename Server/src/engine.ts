@@ -29,7 +29,8 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 // Each book's language (#102: "fr", "multi", or null when unknown) is detected once from its text (language.ts), at
 // upload, fetch or import, again after OCR when the text layer had too little text, and lazily on GET for a book
 // kept from before; it's kept with the book's meta on disk. The engine doesn't use it: quotes are copied verbatim
-// from the book, so they stay in its language, and the answer follows the question's language.
+// from the book, so they stay in its language. The answer is written in the app's language (`language` on
+// /v1/answer, a line in the system prompt); without it (older apps), the prompt says nothing about language.
 //
 //   HEAD /v1/rulebooks/<sha256>   200 when the server has it (upload only what's missing), else 404; x-rulebook-language
 //                                 when its language is known
@@ -42,7 +43,7 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
 //                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?,
-//                                  pages?: "auto"} → NDJSON, one engine event per line ("highlight" after each
+//                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
 //   POST /v1/rulebooks/search     {query, language?} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
@@ -820,6 +821,8 @@ export class EngineRoutes {
     const c = this.deps.config
     if (typeof b.question !== 'string' || !b.question.trim() || b.question.length > 2000) throw new HttpError(400, 'invalid_request_error', 'question: 1 to 2000 characters')
     const model = typeof b.model === 'string' ? b.model : 'claude-sonnet-5-5'
+    const answerLanguage = b.language === undefined || b.language === null ? null : languageCode(b.language)
+    if (b.language != null && !answerLanguage) throw new HttpError(400, 'invalid_request_error', 'language: an ISO 639-1 code ("fr")')
     if (!c.allowedModels.has(model)) throw new HttpError(400, 'invalid_request_error', `model ${model} is not allowed`)
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
@@ -846,6 +849,7 @@ export class EngineRoutes {
       rulebook: d.rulebook,
       contents: d.contents.needsPromptNote ? d.contents : null,
       index,
+      answerLanguage,
     })
     let closed = false
     res.on('close', () => (closed = true))

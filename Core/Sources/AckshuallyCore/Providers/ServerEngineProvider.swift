@@ -67,6 +67,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             },
         ]
         if case .automatic = r.pageSelection { body["pages"] = "auto" }
+        if let language = r.answerLanguage { body["language"] = language }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }
 

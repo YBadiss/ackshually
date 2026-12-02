@@ -23,6 +23,8 @@ final class AnswerSessionTests: XCTestCase {
         XCTAssertEqual(session.draft, "")
         XCTAssertEqual(provider.requests.first?.question, batteryQuestion)
         XCTAssertTrue(provider.requests.first?.history.isEmpty ?? false)
+        // #102: written in the app's language (the test host's: English).
+        XCTAssertEqual(provider.requests.first?.answerLanguage, LanguageDisplay.app())
 
         provider.send(.firstToken)
         await until("streaming") { session.phase == .streaming }

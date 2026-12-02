@@ -18,7 +18,9 @@
   - Nouvelle partie / Terminer la partie / Reprendre la partie, Parties précédentes.
   - p. 14 with a space; « guillemets ».
 - **Not translated:**
-  - Answers: they follow the question's language. The demo answer is the English sample's.
+  - Answers: they follow the question's language. The demo answer is the English sample's. *Amended by
+    [2026-12-02 Answers in the app's language](2026-12-02-answers-in-app-language.md): answers are written in the
+    app's language.*
   - The engine's diagnostics in Answer Details (match details, JSON).
   - Find Online's row notes: the model writes them.
 - **Server errors are codes, not text.** The server sends a stable `code` (and `params`) with every Find Online failure, and the app maps the code to its own localized text (`ServerErrorText`). Any frontend can do the same, and the server needs no `Accept-Language`.

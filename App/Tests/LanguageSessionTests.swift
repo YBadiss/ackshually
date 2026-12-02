@@ -122,6 +122,9 @@ final class LanguageSessionTests: XCTestCase {
         XCTAssertEqual(LanguageDisplay.name("multi"), "Several languages")
         XCTAssertEqual(LanguageDisplay.device(["fr-CA", "en-US", "fr-FR"]), ["fr", "en"])
         XCTAssertEqual(LanguageDisplay.device([]), ["en"])
+        XCTAssertEqual(LanguageDisplay.app(["fr"]), "fr")
+        XCTAssertEqual(LanguageDisplay.app(["en"]), "en")
+        XCTAssertEqual(LanguageDisplay.app([]), "en")
     }
 
     // MARK: Find Online

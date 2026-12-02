@@ -155,7 +155,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
-    searchModel: env.SEARCH_MODEL?.trim() || 'claude-opus-5-5',
+    // Sonnet everywhere but production (owner's rule, 2026-12-02: API spend); the droplet's env sets Opus.
+    searchModel: env.SEARCH_MODEL?.trim() || 'claude-sonnet-5-5',
     searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),
     fetchMaxBytes: number('FETCH_MAX_MB', 150) * 1024 * 1024,
   }

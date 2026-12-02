@@ -15,7 +15,7 @@ import { RulebookIndex } from '../retrieval/rulebook.ts'
 import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
 import { type GameIndex, routePages } from '../index/gameIndex.ts'
 import { type Answer, type Branch, type Evidence, mapEvidence, type Step, type Turn } from './contract.ts'
-import { answerSchema, jsonSystem } from './prompts.ts'
+import { answerSchema, answerSystem } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
@@ -62,6 +62,9 @@ export interface AnswerRequest {
   contents?: RulebookContents | null
   /** The books' rule index (`index` page selection). */
   index?: GameIndex | null
+  /** The language the answer is written in (#102): ISO 639-1, the app's language. Quotes stay in the book's. null:
+   *  no instruction (evals, older apps). */
+  answerLanguage?: string | null
 }
 
 /** Largest PDF sent whole (32 MB request limit, base64 adds a third). */
@@ -173,7 +176,7 @@ export class ClaudeProvider {
       model: this.config.model,
       max_tokens: this.config.maxTokens,
       stream: true,
-      system: jsonSystem,
+      system: answerSystem(r.answerLanguage),
       output_config: outputConfig,
       cache_control: cc,
       messages,

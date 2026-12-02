@@ -142,6 +142,17 @@ describe('engine routes', () => {
     assert.equal(first.content[0]!.source!.data, Buffer.from(fixture).toString('base64'))
     // Usage is recorded against the client's daily spend.
     assert.ok(store.spentToday('dev:test-phone') > 0)
+    // No language (older apps): the prompt says nothing about it.
+    assert.doesNotMatch(sent.system as string, /Write the answer in/)
+  })
+
+  it("writes the answer in the app's language, quotes in the book's (#102)", async () => {
+    await upload()
+    const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Quatrième centrale ?', language: 'fr' })
+    assert.equal(res.status, 200)
+    await res.text()
+    assert.ok((upstreamBodies.at(-1)!.system as string).endsWith("\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them."))
+    assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
   })
 
   it('re-highlights without a model call', async () => {

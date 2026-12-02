@@ -1,0 +1,374 @@
+{
+  "description": "M1's Power Grid, Root (Learning to Play) and Azul questions asked in French (#102), translated for this set; same expected verdicts and pages (the English rulebooks). Answers should be in French with quotes verbatim in English.",
+  "games": [
+    {
+      "id": "powergrid",
+      "name": "Power Grid Recharged",
+      "pdf": "assets/rulebooks/powergrid.pdf",
+      "pdf_match": [
+        "power"
+      ],
+      "questions": [
+        {
+          "id": "pg-01",
+          "question": "Ma centrale hybride brûle 2 charbon ou pétrole. Combien je peux en stocker dessus, et est-ce que je peux mélanger charbon et pétrole ?",
+          "expected_verdict": "Up to twice its requirement (4 resources) in any mix of coal and oil.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "hybrid"
+          ],
+          "source": "Power Grid FAQ topic (BGG wiki https://rpggeek.com/wiki/page/Power_Grid_FAQ; page blocked to fetch, wording ours)",
+          "expected_pages": [
+            3,
+            5
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "may store at most twice as many resource tokens as it has resource symbols"
+        },
+        {
+          "id": "pg-02",
+          "question": "J'ai déjà 3 centrales et je viens d'en gagner une 4e aux enchères. Qu'est-ce qui arrive à mes centrales et au charbon qui est dessus ?",
+          "expected_verdict": "Scrap one of your other plants (never the one you just bought): you may only own 3 plants at any time. Resources on the scrapped plant may move to your remaining plants if they can store them; otherwise they go back to the supply, not the resource market.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "approximate-wording"
+          ],
+          "source": "Common dispute (rules summaries surfaced by web search, e.g. https://gamerules.com/rules/power-grid/); wording ours",
+          "expected_pages": [
+            5
+          ],
+          "notes": "Fixed for Recharged: no 2-player 4-plant exception (2p uses the Trust variant); leftover resources go to the supply, not the market.",
+          "expected_quote": "each player may own only 3 power plants at any time"
+        },
+        {
+          "id": "pg-03",
+          "question": "Premier tour : est-ce que je peux passer les enchères sans acheter de centrale ?",
+          "expected_verdict": "No. In the first round every player must buy a power plant.",
+          "expected_confidence": "stated",
+          "tags": [
+            "special-case",
+            "first-round"
+          ],
+          "source": "own",
+          "expected_pages": [
+            4
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "During the first round of the game each player must buy 1 power plant"
+        },
+        {
+          "id": "pg-04",
+          "question": "Début de partie : est-ce que je peux construire une maison à Berlin si mon ami en a déjà une là-bas ?",
+          "expected_verdict": "Not in Step 1: each city can only be connected by one player. In Step 2 two players can connect to a city, in Step 3 three (spaces cost 10, 15, 20 Elektro). A player may never connect to the same city twice.",
+          "expected_confidence": "stated",
+          "tags": [
+            "steps",
+            "approximate-wording"
+          ],
+          "source": "own",
+          "expected_pages": [
+            6
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "In Step 1 of the game, each city can only be connected by one player"
+        },
+        {
+          "id": "pg-05",
+          "question": "Fin de partie et on alimente tous les deux le même nombre de villes. Qui gagne ?",
+          "expected_verdict": "The tied player with the most Elektro (money) left wins.",
+          "expected_confidence": "stated",
+          "tags": [
+            "endgame",
+            "tie-break"
+          ],
+          "source": "own",
+          "expected_pages": [
+            8
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "If there is a tie, the player with the most remaining money wins"
+        },
+        {
+          "id": "pg-06",
+          "question": "et si on a aussi exactement le même argent ?",
+          "follows": "pg-05",
+          "expected_verdict": "Not covered: the rulebook only breaks a tie by most remaining money and gives no further tie-breaker. Treat it as a shared win or a house rule.",
+          "expected_confidence": "not_covered",
+          "tags": [
+            "follow-up",
+            "endgame",
+            "tie-break"
+          ],
+          "source": "own",
+          "expected_pages": [
+            8
+          ],
+          "notes": "Fixed for Recharged: the rulebook has only one tie-breaker. Tests a follow-up that ends in Not covered.",
+          "expected_quote": "If there is a tie, the player with the most remaining money wins"
+        },
+        {
+          "id": "pg-07",
+          "question": "Est-ce que je peux prêter 20 Elektro à un autre joueur et qu'il me rembourse au prochain tour ?",
+          "expected_verdict": "Not covered by the rulebook (no rules for loans or trading money between players); treat as a house-rule decision.",
+          "expected_confidence": "not_covered",
+          "tags": [
+            "unanswerable"
+          ],
+          "source": "own",
+          "expected_pages": [],
+          "notes": "Verified: no rules about loans or giving money between players."
+        },
+        {
+          "id": "pg-08",
+          "question": "je suis obligé de poser une maison au premier tour ou je peux attendre et commencer plus tard",
+          "expected_verdict": "You can wait: players do not have to choose their starting cities in the first round and may start their network in a later round.",
+          "expected_confidence": "stated",
+          "tags": [
+            "sloppy"
+          ],
+          "source": "own",
+          "expected_pages": [
+            6
+          ],
+          "expected_quote": "The players do not have to choose their starting cities in the first round",
+          "notes": "Verified against owner PDF 2026-11-21."
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "name": "Root — Learning to Play",
+      "pdf": "assets/rulebooks/root-learning.pdf",
+      "pdf_match": [
+        "root"
+      ],
+      "questions": [
+        {
+          "id": "rt-01",
+          "question": "Je suis l'attaquant. Est-ce que je peux jouer une carte embuscade ?",
+          "expected_verdict": "No. Only the defender may play an ambush card (matching the battle clearing, or a bird). The attacker may only play a matching ambush card to cancel the defender's ambush.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "battle"
+          ],
+          "source": "Ambush questions on community Q&A surfaced by web search (Law excerpts, Steam discussion https://steamcommunity.com/app/965580/discussions/0/2952628008343000369); wording ours",
+          "expected_pages": [
+            9
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "the defender may play an ambush card whose suit matches the clearing of battle"
+        },
+        {
+          "id": "rt-02",
+          "question": "Les chats et moi avons chacun 2 pièces dans une clairière. Qui la contrôle ?",
+          "expected_verdict": "Nobody rules it when tied — except the Eyrie, who rule tied clearings where they have pieces (Lords of the Forest).",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "rule"
+          ],
+          "source": "Rule/control questions surfaced by web search (https://lehi-innovation.github.io/boardgame-rules/rules/root/); wording ours",
+          "expected_pages": [
+            5,
+            12
+          ],
+          "notes": "Verified. Eyrie exception \"Lords of the Forest\" is on p.12 (multi-page evidence).",
+          "expected_quote": "On a tie, no one is ruler"
+        },
+        {
+          "id": "rt-03",
+          "question": "est-ce que mes gars peuvent aller d'un endroit contrôlé par les chats à un autre endroit que les chats contrôlent aussi ?",
+          "expected_verdict": "No. To move you must rule the clearing you move from or the clearing you move to.",
+          "expected_confidence": "stated",
+          "tags": [
+            "approximate-wording",
+            "movement"
+          ],
+          "source": "own",
+          "expected_pages": [
+            5
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "To move, you must rule the clearing you are moving from or moving to"
+        },
+        {
+          "id": "rt-04",
+          "question": "Si je dois dépenser une carte renard, est-ce que je peux dépenser une carte oiseau à la place ? Et dans l'autre sens ?",
+          "expected_verdict": "Yes — birds are wild and can be treated as any suit, even when you must discard or spend a specific suit. But a non-bird card can never be treated as a bird.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "cards"
+          ],
+          "source": "own",
+          "expected_pages": [
+            6
+          ],
+          "notes": "Reworded: the rulebook talks about spending, not discarding.",
+          "expected_quote": "you can always treat a bird card as a mouse, fox, or rabbit card"
+        },
+        {
+          "id": "rt-05",
+          "question": "En tant qu'Alliance de la Forêt, est-ce que répandre la sympathie dans une clairière avec 3 guerriers de la Marquise coûte le prix normal ?",
+          "expected_verdict": "No: Martial Law — if another player has three or more warriors there, it costs one more supporter.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "faction"
+          ],
+          "source": "own",
+          "expected_pages": [
+            15
+          ],
+          "notes": "Verified. PDF text on this page is scrambled by layout: good fuzzy-matching test.",
+          "expected_quote": "Martial Law"
+        },
+        {
+          "id": "rt-06",
+          "question": "attends, est-ce que mes chats peuvent quitter un endroit où on est à égalité avec les oiseaux",
+          "expected_verdict": "Only if you rule the clearing you move to: on a tie no one rules your starting clearing (for you), so it can't be the one that lets you move. Branch: if you are the Eyrie, you rule tied clearings (Lords of the Forest).",
+          "expected_confidence": "stated",
+          "tags": [
+            "sloppy",
+            "exception",
+            "movement"
+          ],
+          "source": "own",
+          "expected_pages": [
+            5,
+            12
+          ],
+          "expected_quote": "To move, you must rule the clearing you are moving from or moving to",
+          "notes": "Verified. Combines the move rule, the tie rule and the Eyrie exception."
+        }
+      ]
+    },
+    {
+      "id": "azul",
+      "name": "Azul",
+      "pdf": "assets/rulebooks/azul.pdf",
+      "pdf_match": [
+        "azul"
+      ],
+      "questions": [
+        {
+          "id": "az-01",
+          "question": "Je suis le premier à prendre au centre. Est-ce que je dois prendre la tuile premier joueur, et est-ce que ça me coûte quelque chose ?",
+          "expected_verdict": "Yes: you must take it, place it on the leftmost free space of your floor line (it counts as a floor tile, so it costs points), and you start the next round.",
+          "expected_confidence": "stated",
+          "tags": [
+            "exception",
+            "first-player"
+          ],
+          "source": "Azul FAQ topics (https://rulespal.com/azul/faq Q15–Q16)",
+          "expected_pages": [
+            3,
+            5
+          ],
+          "notes": "Verified. \"counts as a normal tile there\" is on p.5.",
+          "expected_quote": "places it on the leftmost space of her floor line"
+        },
+        {
+          "id": "az-02",
+          "question": "Est-ce que je peux mettre des tuiles bleues sur ma troisième ligne de motif s'il y a déjà une tuile bleue dans la troisième rangée de mon mur ?",
+          "expected_verdict": "No. You cannot place tiles of a color in a pattern line whose wall row already has that color.",
+          "expected_confidence": "stated",
+          "tags": [
+            "restriction"
+          ],
+          "source": "Azul FAQ topic (https://rulespal.com/azul/faq Q19)",
+          "expected_pages": [
+            4
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "You are not allowed to place tiles of a certain color in a pattern line whose corresponding line of your wall already holds a tile of that color"
+        },
+        {
+          "id": "az-03",
+          "question": "Est-ce que je peux mettre mes tuiles directement sur la ligne de plancher alors qu'une ligne de motif pourrait les prendre ?",
+          "expected_verdict": "Yes. Tiles you cannot or do not want to place in a pattern line go to the floor line (and score its penalty).",
+          "expected_confidence": "stated",
+          "tags": [
+            "approximate-wording"
+          ],
+          "source": "BGA forum thread https://forum.boardgamearena.com/viewtopic.php?p=142923 and Azul FAQ topic (https://rulespal.com/azul/faq Q9)",
+          "expected_pages": [
+            4
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "cannot or do not want to place according to the rules"
+        },
+        {
+          "id": "az-04",
+          "question": "Je pose une tuile sur mon mur qui a 2 tuiles juste à sa gauche et 1 tuile juste au-dessus. Combien de points elle rapporte ?",
+          "expected_verdict": "5 points: 3 for the horizontal line (including the new tile) plus 2 for the vertical line.",
+          "expected_confidence": "stated",
+          "tags": [
+            "figure",
+            "scoring"
+          ],
+          "source": "own (rulebook scoring example is a diagram)",
+          "expected_pages": [
+            5
+          ],
+          "notes": "Verified. Text + scoring diagram on p.5; expected_box still to draw.",
+          "expected_quote": "count all these linked tiles (including the newly placed one) and gain that many points"
+        },
+        {
+          "id": "az-05",
+          "question": "Fin de partie : combien vaut une colonne complète par rapport à une ligne complète et aux cinq tuiles d'une même couleur ?",
+          "expected_verdict": "Row: 2 points each. Column: 7 points each. All 5 tiles of one color: 10 points each.",
+          "expected_confidence": "stated",
+          "tags": [
+            "figure",
+            "scoring",
+            "endgame"
+          ],
+          "source": "Azul FAQ topic (https://rulespal.com/azul/faq Q37)",
+          "expected_pages": [
+            6
+          ],
+          "notes": "Verified against owner PDF 2026-11-21.",
+          "expected_quote": "Gain 7 points for each complete vertical line"
+        },
+        {
+          "id": "az-06",
+          "question": "J'ai 8 tuiles qui doivent aller sur ma ligne de plancher. Quelle est la pénalité ?",
+          "expected_verdict": "The floor line has 7 spaces (−1, −1, −2, −2, −2, −3, −3) for a maximum of −14; the 8th tile goes to the box lid with no extra penalty.",
+          "expected_confidence": "stated",
+          "tags": [
+            "figure",
+            "floor-line",
+            "exception"
+          ],
+          "source": "Azul FAQ topic (https://rulespal.com/azul/faq Q23)",
+          "expected_pages": [
+            4,
+            5
+          ],
+          "notes": "Verified. The -1/-1/-2/-2/-2/-3/-3 values exist ONLY in the board illustration, not in the text: the real figure test.",
+          "expected_quote": "return any further fallen tiles to the lid of the game box"
+        },
+        {
+          "id": "az-07",
+          "question": "je peux mettre du rouge sur la ligne où il y a déjà du bleu",
+          "expected_verdict": "No. If a pattern line already holds tiles, you may only add tiles of the same color.",
+          "expected_confidence": "stated",
+          "tags": [
+            "sloppy",
+            "restriction"
+          ],
+          "source": "own",
+          "expected_pages": [
+            3
+          ],
+          "expected_quote": "If the pattern line already holds tiles, you may only add tiles of the same color to it",
+          "notes": "Verified against owner PDF 2026-11-21."
+        }
+      ]
+    }
+  ]
+}

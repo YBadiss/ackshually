@@ -164,7 +164,9 @@ for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
   the book's meta on disk; a book kept from before gets it on its next `GET`. The engine doesn't use it: quotes are
   verbatim, so they stay in the book's language.
 - **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
-  `SEARCH_MODEL` (Opus 5.5) at `SEARCH_EFFORT` (medium), `web_search_20260209` (6 uses) and `web_fetch_20260209`
+  `SEARCH_MODEL` at `SEARCH_EFFORT` (medium): **Sonnet 5.5 by default** (local servers, `dev:*` sessions, the
+  simulator, CI, evals) and **Opus 5.5 in production only**, set in the droplet's env file (`scripts/deploy.sh` adds
+  `SEARCH_MODEL=claude-opus-5-5` when the file names none; owner's rule 2026-12-02, API spend), `web_search_20260209` (6 uses) and `web_fetch_20260209`
   (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. The user message names the players'
   language: it finds the game's publisher in that language and searches in it; books in that language first, then the
   original-language ones, each row with its `language` (#102).

@@ -144,10 +144,13 @@ final class AnswerSession {
     }
 
     /// The question about the books in play, after the conversation so far.
+    /// Written in the app's language (#102): the answer reads like the rest of the screen; quotes stay in the book's.
     private func request(for q: String) -> AnswerRequest {
-        AnswerRequest(pdf: rulebook.data, documentTitle: rulebook.title, question: q, history: turns,
-                      rulebook: rulebook.index, contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
-                      sources: rulebook.sources)
+        var r = AnswerRequest(pdf: rulebook.data, documentTitle: rulebook.title, question: q, history: turns,
+                              rulebook: rulebook.index, contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
+                              sources: rulebook.sources)
+        r.answerLanguage = LanguageDisplay.app()
+        return r
     }
 
     /// Stop (S4): before any step arrives the question goes back into the field to rephrase.

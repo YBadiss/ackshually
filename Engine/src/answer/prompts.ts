@@ -40,6 +40,26 @@ export const jsonSystem =
   'Output only the JSON object, keys in this order: restated_question, verdict, confidence, ' +
   'steps, branches, assumptions, needs_web.'
 
+/** The answer's language (#102): the app's language, named in English ("French"). Appended to the system prompt;
+ *  no language (evals, older apps) leaves the prompt as it was. Same text as Core's `Prompts.languageRule`. */
+export const languageRule = (language: string): string =>
+  `\n- Write the answer in ${language}: restated_question, verdict, step titles and texts, branch conditions and ` +
+  'verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim ' +
+  'from the rulebook, in its own language: never translate them.'
+
+/** "fr" → "French"; a code Intl doesn't know is used as is. */
+export function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+/** The system prompt for an answer in `language` (ISO 639-1), or the plain one. */
+export const answerSystem = (language: string | null | undefined): string =>
+  language ? jsonSystem + languageRule(languageName(language)) : jsonSystem
+
 const box = {
   type: 'object',
   properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } },
