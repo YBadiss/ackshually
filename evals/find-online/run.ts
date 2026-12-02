@@ -3,6 +3,7 @@
 // evals/out/<stamp>-find-online-<label>/ (report.md, results.jsonl).
 //
 //   ANTHROPIC_API_KEY=… node evals/find-online/run.ts [--label NAME] [--model claude-opus-5-5] [--effort low|medium|high]
+//   (default model: the server's default, Sonnet. Iterate on Sonnet; run Opus once to compare, owner's rule 2026-12-02)
 //                        [--only root,azul] [--parallel 3]
 //   node evals/find-online/run.ts --rescore evals/out/<run>   (scores a recorded run again after a fix to the set)
 //

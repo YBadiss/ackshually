@@ -69,6 +69,8 @@ export async function run(root: string, args: string[]): Promise<void> {
   const model = option('--model') ?? 'claude-sonnet-5-5'
   const effort = option('--effort') ?? 'low'
   const timeout = Number(option('--timeout') ?? 120)
+  // --answer-language fr: the app's language (#102), as the app sends it.
+  const answerLanguage = option('--answer-language') ?? null
   const onlyGames = new Set((option('--game') ?? '').split(',').filter(Boolean))
   const onlyIDs = new Set((option('--id') ?? '').split(',').filter(Boolean))
   const pages: PageSelectionMode =
@@ -81,7 +83,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
@@ -131,7 +133,7 @@ export async function run(root: string, args: string[]): Promise<void> {
           })
         : (q.expected_pages ?? [])
       console.error(`  → ${q.id} [${position}] ${q.question.slice(0, 70)}`)
-      const rec = await ask(provider, q, g, doc, history, position, pages, expected, timeout, model, effort)
+      const rec = await ask(provider, q, g, doc, history, position, pages, expected, timeout, model, effort, answerLanguage)
       turnsByID.set(q.id, [...history, { question: q.question, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
       const hl = (rec.highlights as { quote: string | null; outcome: string }[]).filter((h) => h.quote)
       const f = (x: unknown): string => (typeof x === 'number' ? `${x.toFixed(1)}s` : '–')
@@ -156,6 +158,7 @@ async function ask(
   timeout: number,
   model: string,
   effort: string,
+  answerLanguage: string | null,
 ): Promise<Record<string, unknown>> {
   const rec: Record<string, unknown> = {
     id: q.id,
@@ -187,6 +190,7 @@ async function ask(
     pageSelection: pages,
     rulebook: doc.rulebook,
     contents: c.needsPromptNote ? c : null,
+    answerLanguage,
   })
   let result: AnswerResult | null = null
   const deadline = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), timeout * 1000).unref())

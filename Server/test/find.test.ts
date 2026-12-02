@@ -113,7 +113,7 @@ describe('search rows', () => {
     assert.deepEqual(tools.map((t) => t.type), ['web_search_20260209', 'web_fetch_20260209'])
     assert.ok((tools[0]!.max_uses as number) <= 8)
     assert.ok((tools[0]!.blocked_domains as string[]).includes('scribd.com'))
-    assert.equal(body.model, 'claude-opus-5-5')
+    assert.equal(body.model, 'claude-sonnet-5-5')
   })
 
   it('asks for the players\' language (#102), English when the client sends none', () => {

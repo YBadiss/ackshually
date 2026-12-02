@@ -35,6 +35,19 @@ enum Prompts {
     - In follow-up questions, use the earlier conversation as context.
     """
 
+    /// The answer's language (#102): the app's language, named in English ("French"). Appended to the system
+    /// prompt; no language leaves it as it was. Same text as the engine's `languageRule`.
+    static func languageRule(_ language: String) -> String {
+        "\n- Write the answer in \(language): restated_question, verdict, step titles and texts, branch conditions and "
+            + "verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim "
+            + "from the rulebook, in its own language: never translate them."
+    }
+
+    /// "fr" → "French".
+    static func languageName(_ code: String) -> String {
+        Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code
+    }
+
     static let jsonSystem = common + """
 
     - Each step has a title: 2–4 words naming what it establishes ("General rule", "Battery exception", \

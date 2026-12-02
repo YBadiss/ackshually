@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { answerSystem, jsonSystem } from '../src/answer/prompts.ts'
 import { IncrementalJSONScanner, JSONAnswerAssembler, SSEAnswerParser } from '../src/answer/stream.ts'
 import { bestSubstring } from '../src/match/quoteMatcher.ts'
 import { PageIndex, stem, terms } from '../src/retrieval/pageIndex.ts'
@@ -110,4 +111,16 @@ test('excerpt and join: same input, same bytes; pages kept', async () => {
   assert.deepEqual(Buffer.from(j1.pdf), Buffer.from(j2.pdf))
   assert.equal(j1.contents.pageCount, 8)
   assert.deepEqual(j1.contents.reference(6), { book: 'FAQ', page: 2 })
+})
+
+test("the answer's language is one line after the rules; quotes stay in the book's (#102)", () => {
+  assert.equal(answerSystem(null), jsonSystem)
+  assert.equal(
+    answerSystem('fr'),
+    jsonSystem +
+      '\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and ' +
+      'verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim ' +
+      'from the rulebook, in its own language: never translate them.',
+  )
+  assert.match(answerSystem('de'), /in German:/)
 })

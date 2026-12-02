@@ -132,6 +132,19 @@ final class IncrementalJSONTests: XCTestCase {
         if case .success = a.finish() { XCTFail("truncated JSON must fail") }
     }
 
+    /// #102: the answer in the app's language; quotes stay in the book's. Same text as the engine's `languageRule`.
+    func testRequestBodyNamesTheAnswersLanguage() throws {
+        let p = ClaudeProvider(config: ClaudeConfig(apiKey: "x"))
+        var r = AnswerRequest(pdf: Data([1]), documentTitle: "T", question: "Q")
+        let plain = p.requestBody(for: r).serialized()
+        XCTAssertFalse(plain.contains("Write the answer in"))
+        r.answerLanguage = "fr"
+        guard case .object(let fields) = p.requestBody(for: r), case .string(let system)? = fields.first(where: { $0.0 == "system" })?.1 else {
+            return XCTFail("no system prompt")
+        }
+        XCTAssertEqual(system, Prompts.jsonSystem + "\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them.")
+    }
+
     func testRequestBodyKeepsSchemaOrderAndCaching() {
         let p = ClaudeProvider(config: ClaudeConfig(apiKey: "x"))
         let body = p.requestBody(for: AnswerRequest(pdf: Data([1, 2, 3]), documentTitle: "T", question: "Q2",

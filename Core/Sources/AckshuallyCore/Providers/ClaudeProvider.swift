@@ -164,7 +164,8 @@ public final class ClaudeProvider: AnswerProvider, @unchecked Sendable {
             ("model", .string(config.model)),
             ("max_tokens", .int(config.maxTokens)),
             ("stream", true),
-            ("system", .string(citations ? Prompts.citationsSystem : Prompts.jsonSystem)),
+            ("system", .string((citations ? Prompts.citationsSystem : Prompts.jsonSystem)
+                + (r.answerLanguage.map { Prompts.languageRule(Prompts.languageName($0)) } ?? ""))),
             ("output_config", .object(outputConfig)),
             ("cache_control", config.cacheTTL.cacheControl),
             ("messages", .array(messages)),

@@ -27,7 +27,7 @@ export interface SearchOptions {
 export const defaultSearchOptions = (o: Pick<SearchOptions, 'apiKey'> & Partial<SearchOptions>): SearchOptions => ({
   baseURL: 'https://api.anthropic.com',
   anthropicVersion: '2026-10-21',
-  model: 'claude-opus-5-5',
+  model: 'claude-sonnet-5-5',
   effort: 'medium',
   maxSearches: 6,
   maxFetches: 4,

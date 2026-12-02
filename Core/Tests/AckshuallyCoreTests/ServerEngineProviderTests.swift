@@ -160,6 +160,11 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(body["gameTitle"] as? String, "Root")
         XCTAssertEqual(body["notInPlay"] as? [String], ["Underworld"])
         XCTAssertEqual(body["model"] as? String, "claude-sonnet-5-5")
+        XCTAssertNil(body["language"])
+        var french = r
+        french.answerLanguage = "fr"
+        let frenchBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: french)) as? [String: Any])
+        XCTAssertEqual(frenchBody["language"] as? String, "fr")
     }
 
     // MARK: Rulebook routes (#56: OCR progress, the OCR'd copy, forgetting a removed book)

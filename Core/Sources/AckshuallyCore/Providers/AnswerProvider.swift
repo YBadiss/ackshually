@@ -129,6 +129,9 @@ public struct AnswerRequest: Sendable {
     /// The books in play, each on its own (S13), for a provider that joins them itself (the server's engine:
     /// each book is uploaded once and reused across sets). nil: `pdf` is the one book.
     public var sources: [RulebookSource]?
+    /// The language the answer is written in (#102): ISO 639-1, the app's language. Quotes stay in the book's
+    /// language. nil: no instruction (evals).
+    public var answerLanguage: String?
 
     public init(pdf: Data, documentTitle: String, question: String, history: [Turn] = [],
                 pageSelection: PageSelectionMode = .fullDocument, rulebook: RulebookIndex? = nil,
