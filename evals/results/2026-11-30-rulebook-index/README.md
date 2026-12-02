@@ -19,3 +19,34 @@ engine as built (`kind: 'index'`; single books whole as text in `m1-index`, befo
 default), `-nothink` = thinking off.
 
 The indexes themselves (`evals/out/index-cache/`) are not kept: they summarise the copyrighted books.
+
+## API cost
+
+Computed from the recorded token usage at list prices (answers include the router's calls; the judge is Sonnet).
+
+| Run | Questions | Answers | Judge |
+|---|---|---|---|
+| `timings/m1-fulltext` | 28 | $0.49 | – |
+| `timings/m1-route-text` | 28 | $0.57 | – |
+| `timings/m1-route-text-nothink` | 28 | $0.63 | – |
+| `timings/root-bm25-pdf` | 17 | $1.09 | – |
+| `timings/root-current` | 17 | $3.06 | – |
+| `timings/root-route-pdf` | 17 | $1.00 | – |
+| `timings/root-route-text` | 17 | $0.65 | – |
+| `timings/root-route-text-nothink` | 17 | $0.67 | – |
+| `graded/m1-current` | 28 | $0.91 | $0.20 |
+| `graded/m1-fulltext` | 28 | $0.20 | $0.21 |
+| `graded/m1-index` | 28 | $0.63 | $0.20 |
+| `graded/m1-route-text` | 28 | $0.39 | $0.19 |
+| `graded/root-bm25-pdf` | 17 | $0.11 | $0.17 |
+| `graded/root-current` | 17 | $0.17 | $0.18 |
+| `graded/root-index` | 17 | $0.75 | $0.16 |
+| `graded/root-index-final` | 17 | $0.75 | $0.17 |
+| `graded/root-route-pdf` | 17 | $0.71 | $0.17 |
+| `graded/root-route-text` | 17 | $0.54 | $0.17 |
+| **Runs above** | | **$13.06** | **$2.10** |
+
+Also spent: building the rule indexes and glossaries for the 11 books ($0.53), the routers' offline recall (Haiku and
+Sonnet, ~$1), the rt-03 repeats and smoke tests (~$2, estimated: not recorded as runs). **Total ≈ $19.** The
+`graded/` re-runs ($5.6 with their judge) were only needed because the first grading pass wiped the answers; the
+harness now keeps `results.raw.jsonl`, so a re-grade never needs a re-run.
