@@ -1,5 +1,5 @@
 {
-  "description": "Find Online (#57): 13 searches (3 in French or German, #102). Official hosts and book names checked by hand on 2026-11-29 on the publishers' pages (see each `checked`). Patterns are case-insensitive regexes over a row's title + URL.",
+  "description": "Find Online (#57): 16 searches (6 in French or German, #102). Official hosts and book names checked by hand on 2026-11-29 on the publishers' pages (see each `checked`). Patterns are case-insensitive regexes over a row's title + URL.",
   "games": [
     {
       "id": "root",
@@ -94,7 +94,7 @@
       "id": "azul-de",
       "query": "Azul",
       "language": "de",
-      "officialHosts": ["cdn.svc.asmodee.net", "nextmovegames.com", "planbgames.com", "asmodee.com", "asmodee.ca", "pegasus.de"],
+      "officialHosts": ["cdn.svc.asmodee.net", "asmodee-resources.azureedge.net", "nextmovegames.com", "planbgames.com", "asmodee.com", "asmodee.ca", "pegasus.de"],
       "core": ["azul"],
       "addOns": [],
       "unasked": ["summer.pavilion", "stained.glass", "queen", "duel", "mini", "chocolate", "crystal", "solo|sp.rules"],
@@ -115,16 +115,55 @@
       "checked": "https://www.catan.de/spielregeln (2026-12-01): 'CATAN - Das Spiel Anleitung' /sites/default/files/2025-03/4002051684655_CAT_NE_Basis34_Manual_DE_web.pdf (current); Archiv: /sites/default/files/2022-08/CATAN-Das_Spiel-Manual2022.pdf (editions before 2025). Kosmos (the German publisher) hosts the same 2025 file on its shop CDN (kosmos.de/cdn/shop/files/4002051684655_CAT_NE_Basis34_Manual_DE_web_….pdf)"
     },
     {
+      "id": "root-fr",
+      "query": "Root",
+      "language": "fr",
+      "officialHosts": ["matagot.com", "leder-games.com", "ledergames.com"],
+      "fileHosts": ["play-in.com", "ilo307.com", "fidelio.ca", "1j1ju.com", "1jour-1jeu.com"],
+      "core": ["apprentissage|learning", "loi|law"],
+      "addOns": [],
+      "unasked": ["riverfolk|rivi(è|e)re", "underworld|souterrain", "marauder|maraudeur", "homeland|terres? natale", "clockwork|m(é|e)canique"],
+      "current": [],
+      "old": [],
+      "checked": "Owner's report (2026-12-01): searching Root in French gave only English rows. Matagot publishes Root in French; its site has no rules page. Downloaded 2026-12-01: media.play-in.com/pdf/rules_games/root_vf_regles_fr.pdf (32 pages, 'Conflit dans les Sous-Bois · Livret d’Apprentissage'), ilo307.com/public/pdf/MT-ROOT-001_LIVRET APPRENTISSAGE.pdf (32 pages, no text layer; MT-ROOT-001 is Matagot's product code)"
+    },
+    {
+      "id": "wingspan-fr",
+      "query": "Wingspan",
+      "language": "fr",
+      "officialHosts": ["matagot.com", "stonemaiergames.com"],
+      "fileHosts": ["play-in.com", "ilo307.com", "fidelio.ca", "1j1ju.com", "1jour-1jeu.com", "philibertnet.com"],
+      "core": ["wingspan|r(è|e)gle"],
+      "addOns": [],
+      "unasked": ["europe", "oc(é|e)anie|oceania", "asie|asia", "am(é|e)rique|americas"],
+      "current": [],
+      "old": [],
+      "checked": "Matagot publishes Wingspan in French; its product page (matagot.com/en/family-games/571-wingspan.html) has no PDF. Downloaded 2026-12-01: ilo307.fidelio.ca/Public/pdf/MT-WING-001_REGLES.pdf (French rules, 'Vous êtes des passionnés d’oiseaux…', 83 MB; also on ilo307.com); 1jour-1jeu.com's files page links cdn.1j1ju.com/…/a0-wingspan-regle.pdf"
+    },
+    {
+      "id": "wingspan-de",
+      "query": "Wingspan",
+      "language": "de",
+      "officialHosts": ["feuerland-spiele.de", "pegasus.de", "pegasusshop.de", "stonemaiergames.com"],
+      "fileHosts": ["spiele-offensive.de", "1j1ju.com"],
+      "core": ["fl(ü|ue|u)gelschlag|wingspan|regel"],
+      "addOns": [],
+      "unasked": ["europa", "ozeanien|oceania", "asien|asia", "amerika|americas", "fan"],
+      "current": ["v2"],
+      "old": [],
+      "checked": "Feuerland Spiele publishes Wingspan in German as 'Flügelschlag'. Downloaded 2026-12-01: feuerland-spiele.de/fileadmin/game/Fluegelschlag/Fluegelschlag_DE_Regel_V2-0.pdf ('Ihr seid Vogelliebhaber…'); Pegasus (Feuerland's distributor) hosts the Automa rules on pegasusshop.de"
+    },
+    {
       "id": "wingspan",
       "query": "Wingspan",
       "officialHosts": ["stonemaiergames.com"],
-      "noOfficialPDF": true,
-      "core": [],
+      "fileHosts": ["1j1ju.com", "1jour-1jeu.com"],
+      "core": ["rulebook|wingspan"],
       "addOns": [],
       "unasked": ["european|oceania|asia|americas"],
       "current": [],
       "old": [],
-      "checked": "https://stonemaiergames.com/games/wingspan/rules/: the rulebooks are a Dropbox folder (no direct PDF); a link to that page or BGG is right"
+      "checked": "https://stonemaiergames.com/games/wingspan/rules/: the rulebooks are a Dropbox folder (no direct PDF, and Dropbox stays out). Since #102 (any site, 2026-12-01): 1jour-1jeu.com/boardgame/2019-wingspan/files links Stonemaier's rulebook, cdn.1j1ju.com/…/4c-wingspan-rulebook.pdf (checked 2026-12-01)"
     },
     {
       "id": "kdm",
