@@ -26,3 +26,20 @@ export function costUSD(model: string, u: TokenUsage): number | null {
     (u.cacheCreation1hInputTokens * p.input * 2) / m
   )
 }
+
+/** An OpenAI-compatible provider's list price (USD per million tokens), from `--price IN,CACHED,OUT` (evals only:
+ *  docs/open-weights-report.md has the sources). No cache-write premium on these providers. */
+export interface FlatPrice {
+  input: number
+  cachedInput: number
+  output: number
+}
+
+export function parsePrice(s: string): FlatPrice {
+  const [input, cachedInput, output] = s.split(',').map(Number)
+  if (![input, cachedInput, output].every((x) => Number.isFinite(x))) throw new Error(`--price IN,CACHED,OUT: got "${s}"`)
+  return { input: input!, cachedInput: cachedInput!, output: output! }
+}
+
+export const flatCostUSD = (p: FlatPrice, u: TokenUsage): number =>
+  ((u.inputTokens + u.cacheCreationInputTokens) * p.input + u.cacheReadInputTokens * p.cachedInput + u.outputTokens * p.output) / 1_000_000

@@ -387,7 +387,21 @@ const engineIndexes = new Map<Doc, Promise<GameIndex>>()
 async function engineGameIndex(root: string, key: string, g: Game, doc: Doc): Promise<GameIndex> {
   let p = engineIndexes.get(doc)
   if (p) return p
-  p = (async () => {
+  p = buildEngineGameIndex(root, key, g.name, doc)
+  engineIndexes.set(doc, p)
+  return p
+}
+
+/** The engine's index for a set of books (each book's index and the game's glossary), cached under
+ *  evals/out/index-cache/. Also used by `engine run --pages index`. */
+export async function buildEngineGameIndex(
+  root: string,
+  key: string,
+  gameName: string,
+  doc: { books: BookSpec[]; joined: JoinedRulebook; rulebook: RulebookIndex },
+): Promise<GameIndex> {
+  const g = { name: gameName }
+  {
     const dir = join(root, 'evals/out/index-cache')
     const c = { apiKey: key, baseURL: 'https://api.anthropic.com', anthropicVersion }
     const books = []
@@ -417,9 +431,7 @@ async function engineGameIndex(root: string, key: string, g: Game, doc: Doc): Pr
       console.error(`  📖 ${g.name}: glossary (${entries.length} entries) in ${(gl.ms / 1000).toFixed(1)} s, $${costUSD(gl.model, gl.usage)?.toFixed(4)}`)
     }
     return new GameIndex(doc.rulebook, doc.joined.contents, books, entries)
-  })()
-  engineIndexes.set(doc, p)
-  return p
+  }
 }
 
 // MARK: Commands
