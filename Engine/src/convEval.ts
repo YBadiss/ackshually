@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import type { Answer, Turn } from './answer/contract.ts'
-import { costUSD } from './answer/pricing.ts'
+import { costUSD, flatCostUSD, parsePrice } from './answer/pricing.ts'
 import { type AnswerRequest, ClaudeProvider, defaultConfig } from './answer/provider.ts'
 import type { AnswerEvent, AnswerResult, TokenUsage } from './answer/stream.ts'
 import { type BookRole, joinRulebooks, type JoinedRulebook } from './books/contents.ts'
@@ -21,7 +21,8 @@ import { normalizeString } from './text/normalize.ts'
 // alone).
 //
 //   conv-eval check  [--questions F]                         every expected quote is on its page (no API calls)
-//   conv-eval run    [--questions F] [--answerer A] [--model M] [--conv c01,c02] [--out DIR]
+//   conv-eval run    [--questions F] [--answerer anthropic|openai] [--model M] [--conv c01,c02] [--max-usd 5] [--out DIR]
+//                    (openai: --base-url URL --price IN,CACHED,OUT, OPENAI_COMPAT_API_KEY; text path, no PDF retry)
 //   conv-eval judge  DIR [--judge-model M]                   grade the turns of a run (Sonnet by default)
 //   conv-eval report DIR [DIR…]                              report.md per run; several runs → a comparison table
 //
@@ -47,6 +48,14 @@ export interface AnswererOptions {
   key: string
   model: string
   effort: string
+  /** `--base-url`, `--price IN,CACHED,OUT` (an OpenAI-compatible provider). */
+  baseURL?: string
+  price?: string
+}
+
+/** Index options an answerer needs (the OpenAI-compatible path reads text only: no PDF, no PDF retry). */
+export const answererIndexOptions: Record<string, Partial<IndexAnswerOptions>> = {
+  openai: { singleBookAsPDF: false, fallbackOnNotCovered: false },
 }
 
 /** Answerers by name. A hosted open-weight model plugs in here: map `AnswerRequest` (question, history, the
@@ -55,6 +64,24 @@ export const answerers: Record<string, (o: AnswererOptions) => Answerer> = {
   anthropic: (o) => {
     const p = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: o.key }, { model: o.model, effort: o.effort, requestTimeout: 120 }))
     return { name: `anthropic ${o.model} (${o.effort})`, answer: (r) => p.answer(r) }
+  },
+  // An OpenAI-compatible endpoint (docs/open-weights-report.md): OPENAI_COMPAT_API_KEY, --base-url, --price. The
+  // page router stays Claude Haiku (ANTHROPIC_API_KEY), as in `engine run --provider openai`.
+  openai: (o) => {
+    const apiKey = process.env.OPENAI_COMPAT_API_KEY
+    if (!apiKey || !o.baseURL || !o.price) throw new Error('--answerer openai needs OPENAI_COMPAT_API_KEY, --base-url and --price IN,CACHED,OUT')
+    const price = parsePrice(o.price)
+    const router = { apiKey: o.key, baseURL: 'https://api.anthropic.com', anthropicVersion: '2026-10-21', timeoutMs: 20_000 }
+    const p = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: o.key }, { model: o.model, effort: o.effort, requestTimeout: 120, router, openai: { baseURL: o.baseURL, apiKey } }))
+    return {
+      name: `openai-compatible ${o.baseURL} ${o.model}`,
+      async *answer(r) {
+        for await (const e of p.answer(r)) {
+          // The answer's cost at the provider's flat price (the router's is priced separately).
+          yield e.type === 'completed' ? { ...e, result: Object.assign({ ...e.result }, { costUSD: flatCostUSD(price, e.result.usage) }) } : e
+        }
+      },
+    }
   },
 }
 
@@ -386,11 +413,11 @@ export async function convEval(root: string, args: string[]): Promise<void> {
   const answererName = option('--answerer') ?? 'anthropic'
   const make = answerers[answererName]
   if (!make) throw new Error(`unknown answerer ${answererName} (${Object.keys(answerers).join(', ')})`)
-  const answerer = make({ key, model, effort })
+  const answerer = make({ key, model, effort, baseURL: option('--base-url'), price: option('--price') })
   // The owner's app is in French: answers in French, as production writes them. `--answer-language none`: no rule.
   const lang = option('--answer-language') ?? 'fr'
   const answerLanguage = lang === 'none' ? null : lang
-  const indexOptions: IndexAnswerOptions = defaultIndexOptions(JSON.parse(option('--index-options') ?? '{}'))
+  const indexOptions: IndexAnswerOptions = defaultIndexOptions({ ...answererIndexOptions[answererName], ...JSON.parse(option('--index-options') ?? '{}') })
   const only = new Set((option('--conv') ?? '').split(',').filter(Boolean))
   const maxUSD = Number(option('--max-usd') ?? 5)
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)

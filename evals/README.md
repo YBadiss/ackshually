@@ -157,8 +157,10 @@ ANTHROPIC_API_KEY=… npm run engine -- conv-eval judge ../evals/out/<run>      
 npm run engine -- conv-eval report ../evals/out/<run> [../evals/out/<other run>…]                # report.md; several → one table
 ```
 
-Another answerer (a hosted open-weight model) registers in `answerers` (`Engine/src/convEval.ts`): it gets the
-same `AnswerRequest` (question, kept history, the game index) and streams back the engine's `AnswerEvent`s.
+An OpenAI-compatible endpoint (open-weight models, `docs/open-weights-report.md`) runs the same set with
+`--answerer openai --model M --base-url URL --price IN,CACHED,OUT` and `OPENAI_COMPAT_API_KEY` (text path, no PDF
+retry; the page router stays Haiku). Another answerer registers in `answerers` (`Engine/src/convEval.ts`): it gets
+the same `AnswerRequest` (question, kept history, the game index) and streams back the engine's `AnswerEvent`s.
 Book indexes come from `evals/out/prod-index/<sha256>.index.json` when copied from the server (the same index as
 production), else from `evals/out/index-cache/` or are built (Haiku, a few cents a book).
 
