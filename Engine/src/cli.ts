@@ -16,6 +16,7 @@ const usage = `usage (from Engine/):
                                                       crops where the engines disagree (red Swift, blue TS)
   npm run engine -- run [options]                      live eval through this engine (see src/run.ts)
   npm run engine -- index-eval build|recall|run [options]  rulebook index experiment (see src/indexEval.ts)
+  npm run engine -- conv-eval check|run|judge|report   conversations with follow-ups (see src/convEval.ts)
   npm run engine -- ocr-eval [--lang eng]             scanned variants of Azul / Power Grid, OCR'd, vs the text PDFs`
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -67,6 +68,11 @@ switch (cmd) {
   case 'index-eval': {
     const { indexEval } = await import('./indexEval.ts')
     await indexEval(root, args)
+    break
+  }
+  case 'conv-eval': {
+    const { convEval } = await import('./convEval.ts')
+    await convEval(root, args)
     break
   }
   case 'ocr-eval': {
