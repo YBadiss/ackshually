@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Settings: Appearance for everyone; for developers (Debug builds, or a session the server marks `developer`)
 /// also which service answers, demo mode, a Developer disclosure with a token override, and the answer engine.
-/// `sections` says which show (`SettingsSection.visible`). Keychain writes are the caller's.
+/// For an admin, Admin: spend per device and the daily caps (pull to refresh). `sections` says which show
+/// (`SettingsSection.visible`). Keychain writes and server calls are the caller's.
 struct SettingsView: View {
     var status: RouteStatus
     @Binding var demo: Bool
@@ -18,6 +19,9 @@ struct SettingsView: View {
     var onRemoveAllGames: () -> Void = {}
     /// The build, shown at the bottom ("Version 0.3.0 (42) · abc1234 · 28 Nov"); empty shows nothing.
     var buildInfo = ""
+    /// Settings › Admin (shown when `sections` has `.admin`).
+    var admin = AdminContent()
+    var adminActions = AdminActions()
     @State private var confirmingRemoveAll = false
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
     @State private var developerExpanded: Bool
@@ -27,8 +31,11 @@ struct SettingsView: View {
          onRemove: @escaping (CredentialItem) -> Void, onDone: @escaping () -> Void,
          gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "",
          sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system),
-         voiceEngine: Binding<VoiceEngine> = .constant(.dictation)) {
+         voiceEngine: Binding<VoiceEngine> = .constant(.dictation), admin: AdminContent = AdminContent(),
+         adminActions: AdminActions = AdminActions()) {
         self.sections = sections
+        self.admin = admin
+        self.adminActions = adminActions
         _appearance = appearance
         _voiceEngine = voiceEngine
         self.gameCount = gameCount
@@ -52,6 +59,8 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(theme.colors.groupedBackground)
+            .modifier(RefreshableWhen(isOn: sections.contains(.admin), action: adminActions.refresh))
+            .navigationDestination(for: AdminEdit.self) { AdminEditor(edit: $0, usage: admin.usage, actions: adminActions) }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             // Settings saves as you go: ✕ closes (✓ is only for a sheet that commits, #34).
@@ -72,6 +81,8 @@ struct SettingsView: View {
                 AppearancePicker(selection: $appearance)
             }
             .listRowBackground(theme.colors.card)
+        case .admin:
+            AdminSection(content: admin, actions: adminActions)
         case .route:
             Section {
                 RouteStatusRow(status: status)
@@ -139,6 +150,28 @@ struct SettingsView: View {
     }
 }
 
+/// Pull to refresh only when something on the page comes from the server (Admin).
+private struct RefreshableWhen: ViewModifier {
+    var isOn: Bool
+    var action: () async -> Void
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.refreshable { await action() }
+        } else {
+            content
+        }
+    }
+}
+
+#Preview("Admin (the owner's phone)") {
+    @Previewable @State var appearance = AppearanceSetting.system
+    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+                 buildInfo: Fixtures.buildInfo.text(),
+                 sections: SettingsSection.visible(debugBuild: false, developer: true, admin: true),
+                 appearance: $appearance, admin: AdminContent(usage: Fixtures.adminUsage))
+        .themed()
+}
 #Preview("Everyone (not a developer)") {
     @Previewable @State var appearance = AppearanceSetting.system
     SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},

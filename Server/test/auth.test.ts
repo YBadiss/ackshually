@@ -278,7 +278,7 @@ describe('session tokens and the /v1/auth exchanges', () => {
     const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string }
     const device = (await (await attest(production)).json()) as { token: string; subject: string }
     const me = (t?: string) => fetch(`${base}/v1/me`, { headers: t ? { authorization: `Bearer ${t}` } : {} })
-    assert.deepEqual(await (await me(dev.token)).json(), { subject: 'dev:test-phone', developer: true, expiresAt: new Date(clock + 3600_000).toISOString() })
+    assert.deepEqual(await (await me(dev.token)).json(), { subject: 'dev:test-phone', developer: true, admin: false, expiresAt: new Date(clock + 3600_000).toISOString() })
     const d = (await (await me(device.token)).json()) as { subject: string; developer: boolean }
     assert.equal(d.subject, device.subject)
     assert.equal(d.developer, false)

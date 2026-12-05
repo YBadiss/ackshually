@@ -16,6 +16,9 @@ export interface Config {
    *  app shows its Settings to them. Exact subjects (`device:28321e727978`) or a prefix ending in `*` (`dev:*`).
    *  Empty (the default): nobody. It grants nothing on the server. */
   developerSubjects: string[]
+  /** Subjects that may read spend and set the daily caps (`/v1/admin/*`, `admin: true` on the exchanges and
+   *  `GET /v1/me`). Exact subjects only, never a `dev:` one: a developer token can't become an admin. */
+  adminSubjects: Set<string>
   /** Daily spend cap per developer subject (`dev:<name>`), well under the per-device one. */
   dailyLimitPerDev: number
   /** Session tokens' lifetime (every exchange: App Attest, developer token). */
@@ -113,6 +116,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
   }
 
+  const adminSubjects = new Set(list(env.ADMIN_SUBJECTS ?? ''))
+  for (const s of adminSubjects) {
+    if (!/^[a-z]+:[0-9A-Za-z_.-]+$/.test(s) || s.startsWith('dev:')) {
+      throw new Error(`ADMIN_SUBJECTS entry "${s}" must be an exact subject (device:1a2b3c4d5e6f), not a prefix and not a dev: subject`)
+    }
+  }
+
   const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
   for (const e of environments) {
     if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
@@ -126,6 +136,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicVersion: env.ANTHROPIC_VERSION?.trim() || '2026-10-21',
     devTokens,
     developerSubjects,
+    adminSubjects,
     dailyLimitPerDev: number('DAILY_LIMIT_USD_PER_DEV', 1),
     sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
     attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
@@ -165,4 +176,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /** Whether a subject is listed in `DEVELOPER_SUBJECTS` (exactly, or under a `prefix*` entry). */
 export function isDeveloper(subject: string, patterns: readonly string[]): boolean {
   return patterns.some((p) => (p.endsWith('*') ? subject.startsWith(p.slice(0, -1)) : subject === p))
+}
+
+/** Whether a subject is listed in `ADMIN_SUBJECTS` (exactly; `dev:` subjects never are). */
+export function isAdmin(subject: string, admins: ReadonlySet<string>): boolean {
+  return !subject.startsWith('dev:') && admins.has(subject)
 }

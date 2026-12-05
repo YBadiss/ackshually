@@ -14,6 +14,8 @@ struct AppDependencies: Sendable {
     var preparation: any BookPreparation
     /// Find Online: the server's rulebook search and downloads (#57).
     var finder: any RulebookFinding
+    /// Spend per device and the daily caps, for an admin's Settings.
+    var admin: any UsageAdministration
 
     /// The Settings sections this user sees (all of them in Debug builds or for a developer session).
     var settingsSections: [SettingsSection] { SettingsSection.visible(for: settings) }
@@ -25,7 +27,8 @@ struct AppDependencies: Sendable {
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
-                               finder: LiveRulebookFinder(credentials: credentials))
+                               finder: LiveRulebookFinder(credentials: credentials),
+                               admin: LiveUsageAdministration(credentials: credentials))
     }
 }
 

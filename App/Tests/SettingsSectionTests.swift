@@ -6,12 +6,26 @@ import SwiftUI
 /// and Appearance → the colour scheme the app applies.
 @MainActor
 final class SettingsSectionTests: XCTestCase {
+    /// Everything but Admin.
+    private let developerSections = SettingsSection.allCases.filter { $0 != .admin }
+
     func testEveryoneGetsAppearanceDevelopersAndDebugBuildsGetEverything() {
         XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false), [.appearance])
-        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: true), SettingsSection.allCases)
-        XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: false), SettingsSection.allCases)
-        XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: true), SettingsSection.allCases)
+        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: true), developerSections)
+        XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: false), developerSections)
+        XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: true), developerSections)
         XCTAssertEqual(SettingsSection.allCases.first, .appearance, "Appearance comes first")
+    }
+
+    /// Admin only when the server says so (decision 2026-12-05-admin-usage-and-caps), Debug build or not, right after
+    /// Appearance.
+    func testAdminOnlyForAnAdmin() {
+        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false, admin: true), [.appearance, .admin])
+        XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: true, admin: true), SettingsSection.allCases)
+        for debugBuild in [false, true] {
+            XCTAssertFalse(SettingsSection.visible(debugBuild: debugBuild, developer: true).contains(.admin))
+        }
+        XCTAssertTrue(AppDependencies.inMemory(settings: InMemorySettings(lastSessionAdmin: true)).settingsSections.contains(.admin))
     }
 
     func testTheButtonHidesOnlyWhenThereIsNothingToSet() {
@@ -26,7 +40,7 @@ final class SettingsSectionTests: XCTestCase {
     /// Tests run in Debug: every section, whatever the session said.
     func testThisDebugBuildShowsEverything() {
         XCTAssertTrue(SettingsSection.isDebugBuild)
-        XCTAssertEqual(AppDependencies.inMemory().settingsSections, SettingsSection.allCases)
+        XCTAssertEqual(AppDependencies.inMemory().settingsSections, developerSections)
         XCTAssertTrue(LibraryModel(dependencies: .inMemory()).showsSettings)
     }
 

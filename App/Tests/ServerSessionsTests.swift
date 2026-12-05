@@ -6,7 +6,7 @@ import AckshuallyCore
 /// A scripted `/v1/auth/*`: App Attest succeeds unless `appleStatus` says otherwise; the dev exchange accepts any
 /// token. Records the paths.
 final class AuthRouteStub: URLProtocol {
-    struct State { var appleStatus = 200; var seen: [String] = []; var issued = 0; var developer: Bool? }
+    struct State { var appleStatus = 200; var seen: [String] = []; var issued = 0; var developer: Bool?; var admin: Bool? }
     static let state = Mutex(State())
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -16,7 +16,7 @@ final class AuthRouteStub: URLProtocol {
         let (status, body): (Int, String) = Self.state.withLock { s in
             s.seen.append(path)
             s.issued += 1
-            let flag = s.developer.map { #","developer":\#($0)"# } ?? ""
+            let flag = (s.developer.map { #","developer":\#($0)"# } ?? "") + (s.admin.map { #","admin":\#($0)"# } ?? "")
             let session = #"{"token":"acks_\#(s.issued)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"SUBJECT"\#(flag)}"#
             switch path {
             case "/v1/auth/challenge": return (200, #"{"challenge":"c"}"#)
@@ -123,15 +123,17 @@ final class ServerSessionsTests: XCTestCase {
     func testEachExchangeKeepsTheDeveloperFlag() async throws {
         let settings = InMemorySettings()
         let c = InMemoryCredentials(serverURL: server, attest: ScriptedAttestDevice(), urlSession: urlSession, settings: settings)
-        AuthRouteStub.state.withLock { $0.developer = true }
+        AuthRouteStub.state.withLock { $0.developer = true; $0.admin = true }
         await c.refreshSession()
         XCTAssertTrue(settings.lastSessionDeveloper)
+        XCTAssertTrue(settings.lastSessionAdmin, "the admin flag too (Settings › Admin)")
         XCTAssertEqual(AuthRouteStub.state.withLock { $0.seen }, ["/v1/auth/challenge", "/v1/auth/apple"], "a session at launch")
 
         let dev = InMemoryCredentials(devToken: "fake-dev", serverURL: server, urlSession: urlSession, settings: settings)
-        AuthRouteStub.state.withLock { $0.developer = nil }
+        AuthRouteStub.state.withLock { $0.developer = nil; $0.admin = nil }
         await dev.refreshSession()
         XCTAssertFalse(settings.lastSessionDeveloper, "no flag from the server: not a developer")
+        XCTAssertFalse(settings.lastSessionAdmin, "no flag from the server: not an admin")
 
         settings.lastSessionDeveloper = true
         AuthRouteStub.state.withLock { $0.appleStatus = 401 }

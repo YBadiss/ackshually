@@ -2,7 +2,7 @@ import type { X509Certificate } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { AttestError, clientDataHash, verifyAssertion, verifyAttestation } from './attest.ts'
 import { devTokenName } from './auth.ts'
-import { isDeveloper, type Config } from './config.ts'
+import { isAdmin, isDeveloper, type Config } from './config.ts'
 import { Challenges, Devices } from './devices.ts'
 import { HttpError } from './engine.ts'
 import { PLATFORMS, Sessions, type Platform } from './sessions.ts'
@@ -17,7 +17,7 @@ import { RateLimiter } from './store.ts'
 //                            {platform, keyID, challenge, assertion}    afterwards: refresh with the attested key
 //   POST /v1/auth/dev        {platform?, token}                  a developer token (DEV_TOKENS; off when empty)
 //
-// Each answers {token, expiresAt, expiresIn, subject, developer}. Errors come in Anthropic's shape like every route.
+// Each answers {token, expiresAt, expiresIn, subject, developer, admin}. Errors come in Anthropic's shape like every route.
 
 export interface Exchange {
   token: string
@@ -28,6 +28,8 @@ export interface Exchange {
   subject: string
   /** The subject is in `DEVELOPER_SUBJECTS`: the client shows its developer settings. Grants nothing here. */
   developer: boolean
+  /** The subject is in `ADMIN_SUBJECTS`: it may use `/v1/admin/*` (spend, daily caps). */
+  admin: boolean
 }
 
 type Log = (fields: Record<string, unknown>) => void
@@ -89,6 +91,7 @@ export class AuthRoutes {
       expiresIn: Math.round((expiresAt - this.now()) / 1000),
       subject,
       developer: isDeveloper(subject, this.config.developerSubjects),
+      admin: isAdmin(subject, this.config.adminSubjects),
     }
   }
 

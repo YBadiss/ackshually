@@ -13,10 +13,20 @@ protocol AppSettings: Sendable {
     /// The server's developer flag from the last session exchange (`DEVELOPER_SUBJECTS`), kept so Settings has
     /// its shape at launch, before any exchange.
     var lastSessionDeveloper: Bool { get nonmutating set }
+    /// The server's admin flag from the last session exchange (`ADMIN_SUBJECTS`): Settings shows Admin.
+    var lastSessionAdmin: Bool { get nonmutating set }
     /// `-demoAnswer /abs/a.json`: the scripted answer the demo streams (spec §4 contract).
     var demoAnswer: Answer? { get }
     /// `-demoPace N`: stretch the demo stream's delays (0 = instant).
     var demoPace: Double { get }
+}
+
+extension AppSettings {
+    /// Keeps a session's flags (each exchange: `ServerSessions`).
+    func keep(_ session: Session) {
+        lastSessionDeveloper = session.developer
+        lastSessionAdmin = session.admin
+    }
 }
 
 struct UserDefaultsSettings: AppSettings {
@@ -40,6 +50,11 @@ struct UserDefaultsSettings: AppSettings {
     var lastSessionDeveloper: Bool {
         get { defaults.bool(forKey: "sessionDeveloper") }
         nonmutating set { defaults.set(newValue, forKey: "sessionDeveloper") }
+    }
+
+    var lastSessionAdmin: Bool {
+        get { defaults.bool(forKey: "sessionAdmin") }
+        nonmutating set { defaults.set(newValue, forKey: "sessionAdmin") }
     }
 
     var demoAnswer: Answer? { defaults.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) }

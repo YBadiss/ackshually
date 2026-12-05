@@ -27,12 +27,16 @@ public struct Session: Sendable, Equatable {
     /// The server lists the subject in `DEVELOPER_SUBJECTS`: the app shows its developer settings. Grants
     /// nothing on the server; false when the server doesn't say.
     public var developer: Bool
+    /// The server lists the subject in `ADMIN_SUBJECTS`: it may read spend and set the daily caps
+    /// (`/v1/admin/*`, `AdminClient`); false when the server doesn't say.
+    public var admin: Bool
 
-    public init(token: String, expiresAt: Date, subject: String, developer: Bool = false) {
+    public init(token: String, expiresAt: Date, subject: String, developer: Bool = false, admin: Bool = false) {
         self.token = token
         self.expiresAt = expiresAt
         self.subject = subject
         self.developer = developer
+        self.admin = admin
     }
 }
 

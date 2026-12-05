@@ -7,7 +7,8 @@ import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
-import { isDeveloper, type Config } from './config.ts'
+import { Caps } from './admin.ts'
+import { isAdmin, isDeveloper, type Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
 import { filterBetas, validate, ValidationError } from './validate.ts'
@@ -107,6 +108,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     log(fields)
     if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
   }
+  const caps = new Caps(store.db, config)
   const engine = new EngineRoutes({ config, record: (r) => store.record(r), log: engineLog, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
   // Find Online downloads (one per ticked row) cost no tokens: their own, larger per-minute allowance.
   const fetchLimiter = new RateLimiter(config.requestsPerMinute * 3)
@@ -127,17 +129,53 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     return undefined
   }
 
-  /** `GET /v1/me`: who the session is for, and whether clients treat it as a developer (`DEVELOPER_SUBJECTS`). */
+  /** `GET /v1/me`: who the session is for, whether clients treat it as a developer (`DEVELOPER_SUBJECTS`) and
+   *  whether it's an admin (`ADMIN_SUBJECTS`). */
   const me = (session: Session) => ({
     subject: session.subject,
     developer: isDeveloper(session.subject, config.developerSubjects),
+    admin: isAdmin(session.subject, config.adminSubjects),
     expiresAt: new Date(session.expiresAt).toISOString(),
   })
 
-  /** A developer subject has its own, smaller cap: a leaked dev token can't spend a device's share. */
-  const overDailyCap = (client: string): boolean =>
-    store.spentToday(client) >= (client.startsWith('dev:') ? config.dailyLimitPerDev : config.dailyLimitPerClient) ||
-    store.spentToday() >= config.dailyLimitTotal
+  /** The subject's daily cap (its own if an admin set one, else the default; a developer subject has its own,
+   *  smaller one: a leaked dev token can't spend a device's share), and the total cap (`Caps`). */
+  const overDailyCap = (client: string): boolean => {
+    const cap = caps.capFor(client).usd
+    return (cap !== null && store.spentToday(client) >= cap) || store.spentToday() >= caps.totalCap
+  }
+
+  /** `/v1/admin/*` (admin.ts): only for `ADMIN_SUBJECTS`, 403 for every other session. */
+  async function adminRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+    const session = authorize(req, res)
+    if (!session) return
+    const admin = session.subject
+    if (!isAdmin(admin, config.adminSubjects)) {
+      log({ event: 'admin_denied', client: admin, path })
+      return sendError(res, 403, 'permission_error', 'Not an admin')
+    }
+    const reply = (body: unknown): void => {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(body))
+    }
+    try {
+      if (req.method === 'GET' && path === '/v1/admin/usage') return reply(caps.usage())
+      if (req.method === 'PUT' && path === '/v1/admin/caps') {
+        const wait = limiter.take(admin)
+        if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
+        for (const change of caps.apply(await readJSON(req, 64 * 1024))) {
+          const fields = { event: 'admin_change', client: admin, ...change }
+          log(fields)
+          store.event(fields)
+        }
+        return reply(caps.usage())
+      }
+      sendError(res, 404, 'not_found_error', 'Not found')
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
+      throw e
+    }
+  }
 
   async function authRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const ip = clientIP(req)
@@ -273,6 +311,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       if (!session) return
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       return void res.end(JSON.stringify(me(session)))
+    }
+    if (path.startsWith('/v1/admin/')) {
+      adminRoute(req, res, path).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
     }
     if (path === '/v1/answer' || path === '/v1/highlight' || path.startsWith('/v1/rulebooks')) {
       engineRoute(req, res, path).catch((e: unknown) => {

@@ -15,12 +15,14 @@ extension AppDependencies {
                          providers: (any AnswerProviderFactory)? = nil,
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
-                         finder: (any RulebookFinding)? = nil) -> AppDependencies {
+                         finder: (any RulebookFinding)? = nil,
+                         admin: (any UsageAdministration)? = nil) -> AppDependencies {
         AppDependencies(credentials: credentials, settings: settings, library: library,
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
-                        finder: finder ?? ScriptedFinder(available: false))
+                        finder: finder ?? ScriptedFinder(available: false),
+                        admin: admin ?? ScriptedAdministration())
     }
 }
 

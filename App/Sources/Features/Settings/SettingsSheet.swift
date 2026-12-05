@@ -13,6 +13,7 @@ struct SettingsSheet: View {
     // body rarely re-runs (environment changes), and building one only reads the credentials and settings.
     var body: some View {
         SettingsSheetContent(model: SettingsModel(credentials: dependencies.credentials, settings: dependencies.settings),
+                             admin: AdminModel(admin: dependencies.admin),
                              appearance: appearance ?? AppearanceModel(settings: dependencies.settings),
                              sections: dependencies.settingsSections,
                              gameCount: library?.games.count ?? 0, onRemoveAllGames: { library?.removeAllGames() },
@@ -23,6 +24,7 @@ struct SettingsSheet: View {
 private struct SettingsSheetContent: View {
     /// Seeded once per presentation (later inits of this view are discarded).
     @State private var model: SettingsModel
+    @State private var admin: AdminModel
     /// The app's (from the environment), else one for this presentation (previews).
     @State private var appearance: AppearanceModel
     var sections: [SettingsSection]
@@ -30,9 +32,10 @@ private struct SettingsSheetContent: View {
     var onRemoveAllGames: () -> Void
     var onDone: () -> Void
 
-    init(model: SettingsModel, appearance: AppearanceModel, sections: [SettingsSection], gameCount: Int,
+    init(model: SettingsModel, admin: AdminModel, appearance: AppearanceModel, sections: [SettingsSection], gameCount: Int,
          onRemoveAllGames: @escaping () -> Void, onDone: @escaping () -> Void) {
         _model = State(initialValue: model)
+        _admin = State(initialValue: admin)
         _appearance = State(initialValue: appearance)
         self.sections = sections
         self.gameCount = gameCount
@@ -46,11 +49,29 @@ private struct SettingsSheetContent: View {
         SettingsView(status: model.status, demo: $model.demoAnswers,
                      onSave: { model.save($0, for: $1) }, onRemove: { model.save(nil, for: $0) }, onDone: onDone,
                      gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text(),
-                     sections: sections, appearance: $appearance.setting, voiceEngine: $model.voiceEngine)
+                     sections: sections, appearance: $appearance.setting, voiceEngine: $model.voiceEngine,
+                     admin: AdminContent(usage: admin.usage, isLoading: admin.isLoading, error: admin.error),
+                     adminActions: adminActions)
+            .task {
+                if sections.contains(.admin) { await admin.refresh() }
+            }
+    }
+
+    private var adminActions: AdminActions {
+        AdminActions(refresh: { await admin.refresh() },
+                     saveSubject: { await admin.saveSubject($0, label: $1, capUSD: $2) },
+                     setDefaultCap: { await admin.setDefaultCap($0) },
+                     setTotalCap: { await admin.setTotalCap($0) })
     }
 }
 
 #Preview("Nothing set up") { SettingsSheet {}.themed() }
+#Preview("Admin, from the scripted server") {
+    SettingsSheet {}
+        .environment(\.dependencies, .inMemory(settings: InMemorySettings(lastSessionAdmin: true),
+                                               admin: ScriptedAdministration(delay: .milliseconds(600))))
+        .themed()
+}
 #Preview("Bundled token, dark") {
     SettingsSheet {}
         .environment(\.dependencies, .inMemory(credentials: InMemoryCredentials(devToken: "fake")))
