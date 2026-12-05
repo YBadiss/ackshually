@@ -128,6 +128,20 @@ describe('books on disk and the rule index', () => {
     s.app.close()
   })
 
+  it("gives the set's glossary terms for voice input, without a model call", async () => {
+    const s = await start()
+    bodies = []
+    const terms = async (gameTitle: string) => {
+      const r = await fetch(`${s.base}/v1/rulebooks/glossary`, { method: 'POST', headers: { ...s.auth, 'content-type': 'application/json' }, body: JSON.stringify({ books, gameTitle }) })
+      assert.equal(r.status, 200)
+      return ((await r.json()) as { terms: string[] }).terms
+    }
+    assert.deepEqual(await terms('Power Plant Rush'), ['power plants', 'gens'])
+    assert.deepEqual(await terms('Another Game'), [], 'no glossary built for that set yet')
+    assert.equal(bodies.length, 0, 'no model call')
+    s.app.close()
+  })
+
   it('a book removed by the user is gone from disk; one unused for too long is swept', async () => {
     const s = await start()
     assert.equal((await fetch(`${s.base}/v1/rulebooks/${id}`, { method: 'DELETE', headers: s.auth })).status, 204)

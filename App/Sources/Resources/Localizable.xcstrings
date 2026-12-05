@@ -4,6 +4,23 @@
     "": {
       "shouldTranslate": false
     },
+    "%@ (%@ unavailable)": {
+      "comment": "Voice engine label: the one listening, then the one that wasn't available",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ (%2$@ unavailable)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@ indisponible)"
+          }
+        }
+      }
+    },
     "%@, page %lld": {
       "comment": "VoiceOver: a book's title or the proof line, then a page number",
       "localizations": {
@@ -1208,6 +1225,17 @@
         }
       }
     },
+    "Dictation + game terms": {
+      "comment": "Voice engine (developer setting)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictée + termes du jeu"
+          }
+        }
+      }
+    },
     "Discard %lld Rulebooks": {
       "comment": "Add Rulebooks: the destructive button of the discard dialog; the number of picked files",
       "localizations": {
@@ -1905,6 +1933,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langue inconnue"
+          }
+        }
+      }
+    },
+    "Legacy recognizer": {
+      "comment": "Voice engine (developer setting)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancien moteur de reconnaissance"
           }
         }
       }
@@ -3176,6 +3215,17 @@
         }
       }
     },
+    "Speech model + correction": {
+      "comment": "Voice engine (developer setting)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle vocal + correction"
+          }
+        }
+      }
+    },
     "Speech recognition isn't available right now.": {
       "comment": "Dictation error",
       "localizations": {
@@ -3873,6 +3923,16 @@
         }
       }
     },
+    "Voice Engine": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moteur vocal"
+          }
+        }
+      }
+    },
     "Waiting to read scanned pages": {
       "comment": "Viewer: the server OCRs another book first",
       "localizations": {
@@ -3900,6 +3960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Où"
+          }
+        }
+      }
+    },
+    "Which recognizer the mic uses. When it isn't available for the language, the next one in the list is used. The one listening shows by the mic.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moteur de reconnaissance utilisé par le micro. S’il n’est pas disponible pour la langue, le suivant dans la liste prend le relais. Celui qui écoute s’affiche près du micro."
           }
         }
       }

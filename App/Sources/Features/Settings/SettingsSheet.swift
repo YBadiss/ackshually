@@ -46,7 +46,7 @@ private struct SettingsSheetContent: View {
         SettingsView(status: model.status, demo: $model.demoAnswers,
                      onSave: { model.save($0, for: $1) }, onRemove: { model.save(nil, for: $0) }, onDone: onDone,
                      gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text(),
-                     sections: sections, appearance: $appearance.setting)
+                     sections: sections, appearance: $appearance.setting, voiceEngine: $model.voiceEngine)
     }
 }
 

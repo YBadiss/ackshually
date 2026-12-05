@@ -171,6 +171,19 @@ public struct RulebookServer: Sendable {
         return data
     }
 
+    /// The set's glossary terms (the rulebook's terms, then what players say), to prime dictation. Empty until the
+    /// server has built the glossary (during the set's first answers), and from a server without the route.
+    public func glossary(for r: AnswerRequest) async throws -> [String] {
+        var req = request("v1/rulebooks/glossary", method: "POST")
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try JSONSerialization.data(withJSONObject: ServerEngineProvider.setFields(for: r), options: [.sortedKeys])
+        let (data, resp) = try await authorized(req) { try await session.data(for: $0) }
+        if (resp as? HTTPURLResponse)?.statusCode == 404 { return [] }
+        try Self.check(data, resp)
+        struct Reply: Decodable { var terms: [String] }
+        return try JSONDecoder().decode(Reply.self, from: data).terms
+    }
+
     /// The user removed the book: the server stops reading it and forgets it.
     public func forget(id: String) async throws {
         let (data, resp) = try await data("v1/rulebooks/\(id)", method: "DELETE")

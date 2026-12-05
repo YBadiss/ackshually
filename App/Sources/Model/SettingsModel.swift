@@ -10,6 +10,9 @@ final class SettingsModel {
     var demoAnswers: Bool {
         didSet { settings.demoAnswers = demoAnswers }
     }
+    var voiceEngine: VoiceEngine {
+        didSet { settings.voiceEngine = voiceEngine }
+    }
 
     @ObservationIgnored private let credentials: any CredentialAccess
     @ObservationIgnored private let settings: any AppSettings
@@ -19,6 +22,7 @@ final class SettingsModel {
         self.settings = settings
         status = credentials.status
         demoAnswers = settings.demoAnswers
+        voiceEngine = settings.voiceEngine
     }
 
     /// nil removes the item.

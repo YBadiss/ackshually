@@ -7,6 +7,7 @@ import AckshuallyCore
 struct FindOnlineScreen: View {
     @Environment(LibraryModel.self) private var library: LibraryModel?
     @State private var speech = SpeechInput()
+    @Environment(\.dependencies) private var dependencies
     @State private var preview: PreviewPage?
 
     var body: some View {
@@ -62,6 +63,9 @@ struct FindOnlineScreen: View {
             if !text.isEmpty { model.query = text }
             model.search()
         } else {
+            // The search's language (its menu), so a French title is heard as French.
+            speech.context = SpeechContext(language: model.language)
+            speech.engine = VoiceEngine.chosen(by: dependencies.settings)
             Task { await speech.start() }
         }
     }
