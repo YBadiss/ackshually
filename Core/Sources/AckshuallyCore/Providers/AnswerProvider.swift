@@ -118,11 +118,23 @@ public struct AnswerRequest: Sendable {
     /// The most recent turns sent with a question; older ones cost tokens and rarely matter, and the server
     /// keeps at most this many (`Server/src/engine.ts` `MAX_HISTORY_TURNS`).
     public static let maxHistoryTurns = 10
+    /// Past `maxHistoryTurns`, the oldest turns are dropped this many at a time, so the first turn sent stays
+    /// the same for several questions: everything after it is the request before, read from the prompt cache
+    /// (a window sliding by one changed the start of the conversation, and so the whole prompt, every question).
+    public static let historyDropStep = 5
 
-    /// Prior turns in this session, oldest first: only the last `maxHistoryTurns` (every provider, the pinned
-    /// pages of `RulebookIndex.select` and the evals see the same ones).
+    /// The turns sent for a session of `turns`: all of them up to `maxHistoryTurns`, then the most recent 6 to 10,
+    /// the start moving every `historyDropStep` questions (`Server/src/engine.ts` `keptHistory`).
+    public static func keptHistory(_ turns: [Turn]) -> [Turn] {
+        guard turns.count > maxHistoryTurns else { return turns }
+        let drop = (turns.count - maxHistoryTurns + historyDropStep - 1) / historyDropStep * historyDropStep
+        return Array(turns.dropFirst(drop))
+    }
+
+    /// Prior turns in this session, oldest first: `keptHistory` of them (every provider, the pinned pages of
+    /// `RulebookIndex.select` and the evals see the same ones).
     public var history: [Turn] {
-        didSet { if history.count > Self.maxHistoryTurns { history = Array(history.suffix(Self.maxHistoryTurns)) } }
+        didSet { if history.count > Self.maxHistoryTurns { history = Self.keptHistory(history) } }
     }
     /// Which pages to send. Default: the whole PDF (M1 behaviour). `.automatic` ranks pages locally
     /// and sends only the relevant ones (faster; see docs/speed-report.md).
@@ -147,7 +159,7 @@ public struct AnswerRequest: Sendable {
         self.pdf = pdf
         self.documentTitle = documentTitle
         self.question = question
-        self.history = Array(history.suffix(Self.maxHistoryTurns))
+        self.history = Self.keptHistory(history)
         self.pageSelection = pageSelection
         self.rulebook = rulebook
         self.contents = contents

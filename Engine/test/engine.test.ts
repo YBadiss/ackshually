@@ -124,3 +124,45 @@ test("the answer's language is one line after the rules; quotes stay in the book
   )
   assert.match(answerSystem('de'), /in German:/)
 })
+
+test('BM25 excerpts: a follow-up repeats the previous request as its prefix (prompt cache), adding only new pages', async () => {
+  const { ClaudeProvider, defaultConfig } = await import('../src/answer/provider.ts')
+  const { defaultSelectionOptions } = await import('../src/retrieval/pageIndex.ts')
+  const pdf = new Uint8Array(readFileSync(fixture))
+  const rulebook = await RulebookIndex.open(pdf)
+  const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'unused' }))
+  const pageSelection = { kind: 'automatic' as const, options: defaultSelectionOptions({ topK: 1, fullIfCoverage: 2 }) }
+  const said = (page: number, quote: string) => ({
+    restated_question: '', verdict: '', confidence: 'stated' as const, steps: [{ title: '', text: '', evidence: [{ page, quote, box: null }] }],
+    branches: [], assumptions: [], needs_web: false,
+  })
+  const turns = [
+    { question: 'Can I own a fourth plant?', answer: said(2, 'You may never own more than three plants.'), rawAssistantText: '{"verdict":"No"}' },
+    { question: 'What about unused energy at the end of my turn, do I discard it?', answer: said(3, 'you must discard all unused energy'), rawAssistantText: '{"verdict":"Discard"}' },
+    { question: 'And the Windmill?', answer: null, rawAssistantText: '' },
+  ]
+  const request = async (n: number) => {
+    const r = { pdf, documentTitle: 'Power Plant Rush', question: turns[n]!.question, history: turns.slice(0, n), pageSelection, rulebook, answerLanguage: 'fr' }
+    const { plan } = await provider.prepareConversation(r)
+    assert.ok(plan, 'an excerpt conversation')
+    return { plan, body: JSON.parse(provider.requestBody(r, plan)) as { messages: unknown[]; [k: string]: unknown } }
+  }
+  const second = await request(1)
+  const third = await request(2)
+
+  // Everything up to the previous request's end is that request, byte for byte (system and language included).
+  const { messages: prev, ...prevRest } = second.body
+  const { messages: next, ...nextRest } = third.body
+  assert.equal(JSON.stringify(nextRest), JSON.stringify(prevRest))
+  assert.equal(JSON.stringify(next.slice(0, prev.length)), JSON.stringify(prev))
+  assert.equal(next.length, prev.length + 2) // the previous answer, then the question with its own pages
+
+  // Each page goes once, with the first turn that needed it; the evidence map covers all of them.
+  const pages = (e: { selection: { pages: number[] } } | null | undefined) => e?.selection.pages ?? []
+  const sent = third.plan.attachments.map(pages)
+  assert.ok(sent.every((p) => p.length > 0), `each turn added pages: ${JSON.stringify(sent)}`)
+  assert.equal(new Set(sent.flat()).size, sent.flat().length)
+  assert.deepEqual(third.plan.seen.pages, [...sent.flat()].sort((a, b) => a - b))
+  // One explicit breakpoint (the first turn's pages) plus the top-level one.
+  assert.equal(JSON.stringify(next).split('"cache_control"').length - 1, 1)
+})

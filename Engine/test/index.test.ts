@@ -169,3 +169,48 @@ test('one book that fits whole: the PDF, as before (no router)', async () => {
   const done = events.find((e) => e.type === 'completed')
   assert.ok(done?.type === 'completed' && done.result.retrieval?.strategy === 'whole_pdf')
 })
+
+test('routed conversation: a follow-up repeats the previous request as its prefix, even though the router picks differently', async () => {
+  const { rb, gi, provider } = await setup()
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, keywordPages: 0 })
+  const ask = async (question: string, history: { question: string; answer: null; rawAssistantText: string }[]) => {
+    bodies = []
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi, answerLanguage: 'fr' })) void _
+    return bodies.find((b) => b.stream)!
+  }
+  routed = [3]
+  const first = await ask('Do I keep my juice at the end of my turn?', [])
+  routed = [4]
+  const h1 = [{ question: 'Do I keep my juice at the end of my turn?', answer: null, rawAssistantText: '{"verdict":"No"}' }]
+  const second = await ask('And with a Battery?', h1)
+  routed = [2]
+  const third = await ask('Can I own a fourth plant?', [...h1, { question: 'And with a Battery?', answer: null, rawAssistantText: '{"verdict":"2"}' }])
+
+  for (const [prev, next] of [[first, second], [second, third]] as const) {
+    const { messages: pm, ...pr } = prev
+    const { messages: nm, ...nr } = next
+    assert.equal(JSON.stringify(nr), JSON.stringify(pr))
+    assert.equal(JSON.stringify(nm.slice(0, pm.length)), JSON.stringify(pm))
+  }
+  // The new pages travel with the new question, as text.
+  const last = third.messages.at(-1).content.map((c: { text?: string }) => c.text ?? '').join('\n')
+  assert.match(last, /=== Rulebook page 2 ===/)
+  assert.doesNotMatch(last, /=== Rulebook page 3 ===/)
+})
+
+test('routed conversation after a restart (no memory): one rebuild, then the prefix holds again', async () => {
+  const { rb, gi } = await setup()
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false })
+  const h = [{ question: 'Do I keep my juice at the end of my turn?', answer: null, rawAssistantText: '{"verdict":"No"}' }]
+  const ask = async (provider: ClaudeProvider, question: string, history: typeof h) => {
+    bodies = []
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi })) void _
+    return bodies.find((b) => b.stream)!
+  }
+  const fresh = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'k' }, { baseURL }))
+  routed = [4]
+  const second = await ask(fresh, 'And with a Battery?', h)
+  routed = [2]
+  const third = await ask(fresh, 'Can I own a fourth plant?', [...h, { question: 'And with a Battery?', answer: null, rawAssistantText: '{"verdict":"2"}' }])
+  assert.equal(JSON.stringify(third.messages.slice(0, second.messages.length)), JSON.stringify(second.messages))
+})

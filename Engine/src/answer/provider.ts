@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
 import type { RulebookContents } from '../books/contents.ts'
 import {
+  addedPagesNote,
   defaultSelectionOptions,
   excerptNote,
   fullSelection,
-
   type IndexAnswerOptions,
   type PageSelection,
   type PageSelectionMode,
@@ -20,7 +20,9 @@ import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnsw
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
 // page *text* (to rank pages and to check excerpt page numbers) but no geometry: highlights are a separate step
-// (`highlights.ts`).
+// (`highlights.ts`). Unlike Core, a conversation sent as excerpts is laid out append-only, each turn with the pages
+// it added, so a follow-up reads the request before it from the prompt cache
+// (docs/decisions/2026-12-05-append-only-excerpts.md).
 
 export type Credential = { kind: 'apiKey'; key: string } | { kind: 'appToken'; token: string }
 
@@ -71,6 +73,8 @@ export interface AnswerRequest {
 export const maxDocumentBytes = 22_000_000
 const fallbackModels = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-fable-5-2', 'claude-fable-5-1'])
 
+/** What goes with one turn's question: a note, then the pages (a PDF excerpt, or their text; neither: the note
+ *  alone). */
 export interface Excerpt {
   selection: PageSelection
   note: string
@@ -78,7 +82,53 @@ export interface Excerpt {
   text: string | null
 }
 
+/** An excerpt conversation: one attachment per turn, history first and the question last (null or missing: the
+ *  turn has none). `seen`: every page the request carries, for mapping evidence back to rulebook pages. */
+export interface ConversationPlan {
+  attachments: (Excerpt | null)[]
+  seen: PageSelection
+}
+
 const excerptBytes = (e: Excerpt): number => e.pdf?.length ?? Buffer.byteLength(e.text ?? '', 'utf8')
+const planBytes = (p: ConversationPlan): number => p.attachments.reduce((n, e) => n + (e ? excerptBytes(e) : 0), 0)
+const uniqueSorted = (pages: number[]): number[] => [...new Set(pages)].sort((a, b) => a - b)
+const citedPages = (history: Turn[]): number[] =>
+  uniqueSorted(history.flatMap((t) => t.answer?.steps.flatMap((s) => s.evidence.map((e) => e.page)) ?? []))
+
+/** Each turn's pages minus those an earlier turn already sent (a page goes with the first turn that needed it). */
+export function addedPages(turnPages: number[][]): { added: number[][]; seen: number[] } {
+  const seen = new Set<number>()
+  const added = turnPages.map((pages) => uniqueSorted(pages).filter((p) => !seen.has(p) && (seen.add(p), true)))
+  return { added, seen: uniqueSorted([...seen]) }
+}
+
+/** The pages each turn of a conversation added, by transcript, per book: the router's picks can't be recomputed,
+ *  and a follow-up has to lay the earlier turns out exactly as the request before it did. A miss (restart,
+ *  eviction, a history window that moved) rebuilds them with BM25: one cache write, then stable again. */
+export class ConversationMemory {
+  private readonly books = new WeakMap<object, Map<string, number[][]>>()
+  private readonly capacity: number
+
+  constructor(capacity = 500) {
+    this.capacity = capacity
+  }
+
+  static key(scope: string, history: Turn[], question: string): string {
+    return createHash('sha256').update(JSON.stringify([scope, history.map((t) => [t.question, t.rawAssistantText]), question])).digest('hex')
+  }
+
+  get(book: object, key: string): number[][] | undefined {
+    return this.books.get(book)?.get(key)
+  }
+
+  set(book: object, key: string, added: number[][]): void {
+    let m = this.books.get(book)
+    if (!m) this.books.set(book, (m = new Map()))
+    m.delete(key)
+    m.set(key, added)
+    if (m.size > this.capacity) m.delete(m.keys().next().value!)
+  }
+}
 const isOversize = (r: AnswerRequest): boolean => r.pdf.length > maxDocumentBytes
 
 /** Parsed rulebooks by content hash (a few, most recent): passed in, so the state is visible. */
@@ -133,6 +183,8 @@ export function effectiveSelection(r: AnswerRequest): PageSelectionMode {
 export class ClaudeProvider {
   readonly config: ClaudeConfig
   readonly rulebooks: RulebookCache
+  /** Pages each excerpt conversation's turns added (the index path: the router's picks). */
+  readonly conversations = new ConversationMemory()
 
   constructor(config: ClaudeConfig, rulebooks = new RulebookCache()) {
     this.config = config
@@ -145,29 +197,46 @@ export class ClaudeProvider {
 
   // MARK: Request
 
-  /** Same bytes as Core's `requestBody(for:excerpt:)` (stable prompt-cache prefix). */
-  requestBody(r: AnswerRequest, excerpt: Excerpt | null = null): string {
+  /** The request for `r`. No plan: the full PDF first, then the conversation (Core's `requestBody(for:)` bytes).
+   *  A plan: each turn's question comes after the pages that turn added, so the next follow-up repeats this
+   *  request byte for byte and only appends (an excerpt before the history changed the prefix every question).
+   *  A lone excerpt goes with the first turn (the oversize retry). */
+  requestBody(r: AnswerRequest, plan: ConversationPlan | Excerpt | null = null): string {
     const cc = this.config.cacheTTL === '1h' ? { type: 'ephemeral', ttl: '1h' } : { type: 'ephemeral' }
-    const first: unknown[] = []
-    if (r.contents?.needsPromptNote) first.push({ type: 'text', text: r.contents.promptNote })
-    if (excerpt?.text != null) {
-      first.push({ type: 'text', text: excerpt.note })
-      first.push({ type: 'text', text: excerpt.text, cache_control: cc })
-    } else {
-      const data = excerpt?.pdf ?? r.pdf
-      if (excerpt) first.push({ type: 'text', text: excerpt.note })
-      first.push({
-        type: 'document',
-        source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(data).toString('base64') },
-        title: excerpt ? `${r.documentTitle} (excerpt)` : r.documentTitle,
-        cache_control: cc,
-      })
+    const attachments = plan === null ? null : 'attachments' in plan ? plan.attachments : [plan]
+    const blocks = (e: Excerpt, marked: boolean): unknown[] => {
+      const out: Record<string, unknown>[] = [{ type: 'text', text: e.note }]
+      if (e.text != null) out.push({ type: 'text', text: e.text })
+      else if (e.pdf) {
+        out.push({
+          type: 'document',
+          source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(e.pdf).toString('base64') },
+          title: `${r.documentTitle} (excerpt)`,
+        })
+      }
+      if (marked) out[out.length - 1]!.cache_control = cc
+      return out
     }
     const messages: unknown[] = []
     const turns: [string, string | null][] = [...r.history.map((t) => [t.question, t.rawAssistantText] as [string, string]), [r.question, null]]
     turns.forEach(([q, a], i) => {
-      if (i === 0) messages.push({ role: 'user', content: [...first, { type: 'text', text: q }] })
-      else messages.push({ role: 'user', content: q })
+      const content: unknown[] = []
+      if (i === 0) {
+        if (r.contents?.needsPromptNote) content.push({ type: 'text', text: r.contents.promptNote })
+        if (!attachments) {
+          content.push({
+            type: 'document',
+            source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(r.pdf).toString('base64') },
+            title: r.documentTitle,
+            cache_control: cc,
+          })
+        }
+      }
+      // An explicit marker on the first turn's pages; the top-level `cache_control` marks the end of each
+      // request, which is what the next follow-up reads (2 breakpoints of the 4 allowed, one TTL).
+      const added = attachments?.[i]
+      if (added) content.push(...blocks(added, i === 0))
+      messages.push({ role: 'user', content: content.length === 0 ? q : [...content, { type: 'text', text: q }] })
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
     const outputConfig: Record<string, unknown> = { effort: this.config.effort }
@@ -176,6 +245,7 @@ export class ClaudeProvider {
       model: this.config.model,
       max_tokens: this.config.maxTokens,
       stream: true,
+      // The answer language (#102) is the app's: the same for a whole conversation, so it can sit in the prefix.
       system: answerSystem(r.answerLanguage),
       output_config: outputConfig,
       cache_control: cc,
@@ -215,29 +285,21 @@ export class ClaudeProvider {
     yield* this.answerWithSelection(r)
   }
 
-  async prepareExcerpt(r: AnswerRequest): Promise<{ excerpt: Excerpt | null; selection: PageSelection | null; options: PageSelectionOptions; book: RulebookIndex | null }> {
-    let options = defaultSelectionOptions({ fallbackOnNotCovered: false })
-    let book: RulebookIndex | null = null
-    try {
-      book = r.rulebook ?? (await this.rulebooks.get(r.pdf))
-    } catch {
-      return { excerpt: null, selection: null, options, book: null }
-    }
+  /** One turn's pages: what BM25 picks for `question` after `history` (a document too large to send whole is
+   *  capped instead). Deterministic, so earlier turns are rebuilt from the history. */
+  private turnSelection(book: RulebookIndex, question: string, history: Turn[], mode: PageSelectionMode, options: PageSelectionOptions, oversize: boolean): PageSelection {
     let selection: PageSelection
-    const mode = r.pageSelection
-    if (mode.kind === 'full' || mode.kind === 'index') return { excerpt: null, selection: null, options, book }
     if (mode.kind === 'automatic') {
-      options = mode.options
-      selection = book.select(r.question, r.history, mode.options)
+      selection = book.select(question, history, mode.options)
     } else {
-      options = { ...options, representation: mode.representation }
-      selection = book.selection(mode.pages)
+      const pages = mode.kind === 'pages' ? mode.pages : []
+      selection = book.selection(pages)
       // Every page as text: the whole book's text layer instead of the PDF (index-eval's `fulltext`).
-      if (selection.isFullDocument && mode.representation === 'text' && mode.pages.length === book.pageCount) {
+      if (selection.isFullDocument && mode.kind === 'pages' && mode.representation === 'text' && pages.length === book.pageCount) {
         selection = { ...selection, isFullDocument: false, reason: null }
       }
     }
-    if (selection.isFullDocument && isOversize(r)) {
+    if (selection.isFullDocument && oversize) {
       const cap = options.maxPages ?? oversizeOptions.maxPages ?? 16
       const pages = selection.ranked.length === 0 ? Array.from({ length: Math.min(cap, book.pageCount) }, (_, i) => i + 1) : selection.ranked.slice(0, cap)
       selection = {
@@ -247,48 +309,89 @@ export class ClaudeProvider {
         reason: 'document too large to send whole' + (selection.reason ? ` (${selection.reason})` : ''),
       }
     }
-    if (selection.isFullDocument) return { excerpt: null, selection, options, book }
-    const note = book.excerptNote(selection, r.documentTitle, options.fallbackOnNotCovered)
-    if (options.representation === 'pdf') {
-      return { excerpt: { selection, note, pdf: await book.excerptPDF(selection), text: null }, selection, options, book }
+    return selection
+  }
+
+  /** BM25 page selection over the conversation: each turn's pages rebuilt from the history, minus those an
+   *  earlier turn sent. No plan: send the full PDF (no selection, or some turn needed the whole book; that layout
+   *  is stable too). `current`: the question's own selection. */
+  async prepareConversation(r: AnswerRequest): Promise<{ plan: ConversationPlan | null; current: PageSelection | null; options: PageSelectionOptions; book: RulebookIndex | null }> {
+    let options = defaultSelectionOptions({ fallbackOnNotCovered: false })
+    let book: RulebookIndex
+    try {
+      book = r.rulebook ?? (await this.rulebooks.get(r.pdf))
+    } catch {
+      return { plan: null, current: null, options, book: null }
     }
-    return { excerpt: { selection, note, pdf: null, text: book.excerptText(selection, r.documentTitle) }, selection, options, book }
+    const mode = r.pageSelection
+    if (mode.kind === 'full' || mode.kind === 'index') return { plan: null, current: null, options, book }
+    options = mode.kind === 'automatic' ? mode.options : { ...options, representation: mode.representation }
+    const questions = [...r.history.map((t) => t.question), r.question]
+    const selections = questions.map((q, i) => this.turnSelection(book, q, r.history.slice(0, i), mode, options, isOversize(r)))
+    const current = selections[selections.length - 1]!
+    if (selections.some((s) => s.isFullDocument)) return { plan: null, current, options, book }
+
+    const render = async (s: PageSelection, note: string): Promise<Excerpt> =>
+      options.representation === 'pdf'
+        ? { selection: s, note, pdf: await book.excerptPDF(s), text: null }
+        : { selection: s, note, pdf: null, text: book.excerptText(s, r.documentTitle) }
+    const { added, seen } = addedPages(selections.map((s) => s.pages))
+    const part = (pages: number[]): PageSelection => ({ ...current, pages, isFullDocument: false, reason: null })
+    let sofar: number[] = []
+    const attachments: (Excerpt | null)[] = []
+    for (const [i, pages] of added.entries()) {
+      sofar = uniqueSorted([...sofar, ...pages])
+      if (pages.length === 0) {
+        attachments.push(null)
+        continue
+      }
+      const sel = part(pages)
+      const note = i === 0 ? book.excerptNote(sel, r.documentTitle, options.fallbackOnNotCovered) : addedPagesNote(sel, sofar, r.documentTitle, options.fallbackOnNotCovered)
+      attachments.push(await render(sel, note))
+    }
+    let plan: ConversationPlan = { attachments, seen: part(seen) }
+    if (planBytes(plan) > maxDocumentBytes) {
+      // A huge book's pages piling up past the request limit: this question's pages alone (no cache reuse).
+      const own = await render(current, book.excerptNote(current, r.documentTitle, options.fallbackOnNotCovered))
+      plan = { attachments: [...r.history.map(() => null), own], seen: current }
+    }
+    return { plan, current, options, book }
   }
 
   private async *answerWithSelection(r: AnswerRequest): AsyncGenerator<AnswerEvent> {
     const start = performance.now()
-    const { excerpt, selection, options, book } = await this.prepareExcerpt(r)
+    const { plan, current, options, book } = await this.prepareConversation(r)
     const info: RetrievalInfo = {
-      selection: selection ?? fullSelection(0, 'PDF could not be parsed'),
+      selection: current ?? fullSelection(0, 'PDF could not be parsed'),
       representation: options.representation,
-      excerptBytes: excerpt ? excerptBytes(excerpt) : r.pdf.length,
+      excerptBytes: plan ? planBytes(plan) : r.pdf.length,
       prepareSeconds: (performance.now() - start) / 1000,
       fellBackToFullDocument: false,
       fallbackAfterSeconds: null,
       discardedUsage: null,
       remappedPages: 0,
     }
-    if (!excerpt) {
+    if (!plan) {
       for await (const e of this.call(this.requestBody(r)).events()) {
         yield e.type === 'completed' ? { ...e, result: { ...e.result, retrieval: info } } : e
       }
       return
     }
-    yield* this.excerptStream(r, excerpt, book, info, start, options.fallbackOnNotCovered ? this.requestBody(r) : null)
+    // The retry puts the full PDF first (as the full layout does): every retry on the book shares that prefix.
+    yield* this.excerptStream(this.requestBody(r, plan), plan.seen, book, info, start, options.fallbackOnNotCovered ? this.requestBody(r) : null)
   }
 
   /** The excerpt's answer with evidence pages mapped back; when it says not_covered (and `fallbackBody` is
    *  given), dropped as soon as that streams and asked again with `fallbackBody`. */
   private async *excerptStream(
-    r: AnswerRequest,
-    excerpt: Excerpt,
+    body: string,
+    sel: PageSelection,
     book: RulebookIndex | null,
     info: RetrievalInfo,
     start: number,
     fallbackBody: string | null,
     fallbackSelection: PageSelection | null = null,
   ): AsyncGenerator<AnswerEvent> {
-    const sel = excerpt.selection
     const resolved = new Map<string, number>()
     const page = (e: Evidence): number => {
       const key = `${e.page}|${e.quote ?? ''}`
@@ -313,7 +416,7 @@ export class ClaudeProvider {
     let decided = !fallback
     let notCovered = false
     let sentFirstToken = false
-    const first = this.call(this.requestBody(r, excerpt))
+    const first = this.call(body)
     for await (const raw of first.events()) {
       let e = remap(raw)
       if (e.type === 'completed') {
@@ -429,17 +532,21 @@ export class ClaudeProvider {
     const book = r.rulebook ?? (await this.rulebooks.get(r.pdf))
     const n = gi.pageCount
     const all = Array.from({ length: n }, (_, i) => i + 1)
+    const title = r.documentTitle
     const history = r.history.map((t) => t.question)
-    const cited = [...new Set(r.history.flatMap((t) => t.answer?.steps.flatMap((s) => s.evidence.map((e) => e.page)) ?? []))].filter((p) => p >= 1 && p <= n)
     const ranked = gi.rank(r.question, history)
-    let pages: number[]
-    let strategy: RetrievalInfo['strategy']
+    const whole = gi.textTokens <= o.wholeTextTokens
+    // A turn's pages: what the conversation cited, the router's picks (BM25's when there are none) and BM25's best.
+    const turnPages = (question: string, before: Turn[], routed: number[]): number[] => {
+      if (whole) return all
+      const best = gi.rank(question, before.map((t) => t.question))
+      const pages = uniqueSorted([...citedPages(before).filter((p) => p <= n), ...(routed.length ? routed : best.slice(0, o.routedPages)), ...best.slice(0, o.keywordPages)])
+      return pages.length ? pages : all.slice(0, Math.min(n, o.routedPages))
+    }
+    let strategy: RetrievalInfo['strategy'] = 'whole_text'
     let route: RetrievalInfo['route'] = null
-    if (gi.textTokens <= o.wholeTextTokens) {
-      pages = all
-      strategy = 'whole_text'
-    } else {
-      let routed: number[] = []
+    let routed: number[] = []
+    if (!whole) {
       try {
         const res = await routePages(this.jsonConfig, gi, r.question, history, o.routedPages)
         routed = res.pages
@@ -448,33 +555,59 @@ export class ClaudeProvider {
         routed = []
       }
       strategy = routed.length ? 'routed' : 'keyword'
-      const pick = routed.length ? routed : ranked.slice(0, o.routedPages)
-      pages = [...new Set([...cited, ...pick, ...ranked.slice(0, o.keywordPages)])].sort((a, b) => a - b)
-      if (pages.length === 0) pages = all.slice(0, Math.min(n, o.routedPages))
     }
-    const whole = pages.length === n
-    const selection: PageSelection = { pages, pageCount: n, ranked, pinned: cited, confidence: 1, isFullDocument: false, reason: null }
-    const title = r.documentTitle
+    const pages = turnPages(r.question, r.history, routed)
+
+    // The earlier turns as the request before this one laid them out (remembered: the router's picks can't be
+    // recomputed), else rebuilt with BM25; then this question's new pages.
+    const scope = JSON.stringify(['index', title, o, r.contents?.needsPromptNote ? r.contents.promptNote : null])
+    const last = r.history.length - 1
+    const remembered = last >= 0 ? this.conversations.get(book, ConversationMemory.key(scope, r.history.slice(0, last), r.history[last]!.question)) : undefined
+    const earlier = remembered?.length === r.history.length ? remembered : r.history.map((t, i) => turnPages(t.question, r.history.slice(0, i), []))
+    const { added, seen } = addedPages([...earlier, pages])
+    this.conversations.set(book, ConversationMemory.key(scope, r.history, r.question), added)
+
     // As plain text, a rulebook's worked examples ("I move my warriors…") read like the player asking: without the
     // layout, the model took "my guys" for the faction in the example (docs/index-report.md, rt-03).
-    const talk = gi.matches(r.question)
     const voice =
       ' Rulebook examples are often told in the first person ("I", "my", "we"): that is the example\'s player, not ' +
       'the player asking. In the question, "I", "my" and "me" are the player asking, who is not a faction they ' +
-      'name as someone else ("the cats", "the birds").' +
-      (talk.length ? ` Table talk in the question: ${talk.map((t) => `"${t.said}" = ${t.means}`).join('; ')}.` : '')
-    const note =
-      (whole
-        ? `The attached text is the full text of the rulebook "${title}", page by page, with notes on what each ` +
-          "page's pictures show. In evidence, cite the page numbers given in the === headers, and quote the page text " +
-          '(not the picture notes). If the rulebook does not settle the question, set confidence to "not_covered".'
-        : excerptNote(selection, title, o.fallbackOnNotCovered) +
-          " The excerpt is the pages' text, with notes on what their pictures show; quote the page text, not the notes.") + voice
-    const excerpt: Excerpt = { selection, note, pdf: null, text: gi.excerptText(pages, title) }
+      'name as someone else ("the cats", "the birds").'
+    const talk = (q: string): string => {
+      const m = gi.matches(q)
+      return m.length ? ` Table talk in the question: ${m.map((t) => `"${t.said}" = ${t.means}`).join('; ')}.` : ''
+    }
+    const textNote = " The excerpt is the pages' text, with notes on what their pictures show; quote the page text, not the notes."
+    const selection: PageSelection = { pages, pageCount: n, ranked, pinned: citedPages(r.history).filter((p) => p <= n), confidence: 1, isFullDocument: false, reason: null }
+    const part = (p: number[]): PageSelection => ({ ...selection, pages: p })
+    const questions = [...history, r.question]
+    let sofar: number[] = []
+    const attachments: (Excerpt | null)[] = added.map((p, i) => {
+      sofar = uniqueSorted([...sofar, ...p])
+      const sel = part(p)
+      let note: string
+      if (i === 0) {
+        note =
+          (sofar.length === n && whole
+            ? `The attached text is the full text of the rulebook "${title}", page by page, with notes on what each ` +
+              "page's pictures show. In evidence, cite the page numbers given in the === headers, and quote the page text " +
+              '(not the picture notes). If the rulebook does not settle the question, set confidence to "not_covered".'
+            : excerptNote(sel, title, o.fallbackOnNotCovered) + textNote) +
+          voice +
+          talk(questions[i]!)
+      } else if (p.length) {
+        note = addedPagesNote(sel, sofar, title, o.fallbackOnNotCovered) + textNote + talk(questions[i]!)
+      } else {
+        note = talk(questions[i]!).trim()
+        if (!note) return null
+      }
+      return { selection: sel, note, pdf: null, text: p.length ? gi.excerptText(p, title) : null }
+    })
+    const plan: ConversationPlan = { attachments, seen: part(seen) }
     const info: RetrievalInfo = {
       selection,
       representation: 'text',
-      excerptBytes: excerptBytes(excerpt),
+      excerptBytes: planBytes(plan),
       prepareSeconds: (performance.now() - start) / 1000,
       fellBackToFullDocument: false,
       fallbackAfterSeconds: null,
@@ -487,15 +620,16 @@ export class ClaudeProvider {
     let fallbackSelection: PageSelection | null = null
     if (o.fallbackOnNotCovered) {
       if (!isOversize(r)) {
+        // The full PDF first: every retry on the book shares that prefix, whatever the conversation.
         fallbackBody = this.requestBody(r)
       } else {
-        const wide = [...new Set([...pages, ...ranked])].slice(0, Math.max(o.fallbackPages, pages.length)).sort((a, b) => a - b)
+        const wide = [...new Set([...seen, ...ranked])].slice(0, Math.max(o.fallbackPages, seen.length)).sort((a, b) => a - b)
         fallbackSelection = { ...selection, pages: wide }
         const pdf = await book.excerptPDF(fallbackSelection)
         fallbackBody = this.requestBody(r, { selection: fallbackSelection, note: book.excerptNote(fallbackSelection, title, false), pdf, text: null })
       }
     }
-    yield* this.excerptStream(r, excerpt, book, info, start, fallbackBody, fallbackSelection)
+    yield* this.excerptStream(this.requestBody(r, plan), plan.seen, book, info, start, fallbackBody, fallbackSelection)
   }
 }
 

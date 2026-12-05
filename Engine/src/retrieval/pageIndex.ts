@@ -316,3 +316,16 @@ export function excerptNote(s: PageSelection, title: string, fullDocumentFollows
     `instead of guessing${fullDocumentFollows ? ': the full rulebook will then be checked' : ''}.`
   )
 }
+
+/** The note for the pages a follow-up adds (the first turn's carry `excerptNote`): `seen` is every rulebook page
+ *  the conversation has sent so far, these included. */
+export function addedPagesNote(s: PageSelection, seen: number[], title: string, fullDocumentFollows = true): string {
+  const list = s.pages.map((p, i) => `excerpt page ${i + 1} = rulebook page ${p}`).join(', ')
+  return (
+    `More of the rulebook "${title}" for this question: the attached excerpt holds rulebook pages ` +
+    `${s.pages.join(', ')} (${list}). With the excerpts sent earlier in this conversation, you have rulebook pages ` +
+    `${seen.join(', ')}. In evidence, cite the RULEBOOK page number, never the position inside an excerpt. ` +
+    `If a rule you need is not on these pages, set confidence to "not_covered" instead of guessing` +
+    `${fullDocumentFollows ? ': the full rulebook will then be checked' : ''}.`
+  )
+}

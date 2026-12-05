@@ -10,7 +10,7 @@ import { loadConfig, type Config } from '../src/config.ts'
 import { rasterize } from '../../Engine/src/ocr/rasterize.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
-import { RulebookStore } from '../src/engine.ts'
+import { keptHistory, MAX_HISTORY_TURNS, RulebookStore } from '../src/engine.ts'
 import { OcrQueue } from '../src/ocr.ts'
 import { createApp } from '../src/server.ts'
 import { RateLimiter, Store } from '../src/store.ts'
@@ -174,6 +174,14 @@ describe('engine routes', () => {
     // Each kept turn is still checked.
     assert.equal((await ask({ books, question: 'q', history: [...history, { question: 'Q' }] })).status, 400)
     assert.equal((await ask({ books, question: 'q', history: 'x' })).status, 400)
+  })
+
+  it('drops old turns 5 at a time, so the conversation starts the same for several questions (prompt cache)', () => {
+    const first = (n: number) => keptHistory(Array.from({ length: n }, (_, i) => i + 1))[0]
+    assert.deepEqual([1, 10].map(first), [1, 1])
+    assert.deepEqual([11, 12, 15].map(first), [6, 6, 6])
+    assert.deepEqual([16, 20, 21].map(first), [11, 11, 16])
+    for (let n = 1; n <= 40; n++) assert.ok(keptHistory(Array.from({ length: n }, (_, i) => i)).length <= MAX_HISTORY_TURNS)
   })
 
   it('needs the app token', async () => {
