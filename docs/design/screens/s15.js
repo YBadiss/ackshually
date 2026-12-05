@@ -1,17 +1,15 @@
-// Mockup for spec screen S15 (docs/spec/screens/s15.html). Helpers: base.js.
-const frow = (tick, title, line, note='', extra='') => `<div class="qrow" style="display:flex;gap:7px;padding:5px 8px;margin-bottom:3px;align-items:flex-start">
-  <span style="width:11px;height:11px;border-radius:50%;flex:none;margin-top:1px;${tick ? 'background:var(--accent);color:#fff;font-size:7px;text-align:center;line-height:11px' : 'border:1px solid var(--muted)'}">${tick ? '✓' : ''}</span>
-  <span style="flex:1;min-width:0"><b style="font-weight:600;display:block">${title}</b><span style="color:var(--muted);font-size:8px;display:block">${line}</span>${note}${extra}</span><span style="color:var(--accent);flex:none" title="Open in Browser">🧭</span></div>`;
-SCREENS.s15 = {t:'15 · Find Online', ms:'＋ → Find Online · M3', li:['<b>＋</b> → <b>Find Online</b> (a game page: <b>Find Rulebooks</b>, its name filled in)','Type or <b>dictate</b>; the <b>flag</b> next to the query is the language searched (the device\'s; tap to change)','Rows stream in, that language\'s first, <b>ticked</b> when official and current; other languages after, <b>marked</b>; <b>🧭 Open in Browser</b> to look first','The <b>download icon</b> ("2 selected" under the title): nothing is fetched before it','<b>Getting 2 Books</b>: each file Downloading → Shrunk → Read → Core / Add-on, then the confirm comes by itself','The <b>checkmark</b>; the title says what it creates or adds, then the game page'],
+// Mockup for spec screen S15 (docs/spec/screens/s15.html): Find Online was removed (2026-12-05); this shows what
+// replaced it: Search the Web's in-app browser on a PDF, its Share sheet with Add to My Games. Helpers: base.js.
+SCREENS.s15 = {t:'15 · Find Online (removed)', ms:'Replaced by ＋ → Search the Web · 2026-12-05', li:['<b>Removed</b>: one Claude web search per search cost more than answers','<b>＋</b> → <b>Search the Web</b>: the game\'s name (filled in on a game page) → the in-app browser on "&lt;game&gt; rules pdf"','Open the PDF, then <b>Share → Add to My Games</b>: the browser closes, the PDF downloads on the device','The usual review (S14) names the game and the role from the PDF','<b>＋</b> → <b>Paste a Link</b> does the same from a link','Older builds: Find Online answers "The search failed. Try again."'],
  h:`${chrome('My Games')}
-  <div class="sheet" style="top:58px;padding:10px 12px">
-   <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><span style="text-align:center"><b style="font-size:10.5px;display:block">Find Online</b><span style="color:var(--muted);font-size:8px">2 selected</span></span><span class="a" style="font-size:13px" title="Download 2 Books">⬇︎</span></div>
-   <div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin:7px 0 6px"><span style="color:var(--muted)">⌕</span><span style="flex:1">Woodland Court with Rivers</span><span>🇫🇷</span><span style="color:var(--accent)">🎙</span></div>
-   ${frow(true, 'La Loi de Woodland Court', 'Core · fr.woodlandgames.example · Oct 2025 · 🇫🇷 French')}
-   ${frow(true, 'Les Rivières', 'Add-on · fr.woodlandgames.example · 🇫🇷 French')}
-   ${frow(false, 'Law of Woodland Court', 'Core · woodlandgames.example · Oct 2025 · 🇬🇧 English', '<span style="color:var(--muted);font-size:8px;display:block">🌐 In English</span>')}
-   ${frow(false, 'Law of Woodland Court', 'Core · woodlandgames.example · Sep 2024 · 🇬🇧 English', '<span style="color:#b7791f;font-size:8px;display:block">↺ a newer Oct 2025 version exists</span>')}
-   <div style="color:var(--muted);font-size:8px;margin-top:4px">Ticked: official, current and in French. Nothing is downloaded until Download.</div>
+  <div class="sheet" style="top:40px;padding:0;overflow:hidden">
+   <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)"><span style="color:var(--accent)">Done</span><span style="color:var(--muted);font-size:8px">🔒 ledergames.com</span><span style="color:var(--accent)">⋯</span></div>
+   <div class="page" style="margin:8px 10px;min-height:120px"><h5>Law of Root</h5><p>A Game of Woodland Might and Right.</p><p style="color:var(--muted)">Rules reference · PDF</p></div>
+   <div style="position:absolute;left:8px;right:8px;bottom:8px;background:var(--card,#fff);border-radius:12px;box-shadow:0 -2px 14px rgba(0,0,0,.16);padding:8px 10px;font-size:9.5px">
+    <div style="color:var(--muted);font-size:8px;margin-bottom:5px">Root_Law_Oct2025.pdf · ledergames.com</div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><b>Add to My Games</b><span>⊞</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>Copy</span><span>⎘</span></div>
+    <div style="display:flex;justify-content:space-between;padding:5px 0"><span>Add to Reading List</span><span>∞</span></div>
+   </div>
   </div>
-  <div class="tap" style="top:142px;left:14px;width:30px"></div><div class="gest" style="top:146px;left:52px">tap to untick</div>
-  <div class="tap" style="top:112px;right:14px;width:26px"></div><div class="gest" style="top:96px;right:44px">look first</div>`};
+  <div class="tap" style="bottom:66px;left:14px;width:110px"></div><div class="gest" style="bottom:128px;right:30px">↓ adds this PDF</div>`};

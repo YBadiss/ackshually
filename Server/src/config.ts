@@ -63,10 +63,6 @@ export interface Config {
   indexWholeText: boolean
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
-  /** Find Online (#57): the search's model and effort, and the largest PDF the server downloads for it. */
-  searchModel: string
-  searchEffort: 'low' | 'medium' | 'high'
-  fetchMaxBytes: number
 }
 
 function rulebookDir(env: Record<string, string | undefined>): string {
@@ -74,11 +70,6 @@ function rulebookDir(env: Record<string, string | undefined>): string {
   if (dir !== undefined) return dir
   const data = env.DATA_FOLDER?.trim()
   return data ? `${data.replace(/\/+$/, '')}/rulebooks` : ''
-}
-
-function effort(v: string): 'low' | 'medium' | 'high' {
-  if (v !== 'low' && v !== 'medium' && v !== 'high') throw new Error(`SEARCH_EFFORT=${v} is not low, medium or high`)
-  return v
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -166,10 +157,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
-    // Sonnet everywhere but production (owner's rule, 2026-12-02: API spend); the droplet's env sets Opus.
-    searchModel: env.SEARCH_MODEL?.trim() || 'claude-sonnet-5-5',
-    searchEffort: effort(env.SEARCH_EFFORT?.trim() || 'medium'),
-    fetchMaxBytes: number('FETCH_MAX_MB', 150) * 1024 * 1024,
   }
 }
 

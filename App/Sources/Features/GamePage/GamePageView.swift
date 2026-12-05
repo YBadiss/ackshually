@@ -90,7 +90,7 @@ struct GamePageView: View {
                           covers: covers, startTitle: content.startTitle,
                           isOpening: content.isOpening, startConfirmation: startConfirmation,
                           onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks, onScan: actions.scanPages,
-                          onFindOnline: actions.findOnline) { book in
+                          onSearchWeb: actions.searchWeb, onPasteLink: actions.pasteLink) { book in
             bookMenu(book)
         }
     }

@@ -137,53 +137,29 @@ one whose status was asked for last first. `ocr.state`: `checking`, `queued`, `r
 read), `failed`, `off`. The outcome is kept with the book on disk, so a restart doesn't read it again.
 
 **Big rulebooks are shrunk on arrival** ([`src/shrink.ts`](src/shrink.ts)): publishers' print PDFs are often
-50–150 MB, mostly images. A rulebook over `SHRINK_ABOVE_MB` (20), uploaded or downloaded by Find Online, goes
+50–150 MB, mostly images. A rulebook uploaded over `SHRINK_ABOVE_MB` (20) goes
 through MuPDF's `mutool clean` (`SHRINK_TOOL`; empty turns it off): images above 1.5× `SHRINK_DPI` (200) are
 subsampled to it and recompressed as JPEG, fonts and page content are left alone. The copy is kept only when it
 saves at least 10% and every page still reads the same words; otherwise, or when mutool is missing, fails or takes
 longer than `SHRINK_TIMEOUT_SECONDS` (60), the original is kept. An upload's copy keeps the id of the bytes the app
-sent (like an OCR'd copy); a fetch sends the copy back and its id is the copy's. One book at a time; on Linux
+sent (like an OCR'd copy). One book at a time; on Linux
 mutool is capped at `SHRINK_MEMORY_MB` (800: it decodes the images, ~375 MB for a 21 MB book) and is the first
 process the kernel kills when memory runs out, never the server. mutool works on two temporary files (the system's
 temporary folder, not `/dev/shm`, which would take RAM), deleted when it ends: the only time a rulebook is on disk. Each shrink logs `{event: "shrink", outcome, bytes, keptBytes}`.
 Ghostscript was tried and rejected: it rewrites fonts and loses ligatures in the text ("first" read "rst").
 The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi` MuPDF 1.28.7 built from source in `/usr/local/bin` ([`scripts/install-mupdf.sh`](scripts/install-mupdf.sh)); not Ubuntu's `mupdf-tools` 1.27, which segfaults recompressing some books' images.
 
-**Find Online (#57):** the app asks for a game ("Root with Riverfolk and Underworld"); the server searches and,
-for the rows the user ticks, downloads the PDFs. Code: [`src/find/`](src/find/).
-
-| Route | |
-|---|---|
-| `POST /v1/rulebooks/search` | `{query, language?}` (`language`: ISO 639-1, the players' language; absent: English) → NDJSON: `{type: "progress", stage: "search" \| "read", detail}`, then one `{type: "row", row}` per book, then `{type: "done", rows}` (or `{type: "error", message}` if it breaks after it started; an API error before any row comes back in Anthropic's shape, like `/v1/answer`). Counts against the per-minute limit and the daily caps |
-| `POST /v1/rulebooks/import` | `{url, game?, title?, role?}` → NDJSON, one line per step for that file (S15): `{step: "download", bytes, total}`…, `{step: "downloaded", bytes}`, `{step: "shrink", from, to}` or `{step: "shrink", skipped: true}`, `{step: "read", done: false}`, `{step: "sorted", game, role, title, firstPages, language}`, `{step: "ready", id, pages, bytes, language}`; or `{step: "failed", at, message, openInBrowser}`. The checks are `fetch`'s; the bytes are then at `GET /v1/rulebooks/<id>/pdf`. Hanging up stops it and forgets the book. Same allowance as `fetch` |
-| `POST /v1/rulebooks/fetch` | (builds before the steps; kept for them) `{url, game?, title?}` → the PDF, shrunk when big (`application/pdf`; `x-rulebook-id`: its sha256, `x-rulebook-pages`, `x-ocr-state`, `x-rulebook-language`), stored like an upload, so asking about it later needs no upload. A failure is an error with a short message for the row (`error.type` `site_blocked`: the site refuses downloads that aren't a person's; the app offers to open it in Safari). Its own per-minute allowance (3× `REQUESTS_PER_MINUTE`): one call per ticked row, no tokens |
-
-- **Each book's language** (#102, [`src/language.ts`](src/language.ts)): detected once per book from its text layer
+**Each book's language** (#102, [`src/language.ts`](src/language.ts)): detected once per book from its text layer
   (after OCR for a scan) by counting common words page by page, no model call: an ISO 639-1 code (en, fr, de, es, it,
   nl, pt, pl), `"multi"` for a book with one section per language, or `null` when there isn't enough text. Kept in
   the book's meta on disk; a book kept from before gets it on its next `GET`. The engine doesn't use it: quotes are
   verbatim, so they stay in the book's language.
-- **The search** is one Claude request the server builds (never the client: `/v1/messages` stays closed to tools):
-  `SEARCH_MODEL` at `SEARCH_EFFORT` (medium): **Sonnet 5.5 by default** (local servers, `dev:*` sessions, the
-  simulator, CI, evals) and **Opus 5.5 in production only**, set in the droplet's env file (`scripts/deploy.sh` adds
-  `SEARCH_MODEL=claude-opus-5-5` when the file names none; owner's rule 2026-12-02, API spend), `web_search_20260209` (6 uses) and `web_fetch_20260209`
-  (4 uses), rehosts in `blocked_domains`, a paused turn continued at most twice. The user message names the players'
-  language: it finds the game's publisher in that language and searches in it; books in that language first, then the
-  original-language ones, each row with its `language` (#102).
-  Prompt: [`src/find/prompt.ts`](src/find/prompt.ts), tuned on [`evals/find-online`](../evals/results/2026-12-01-find-online-any-site/README.md)
-  (~30 s, ~$0.40 a search; web searches are priced in at $0.01 each and count in the daily spend).
-- **Every row is checked** before it's sent ([`src/find/rows.ts`](src/find/rows.ts)): http(s) only; never a rehost,
-  file locker or document-sharing site; a link only to a host that appeared in the search's own results (no guessed
-  URLs); any other site is fine (a retailer, a rules site: `isOfficial` says whether it's the publisher's own file,
-  for the app to tick, and never filters, #102); BoardGameGeek only as a link (its files need a login);
-  `sourceDomain` taken from the URL. Rows: `{game, title, role, url, sourceDomain, version, language, isOfficial,
-  isCurrent, downloadable, note}`; older versions come with `isCurrent: false` and a note.
-- **Downloads** ([`src/find/download.ts`](src/find/download.ts)) happen only for ticked rows, one request each, never
-  for every result. SSRF guard: http(s) on default ports, no credentials, no local names; every address the host
-  resolves to must be public (checked inside the socket's DNS lookup, so the address checked is the one connected
-  to; IP literals checked directly); at most 4 redirects, each checked again; 60 s overall. Then: `%PDF-` in the
-  first KB, ≤ `FETCH_MAX_MB` (150), readable, and at least half the words of the game or book title on its first two
-  pages or in its file name.
+
+**Find Online (#57) was removed on 2026-12-05** ([decision](../docs/decisions/2026-12-05-remove-find-online.md)):
+`/v1/rulebooks/search`, `/fetch` and `/import`, `src/find/` and the `SEARCH_*`/`FETCH_MAX_MB` settings are gone (an
+env file that still names them is harmless). Older builds that call those routes get a 404 (nginx's catch-all, or
+the server's `not_found_error`), which their Find Online sheet shows as "The search failed. Try again." The app now
+downloads a rulebook from a link on the device (Search the Web, Paste a Link) and uploads it like any other.
 
 Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads

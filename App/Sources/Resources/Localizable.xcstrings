@@ -140,23 +140,6 @@
         }
       }
     },
-    "%lld of %lld done": {
-      "comment": "Find Online subtitle while processing: books done of the total",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$lld of %2$lld done"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld terminés"
-          }
-        }
-      }
-    },
     "%lld of %lld passages highlighted": {
       "comment": "Answer Details summary",
       "localizations": {
@@ -170,23 +153,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld passages sur %2$lld mis en évidence"
-          }
-        }
-      }
-    },
-    "%lld of %lld ready · %lld failed: %@": {
-      "comment": "Find Online: books ready of the total, how many failed, then each failed book with why",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$lld of %2$lld ready · %3$lld failed: %4$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld prêts · %3$lld en échec : %4$@"
           }
         }
       }
@@ -355,29 +321,6 @@
         }
       }
     },
-    "%lld selected": {
-      "comment": "Find Online subtitle: number of ticked books",
-      "localizations": {
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld sélectionné"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld sélectionnés"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "7 days: %@": {
       "comment": "Settings › Admin: spend over the last 7 days",
       "localizations": {
@@ -437,67 +380,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter"
-          }
-        }
-      }
-    },
-    "Add %lld Books to %@": {
-      "comment": "Find Online: VoiceOver label of the checkmark; the number of books, then the game in My Games",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add %#@books@ to %2$@"
-          },
-          "substitutions": {
-            "books": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "a Book"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg Books"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter %#@books@ à %2$@"
-          },
-          "substitutions": {
-            "books": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "un livret"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg livrets"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -563,22 +445,33 @@
         }
       }
     },
-    "Add the rulebook PDF for your game, then ask. Well, according to p.14…": {
+    "Add from a Link": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez le PDF des règles de votre jeu, puis posez vos questions. Eh bien, d’après la p. 14…"
+            "value": "Ajouter depuis un lien"
           }
         }
       }
     },
-    "Add to %@": {
+    "Add to My Games": {
+      "comment": "In-app browser's Share sheet: adds the PDF on screen to the library",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouter à %@"
+            "value": "Ajouter à Mes jeux"
+          }
+        }
+      }
+    },
+    "Add your game's rulebook PDF, then ask. Well, according to p.14…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez le PDF des règles de votre jeu, puis posez votre question. Alors, d'après la p. 14…"
           }
         }
       }
@@ -590,47 +483,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extension"
-          }
-        }
-      }
-    },
-    "Adding %lld books": {
-      "comment": "Find Online: subtitle when the books go to a game in My Games",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Adding %lld book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Adding %lld books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Ajout d’un livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Ajout de %lld livrets"
-                }
-              }
-            }
           }
         }
       }
@@ -785,16 +637,6 @@
         }
       }
     },
-    "Back to Results": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retour aux résultats"
-          }
-        }
-      }
-    },
     "Bad answer": {
       "localizations": {
         "fr": {
@@ -832,24 +674,12 @@
         }
       }
     },
-    "Can't download from that address": {
-      "comment": "Find Online: a private or local address",
+    "Cancel": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement impossible depuis cette adresse"
-          }
-        }
-      }
-    },
-    "Cancelled": {
-      "comment": "Find Online: the download was cancelled",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annulé"
+            "value": "Annuler"
           }
         }
       }
@@ -926,6 +756,16 @@
         }
       }
     },
+    "Couldn't Add the Rulebook": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'ajouter les règles"
+          }
+        }
+      }
+    },
     "Couldn't Open the Rulebook": {
       "localizations": {
         "fr": {
@@ -969,17 +809,6 @@
         }
       }
     },
-    "Couldn't process it. Try again.": {
-      "comment": "Find Online: a book's processing failed",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de le traiter. Réessayez."
-          }
-        }
-      }
-    },
     "Couldn't reach the ackshually server. Try again in a moment.": {
       "comment": "Answer error",
       "localizations": {
@@ -1002,13 +831,13 @@
         }
       }
     },
-    "Couldn't reach the site": {
-      "comment": "Find Online: download error",
+    "Couldn't reach the site. Check the connection and try again.": {
+      "comment": "Add from a link: no connection or the site is down",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de joindre le site"
+            "value": "Impossible de joindre le site. Vérifiez la connexion et réessayez."
           }
         }
       }
@@ -1024,17 +853,6 @@
         }
       }
     },
-    "Couldn't sign in to the ackshually server.": {
-      "comment": "Find Online error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de se connecter au serveur ackshually."
-          }
-        }
-      }
-    },
     "Couldn't start the microphone: %@": {
       "comment": "Dictation error: the system's reason",
       "localizations": {
@@ -1042,27 +860,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de démarrer le micro : %@"
-          }
-        }
-      }
-    },
-    "Create %@": {
-      "comment": "Find Online: VoiceOver label of the checkmark that creates the game; its name",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créer %@"
-          }
-        }
-      }
-    },
-    "Create New Game": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveau jeu"
           }
         }
       }
@@ -1294,26 +1091,6 @@
         }
       }
     },
-    "Dictate": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dicter"
-          }
-        }
-      }
-    },
-    "Dictation": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictée"
-          }
-        }
-      }
-    },
     "Dictation + game terms": {
       "comment": "Voice engine (developer setting)",
       "localizations": {
@@ -1376,142 +1153,13 @@
         }
       }
     },
-    "Doesn't look like %@'s rules": {
-      "comment": "Find Online: the PDF isn't this game's rulebook; the game's name",
+    "Downloading from %@…": {
+      "comment": "Bar while a rulebook PDF downloads from a link; the site's name",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ça ne ressemble pas aux règles de %@"
-          }
-        }
-      }
-    },
-    "Download": {
-      "comment": "Find Online: the download button (its VoiceOver label with nothing ticked, and the first step chip)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharger"
-          }
-        }
-      }
-    },
-    "Download %lld Books": {
-      "comment": "Find Online: the download icon's VoiceOver label; the number of ticked books",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Download a Book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Download %lld Books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Télécharger un livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Télécharger %lld livrets"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Download failed": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec du téléchargement"
-          }
-        }
-      }
-    },
-    "Downloaded": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargé"
-          }
-        }
-      }
-    },
-    "Downloaded %@": {
-      "comment": "Find Online step chip: the file's size",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargé, %@"
-          }
-        }
-      }
-    },
-    "Downloaded from the publishers' sites. Check the games and kinds before adding.": {
-      "comment": "Add Rulebooks: note under the groups",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargés depuis les sites des éditeurs. Vérifiez les jeux et les types avant d’ajouter."
-          }
-        }
-      }
-    },
-    "Downloading": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement"
-          }
-        }
-      }
-    },
-    "Downloading %@": {
-      "comment": "Find Online step chip: download progress",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement de %@"
-          }
-        }
-      }
-    },
-    "Downloading %lld%%": {
-      "comment": "Find Online step chip: download progress, in percent",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement %lld %%"
+            "value": "Téléchargement depuis %@…"
           }
         }
       }
@@ -1661,36 +1309,6 @@
         }
       }
     },
-    "Find Online": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chercher en ligne"
-          }
-        }
-      }
-    },
-    "Find Rulebooks": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chercher les règles"
-          }
-        }
-      }
-    },
-    "Finds the official rulebook PDFs on the publishers' sites. Name the expansions you have.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trouve les PDF officiels des règles sur les sites des éditeurs. Indiquez les extensions que vous avez."
-          }
-        }
-      }
-    },
     "Follow-up": {
       "localizations": {
         "fr": {
@@ -1707,17 +1325,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour le développement. Sur un appareil, l’app utilise App Attest ; dans le simulateur, le jeton développeur intégré à cette version de debug passe d’abord, puis un jeton de remplacement, échangé avec le serveur ackshually et conservé uniquement dans le trousseau de cet appareil."
-          }
-        }
-      }
-    },
-    "From %@": {
-      "comment": "Find Online: where a downloaded book comes from; a website",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depuis %@"
           }
         }
       }
@@ -1739,6 +1346,16 @@
         }
       }
     },
+    "Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu"
+          }
+        }
+      }
+    },
     "Game Removed": {
       "localizations": {
         "fr": {
@@ -1749,74 +1366,12 @@
         }
       }
     },
-    "Game and expansions…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeu et extensions…"
-          }
-        }
-      }
-    },
-    "Getting %lld Books": {
-      "comment": "Find Online title while the server downloads and reads the ticked books",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Getting a Book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Getting %lld Books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Récupération d’un livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Récupération de %lld livrets"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Go to Book": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aller au livret"
-          }
-        }
-      }
-    },
-    "Goes on by itself when every file is done.": {
-      "comment": "Find Online: note under the books being processed",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La suite vient d’elle-même quand tous les fichiers sont prêts."
           }
         }
       }
@@ -1927,17 +1482,6 @@
         }
       }
     },
-    "In %@": {
-      "comment": "A rulebook found online in another language than the one searched, e.g. \"In English\"",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En %@"
-          }
-        }
-      }
-    },
     "In My Games": {
       "comment": "Badge on a group of rulebooks that goes to a game already in My Games",
       "localizations": {
@@ -1956,28 +1500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déduit des règles"
-          }
-        }
-      }
-    },
-    "It couldn't be added.": {
-      "comment": "Find Online: the one ticked book failed",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il n’a pas pu être ajouté."
-          }
-        }
-      }
-    },
-    "It stopped early. Try again.": {
-      "comment": "Find Online: a book's processing ended without a result",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Interrompu avant la fin. Réessayez."
           }
         }
       }
@@ -2092,17 +1614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clair"
-          }
-        }
-      }
-    },
-    "Link": {
-      "comment": "Find Online: a result that is a web page, not a PDF",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lien"
           }
         }
       }
@@ -2321,47 +1832,6 @@
         }
       }
     },
-    "New game · %lld books": {
-      "comment": "Find Online: subtitle when a new game is created; its number of books",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "New game · %lld book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "New game · %lld books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Nouveau jeu · %lld livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Nouveau jeu · %lld livrets"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Next step loading": {
       "comment": "VoiceOver for the card of a step still streaming",
       "localizations": {
@@ -2379,6 +1849,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun jeu"
+          }
+        }
+      }
+    },
+    "No PDF yet? Search the web, open the PDF, then tap Share → Add to My Games.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de PDF ? Cherchez sur le Web, ouvrez le PDF, puis touchez Partager → Ajouter à Mes jeux."
           }
         }
       }
@@ -2404,17 +1884,6 @@
         }
       }
     },
-    "No connection. Try again.": {
-      "comment": "Find Online error: offline",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de connexion. Réessayez."
-          }
-        }
-      }
-    },
     "No internet connection.": {
       "comment": "Answer error",
       "localizations": {
@@ -2422,17 +1891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas de connexion Internet."
-          }
-        }
-      }
-    },
-    "No official rulebooks found. Check the name, or add the PDF yourself.": {
-      "comment": "Find Online status",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune règle officielle trouvée. Vérifiez le nom, ou ajoutez le PDF vous-même."
           }
         }
       }
@@ -2458,50 +1916,6 @@
         }
       }
     },
-    "None of them could be added.": {
-      "comment": "Find Online: every ticked book failed",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun n’a pu être ajouté."
-          }
-        }
-      }
-    },
-    "Not a PDF": {
-      "comment": "Find Online: the link isn't a PDF",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas un PDF"
-          }
-        }
-      }
-    },
-    "Not a readable PDF": {
-      "comment": "Find Online: the PDF couldn't be read",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF illisible"
-          }
-        }
-      }
-    },
-    "Not a web address": {
-      "comment": "Find Online: a row's link can't be downloaded",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adresse web invalide"
-          }
-        }
-      }
-    },
     "Not added. Long-press one to add it to a game.": {
       "localizations": {
         "fr": {
@@ -2523,17 +1937,6 @@
         }
       }
     },
-    "Not from the publisher": {
-      "comment": "Find Online: the link is a re-host, not the publisher's site",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas sur le site de l’éditeur"
-          }
-        }
-      }
-    },
     "Not matched": {
       "comment": "Answer Details: the quote wasn't found",
       "localizations": {
@@ -2541,16 +1944,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Introuvable"
-          }
-        }
-      }
-    },
-    "Not ticked": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non coché"
           }
         }
       }
@@ -2575,16 +1968,6 @@
         }
       }
     },
-    "Open %@ in Browser": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir %@ dans le navigateur"
-          }
-        }
-      }
-    },
     "Open Settings": {
       "localizations": {
         "fr": {
@@ -2595,12 +1978,13 @@
         }
       }
     },
-    "Open in Browser": {
+    "Open the rulebook PDF, then tap Share → Add to My Games.": {
+      "comment": "Search the Web alert: how to bring the PDF back",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir dans le navigateur"
+            "value": "Ouvrez le PDF des règles, puis touchez Partager → Ajouter à Mes jeux."
           }
         }
       }
@@ -2621,16 +2005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouverture des règles"
-          }
-        }
-      }
-    },
-    "Opens in the browser": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "S’ouvre dans le navigateur"
           }
         }
       }
@@ -2700,6 +2074,27 @@
         }
       }
     },
+    "Paste a Link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coller un lien"
+          }
+        }
+      }
+    },
+    "Paste the link to a rulebook PDF.": {
+      "comment": "Paste a Link alert",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collez le lien d'un PDF de règles."
+          }
+        }
+      }
+    },
     "Playing with": {
       "localizations": {
         "fr": {
@@ -2742,68 +2137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Citation %1$lld sur %2$lld"
-          }
-        }
-      }
-    },
-    "Read": {
-      "comment": "Find Online step chip: waiting to read the PDF's pages (imperative, like Download)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lire"
-          }
-        }
-      }
-    },
-    "Read (done)": {
-      "comment": "Find Online step chip: the pages were read (past participle)",
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Read"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lu"
-          }
-        }
-      }
-    },
-    "Read failed": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec de la lecture"
-          }
-        }
-      }
-    },
-    "Reading": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture"
-          }
-        }
-      }
-    },
-    "Reading %@…": {
-      "comment": "Find Online status: the server reads a web page; the site's domain",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture de %@…"
           }
         }
       }
@@ -3029,17 +2362,6 @@
         }
       }
     },
-    "Rulebook Language": {
-      "comment": "Find Online: the language of the rulebooks searched (VoiceOver, picker)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Langue des règles"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "fr": {
@@ -3071,24 +2393,22 @@
         }
       }
     },
-    "Searching “%@”…": {
-      "comment": "Find Online status: the web search the server runs",
+    "Search": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherche « %@ »…"
+            "value": "Chercher"
           }
         }
       }
     },
-    "Searching…": {
-      "comment": "Find Online status",
+    "Search the Web": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherche…"
+            "value": "Chercher sur le Web"
           }
         }
       }
@@ -3186,72 +2506,6 @@
         }
       }
     },
-    "Shrink": {
-      "comment": "Find Online step chip: waiting to make a big PDF smaller",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compresser"
-          }
-        }
-      }
-    },
-    "Shrink failed": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec de la compression"
-          }
-        }
-      }
-    },
-    "Shrink not needed": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compression inutile"
-          }
-        }
-      }
-    },
-    "Shrinking": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compression"
-          }
-        }
-      }
-    },
-    "Shrunk": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compressé"
-          }
-        }
-      }
-    },
-    "Shrunk %@": {
-      "comment": "Find Online step chip: sizes before → after, “96 → 18 MB”",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compressé, %@"
-          }
-        }
-      }
-    },
     "Skip": {
       "localizations": {
         "fr": {
@@ -3310,28 +2564,6 @@
         }
       }
     },
-    "Sort": {
-      "comment": "Find Online step chip: waiting to tell core rules from add-ons",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classer"
-          }
-        }
-      }
-    },
-    "Sort failed": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec du classement"
-          }
-        }
-      }
-    },
     "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to.": {
       "comment": "Add Rulebooks: note when no suggestion came; “Move to” is the menu item",
       "localizations": {
@@ -3343,19 +2575,8 @@
         }
       }
     },
-    "Sorted": {
-      "comment": "Find Online step chip",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Classé"
-          }
-        }
-      }
-    },
     "Sorting": {
-      "comment": "Find Online step chip",
+      "comment": "Add Rulebooks: a file waiting for the suggestion",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3607,16 +2828,6 @@
         }
       }
     },
-    "Stop Dictation": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter la dictée"
-          }
-        }
-      }
-    },
     "Stop dictation": {
       "localizations": {
         "fr": {
@@ -3678,6 +2889,39 @@
         }
       }
     },
+    "That link isn't a PDF. Open the rulebook PDF itself, then share it or copy its link.": {
+      "comment": "Add from a link: the page isn't a PDF",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce lien n'est pas un PDF. Ouvrez le PDF des règles lui-même, puis partagez-le ou copiez son lien."
+          }
+        }
+      }
+    },
+    "That's not a web address. Copy the PDF's link and try again.": {
+      "comment": "Paste a Link: the text has no link in it",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n'est pas une adresse web. Copiez le lien du PDF et réessayez."
+          }
+        }
+      }
+    },
+    "The PDF is too big (over %lld MB).": {
+      "comment": "Add from a link: the PDF is over the size cap, in megabytes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le PDF est trop volumineux (plus de %lld Mo)."
+          }
+        }
+      }
+    },
     "The answer couldn't be read (%@).": {
       "comment": "Answer error: the parser's reason, in English",
       "localizations": {
@@ -3685,28 +2929,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La réponse n’a pas pu être lue (%@)."
-          }
-        }
-      }
-    },
-    "The download was cut off": {
-      "comment": "Find Online: download error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le téléchargement a été interrompu"
-          }
-        }
-      }
-    },
-    "The file is gone from the site": {
-      "comment": "Find Online: 404 on the publisher's site",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier n’est plus sur le site"
           }
         }
       }
@@ -3729,28 +2951,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent que cet appareil vérifie l’app auprès d’Apple (App Attest), ce qu’il ne peut pas faire."
-          }
-        }
-      }
-    },
-    "The search failed. Try again.": {
-      "comment": "Find Online error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La recherche a échoué. Réessayez."
-          }
-        }
-      }
-    },
-    "The search stopped early. Try again.": {
-      "comment": "Find Online: the search ended before its results",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La recherche s’est arrêtée trop tôt. Réessayez."
           }
         }
       }
@@ -3799,35 +2999,13 @@
         }
       }
     },
-    "The site answered %@": {
-      "comment": "Find Online: the site's HTTP status code",
+    "The site answered %lld. Try another link.": {
+      "comment": "Add from a link: the site's HTTP status code",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le site a répondu %@"
-          }
-        }
-      }
-    },
-    "The site doesn't allow app downloads. Open it in the browser.": {
-      "comment": "Find Online: the site blocks downloads that aren't a person's",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le site n’autorise pas le téléchargement par une app. Ouvrez-le dans le navigateur."
-          }
-        }
-      }
-    },
-    "The site took too long": {
-      "comment": "Find Online: download error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le site a mis trop de temps à répondre"
+            "value": "Le site a répondu %lld. Essayez un autre lien."
           }
         }
       }
@@ -3854,26 +3032,6 @@
         }
       }
     },
-    "Ticked": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coché"
-          }
-        }
-      }
-    },
-    "Ticked: official and current. Nothing is downloaded until you tap the download button.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cochés : officiels et à jour. Rien n’est téléchargé avant que vous touchiez le bouton de téléchargement."
-          }
-        }
-      }
-    },
     "Ticks or unticks this add-on for the next session": {
       "localizations": {
         "fr": {
@@ -3891,17 +3049,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aujourd’hui"
-          }
-        }
-      }
-    },
-    "Today's limit is reached. Try again tomorrow.": {
-      "comment": "Find Online: the server's daily cap",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La limite du jour est atteinte. Réessayez demain."
           }
         }
       }
@@ -3975,17 +3122,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce soir"
-          }
-        }
-      }
-    },
-    "Too big (over %@ MB)": {
-      "comment": "Find Online: the PDF is over the size cap, in megabytes",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trop volumineux (plus de %@ Mo)"
           }
         }
       }
@@ -4079,28 +3215,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trop de questions à la fois. Réessayez dans un instant."
-          }
-        }
-      }
-    },
-    "Too many redirects": {
-      "comment": "Find Online: download error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trop de redirections"
-          }
-        }
-      }
-    },
-    "Too many searches. Try again in a minute.": {
-      "comment": "Find Online: the server's per-minute limit",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trop de recherches. Réessayez dans une minute."
           }
         }
       }
@@ -4220,16 +3334,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Était-ce juste ?"
-          }
-        }
-      }
-    },
-    "Where": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Où"
           }
         }
       }
@@ -4376,6 +3480,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "p. ex. iPhone de Sam"
+          }
+        }
+      }
+    },
+    "https://…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://…"
           }
         }
       }

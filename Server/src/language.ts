@@ -78,17 +78,9 @@ export function languageCode(v: unknown): string | null {
   return /^[a-z]{2}$/.test(code) ? code : null
 }
 
-/** A language code, or "multi"; else null (a Find Online row's language, an override from the app). */
+/** A language code, or "multi"; else null (an override from the app). */
 export function bookLanguage(v: unknown): BookLanguage {
   if (typeof v === 'string' && v.trim().toLowerCase() === 'multi') return 'multi'
   return languageCode(v)
 }
 
-/** "fr" → "French" (for the search prompt). */
-export function languageName(code: string): string {
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code
-  } catch {
-    return code
-  }
-}

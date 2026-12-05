@@ -58,8 +58,6 @@ export interface AppOptions {
   now?: () => number
   /** Tests: fixed challenges, which their App Attest fixtures signed. */
   newChallenge?: () => string
-  /** Tests: Find Online may download from their loopback server. */
-  isAllowedAddress?: (address: string) => boolean
   /** Shrinks big rulebooks on arrival; default: `mutool` per the config (tests pass a stand-in). */
   shrinker?: Shrinker | null
 }
@@ -109,9 +107,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
   }
   const caps = new Caps(store.db, config)
-  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log: engineLog, ocr, shrinker, isAllowedAddress: options.isAllowedAddress })
-  // Find Online downloads (one per ticked row) cost no tokens: their own, larger per-minute allowance.
-  const fetchLimiter = new RateLimiter(config.requestsPerMinute * 3)
+  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
 
   /**
    * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
@@ -198,12 +194,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (!session) return
     const client = session.subject
     // Checking for a rulebook (and its OCR progress), its glossary, and forgetting one are free; uploads, answers, highlights
-    // and searches count against the per-minute limit (Find Online downloads against their own).
+    // count against the per-minute limit.
     if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE' && path !== '/v1/rulebooks/glossary') {
-      const wait = (path === '/v1/rulebooks/fetch' || path === '/v1/rulebooks/import' ? fetchLimiter : limiter).take(client)
+      const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }
-    if ((path === '/v1/answer' || path === '/v1/rulebooks/search') && overDailyCap(client)) {
+    if (path === '/v1/answer' && overDailyCap(client)) {
       log({ event: 'daily_limit', client })
       return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
     }

@@ -123,57 +123,32 @@ final class ServerRouteUITests: UITestCase {
         assertSentToServer(token: "fake-ok")
     }
 
-    /// Find Online (S15) against the stub, as the owner uses it: Cancel closes the sheet (it didn't, #57); then search,
-    /// Open in Browser on a result and Done, which closes only the browser (it closed the whole sheet: owner's
-    /// TestFlight report), Download 2, each file's steps, and one Create Woodland Court, which closes the sheet on the
-    /// new game's page.
-    /// The books are never uploaded: the server processed them.
-    func testFindOnlineCreatesTheGame() {
+    /// Paste a Link (replaces Find Online, 2026-12-05): a link to the stub site's PDF downloads on the device and
+    /// opens the usual review; a link to a web page says it isn't a PDF. Nothing reaches the server before Add.
+    func testPasteALinkOpensTheReview() {
         app.launchArguments = ["-emptyLibrary", "YES", "-isolatedCredentials", "YES", "-serverURL", stub.url, "-devToken", "fake-ok"]
         app.launch()
-        func openFindOnline() {
+        func paste(_ link: String) {
             let add = app.buttons["addRulebook"]
             XCTAssertTrue(add.waitForExistence(timeout: 10))
             add.tap()
-            app.buttons["findOnline"].tap()
+            app.buttons["pasteLink"].tap()
+            let field = app.alerts.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.typeText(link)
+            app.alerts.buttons["Add"].tap()
         }
-        openFindOnline()
-        let query = app.textFields["findQuery"]
-        XCTAssertTrue(query.waitForExistence(timeout: 5))
-        app.buttons["findCancel"].tap()
-        XCTAssertTrue(waitGone(query), "Cancel closes the sheet")
+        paste("\(stub.url)/files/rules.html")
+        let error = app.alerts.firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 10), "the error alert")
+        error.buttons.firstMatch.tap()
+        XCTAssertTrue(waitGone(error))
 
-        openFindOnline()
-        XCTAssertTrue(query.waitForExistence(timeout: 5))
-        query.tap()
-        query.typeText("Woodland Court\n")
-        let download = app.buttons["findDownload"]
-        XCTAssertTrue(download.waitForExistence(timeout: 10))
-        XCTAssertTrue(waitFor(download, \.label, "Download 2 Books"), download.label)
-
-        // Look at a result in the in-app browser, then Done: back on the results, ticks as they were.
-        let preview = app.buttons["preview-woodland-law.pdf"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 5))
-        preview.tap()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 15), "the browser is up")
-        done.tap()
-        XCTAssertTrue(waitGone(done), "the browser closes")
-        XCTAssertTrue(download.waitForExistence(timeout: 5), "still on the results")
-        XCTAssertEqual(download.label, "Download 2 Books", "ticks kept")
-        XCTAssertTrue(query.exists)
-
-        download.tap()
-
-        let create = app.buttons["confirmFound"]
-        XCTAssertTrue(create.waitForExistence(timeout: 15), "the confirm step comes by itself")
-        XCTAssertEqual(create.label, "Create Woodland Court", "the checkmark's label")
-        create.tap()
-        XCTAssertTrue(waitGone(create), "the sheet closes")
-        XCTAssertTrue(app.navigationBars["Woodland Court"].waitForExistence(timeout: 5) || app.staticTexts["Woodland Court"].waitForExistence(timeout: 5),
-                      "on the new game's page")
-        XCTAssertEqual(stub.seen.filter { $0.path == "/v1/rulebooks/import" }.count, 2, "one import per ticked book")
-        XCTAssertFalse(stub.seen.contains { $0.method == "PUT" }, "never uploaded")
+        paste("\(stub.url)/files/Woodland-Court.pdf")
+        let addBooks = app.buttons["addRulebooksConfirm"]
+        XCTAssertTrue(addBooks.waitForExistence(timeout: 15), "the review opens")
+        XCTAssertTrue(stub.seen.contains { $0.path == "/files/Woodland-Court.pdf" }, "downloaded from the site, on the device")
+        XCTAssertFalse(stub.seen.contains { $0.path.hasPrefix("/v1/rulebooks/search") || $0.path.hasPrefix("/v1/rulebooks/fetch") })
     }
 
     private func waitGone(_ e: XCUIElement, timeout: TimeInterval = 5) -> Bool {

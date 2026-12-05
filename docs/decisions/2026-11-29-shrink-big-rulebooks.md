@@ -1,5 +1,7 @@
 # Big rulebooks are shrunk on the server; the size cap goes to 150 MB
 
+*Amended by [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md): Find Online downloads are gone; uploads are still shrunk.*
+
 **Decision:** The server accepts rulebooks up to 150 MB, uploaded or downloaded by Find Online (`MAX_PDF_MB`,
 `FETCH_MAX_MB`; nginx 150M on uploads). One over 20 MB (`SHRINK_ABOVE_MB`) goes through MuPDF's `mutool clean` on
 arrival: images above 300 dpi are subsampled to 200 dpi and recompressed as JPEG; fonts and page content are not

@@ -57,19 +57,6 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertFalse(b.isSorting)
     }
 
-    /// Find Online (#57): the search placed the books, so the note says where they came from.
-    func testFoundBooksAreMarkedFound() {
-        var b = batch(["law.pdf", "river.pdf"])
-        b.apply([suggestion("law.pdf", .new(name: "Woodland Court"), .core), suggestion("river.pdf", .new(name: "Woodland Court"))],
-                games: [], found: true)
-        XCTAssertEqual(b.origin, .found)
-        XCTAssertEqual(b.groups.map(\.name), ["Woodland Court"])
-        XCTAssertEqual(b.groups[0].books.map(\.role), [.core, .addOn])
-        var none = batch(["x.pdf"])
-        none.apply([], games: [], found: true)
-        XCTAssertEqual(none.origin, .unsorted, "nothing placed: the user sorts")
-    }
-
     /// PDFs shared while the sheet is open (#55): they join under Sorting… and the groups already made stay.
     func testAddedFilesSortIntoTheOpenBatch() {
         var b = batch(["azul.pdf"])

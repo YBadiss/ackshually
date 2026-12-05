@@ -19,8 +19,8 @@ struct NewSessionSection<BookMenu: View>: View {
     var onAdd: () -> Void
     /// Scan Pages (#56); nil without a document camera.
     var onScan: (() -> Void)? = nil
-    /// Find Rulebooks (#57); nil without a server route.
-    var onFindOnline: (() -> Void)? = nil
+    var onSearchWeb: () -> Void = {}
+    var onPasteLink: () -> Void = {}
     @ViewBuilder var bookMenu: (GamePageContent.Book) -> BookMenu
     @Environment(\.theme) private var theme
 
@@ -35,7 +35,7 @@ struct NewSessionSection<BookMenu: View>: View {
                             .contextMenu { bookMenu(book) }
                             .tileWidth(theme)
                     }
-                    AddBookTile(onFindOnline: onFindOnline, onChooseFiles: onAdd, onScan: onScan).tileWidth(theme)
+                    AddBookTile(onSearchWeb: onSearchWeb, onPasteLink: onPasteLink, onChooseFiles: onAdd, onScan: onScan).tileWidth(theme)
                 }
                 .padding(.horizontal, theme.spacing.sheetMargin)
                 // Room for the covers' shadows, which the scroll view would clip.

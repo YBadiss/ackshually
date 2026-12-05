@@ -98,4 +98,42 @@ final class LibraryLayoutTests: XCTestCase {
             h.close()
         }
     }
+
+    /// Paste a Link / Search the Web: "Downloading from ledergames.com…" sits at the bottom, inside the screen, with a
+    /// 44 pt Cancel, on My Games and over a game's page (the presenter wraps the whole stack); Cancel takes it away.
+    func testDownloadBarAtTheBottomWithCancel() async throws {
+        for typeSize in [DynamicTypeSize.large, .accessibility3] {
+            let library = LibraryFixtures.model(downloads: ScriptedDownloader(delay: .seconds(60)))
+            library.links.add(link: "https://www.ledergames.com/rules.pdf", gameID: nil)
+            let h = await screen(library, typeSize: typeSize)
+            let bar = try XCTUnwrap(h.frame("downloadBar"), "no download bar (\(typeSize))")
+            XCTAssertTrue(h.elements.contains { $0.label.contains("ledergames.com") }, "the site (\(typeSize))")
+            XCTAssertTrue(h.window.bounds.contains(bar), "bar \(bar) inside the screen (\(typeSize))")
+            XCTAssertGreaterThan(bar.midY, h.window.bounds.midY, "at the bottom (\(typeSize))")
+            let cancel = try XCTUnwrap(h.frame("cancelDownload"))
+            XCTAssertGreaterThanOrEqual(cancel.height, 44, "\(typeSize)")
+            XCTAssertGreaterThanOrEqual(cancel.width, 44, "\(typeSize)")
+
+            library.navigationPath = [.game(id: library.games[0].id)]
+            await h.settle()
+            XCTAssertNotNil(h.frame("downloadBar"), "still there over the game page (\(typeSize))")
+
+            library.links.cancelDownload()
+            await h.settle()
+            XCTAssertNil(h.frame("downloadBar"))
+            h.close()
+        }
+    }
+
+    /// The empty state offers Search the Web under Add a Rulebook, with the sample, all on screen on a small phone.
+    func testEmptyStateOffersSearchTheWeb() async throws {
+        let library = LibraryFixtures.model(games: [])
+        let h = await screen(library, size: CGSize(width: 375, height: 667))
+        for id in ["emptyAddRulebook", "emptySearchWeb", "trySample"] {
+            let f = try XCTUnwrap(h.frame(id), id)
+            XCTAssertTrue(h.window.bounds.contains(f), "\(id) \(f) on screen")
+        }
+        let add = try XCTUnwrap(h.frame("emptyAddRulebook")), search = try XCTUnwrap(h.frame("emptySearchWeb"))
+        XCTAssertLessThan(add.maxY, search.minY + 1, "Add a Rulebook first")
+    }
 }

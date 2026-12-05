@@ -15,13 +15,13 @@ extension AppDependencies {
                          providers: (any AnswerProviderFactory)? = nil,
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
-                         finder: (any RulebookFinding)? = nil,
+                         downloads: (any PDFDownloading)? = nil,
                          admin: (any UsageAdministration)? = nil) -> AppDependencies {
         AppDependencies(credentials: credentials, settings: settings, library: library,
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
-                        finder: finder ?? ScriptedFinder(available: false),
+                        downloads: downloads ?? ScriptedDownloader(),
                         admin: admin ?? ScriptedAdministration())
     }
 }
@@ -87,80 +87,30 @@ struct ScriptedSuggestions: RulebookSuggestions {
     }
 }
 
-/// Find Online for previews and tests (#57): a fixed search (events, then an optional failure) after an optional
-/// pause between events, and per-URL imports: by default every step succeeds (the book small, read, sorted with the
-/// search's role); `failures` stops one at a step. Records the queries and the imports.
-final class ScriptedFinder: RulebookFinding, @unchecked Sendable {
-    let isAvailable: Bool
-    let events: [FindEvent]
-    let failure: (any Error & Sendable)?
-    let pause: Duration
-    /// URL → where and why its import stops.
-    let failures: [URL: ImportFailure]
-    /// URL → its shrink (from, to); others are small.
-    let shrinks: [URL: (Int, Int)]
+/// Downloads for previews and tests: each link gives a small PDF (or `failure`), after `delay`, reporting half-way
+/// first. Records the links asked for.
+final class ScriptedDownloader: PDFDownloading, @unchecked Sendable {
+    let failure: PDFDownloadError?
+    let delay: Duration
     let pdf: Data
-    /// Each step waits this long (previews and the cancel test: to see the steps).
-    let stepTime: Duration
-    private let state = Mutex<(queries: [String], languages: [String], imported: [URL])>(([], [], []))
+    private let state = Mutex<[URL]>([])
 
-    init(available: Bool = true, events: [FindEvent] = [], failure: (any Error & Sendable)? = nil, pause: Duration = .zero,
-         failures: [URL: ImportFailure] = [:], shrinks: [URL: (Int, Int)] = [:], pdf: Data = Data("%PDF-1.7 found".utf8),
-         stepTime: Duration = .zero) {
-        isAvailable = available
-        self.events = events
+    init(failure: PDFDownloadError? = nil, delay: Duration = .zero, pdf: Data = Data("%PDF-1.7 from a link".utf8)) {
         self.failure = failure
-        self.pause = pause
-        self.failures = failures
-        self.shrinks = shrinks
+        self.delay = delay
         self.pdf = pdf
-        self.stepTime = stepTime
     }
 
-    var queries: [String] { state.withLock { $0.queries } }
-    /// The language each search asked for (#102), in order.
-    var languages: [String] { state.withLock { $0.languages } }
-    var imported: [URL] { state.withLock { $0.imported } }
+    var requested: [URL] { state.withLock { $0 } }
 
-    func search(_ query: String, language: String) -> AsyncThrowingStream<FindEvent, Error> {
-        state.withLock { $0.queries.append(query); $0.languages.append(language) }
-        let (events, failure, pause) = (events, failure, pause)
-        return AsyncThrowingStream { c in
-            let task = Task {
-                for e in events {
-                    if pause > .zero { try? await Task.sleep(for: pause) }
-                    if Task.isCancelled { return }
-                    c.yield(e)
-                }
-                c.finish(throwing: failure)
-            }
-            c.onTermination = { _ in task.cancel() }
-        }
+    func download(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        state.withLock { $0.append(url) }
+        progress(0.5)
+        if delay > .zero { try await Task.sleep(for: delay) }
+        try Task.checkCancellation()
+        if let failure { throw failure }
+        let file = URL.temporaryDirectory.appending(path: "scripted-\(UUID().uuidString).pdf")
+        try pdf.write(to: file)
+        return try URLSessionPDFDownloader.keep(file, named: url.lastPathComponent)
     }
-
-    func importBook(_ row: FoundRulebook, game: String?) -> AsyncThrowingStream<ImportEvent, Error> {
-        state.withLock { $0.imported.append(row.url) }
-        let failure = failures[row.url], shrink = shrinks[row.url], stepTime = stepTime, size = pdf.count
-        let id = RulebookServer.id(of: pdf)
-        let steps: [(ImportFailure.Step, ImportEvent)] = [
-            (.download, .downloading(bytes: size / 2, total: size)), (.download, .downloaded(bytes: size)),
-            (.shrink, shrink.map { .shrunk(from: $0.0, to: $0.1) } ?? .shrinkSkipped), (.read, .reading),
-            (.sort, .sorted(SortedBook(game: row.game ?? game, role: row.role, title: row.title, firstPages: "\(row.title) · page one"))),
-            (.sort, .ready(id: id, pages: 1, bytes: size)),
-        ]
-        return AsyncThrowingStream { c in
-            let task = Task {
-                for (step, e) in steps {
-                    if stepTime > .zero { try? await Task.sleep(for: stepTime) }
-                    if Task.isCancelled { return c.finish(throwing: CancellationError()) }
-                    if let failure, failure.step == step { return c.finish(throwing: failure) }
-                    c.yield(e)
-                }
-                c.finish()
-            }
-            c.onTermination = { _ in task.cancel() }
-        }
-    }
-
-    func pdf(id: String) async throws -> Data { pdf }
 }

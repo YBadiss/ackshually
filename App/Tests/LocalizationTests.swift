@@ -27,15 +27,13 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(fr("My Games"), "Mes jeux")
         XCTAssertEqual(fr("Start Session"), "Nouvelle partie")
         XCTAssertEqual(fr("p.\(14)"), "p. 14")
-        XCTAssertEqual(fr("Searching “\("Root")”…"), "Recherche « Root »…")
+        XCTAssertEqual(fr("Downloading from \("ledergames.com")…"), "Téléchargement depuis ledergames.com…")
+        XCTAssertEqual(fr("The PDF is too big (over \(150) MB)."), "Le PDF est trop volumineux (plus de 150 Mo).")
+        XCTAssertEqual(fr("Search the Web"), "Chercher sur le Web")
     }
 
     func testPluralsInEnglish() {
-        XCTAssertEqual(en("Getting \(1) Books"), "Getting a Book")
-        XCTAssertEqual(en("Getting \(3) Books"), "Getting 3 Books")
         XCTAssertEqual(en("\(1) questions"), "1 question")
-        XCTAssertEqual(en("Add \(1) Books to \("Root")"), "Add a Book to Root")
-        XCTAssertEqual(en("Add \(2) Books to \("Root")"), "Add 2 Books to Root")
     }
 
     /// French "one" covers 0 and 1.
@@ -43,21 +41,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(fr("\(0) questions"), "0 question")
         XCTAssertEqual(fr("\(1) questions"), "1 question")
         XCTAssertEqual(fr("\(6) questions"), "6 questions")
-        XCTAssertEqual(fr("Download \(1) Books"), "Télécharger un livret")
-        XCTAssertEqual(fr("Add \(3) Books to \("Root")"), "Ajouter 3 livrets à Root")
         XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(1) more"), "Avec Riverfolk, Underworld et 1 autre")
         XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(4) more"), "Avec Riverfolk, Underworld et 4 autres")
-    }
-
-    /// #102: the server sends a code (and its params); the app says it in its language, and keeps the server's English
-    /// for a code it doesn't know (a newer server).
-    func testServerErrorCodesBecomeTheAppsText() {
-        let wrong = ImportFailure(step: .download, message: "server text", code: "wrong_game", params: ["game": "Azul"])
-        XCTAssertEqual(wrong.localized.message, String(localized: "Doesn't look like \("Azul")'s rules"))
-        XCTAssertNotEqual(wrong.localized.message, "server text")
-        XCTAssertEqual(ImportFailure(step: .download, message: "Something new", code: "brand_new").localized.message, "Something new")
-        XCTAssertEqual(ImportFailure(step: .download, message: "Older server").localized.message, "Older server")
-        XCTAssertEqual(fr("Too big (over \("60") MB)"), "Trop volumineux (plus de 60 Mo)")
-        XCTAssertEqual(FindError("x", code: "search_stopped").localizedMessage, String(localized: "The search stopped early. Try again."))
     }
 }

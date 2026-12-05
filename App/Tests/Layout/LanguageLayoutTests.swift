@@ -5,8 +5,7 @@ import AckshuallyCore
 
 /// Languages on screen (#102), hosted in-process from the preview fixtures: the game page's language picker above the
 /// books (only with two languages; a menu when segments don't fit), the session's flag on the hero and the past
-/// sessions (read as the language's name), Find Online's language next to the query and its other-language rows
-/// marked, and S14's language line.
+/// sessions (read as the language's name), and S14's language line.
 @MainActor
 final class LanguageLayoutTests: XCTestCase {
     private static let mini = CGSize(width: 375, height: 812)
@@ -79,29 +78,6 @@ final class LanguageLayoutTests: XCTestCase {
         // At the largest text size the hero's line still fits.
         let ax = await hosted(typeSize: .accessibility5) { GamePageFixtures.page(GamePageFixtures.twoLanguages) }
         inside(ax, try XCTUnwrap(ax.frame("sessionHero")), "the hero at AX5")
-    }
-
-    func testFindOnlineHasTheLanguageNextToTheQueryAndMarksOtherLanguages() async throws {
-        for typeSize in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(size: CGSize(width: 402, height: 874), typeSize: typeSize) {
-                FindOnlineFixtureSheet(model: FindOnlineFixtures.inFrench)
-            }
-            let menu = try XCTUnwrap(h.element("findLanguage"), "the language at \(typeSize)")
-            XCTAssertEqual(menu.value, "French")
-            inside(h, menu.frame, "the language menu at \(typeSize)")
-            let query = try XCTUnwrap(h.frame("findQuery"))
-            XCTAssertEqual(menu.frame.midY, query.midY, accuracy: query.height, "next to the query (\(typeSize))")
-            // Each row is one element for VoiceOver: the mark is part of its label.
-            let french = try XCTUnwrap(h.element("found-loi.pdf"), "the French row (\(typeSize))")
-            XCTAssertFalse(french.label.contains("In English"), french.label)
-            XCTAssertEqual(french.value, "Ticked")
-            // At the largest text size the English rows are below the fold.
-            guard typeSize == .large else { continue }
-            let english = try XCTUnwrap(h.element("found-law-oct-2025.pdf"), "an English row (\(typeSize))")
-            XCTAssertTrue(english.label.contains("In English"), english.label)
-            XCTAssertEqual(english.value, "Not ticked")
-            XCTAssertGreaterThan(english.frame.minY, french.frame.minY, "the French book first (\(typeSize))")
-        }
     }
 
     func testTheReviewShowsEachBooksLanguage() async throws {

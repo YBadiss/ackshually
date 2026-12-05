@@ -25,7 +25,7 @@ enum LanguageDisplay {
     /// "🇫🇷 French".
     static func label(_ code: String) -> String { "\(flag(code)) \(name(code))" }
 
-    /// The device's languages as ISO 639-1 codes, most preferred first: what Find Online searches in and what a
+    /// The device's languages as ISO 639-1 codes, most preferred first: what a
     /// game with several languages starts a session in.
     /// The language the app is shown in (#102: English or French, the String Catalog's): answers are written in it.
     static func app(_ localizations: [String] = Bundle.main.preferredLocalizations) -> String {

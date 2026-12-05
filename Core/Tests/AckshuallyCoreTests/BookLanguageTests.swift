@@ -89,14 +89,3 @@ final class BookLanguageTests: XCTestCase {
         XCTAssertEqual(try SessionLog(data: log.data()).sessions[0].language, "fr")
     }
 }
-
-/// The server's language on the import's lines (#102).
-final class ImportLanguageTests: XCTestCase {
-    func testSortedAndReadyLinesCarryTheLanguage() throws {
-        var p = ImportLineParser()
-        XCTAssertEqual(try p.parse(#"{"step":"sorted","role":"core","title":"La Loi","firstPages":"","language":"fr"}"#),
-                       .sorted(SortedBook(role: .core, title: "La Loi", language: "fr")))
-        XCTAssertEqual(try p.parse(#"{"step":"sorted","role":"add_on","firstPages":""}"#), .sorted(SortedBook(role: .addOn)),
-                       "an older server: unknown")
-    }
-}

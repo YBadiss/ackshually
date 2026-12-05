@@ -12,8 +12,8 @@ struct AppDependencies: Sendable {
     var suggestions: any RulebookSuggestions
     /// Books on the server: upload, OCR progress, the OCR'd copy (#56).
     var preparation: any BookPreparation
-    /// Find Online: the server's rulebook search and downloads (#57).
-    var finder: any RulebookFinding
+    /// Rulebook PDFs from a link (Search the Web, Paste a Link), downloaded on the device.
+    var downloads: any PDFDownloading
     /// Spend per device and the daily caps, for an admin's Settings.
     var admin: any UsageAdministration
 
@@ -27,7 +27,7 @@ struct AppDependencies: Sendable {
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
-                               finder: LiveRulebookFinder(credentials: credentials),
+                               downloads: URLSessionPDFDownloader(),
                                admin: LiveUsageAdministration(credentials: credentials))
     }
 }
