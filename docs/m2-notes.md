@@ -20,6 +20,8 @@ open App/Ackshually.xcodeproj  # scheme "Ackshually", iOS 27+, iPhone first; run
 
 ## CI: GitHub Actions and TestFlight
 
+**Update 2026-12-05:** the `iOS` workflow no longer runs on pushes or PRs (by hand only) and `Build cache` is gone; branches keep only the fast Linux checks (`Engine`, `Server` › Check). See [the decision](decisions/2026-12-05-no-ios-ci-on-prs.md). The rest of this section is history.
+
 **Date:** 2026-11-28. Agents merged on local runs, several agents building and testing at once saturated the Mac (load average 98–225 on 8 cores during these measurements), and the phone only updated while the Mac ran `deploy-phone.sh`.
 
 **Workflows** (`.github/workflows/`, runner `xcode-27`: macOS 27.0.1, Xcode 27.2 selected explicitly, iOS 27.2 simulator; free for a public repo, 5 macOS jobs at a time):
