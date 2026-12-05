@@ -33,10 +33,10 @@ extension CredentialAccess {
 struct LiveCredentials: CredentialAccess {
     let sessions: ServerSessions
 
-    /// Each exchange's developer flag is kept in `settings` (`lastSessionDeveloper`).
+    /// Each exchange's developer and admin flags are kept in `settings` (`lastSessionDeveloper`, `lastSessionAdmin`).
     init(settings: any AppSettings) {
         sessions = ServerSessions(device: LiveAppAttestDevice(), keys: KeychainAttestKeyStore(),
-                                  onDeveloper: { settings.lastSessionDeveloper = $0 })
+                                  onSession: { settings.keep($0) })
     }
 
     var route: AnswerRoute? { CredentialStore.route(attestSupported: sessions.attestSupported) }

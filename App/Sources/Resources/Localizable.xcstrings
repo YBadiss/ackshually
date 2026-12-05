@@ -21,6 +21,23 @@
         }
       }
     },
+    "%@ of %@": {
+      "comment": "Settings › Admin: today's spend of the daily cap",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ of %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
     "%@, page %lld": {
       "comment": "VoiceOver: a book's title or the proof line, then a page number",
       "localizations": {
@@ -361,6 +378,17 @@
         }
       }
     },
+    "7 days: %@": {
+      "comment": "Settings › Admin: spend over the last 7 days",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 jours : %@"
+          }
+        }
+      }
+    },
     "A game has one session at a time. The new one starts with the books ticked.": {
       "comment": "Game page dialog",
       "localizations": {
@@ -603,6 +631,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Admin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administration"
           }
         }
       }
@@ -953,6 +991,17 @@
         }
       }
     },
+    "Couldn't reach the server.": {
+      "comment": "Settings › Admin: no network",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre le serveur."
+          }
+        }
+      }
+    },
     "Couldn't reach the site": {
       "comment": "Find Online: download error",
       "localizations": {
@@ -1018,6 +1067,16 @@
         }
       }
     },
+    "Daily Cap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plafond quotidien"
+          }
+        }
+      }
+    },
     "Dark": {
       "localizations": {
         "fr": {
@@ -1035,6 +1094,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeton de la version de debug · %@"
+          }
+        }
+      }
+    },
+    "Default Daily Cap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plafond quotidien par défaut"
+          }
+        }
+      }
+    },
+    "Default per Device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut, par appareil"
           }
         }
       }
@@ -1201,6 +1280,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeton développeur · %@"
+          }
+        }
+      }
+    },
+    "Devices": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appareils"
           }
         }
       }
@@ -1427,6 +1516,17 @@
         }
       }
     },
+    "Each device without its own cap.": {
+      "comment": "Settings › Admin: what the default cap does",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque appareil sans plafond propre."
+          }
+        }
+      }
+    },
     "Effort": {
       "localizations": {
         "fr": {
@@ -1494,6 +1594,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tous les PDF de règles de Mes jeux sont supprimés de cet appareil."
+          }
+        }
+      }
+    },
+    "Everyone together. Past it, every request gets today's limit message.": {
+      "comment": "Settings › Admin: what the total cap does",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le monde ensemble. Au-delà, chaque requête reçoit le message de limite du jour."
           }
         }
       }
@@ -1607,6 +1718,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Depuis %@"
+          }
+        }
+      }
+    },
+    "From %@ to %@.": {
+      "comment": "Settings › Admin: the cap is out of range",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "From %1$@ to %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De %1$@ à %2$@."
           }
         }
       }
@@ -1911,6 +2039,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
+          }
+        }
+      }
+    },
+    "Label": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom"
           }
         }
       }
@@ -2497,6 +2635,17 @@
         }
       }
     },
+    "Own cap": {
+      "comment": "Settings › Admin: the device has its own daily cap, not the default",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plafond propre"
+          }
+        }
+      }
+    },
     "Part of the passage highlighted": {
       "comment": "Note on the PDF",
       "localizations": {
@@ -2865,6 +3014,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reprendre la partie"
+          }
+        }
+      }
+    },
+    "Revoked": {
+      "comment": "Settings › Admin: the device can't get a session any more",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Révoqué"
           }
         }
       }
@@ -3595,6 +3755,17 @@
         }
       }
     },
+    "The server answered %lld.": {
+      "comment": "Settings › Admin: an HTTP status code",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur a répondu %lld."
+          }
+        }
+      }
+    },
     "The server couldn't reach Claude. Try again in a moment.": {
       "comment": "Answer error",
       "localizations": {
@@ -3657,6 +3828,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le site a mis trop de temps à répondre"
+          }
+        }
+      }
+    },
+    "This device isn't an admin.": {
+      "comment": "Settings › Admin: the server refused (403)",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n’est pas administrateur."
           }
         }
       }
@@ -3731,6 +3913,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "La limite de questions du jour est atteinte. Réessayez demain."
+          }
+        }
+      }
+    },
+    "Today, Everyone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui, tout le monde"
+          }
+        }
+      }
+    },
+    "Today: %@ in %lld requests": {
+      "comment": "Settings › Admin: a device's spend today and its request count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$@ in %2$lld request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Today: %1$@ in %2$lld requests"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aujourd’hui : %1$@ en %2$lld requête"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aujourd’hui : %1$@ en %2$lld requêtes"
+                }
+              }
+            }
           }
         }
       }
@@ -3872,6 +4105,16 @@
         }
       }
     },
+    "Total Daily Cap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plafond quotidien total"
+          }
+        }
+      }
+    },
     "Try Again": {
       "localizations": {
         "fr": {
@@ -3888,6 +4131,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Essayer l’exemple"
+          }
+        }
+      }
+    },
+    "UTC day %@. Developer tokens: %@ a day each. Pull down to refresh.": {
+      "comment": "Settings › Admin: the day the spend is for, and the developer tokens' cap",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "UTC day %1$@. Developer tokens: %2$@ a day each. Pull down to refresh."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour UTC %1$@. Jetons de développeur : %2$@ par jour chacun. Tirez vers le bas pour actualiser."
           }
         }
       }
@@ -3909,6 +4169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inconnue"
+          }
+        }
+      }
+    },
+    "Use Default (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur par défaut (%@)"
           }
         }
       }
@@ -4095,6 +4365,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serveur ackshually"
+          }
+        }
+      }
+    },
+    "e.g. Sam’s iPhone": {
+      "comment": "Settings › Admin: an example label for a device",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ex. iPhone de Sam"
           }
         }
       }

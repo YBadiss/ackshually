@@ -16,7 +16,7 @@ final class InMemoryCredentials: CredentialAccess {
         self.devToken = devToken
         self.serverURL = serverURL
         sessions = ServerSessions(device: attest, keys: InMemoryAttestKeyStore(), urlSession: urlSession,
-                                  onDeveloper: { settings?.lastSessionDeveloper = $0 })
+                                  onSession: { settings?.keep($0) })
     }
 
     var route: AnswerRoute? {

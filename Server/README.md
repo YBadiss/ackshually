@@ -278,7 +278,38 @@ then `sudo -u deploy pm2 restart ackshually-server`. The flag comes with the nex
 `SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it away the same way. A reinstall is a new
 key, so a new subject.
 
+### Admins: spend and daily caps from the app
+
+An admin's phone shows Settings › Admin: spend per device (today, last 7 days) and the daily caps, which it can
+change without touching the env file ([decision](../docs/decisions/2026-12-05-admin-usage-and-caps.md),
+[`src/admin.ts`](src/admin.ts)).
+
+- `ADMIN_SUBJECTS` (env): exact subjects, comma-separated. Not `DEVELOPER_SUBJECTS`: no prefixes, and a `dev:`
+  subject can never be an admin (the server refuses to start with one), so a leaked developer token can't change caps.
+  Every exchange and `GET /v1/me` answer `admin: true|false`.
+- `GET /v1/admin/usage` → `{day, total: {usd, override, envUSD, todayUSD}, defaultCap: {usd, override, envUSD},
+  devCapUSD, maxCapUSD, subjects: [{subject, label, platform, firstSeen, lastSeen, revoked, today: {usd, requests},
+  week: {usd, requests}, capUSD, capOverride}]}` (UTC days; `week` is the last 7 days with today; `capUSD` null for
+  `server:*`, the server's own work, which only counts in the total).
+- `PUT /v1/admin/caps` `{defaultCapUSD?, totalCapUSD?, subjects?: [{subject, dailyCapUSD?, label?}]}`: a number
+  sets, `null` clears (back to the env value), a missing key leaves it; $0–$100, labels ≤ 60 characters; all or
+  nothing (`400` and no change on any bad value). Answers the new usage. Each change is logged (`admin_change` in the
+  process log and in `engine_events`, with the admin's subject and the old and new values).
+- Any other session gets `403` (`permission_error`) on both.
+
+Overrides live in `cap_settings` (default, total) and `subject_settings` (a subject's cap and label). The env caps
+stay the defaults; the daily cap check reads the overrides on every request (a subject's own cap, else `dev:` →
+`DAILY_LIMIT_USD_PER_DEV`, else the default; then the total), and a capped request still gets the 429 without
+`retry-after`.
+
+To make a device an admin: find its subject (Settings → the route row says "App Attest · device:…", or
+`npm run devices -- list`), add it to `ADMIN_SUBJECTS` in `/home/deploy/secrets/ackshually-server.env`, then
+`sudo -u deploy pm2 restart ackshually-server`. The app picks the flag up with its next session (at launch in
+Release builds). Removing it and restarting takes the role away at once (checked on every admin request).
+
 ### Usage
+
+From the app: Settings › Admin (above). On the droplet:
 
 ```sh
 sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
