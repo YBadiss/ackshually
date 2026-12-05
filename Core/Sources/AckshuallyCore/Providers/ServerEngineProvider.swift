@@ -51,12 +51,15 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
 
     // MARK: Request
 
+    /// The books by id and the game: how the server knows the set (its joined document, index and glossary).
+    static func setFields(for r: AnswerRequest) -> [String: Any] {
+        ["books": books(for: r).map { ["id": $0.id, "title": $0.source.title, "role": $0.source.role.rawValue] },
+         "gameTitle": r.contents?.gameTitle ?? r.documentTitle]
+    }
+
     /// The `/v1/answer` body: the books by id, the game, the question and the conversation so far.
     public func requestBody(for r: AnswerRequest) -> Data {
-        let books = Self.books(for: r)
-        var body: [String: Any] = [
-            "books": books.map { ["id": $0.id, "title": $0.source.title, "role": $0.source.role.rawValue] },
-            "gameTitle": r.contents?.gameTitle ?? r.documentTitle,
+        var body: [String: Any] = Self.setFields(for: r).merging([
             "notInPlay": r.contents?.notInPlay ?? [],
             "question": r.question,
             "model": config.model,
@@ -65,7 +68,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
                 if let a = t.answer, let d = try? JSONEncoder().encode(a), let o = try? JSONSerialization.jsonObject(with: d) { h["answer"] = o }
                 return h
             },
-        ]
+        ]) { a, _ in a }
         if case .automatic = r.pageSelection { body["pages"] = "auto" }
         if let language = r.answerLanguage { body["language"] = language }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()

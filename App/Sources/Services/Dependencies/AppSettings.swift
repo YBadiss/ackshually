@@ -8,6 +8,8 @@ protocol AppSettings: Sendable {
     var demoAnswers: Bool { get nonmutating set }
     /// Settings → Appearance (System when never set).
     var appearance: AppearanceSetting { get nonmutating set }
+    /// Settings → Voice Engine (developers; read through `VoiceEngine.chosen(by:)`).
+    var voiceEngine: VoiceEngine { get nonmutating set }
     /// The server's developer flag from the last session exchange (`DEVELOPER_SUBJECTS`), kept so Settings has
     /// its shape at launch, before any exchange.
     var lastSessionDeveloper: Bool { get nonmutating set }
@@ -28,6 +30,11 @@ struct UserDefaultsSettings: AppSettings {
     var appearance: AppearanceSetting {
         get { defaults.string(forKey: "appearance").flatMap(AppearanceSetting.init(rawValue:)) ?? .system }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
+    }
+
+    var voiceEngine: VoiceEngine {
+        get { defaults.string(forKey: "voiceEngine").flatMap(VoiceEngine.init(rawValue:)) ?? .dictation }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "voiceEngine") }
     }
 
     var lastSessionDeveloper: Bool {

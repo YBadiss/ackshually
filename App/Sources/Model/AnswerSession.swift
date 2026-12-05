@@ -153,6 +153,9 @@ final class AnswerSession {
         return r
     }
 
+    /// The books in play as the server knows them (no question): asks for their glossary.
+    var setRequest: AnswerRequest { request(for: "") }
+
     /// Stop (S4): before any step arrives the question goes back into the field to rephrase.
     func stop() {
         guard isBusy else { return }

@@ -11,6 +11,8 @@ enum SettingsSection: CaseIterable, Identifiable, Sendable {
     /// Token override (Debug only) and Remove All Games.
     case developer
     case answerEngine
+    /// Which recognizer dictation uses (`VoiceEngine`).
+    case voiceEngine
 
     var id: Self { self }
 

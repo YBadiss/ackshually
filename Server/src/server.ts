@@ -159,9 +159,9 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const session = authorize(req, res)
     if (!session) return
     const client = session.subject
-    // Checking for a rulebook (and its OCR progress) and forgetting one are free; uploads, answers, highlights
+    // Checking for a rulebook (and its OCR progress), its glossary, and forgetting one are free; uploads, answers, highlights
     // and searches count against the per-minute limit (Find Online downloads against their own).
-    if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE') {
+    if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE' && path !== '/v1/rulebooks/glossary') {
       const wait = (path === '/v1/rulebooks/fetch' || path === '/v1/rulebooks/import' ? fetchLimiter : limiter).take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }

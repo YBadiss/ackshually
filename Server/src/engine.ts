@@ -46,6 +46,8 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
+//   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the set's glossary terms (rulebook terms, then
+//                                 table talk) for the app's voice input; [] until the first answers built it (no model call)
 //   POST /v1/rulebooks/search     {query, language?} → NDJSON: {type: "progress", stage, detail}, {type: "row", row} per book
 //                                 found (find/rows.ts), then {type: "done", rows} (or {type: "error", code, message})
 //   POST /v1/rulebooks/fetch      {url, game?, title?} → the PDF (application/pdf; x-rulebook-id: its sha256,
@@ -445,6 +447,14 @@ export class EngineRoutes {
     return null
   }
 
+  /** The set's glossary if it is already built (memory or disk); never builds one. */
+  private async builtGlossary(key: string): Promise<Glossary | null> {
+    const known = this.glossaries.get(key)
+    if (known) return Promise.race([known, Promise.resolve(null)])
+    const onDisk = this.disk?.readGlossary<Glossary>(key)
+    return onDisk && onDisk.version === glossaryVersion ? onDisk : null
+  }
+
   /** The books' game index, when every book is indexed; its glossary once built (the first answers go without). */
   private async gameIndex(refs: BookRef[], gameTitle: string, d: { contents: RulebookContents; rulebook: RulebookIndex }): Promise<GameIndex | null> {
     if (!this.deps.config.indexBooks) return null
@@ -589,6 +599,16 @@ export class EngineRoutes {
       const d = await this.document(books(b.books), typeof b.gameTitle === 'string' ? b.gameTitle : '', strings(b.notInPlay, 'notInPlay'))
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify(d.rulebook.matcher.match(b.quote, b.page as number)))
+      return true
+    }
+    if (req.method === 'POST' && path === '/v1/rulebooks/glossary') {
+      const b = await readJSON(req)
+      const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
+      const g = await this.builtGlossary(GameIndex.key(gameTitle, books(b.books)).slice(0, 32))
+      const entries = g?.entries ?? []
+      const terms = [...new Set([...entries.map((e) => e.means), ...entries.flatMap((e) => e.says)])]
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ terms }))
       return true
     }
     if (req.method === 'POST' && path === '/v1/answer') {

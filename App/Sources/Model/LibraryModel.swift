@@ -67,6 +67,8 @@ final class LibraryModel {
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
+    /// Each set of books' glossary terms (by document signature), once the server has them: dictation's words.
+    @ObservationIgnored private var glossaryTerms: [String: [String]] = [:]
     /// Books just added, followed until the server has read their scanned pages and their OCR'd copy has replaced the
     /// file, so the first session already has the text layer (one per Add).
     @ObservationIgnored private var importsBeingRead: [UUID: BookPreparationModel] = [:]
@@ -185,6 +187,24 @@ final class LibraryModel {
                 if let language = status?.language { self?.recordLanguage(name, language) }
             }
         }
+    }
+
+    /// What dictation listens for in this viewer: the session's language, the game's title and the books' glossary
+    /// (asked once per set of books; the server has it after the game's first answers, so it's asked again until then).
+    func speechContext(for viewer: ViewerModel) async -> SpeechContext {
+        let rulebook = viewer.session.rulebook
+        var language: String?
+        var title = rulebook.title
+        if case .session(let gameID, let id)? = viewer.route {
+            language = sessions.session(gameID, id)?.language ?? game(gameID)?.playLanguage
+            title = game(gameID)?.title ?? title
+        }
+        var terms = glossaryTerms[rulebook.signature] ?? []
+        if terms.isEmpty, preparation.isAvailable, !rulebook.isSample {
+            terms = (try? await preparation.glossary(for: viewer.session.setRequest)) ?? []
+            if !terms.isEmpty { glossaryTerms[rulebook.signature] = terms }
+        }
+        return SpeechContext(language: language, gameTitle: title, terms: terms)
     }
 
     /// The language picked on the game page for the next session.

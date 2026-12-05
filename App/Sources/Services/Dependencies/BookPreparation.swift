@@ -16,6 +16,12 @@ protocol BookPreparation: Sendable {
     func copy(id: String) async throws -> Data
     /// The user removed the book: the server stops reading it.
     func forget(id: String) async
+    /// The set's glossary terms for dictation (empty until the server has built them).
+    func glossary(for set: AnswerRequest) async throws -> [String]
+}
+
+extension BookPreparation {
+    func glossary(for set: AnswerRequest) async throws -> [String] { [] }
 }
 
 struct LiveBookPreparation: BookPreparation {
@@ -38,4 +44,6 @@ struct LiveBookPreparation: BookPreparation {
     }
 
     func forget(id: String) async { try? await server?.forget(id: id) }
+
+    func glossary(for set: AnswerRequest) async throws -> [String] { try await server?.glossary(for: set) ?? [] }
 }

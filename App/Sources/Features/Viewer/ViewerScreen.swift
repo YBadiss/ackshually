@@ -11,6 +11,7 @@ struct ViewerScreen: View {
     /// flip the layout).
     var windowSize: CGSize
     @Environment(LibraryModel.self) private var library: LibraryModel?
+    @Environment(\.dependencies) private var dependencies
 
     var body: some View {
         if let model {
@@ -18,6 +19,14 @@ struct ViewerScreen: View {
                                onEnd: { act(model) { library?.endSession($0, $1) } },
                                onResume: { act(model) { library?.resumeSession($0, $1) } },
                                onRenameGame: { name in if let id = model.route?.gameID { library?.renameGame(id, to: name) } })
+                // Dictation listens in the session's language for the game's words. The glossary arrives with the
+                // game's first answers, so it's asked again after each one until the server has it.
+                .task(id: "\(model.session.rulebook.signature) \(model.session.turns.count)") {
+                    voice.speech.engine = VoiceEngine.chosen(by: dependencies.settings)
+                    voice.speech.showsEngine = dependencies.settingsSections.contains(.voiceEngine)
+                    guard let library else { return }
+                    voice.speech.context = await library.speechContext(for: model)
+                }
         } else {
             // Not reached: a session or file is only pushed once its viewer exists, and deleting a game pops its
             // routes (#47: no "Rulebook Removed" or blank waiting viewer to land on).

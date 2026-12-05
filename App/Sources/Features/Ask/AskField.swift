@@ -43,6 +43,10 @@ struct AskField: View {
                 }
                 if hasText, voice.mode == .idle { sendButton } else { mic }
             }
+            if let note = voice.engineNote {
+                Text(note).font(theme.font.footnote).foregroundStyle(theme.colors.secondaryLabel)
+                    .accessibilityIdentifier("voiceEngineNote")
+            }
             if let e = voice.error {
                 Text(e).font(theme.font.footnote).foregroundStyle(theme.colors.warning)
             }

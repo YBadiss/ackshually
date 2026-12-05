@@ -9,6 +9,7 @@ struct SettingsView: View {
     /// Which sections show, in their order.
     var sections: [SettingsSection] = SettingsSection.allCases
     @Binding var appearance: AppearanceSetting
+    @Binding var voiceEngine: VoiceEngine
     var onSave: (String, CredentialItem) -> Void
     var onRemove: (CredentialItem) -> Void
     var onDone: () -> Void
@@ -25,9 +26,11 @@ struct SettingsView: View {
     init(status: RouteStatus, demo: Binding<Bool>, onSave: @escaping (String, CredentialItem) -> Void,
          onRemove: @escaping (CredentialItem) -> Void, onDone: @escaping () -> Void,
          gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "",
-         sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system)) {
+         sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system),
+         voiceEngine: Binding<VoiceEngine> = .constant(.dictation)) {
         self.sections = sections
         _appearance = appearance
+        _voiceEngine = voiceEngine
         self.gameCount = gameCount
         self.buildInfo = buildInfo
         self.onRemoveAllGames = onRemoveAllGames
@@ -92,6 +95,16 @@ struct SettingsView: View {
                 LabeledContent("Effort", value: "Low")
             } header: {
                 Text("Answer Engine")
+            }
+            .listRowBackground(theme.colors.card)
+        case .voiceEngine:
+            Section {
+                Picker("Voice Engine", selection: $voiceEngine) {
+                    ForEach(VoiceEngine.allCases) { Text($0.title).tag($0) }
+                }
+                .accessibilityIdentifier("voiceEnginePicker")
+            } footer: {
+                Text("Which recognizer the mic uses. When it isn't available for the language, the next one in the list is used. The one listening shows by the mic.")
             }
             .listRowBackground(theme.colors.card)
         }
