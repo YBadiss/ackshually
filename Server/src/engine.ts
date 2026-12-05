@@ -42,7 +42,7 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //   DELETE /v1/rulebooks/<sha256> forget the book and cancel its OCR (the user removed it)
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
 //                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
-//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?,
+//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
 //                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
@@ -205,10 +205,14 @@ const strings = (v: unknown, name: string): string[] => {
   return v as string[]
 }
 
+/** The most recent turns sent upstream; older ones cost tokens and rarely matter. Same as Core's `AnswerRequest.maxHistoryTurns`. */
+export const MAX_HISTORY_TURNS = 10
+
+/** The conversation so far, oldest first: only the last `MAX_HISTORY_TURNS` are kept (older apps send every turn). */
 function history(v: unknown): Turn[] {
   if (v === undefined) return []
-  if (!Array.isArray(v) || v.length > 20) throw new HttpError(400, 'invalid_request_error', 'history: up to 20 turns')
-  return v.map((t) => {
+  if (!Array.isArray(v)) throw new HttpError(400, 'invalid_request_error', 'history: an array of turns')
+  return v.slice(-MAX_HISTORY_TURNS).map((t) => {
     if (!isObj(t) || typeof t.question !== 'string' || typeof t.rawAssistantText !== 'string' || t.question.length > 2000 || t.rawAssistantText.length > 40_000) {
       throw new HttpError(400, 'invalid_request_error', 'history: each turn needs question and rawAssistantText')
     }

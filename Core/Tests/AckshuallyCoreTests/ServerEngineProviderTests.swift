@@ -167,6 +167,28 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(frenchBody["language"] as? String, "fr")
     }
 
+    /// A long session (owner's bug: the 21st question got "history: up to 20 turns"): only the most recent
+    /// `AnswerRequest.maxHistoryTurns` turns are sent, oldest first; the Claude provider gets the same ones.
+    func testLongSessionSendsOnlyTheMostRecentTurns() throws {
+        let turns = (1...25).map { Turn(question: "Q\($0)", answer: nil, rawAssistantText: "{\"n\":\($0)}") }
+        let cap = AnswerRequest.maxHistoryTurns
+        XCTAssertLessThanOrEqual(cap, 20, "the server keeps at most 20")
+        let expected = (26 - cap...25).map { "Q\($0)" }
+        var r = AnswerRequest(pdf: Data([0]), documentTitle: "Root", question: "Q26", history: turns)
+        XCTAssertEqual(r.history.map(\.question), expected)
+        let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "t"))
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: r)) as? [String: Any])
+        let history = try XCTUnwrap(body["history"] as? [[String: Any]])
+        XCTAssertEqual(history.map { $0["question"] as? String }, expected)
+        XCTAssertEqual(history.last?["rawAssistantText"] as? String, "{\"n\":25}")
+        // Set later (the app builds the request, then fills in options): trimmed the same way.
+        r.history = turns
+        XCTAssertEqual(r.history.map(\.question), expected)
+        let claude = ClaudeProvider(config: ClaudeConfig(apiKey: "x")).requestBody(for: r).serialized()
+        XCTAssertFalse(claude.contains("\"Q\(25 - cap)\""))
+        XCTAssertTrue(claude.contains("\"Q\(26 - cap)\""))
+    }
+
     // MARK: Rulebook routes (#56: OCR progress, the OCR'd copy, forgetting a removed book)
 
     private func server() -> RulebookServer {

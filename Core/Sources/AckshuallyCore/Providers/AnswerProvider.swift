@@ -115,8 +115,15 @@ public struct AnswerRequest: Sendable {
     public var pdf: Data
     public var documentTitle: String
     public var question: String
-    /// Prior turns in this session, oldest first.
-    public var history: [Turn]
+    /// The most recent turns sent with a question; older ones cost tokens and rarely matter, and the server
+    /// keeps at most this many (`Server/src/engine.ts` `MAX_HISTORY_TURNS`).
+    public static let maxHistoryTurns = 10
+
+    /// Prior turns in this session, oldest first: only the last `maxHistoryTurns` (every provider, the pinned
+    /// pages of `RulebookIndex.select` and the evals see the same ones).
+    public var history: [Turn] {
+        didSet { if history.count > Self.maxHistoryTurns { history = Array(history.suffix(Self.maxHistoryTurns)) } }
+    }
     /// Which pages to send. Default: the whole PDF (M1 behaviour). `.automatic` ranks pages locally
     /// and sends only the relevant ones (faster; see docs/speed-report.md).
     public var pageSelection: PageSelectionMode
@@ -140,7 +147,7 @@ public struct AnswerRequest: Sendable {
         self.pdf = pdf
         self.documentTitle = documentTitle
         self.question = question
-        self.history = history
+        self.history = Array(history.suffix(Self.maxHistoryTurns))
         self.pageSelection = pageSelection
         self.rulebook = rulebook
         self.contents = contents

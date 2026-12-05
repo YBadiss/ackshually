@@ -162,6 +162,20 @@ describe('engine routes', () => {
     assert.equal(upstreamBodies.length, 0)
   })
 
+  it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {
+    await upload()
+    const history = Array.from({ length: 25 }, (_, i) => ({ question: `Q${i + 1}`, rawAssistantText: `{"n":${i + 1}}` }))
+    const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Q26', history })
+    assert.equal(res.status, 200)
+    await res.text()
+    const messages = upstreamBodies.at(-1)!.messages as { role: string; content: string | { type: string; text?: string }[] }[]
+    const questions = messages.filter((m) => m.role === 'user').map((m) => (typeof m.content === 'string' ? m.content : m.content.at(-1)!.text))
+    assert.deepEqual(questions, [...Array.from({ length: 10 }, (_, i) => `Q${i + 16}`), 'Q26'])
+    // Each kept turn is still checked.
+    assert.equal((await ask({ books, question: 'q', history: [...history, { question: 'Q' }] })).status, 400)
+    assert.equal((await ask({ books, question: 'q', history: 'x' })).status, 400)
+  })
+
   it('needs the app token', async () => {
     assert.equal((await fetch(`${base}/v1/rulebooks`, { method: 'PUT', body: fixture })).status, 401)
     assert.equal((await fetch(`${base}/v1/answer`, { method: 'POST', body: '{}' })).status, 401)
