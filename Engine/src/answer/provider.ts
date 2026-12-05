@@ -15,6 +15,7 @@ import { RulebookIndex } from '../retrieval/rulebook.ts'
 import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
 import { type GameIndex, routePages } from '../index/gameIndex.ts'
 import { type Answer, type Branch, type Evidence, mapEvidence, type Step, type Turn } from './contract.ts'
+import { ChatCompletionsAnswerParser, type OpenAICompatConfig, toChatCompletions } from './openai.ts'
 import { answerSchema, answerSystem } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
 
@@ -37,6 +38,11 @@ export interface ClaudeConfig {
   /** Idle timeout for the stream, seconds. */
   requestTimeout: number
   cacheTTL: '5m' | '1h'
+  /** Evals only: answer through an OpenAI-compatible endpoint (open-weight models) instead of Claude. Text only:
+   *  a request carrying a PDF fails. */
+  openai?: OpenAICompatConfig | null
+  /** The rulebook index's calls (the page router); default: Claude with `credential`. */
+  router?: ClaudeJSONConfig | null
 }
 
 export const defaultConfig = (credential: Credential, c: Partial<ClaudeConfig> = {}): ClaudeConfig => ({
@@ -267,6 +273,12 @@ export class ClaudeProvider {
 
   /** One streamed request. Breaking out of the loop drops the connection; `usage` holds what was seen. */
   call(body: string): StreamCall {
+    const o = this.config.openai
+    if (o) {
+      const url = `${o.baseURL.replace(/\/+$/, '')}/chat/completions`
+      const headers = { 'content-type': 'application/json', authorization: `Bearer ${o.apiKey}` }
+      return new StreamCall(url, headers, toChatCompletions(body, this.config.model, o.extraBody), this.config.model, this.config.requestTimeout, new ChatCompletionsAnswerParser(this.config.model))
+    }
     return new StreamCall(`${this.config.baseURL.replace(/\/+$/, '')}/v1/messages`, this.headers(), body, this.config.model, this.config.requestTimeout)
   }
 
@@ -496,6 +508,7 @@ export class ClaudeProvider {
   // MARK: Rulebook index (docs/index-report.md)
 
   private get jsonConfig(): ClaudeJSONConfig {
+    if (this.config.router) return this.config.router
     const c = this.config.credential
     return {
       apiKey: c.kind === 'apiKey' ? c.key : c.token,
@@ -634,17 +647,24 @@ export class ClaudeProvider {
 }
 
 export class StreamCall {
-  private readonly parser: SSEAnswerParser
+  private readonly parser: Pick<SSEAnswerParser, 'consume' | 'finish' | 'usage'>
   private readonly url: string
   private readonly headers: Record<string, string>
   private readonly body: string
   private readonly idleTimeout: number
 
-  constructor(url: string, headers: Record<string, string>, body: string, model: string, idleTimeoutSeconds: number) {
+  constructor(
+    url: string,
+    headers: Record<string, string>,
+    body: string,
+    model: string,
+    idleTimeoutSeconds: number,
+    parser: Pick<SSEAnswerParser, 'consume' | 'finish' | 'usage'> = new SSEAnswerParser(model),
+  ) {
     this.url = url
     this.headers = headers
     this.body = body
-    this.parser = new SSEAnswerParser(model)
+    this.parser = parser
     this.idleTimeout = idleTimeoutSeconds * 1000
   }
 

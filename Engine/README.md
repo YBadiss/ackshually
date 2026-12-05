@@ -37,6 +37,14 @@ ANTHROPIC_API_KEY=… npm run engine -- run [--game azul] [--id az-01] [--pages 
 (cd ../evals && swift run -c release bench judge out/<that dir>)                  # judge + report.md
 ```
 
+Open-weight models through an OpenAI-compatible API (`src/answer/openai.ts`, evals only; text path, since they
+don't read PDFs; [docs/open-weights-report.md](../docs/open-weights-report.md)):
+
+```sh
+ANTHROPIC_API_KEY=… OPENAI_COMPAT_API_KEY=… npm run engine -- run --provider openai --base-url https://api.fireworks.ai/inference/v1 \
+  --model accounts/fireworks/models/deepseek-v4p1-flash --price 0.30,0.006,1.20 --pages index-text [--budget 3]
+```
+
 Scanned variants (OCR, #56), offline:
 
 ```sh

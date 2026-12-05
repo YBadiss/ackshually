@@ -2,12 +2,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join, relative, resolve } from 'node:path'
 import type { Answer, Turn } from './answer/contract.ts'
 import { ClaudeProvider, defaultConfig } from './answer/provider.ts'
-import { costUSD } from './answer/pricing.ts'
+import { costUSD, type FlatPrice, flatCostUSD, parsePrice } from './answer/pricing.ts'
+import type { TokenUsage } from './answer/stream.ts'
+import type { GameIndex } from './index/gameIndex.ts'
 import type { AnswerResult } from './answer/stream.ts'
 import { type BookRole, joinRulebooks, type JoinedRulebook } from './books/contents.ts'
 import { matcherHighlighter, withHighlights } from './highlights.ts'
 import { type MatchOutcome, QuoteMatcher } from './match/quoteMatcher.ts'
-import { defaultSelectionOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
+import { defaultIndexOptions, defaultSelectionOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
 import { RulebookIndex } from './retrieval/rulebook.ts'
 
 // `engine run`: bench's `run` through this engine. Writes `results.jsonl` in bench's record format (judge left
@@ -54,11 +56,25 @@ export async function run(root: string, args: string[]): Promise<void> {
     const i = args.indexOf(name)
     return i >= 0 ? args[i + 1] : undefined
   }
+  // --provider openai: an OpenAI-compatible endpoint (open-weight models, docs/open-weights-report.md), key in
+  // OPENAI_COMPAT_API_KEY, --base-url, --price IN,CACHED,OUT (USD per million tokens) for the cost. Text path only
+  // (--pages index-text). ANTHROPIC_API_KEY is still needed for the index (page router, Haiku).
+  const providerKind = option('--provider') ?? 'claude'
   const key = process.env.ANTHROPIC_API_KEY
   if (!key) {
-    console.error('ANTHROPIC_API_KEY is not set')
+    console.error('ANTHROPIC_API_KEY is not set (Claude answers, and the rulebook index and router)')
     process.exit(2)
   }
+  const openaiKey = process.env.OPENAI_COMPAT_API_KEY
+  const baseURL = option('--base-url')
+  const price: FlatPrice | null = option('--price') ? parsePrice(option('--price')!) : null
+  if (providerKind === 'openai' && (!openaiKey || !baseURL || !price)) {
+    console.error('--provider openai needs OPENAI_COMPAT_API_KEY, --base-url and --price IN,CACHED,OUT')
+    process.exit(2)
+  }
+  // --budget USD: stop before the next question once the answers (and router calls) cost this much.
+  const budget = Number(option('--budget') ?? Infinity)
+  let spent = 0
   const questionsFile = resolve(root, 'evals', option('--questions') ?? 'questions/m1.json')
   // --pdf-dir DIR: a book whose file name is in DIR is read from there (the scanned variants, `engine ocr-eval`).
   const pdfDir = option('--pdf-dir')
@@ -73,21 +89,39 @@ export async function run(root: string, args: string[]): Promise<void> {
   const answerLanguage = option('--answer-language') ?? null
   const onlyGames = new Set((option('--game') ?? '').split(',').filter(Boolean))
   const onlyIDs = new Set((option('--id') ?? '').split(',').filter(Boolean))
+  // --pages index: the rule index as in production (single books as PDF, PDF retry on not_covered). index-text: the
+  // same with text only (no PDF anywhere), the only path an open-weight model can take.
+  const pagesOption = option('--pages')
   const pages: PageSelectionMode =
-    option('--pages') === 'auto'
+    pagesOption === 'auto'
       ? { kind: 'automatic', options: defaultSelectionOptions({ topK: Number(option('--k') ?? 3), neighbors: Number(option('--neighbors') ?? 1) }) }
-      : { kind: 'full' }
+      : pagesOption === 'index'
+        ? { kind: 'index', options: defaultIndexOptions() }
+        : pagesOption === 'index-text'
+          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: false, fallbackOnNotCovered: false }) }
+          : { kind: 'full' }
+  if (providerKind === 'openai' && pagesOption !== 'index-text') {
+    console.error('--provider openai answers from text only: add --pages index-text')
+    process.exit(2)
+  }
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
-  const outDir = resolve(option('--out') ?? join(root, 'evals/out', `${stamp}-ts-${model}-json-${effort}`))
+  const outDir = resolve(option('--out') ?? join(root, 'evals/out', `${stamp}-ts-${model.split('/').pop()}-json-${effort}`))
   mkdirSync(outDir, { recursive: true })
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
-  const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key }, { model, effort, requestTimeout: timeout }))
+  const router = { apiKey: key, baseURL: 'https://api.anthropic.com', anthropicVersion: '2026-10-21', timeoutMs: 20_000 }
+  const provider = new ClaudeProvider(
+    defaultConfig(
+      { kind: 'apiKey', key },
+      { model, effort, requestTimeout: timeout, router, openai: providerKind === 'openai' ? { baseURL: baseURL!, apiKey: openaiKey! } : null },
+    ),
+  )
+  const cost = (m: string, u: TokenUsage): number | null => (price ? flatCostUSD(price, u) : costUSD(m, u))
   const set = JSON.parse(readFileSync(questionsFile, 'utf8')) as { games: Game[] }
   for (const g of set.games) {
     if (onlyGames.size && !onlyGames.has(g.id)) continue
@@ -97,7 +131,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       console.error(`⚠️  ${g.name}: PDF not found (${missing.map((b) => b.pdf).join(', ')}), skipping`)
       continue
     }
-    const docs = new Map<string, { joined: JoinedRulebook; rulebook: RulebookIndex; books: BookSpec[] }>()
+    const docs = new Map<string, { joined: JoinedRulebook; rulebook: RulebookIndex; books: BookSpec[]; index: GameIndex | null }>()
     const document = async (q: Question) => {
       const ticked = new Set(q.add_ons ?? [])
       const k = [...ticked].sort().join('+')
@@ -111,7 +145,13 @@ export async function run(root: string, args: string[]): Promise<void> {
         notInPlay,
       )
       if (!joined) throw new Error(`cannot join ${g.name}`)
-      d = { joined, rulebook: await RulebookIndex.open(joined.pdf), books: inPlay }
+      const rulebook = await RulebookIndex.open(joined.pdf)
+      let index: GameIndex | null = null
+      if (pages.kind === 'index') {
+        const { buildEngineGameIndex } = await import('./indexEval.ts')
+        index = await buildEngineGameIndex(root, key, g.name, { books: inPlay, joined, rulebook })
+      }
+      d = { joined, rulebook, books: inPlay, index }
       console.error(`📘 ${g.name} [${inPlay.map((b) => b.title).join(' + ')}]: ${d.rulebook.pageCount} pages, ${Math.round(joined.pdf.length / 1024)} KB`)
       docs.set(k, d)
       return d
@@ -120,6 +160,10 @@ export async function run(root: string, args: string[]): Promise<void> {
     const seen = new Set<string>()
     for (const q of g.questions) {
       if (onlyIDs.size && !onlyIDs.has(q.id)) continue
+      if (spent >= budget) {
+        console.error(`🛑 budget: $${spent.toFixed(4)} spent of $${budget}, stopping before ${q.id}`)
+        break
+      }
       const doc = await document(q)
       const k = [...new Set(q.add_ons ?? [])].sort().join('+')
       const history = (q.follows && turnsByID.get(q.follows)) || []
@@ -133,16 +177,18 @@ export async function run(root: string, args: string[]): Promise<void> {
           })
         : (q.expected_pages ?? [])
       console.error(`  → ${q.id} [${position}] ${q.question.slice(0, 70)}`)
-      const rec = await ask(provider, q, g, doc, history, position, pages, expected, timeout, model, effort, answerLanguage)
+      const rec = await ask(provider, q, g, doc, history, position, pages, expected, timeout, model, effort, answerLanguage, cost)
+      spent += ((rec.costUSD as number) ?? 0) + ((rec.routerCostUSD as number) ?? 0)
       turnsByID.set(q.id, [...history, { question: q.question, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
       const hl = (rec.highlights as { quote: string | null; outcome: string }[]).filter((h) => h.quote)
       const f = (x: unknown): string => (typeof x === 'number' ? `${x.toFixed(1)}s` : '–')
       console.error(
-        `    ${rec.status} verdict@${f(rec.tVerdict)} step1@${f(rec.tFirstStep)} highlight1@${f(rec.tFirstHighlight)} total@${f(rec.tTotal)} highlights ${hl.filter((h) => h.outcome === 'matched').length}/${hl.length} cost=$${((rec.costUSD as number) ?? 0).toFixed(4)}${rec.error ? ` err=${String(rec.error).slice(0, 160)}` : ''}`,
+        `    ${rec.status} verdict@${f(rec.tVerdict)} step1@${f(rec.tFirstStep)} highlight1@${f(rec.tFirstHighlight)} total@${f(rec.tTotal)} highlights ${hl.filter((h) => h.outcome === 'matched').length}/${hl.length} cost=$${((rec.costUSD as number) ?? 0).toFixed(4)} (run $${spent.toFixed(4)})${rec.error ? ` err=${String(rec.error).slice(0, 160)}` : ''}`,
       )
       appendFileSync(jsonl, JSON.stringify(rec) + '\n')
     }
   }
+  console.error(`💵 answers${pages.kind === 'index' ? ' + router' : ''}: $${spent.toFixed(4)}`)
   console.log(outDir)
 }
 
@@ -150,7 +196,7 @@ async function ask(
   provider: ClaudeProvider,
   q: Question,
   g: Game,
-  doc: { joined: JoinedRulebook; rulebook: RulebookIndex; books: BookSpec[] },
+  doc: { joined: JoinedRulebook; rulebook: RulebookIndex; books: BookSpec[]; index: GameIndex | null },
   history: Turn[],
   position: string,
   pages: PageSelectionMode,
@@ -159,6 +205,7 @@ async function ask(
   model: string,
   effort: string,
   answerLanguage: string | null,
+  cost: (model: string, u: TokenUsage) => number | null,
 ): Promise<Record<string, unknown>> {
   const rec: Record<string, unknown> = {
     id: q.id,
@@ -190,6 +237,7 @@ async function ask(
     pageSelection: pages,
     rulebook: doc.rulebook,
     contents: c.needsPromptNote ? c : null,
+    index: doc.index,
     answerLanguage,
   })
   let result: AnswerResult | null = null
@@ -223,7 +271,7 @@ async function ask(
   if (r) {
     rec.usage = r.usage
     rec.model = r.model
-    rec.costUSD = costUSD(r.model, r.usage)
+    rec.costUSD = cost(r.model, r.usage)
     rec.answer = r.answer
     rec.rawText = r.rawText
     if (!r.answer) rec.status = 'invalid_output'
@@ -247,7 +295,10 @@ async function ask(
         fallbackAfter: ri.fallbackAfterSeconds ?? undefined,
         discardedUsage: ri.discardedUsage ?? undefined,
         remappedPages: ri.remappedPages,
+        strategy: ri.strategy,
+        route: ri.route ?? undefined,
       }
+      if (ri.route) rec.routerCostUSD = costUSD(ri.route.model, ri.route.usage)
     }
   } else if (rec.status === 'ok') {
     rec.status = 'invalid_output'
