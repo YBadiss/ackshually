@@ -189,6 +189,20 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertTrue(claude.contains("\"Q\(26 - cap)\""))
     }
 
+    /// Past the cap the first turn sent moves in steps (5), not by one each question: between two steps every
+    /// request starts like the one before, so the prompt cache holds (owner's $5 day, 2026-12-05).
+    func testLongSessionWindowMovesInSteps() {
+        let first = { (n: Int) in AnswerRequest.keptHistory((1...n).map { Turn(question: "Q\($0)", answer: nil, rawAssistantText: "") }).first?.question }
+        XCTAssertEqual((1...10).map(first), Array(repeating: "Q1", count: 10))
+        XCTAssertEqual((11...15).map(first), Array(repeating: "Q6", count: 5))
+        XCTAssertEqual((16...20).map(first), Array(repeating: "Q11", count: 5))
+        for n in 1...40 {
+            let kept = AnswerRequest.keptHistory((1...n).map { Turn(question: "Q\($0)", answer: nil, rawAssistantText: "") })
+            XCTAssertLessThanOrEqual(kept.count, AnswerRequest.maxHistoryTurns)
+            XCTAssertEqual(kept.last?.question, "Q\(n)")
+        }
+    }
+
     // MARK: Rulebook routes (#56: OCR progress, the OCR'd copy, forgetting a removed book)
 
     private func server() -> RulebookServer {

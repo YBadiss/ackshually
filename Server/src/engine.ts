@@ -207,12 +207,22 @@ const strings = (v: unknown, name: string): string[] => {
 
 /** The most recent turns sent upstream; older ones cost tokens and rarely matter. Same as Core's `AnswerRequest.maxHistoryTurns`. */
 export const MAX_HISTORY_TURNS = 10
+/** Past the cap, the oldest turns go this many at a time (Core's `historyDropStep`). */
+export const HISTORY_DROP_STEP = 5
 
-/** The conversation so far, oldest first: only the last `MAX_HISTORY_TURNS` are kept (older apps send every turn). */
+/** The turns kept of a session's `turns`: all up to `MAX_HISTORY_TURNS`, then the most recent 6 to 10, the first one
+ *  moving every `HISTORY_DROP_STEP` questions so the prompt-cache prefix holds in between (a window sliding by one
+ *  changed the start of the conversation every question). Same as Core's `AnswerRequest.keptHistory`. */
+export function keptHistory<T>(turns: T[]): T[] {
+  if (turns.length <= MAX_HISTORY_TURNS) return turns
+  return turns.slice(Math.ceil((turns.length - MAX_HISTORY_TURNS) / HISTORY_DROP_STEP) * HISTORY_DROP_STEP)
+}
+
+/** The conversation so far, oldest first: `keptHistory` of it (older apps send every turn). */
 function history(v: unknown): Turn[] {
   if (v === undefined) return []
   if (!Array.isArray(v)) throw new HttpError(400, 'invalid_request_error', 'history: an array of turns')
-  return v.slice(-MAX_HISTORY_TURNS).map((t) => {
+  return keptHistory(v).map((t) => {
     if (!isObj(t) || typeof t.question !== 'string' || typeof t.rawAssistantText !== 'string' || t.question.length > 2000 || t.rawAssistantText.length > 40_000) {
       throw new HttpError(400, 'invalid_request_error', 'history: each turn needs question and rawAssistantText')
     }

@@ -59,9 +59,22 @@ export class RulebookIndex {
     return this.matcher.locate(e.quote, [named, ...s.pages]) ?? named
   }
 
-  /** A new PDF holding only `selection.pages`, in order (same pages → same bytes). */
+  private readonly excerpts = new Map<string, Promise<Uint8Array>>()
+
+  /** A new PDF holding only `selection.pages`, in order (same pages → same bytes). Kept for a few selections:
+   *  each follow-up rebuilds the excerpts of the turns before it. */
   excerptPDF(s: PageSelection): Promise<Uint8Array> {
-    return assemblePDF([{ pdf: this.pdf, pages: s.pages }])
+    const key = s.pages.join(',')
+    let e = this.excerpts.get(key)
+    if (e) {
+      this.excerpts.delete(key)
+    } else {
+      e = assemblePDF([{ pdf: this.pdf, pages: s.pages }])
+      e.catch(() => this.excerpts.delete(key))
+    }
+    this.excerpts.set(key, e)
+    if (this.excerpts.size > 48) this.excerpts.delete(this.excerpts.keys().next().value!)
+    return e
   }
 
   excerptText(s: PageSelection, title: string): string {
