@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// My Games' toolbar: Settings (when the user has any) and ＋ Add Rulebooks, a menu: Find Online (#57), Choose Files, Scan Pages (#56). No Select (#70): a game
+/// My Games' toolbar: Settings (when the user has any) and ＋ Add Rulebooks, a menu: Search the Web, Paste a Link, Choose Files, Scan Pages (#56). No Select (#70): a game
 /// is deleted by swipe or its long-press menu, and Settings → Remove All Games clears everything.
 struct LibraryToolbar: ToolbarContent {
-    /// nil: no server route (Find Online disabled).
-    var onFindOnline: (() -> Void)? = nil
+    var onSearchWeb: () -> Void
+    var onPasteLink: () -> Void
     var onAdd: () -> Void
     /// nil: no document camera on this device.
     var onScan: (() -> Void)? = nil
@@ -20,7 +20,7 @@ struct LibraryToolbar: ToolbarContent {
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                AddRulebooksMenuItems(onFindOnline: onFindOnline, onChooseFiles: onAdd, onScan: onScan)
+                AddRulebooksMenuItems(onSearchWeb: onSearchWeb, onPasteLink: onPasteLink, onChooseFiles: onAdd, onScan: onScan)
             } label: {
                 Label("Add Rulebooks", systemImage: "plus")
             }
@@ -34,7 +34,7 @@ struct LibraryToolbar: ToolbarContent {
         List {}
             .navigationTitle("My Games")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { LibraryToolbar(onFindOnline: {}, onAdd: {}, onScan: {}, onSettings: {}) }
+            .toolbar { LibraryToolbar(onSearchWeb: {}, onPasteLink: {}, onAdd: {}, onScan: {}, onSettings: {}) }
     }
     .themed()
 }
@@ -44,7 +44,7 @@ struct LibraryToolbar: ToolbarContent {
         List {}
             .navigationTitle("My Games")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { LibraryToolbar(onFindOnline: {}, onAdd: {}, onScan: {}, onSettings: nil) }
+            .toolbar { LibraryToolbar(onSearchWeb: {}, onPasteLink: {}, onAdd: {}, onScan: {}, onSettings: nil) }
     }
     .themed()
 }

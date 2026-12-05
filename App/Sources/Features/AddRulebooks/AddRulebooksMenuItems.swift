@@ -1,21 +1,20 @@
 import SwiftUI
 
-/// ＋'s choices (S14, #56, #57), in My Games' toolbar and on a game page's Add tile: search the publishers' sites
-/// (Find Online; "Find Rulebooks" on a game page, its name pre-filled), pick PDFs, or scan paper pages with the
-/// system document scanner. All lead to the "Add N Rulebooks" review.
+/// ＋'s choices (S14), in My Games' toolbar and on a game page's Add tile: search the web for the rulebook PDF (the
+/// in-app browser; Share → Add to My Games brings it in), paste a link to a PDF, pick PDFs, or scan paper pages with
+/// the system document scanner. All lead to the "Add N Rulebooks" review.
 struct AddRulebooksMenuItems: View {
-    /// "Find Online" (My Games) or "Find Rulebooks" (a game page).
-    var findTitle: LocalizedStringKey = "Find Online"
-    /// nil: no server route; Find Online shows, disabled.
-    var onFindOnline: (() -> Void)? = nil
+    var onSearchWeb: () -> Void
+    var onPasteLink: () -> Void
     var onChooseFiles: () -> Void
     /// nil: this device has no document camera (the Simulator, a Mac); Scan Pages shows, disabled.
     var onScan: (() -> Void)?
 
     var body: some View {
-        Button(findTitle, systemImage: "globe") { onFindOnline?() }
-            .disabled(onFindOnline == nil)
-            .accessibilityIdentifier("findOnline")
+        Button("Search the Web", systemImage: "safari", action: onSearchWeb)
+            .accessibilityIdentifier("searchWeb")
+        Button("Paste a Link", systemImage: "link", action: onPasteLink)
+            .accessibilityIdentifier("pasteLink")
         Button("Choose Files", systemImage: "folder", action: onChooseFiles)
             .accessibilityIdentifier("chooseFiles")
         Button("Scan Pages", systemImage: "doc.viewfinder") { onScan?() }
@@ -29,7 +28,7 @@ struct AddRulebooksMenuItems: View {
         Color.clear
             .toolbar {
                 Menu {
-                    AddRulebooksMenuItems(onFindOnline: {}, onChooseFiles: {}, onScan: {})
+                    AddRulebooksMenuItems(onSearchWeb: {}, onPasteLink: {}, onChooseFiles: {}, onScan: {})
                 } label: {
                     Label("Add Rulebooks", systemImage: "plus")
                 }
@@ -38,6 +37,8 @@ struct AddRulebooksMenuItems: View {
     .themed()
 }
 
-#Preview("No camera") {
-    Menu("Add Rulebooks") { AddRulebooksMenuItems(onChooseFiles: {}, onScan: nil) }.themed()
+#Preview("No camera, French") {
+    Menu("Add Rulebooks") { AddRulebooksMenuItems(onSearchWeb: {}, onPasteLink: {}, onChooseFiles: {}, onScan: nil) }
+        .themed()
+        .previewInFrench()
 }

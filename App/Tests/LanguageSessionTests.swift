@@ -4,7 +4,7 @@ import AckshuallyCore
 
 /// Languages (#102), app side: the game page picks the language first, then that language's books; Start Session plays
 /// only those and remembers the language; the session shows it; the server's detection fills unknown books (never one
-/// the user set); Find Online searches in the picked language and puts that language's books first. "Root" here is the
+/// the user set). "Root" here is the
 /// generated French fixture and the generated sample, never the real game's pages.
 @MainActor
 final class LanguageSessionTests: XCTestCase {
@@ -20,8 +20,8 @@ final class LanguageSessionTests: XCTestCase {
         XCTAssertTrue(condition(), message)
     }
 
-    private func frenchLibrary(preparation: ScriptedPreparation = ScriptedPreparation(), finder: ScriptedFinder? = nil) -> LibraryModel {
-        let l = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders(), preparation: preparation, finder: finder))
+    private func frenchLibrary(preparation: ScriptedPreparation = ScriptedPreparation()) -> LibraryModel {
+        let l = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders(), preparation: preparation))
         l.preferredLanguages = ["fr", "en"]
         l.seedTwoLanguages()
         return l
@@ -125,39 +125,5 @@ final class LanguageSessionTests: XCTestCase {
         XCTAssertEqual(LanguageDisplay.app(["fr"]), "fr")
         XCTAssertEqual(LanguageDisplay.app(["en"]), "en")
         XCTAssertEqual(LanguageDisplay.app([]), "en")
-    }
-
-    // MARK: Find Online
-
-    private typealias F = FindOnlineFixtures
-
-    func testFindOnlineSearchesInThePickedLanguageAndPutsItFirst() async throws {
-        let finder = ScriptedFinder(events: [.found(F.law), .found(F.loi), .found(F.learning), .done(rows: 3)])
-        let l = LibraryModel(dependencies: .inMemory(library: storage, finder: finder))
-        l.preferredLanguages = ["fr"]
-        l.startFindOnline()
-        let m = try XCTUnwrap(l.findOnline)
-        XCTAssertEqual(m.language, "fr", "the device's language by default")
-        m.query = "Woodland Court"
-        m.search()
-        try await until({ m.phase == .found })
-        XCTAssertEqual(finder.languages, ["fr"])
-        XCTAssertEqual(m.rows.map(\.book.title), ["La Loi de Woodland Court", "Law of Woodland Court", "Learning to Play"])
-        XCTAssertEqual(m.rows.map(\.isTicked), [true, false, false], "the other language's books are listed, not ticked")
-        XCTAssertEqual(m.rows.map(\.isOtherLanguage), [false, true, true])
-
-        m.language = "en"
-        try await until({ m.phase == .found && finder.languages.count == 2 })
-        XCTAssertEqual(finder.languages, ["fr", "en"], "changing the language searches again")
-        XCTAssertEqual(m.rows.first?.book.title, "Law of Woodland Court")
-    }
-
-    func testNoBookInThePickedLanguageTicksTheOthers() async throws {
-        let finder = ScriptedFinder(events: [.found(F.law), .found(F.learning), .done(rows: 2)])
-        let m = FindOnlineModel(finder: finder, query: "Woodland Court", language: "de")
-        m.search()
-        try await until({ m.phase == .found })
-        XCTAssertEqual(m.rows.map(\.isTicked), [true, true], "the rules in another language rather than nothing")
-        XCTAssertTrue(m.rows.allSatisfy(\.isOtherLanguage))
     }
 }

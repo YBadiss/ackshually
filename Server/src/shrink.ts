@@ -4,10 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 
-// Big rulebooks (print-quality scans and art, often 50–150 MB) are shrunk once, when they reach the server (an upload
-// or a Find Online download): only their images are subsampled and recompressed (MuPDF's `mutool clean`); fonts,
-// text and page content are left as they are. The smaller copy is kept only when every page still reads the same
-// words (text extraction, which search, page selection and highlights depend on), so a tool that mangles the text
+// Big rulebooks (print-quality scans and art, often 50–150 MB) are shrunk once, when they're uploaded to the server:
+// only their images are subsampled and recompressed (MuPDF's `mutool clean`); fonts, text and page content are left
+// as they are. The smaller copy is kept only when every page still reads the same words (text extraction, which search, page selection and highlights depend on), so a tool that mangles the text
 // never reaches an answer. Ghostscript was tried first and rejected: it rewrites fonts and loses ligatures ("first"
 // read "rst").
 

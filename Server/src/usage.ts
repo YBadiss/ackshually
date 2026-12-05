@@ -7,7 +7,7 @@ export interface Usage {
   cacheWrite5mTokens: number
   cacheWrite1hTokens: number
   cacheReadTokens: number
-  /** Web search server-tool calls (Find Online), $10 per 1,000. */
+  /** Web search server-tool calls (Find Online's, removed 2026-12-05; kept so older usage rows still price), $10 per 1,000. */
   webSearches?: number
 }
 

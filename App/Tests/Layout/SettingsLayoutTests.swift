@@ -86,7 +86,7 @@ final class SettingsLayoutTests: XCTestCase {
                 List {}
                     .navigationTitle("My Games")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { LibraryToolbar(onAdd: {}, onSettings: nil) }
+                    .toolbar { LibraryToolbar(onSearchWeb: {}, onPasteLink: {}, onAdd: {}, onSettings: nil) }
             }
         }
         host = h

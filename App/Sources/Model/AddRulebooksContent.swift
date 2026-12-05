@@ -57,7 +57,6 @@ struct AddRulebooksContent: Equatable {
         switch batch.origin {
         case .sorting: nil
         case .suggested: String(localized: "Suggested from the titles and first pages. Check the groups before adding.", comment: "Add Rulebooks: note under the groups")
-        case .found: String(localized: "Downloaded from the publishers' sites. Check the games and kinds before adding.", comment: "Add Rulebooks: note under the groups")
         case .unsorted:
             String(localized: "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to.", comment: "Add Rulebooks: note when no suggestion came; “Move to” is the menu item")
         }

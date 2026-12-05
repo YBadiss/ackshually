@@ -21,8 +21,10 @@ struct GamePageActions {
     var addBooks: () -> Void
     /// Scan Pages (#56); nil without a document camera.
     var scanPages: (() -> Void)? = nil
-    /// Find Rulebooks (#57), this game pre-filled; nil without a server route.
-    var findOnline: (() -> Void)? = nil
+    /// Search the Web for this game's rules PDF.
+    var searchWeb: () -> Void = {}
+    /// Paste a Link to a PDF for this game.
+    var pasteLink: () -> Void = {}
     /// The next session's language (#102).
     var setLanguage: (String) -> Void = { _ in }
     /// A book's language, set by hand (nil: unknown).

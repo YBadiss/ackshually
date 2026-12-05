@@ -1,5 +1,7 @@
 # Icons over text buttons
 
+*Amended by [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md): its Find Online (S15) part no longer applies.*
+
 **Decision (owner, 2026-12-01, #102):** a button is an SF Symbol wherever a standard symbol or a system button role exists. Its words become its accessibility label, which VoiceOver reads and which is translated like any other string. Text stays only where no symbol is clear.
 
 - **System roles first.** Use `Button(role: .cancel)`, `.close` or `.confirm` with no label. iOS draws ✕ or ✓ in toolbars, writes "Cancel" in alerts and dialogs, and translates it. The same goes for `ShareLink`.

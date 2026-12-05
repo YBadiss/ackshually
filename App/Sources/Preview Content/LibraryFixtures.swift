@@ -20,8 +20,9 @@ enum LibraryFixtures {
 
     static var covers: [String: UIImage] { cover.map { ["power-plant-rush.pdf": $0] } ?? [:] }
 
-    static func model(games: [LibraryEntry] = games) -> LibraryModel {
-        let m = LibraryModel(dependencies: .inMemory(library: InMemoryLibraryStorage(index: LibraryIndex(entries: games))))
+    /// `downloads`: Paste a Link's (a slow one keeps the Downloading bar up).
+    static func model(games: [LibraryEntry] = games, downloads: ScriptedDownloader = ScriptedDownloader()) -> LibraryModel {
+        let m = LibraryModel(dependencies: .inMemory(library: InMemoryLibraryStorage(index: LibraryIndex(entries: games)), downloads: downloads))
         if let cover { m.setCover(cover, for: "power-plant-rush.pdf") }
         return m
     }

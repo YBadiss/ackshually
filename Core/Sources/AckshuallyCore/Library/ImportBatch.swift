@@ -11,7 +11,7 @@ public struct ImportBatch: Sendable, Equatable {
         public var role: BookRole
         /// Why the suggestion put it here (or flagged it as not a rulebook).
         public var reason: String?
-        /// Its language (#102): from Find Online's row or the server's detection, or set in the review; nil: unknown.
+        /// Its language (#102): from the server's detection, or set in the review; nil: unknown.
         public var language: String?
         public var id: String { fileName }
 
@@ -47,8 +47,6 @@ public struct ImportBatch: Sendable, Equatable {
         case suggested
         /// No suggestion (no server route, offline, an error): one game per file, the user sorts.
         case unsorted
-        /// Find Online (#57): placed by the search, which named the game and each book's role.
-        case found
     }
 
     public private(set) var sorting: [Book]
@@ -98,7 +96,7 @@ public struct ImportBatch: Sendable, Equatable {
 
     /// Places every file still sorting: by its suggestion when there is one; otherwise as if unsorted.
     /// New games with the same name (ignoring case) share a group; existing games get one group each.
-    public mutating func apply(_ suggestions: [RulebookSorter.Suggestion], games: [LibraryEntry], found: Bool = false) {
+    public mutating func apply(_ suggestions: [RulebookSorter.Suggestion], games: [LibraryEntry]) {
         let byFile = Dictionary(suggestions.map { ($0.fileName, $0) }, uniquingKeysWith: { a, _ in a })
         let pending = sorting
         sorting = []
@@ -123,7 +121,7 @@ public struct ImportBatch: Sendable, Equatable {
                 }
             }
         }
-        origin = placed ? (found ? .found : .suggested) : .unsorted
+        origin = placed ? .suggested : .unsorted
         fixCore()
     }
 
@@ -241,7 +239,7 @@ public struct ImportBatch: Sendable, Equatable {
         update(fileName) { $0.language = language }
     }
 
-    /// A detected language (the server's, or Find Online's row) for a book that has none yet; not an edit.
+    /// A detected language (the server's) for a book that has none yet; not an edit.
     public mutating func fillLanguage(_ fileName: String, _ language: String) {
         if let b = sorting.firstIndex(where: { $0.fileName == fileName }) {
             if sorting[b].language == nil { sorting[b].language = language }

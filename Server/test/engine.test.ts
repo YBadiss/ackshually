@@ -189,6 +189,18 @@ describe('engine routes', () => {
     assert.equal((await fetch(`${base}/v1/answer`, { method: 'POST', body: '{}' })).status, 401)
   })
 
+  it("answers Find Online's removed routes with a clean 404 (older builds show it as an error)", async () => {
+    for (const route of ['search', 'fetch', 'import']) {
+      const res = await fetch(`${base}/v1/rulebooks/${route}`, {
+        method: 'POST',
+        headers: { ...auth, 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'Root', url: 'https://example.com/rules.pdf' }),
+      })
+      assert.equal(res.status, 404)
+      assert.equal((await res.json()).error.type, 'not_found_error')
+    }
+  })
+
   it('refuses unknown rulebooks, bad PDFs, disallowed models and bad bodies', async () => {
     const unknown = await ask({ books, question: 'q' })
     assert.equal(unknown.status, 404)

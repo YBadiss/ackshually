@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -97,19 +97,13 @@ describe('mutool', { skip: hasMutool ? false : 'no mutool with image subsampling
 describe('shrinking at the routes', () => {
   const TOKEN = 'ack_test-token'
   let app: Server
-  let site: Server
   let base: string
-  let siteBase: string
   let auth: Record<string, string> = {}
 
   before(async () => {
-    site = createServer((_req, res) => void res.end(big))
-    await new Promise<void>((r) => site.listen(0, '127.0.0.1', r))
-    siteBase = `http://127.0.0.1:${(site.address() as AddressInfo).port}`
     const config = loadConfig({ DEV_TOKENS: `test-phone:${hashToken(TOKEN)}`, ANTHROPIC_API_KEY: 'sk-ant-real', OCR_WORKERS: '0', SHRINK_ABOVE_MB: '0.05' })
     app = createApp(config, new Store(':memory:'), {
       limiter: new RateLimiter(100),
-      isAllowedAddress: (a) => a === '127.0.0.1',
       shrinker: toFixture,
     })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
@@ -120,7 +114,6 @@ describe('shrinking at the routes', () => {
 
   after(() => {
     app.close()
-    site.close()
   })
 
   it('an upload is kept shrunk under the id of the bytes the app sent', async () => {
@@ -130,16 +123,5 @@ describe('shrinking at the routes', () => {
     assert.equal((await fetch(`${base}/v1/rulebooks/${sha256(big)}`, { method: 'HEAD', headers: auth })).status, 200)
     const kept = new Uint8Array(await (await fetch(`${base}/v1/rulebooks/${sha256(big)}/pdf`, { headers: auth })).arrayBuffer())
     assert.deepEqual(kept, fixture)
-  })
-
-  it('a Find Online download comes back shrunk, known by the copy\'s id', async () => {
-    const res = await fetch(`${base}/v1/rulebooks/fetch`, {
-      method: 'POST',
-      headers: { ...auth, 'content-type': 'application/json' },
-      body: JSON.stringify({ url: `${siteBase}/rules.pdf`, game: 'Power Plant Rush' }),
-    })
-    assert.equal(res.status, 200)
-    assert.equal(res.headers.get('x-rulebook-id'), sha256(fixture))
-    assert.deepEqual(new Uint8Array(await res.arrayBuffer()), fixture)
   })
 })

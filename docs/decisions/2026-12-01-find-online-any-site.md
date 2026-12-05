@@ -1,5 +1,7 @@
 # Find Online: localised editions, and any site that hosts the PDF
 
+**Superseded by:** [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md) (Find Online was removed; ＋ → Search the Web / Paste a Link).
+
 *Amends [2026-11-29 Find Online](2026-11-29-find-online.md): its "official sites only" row check.*
 
 **Decision (owner, 2026-12-01, #102):**

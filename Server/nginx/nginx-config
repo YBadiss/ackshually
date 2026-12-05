@@ -45,21 +45,7 @@ server {
         client_max_body_size 1M;
     }
 
-    # Find Online (#57): the search streams rows as NDJSON; fetch returns the downloaded PDF (up to 150 MB, shrunk when big).
-    location ~ ^/v1/rulebooks/(search|fetch|import)$ {
-        limit_except POST { deny all; }
-        limit_req zone=ackshually_api burst=20 nodelay;
-
-        proxy_pass http://127.0.0.1:3002;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_buffering off;
-        proxy_cache off;
-        proxy_read_timeout 180s;
-        client_max_body_size 64k;
-    }
+    # Find Online's routes (/v1/rulebooks/search|fetch|import) are gone (2026-12-05): older builds get the 404 below.
 
     # Rulebook uploads (raw PDF, once per book), the "do you have it?" check and OCR progress by sha256, the
     # OCR'd copy (/pdf), and DELETE when the user removes a book.

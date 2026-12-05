@@ -27,7 +27,7 @@ struct LibraryScreen: View {
                 .navigationTitle("My Games")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    LibraryToolbar(onFindOnline: library.canFindOnline ? { library.startFindOnline() } : nil,
+                    LibraryToolbar(onSearchWeb: { library.links.askToSearch() }, onPasteLink: { library.links.askForLink() },
                                    onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
                                    onSettings: library.showsSettings ? { settings = true } : nil)
                 }
@@ -52,8 +52,8 @@ struct LibraryScreen: View {
             SettingsSheet { settings = false }
                 .themed()
         }
-        // S15: ＋ → Find Online; S14: ＋ → "Add N Rulebooks".
-        .findOnlineSheet(library)
+        // ＋ → Search the Web / Paste a Link (on My Games and every game page), then S14: ＋ → "Add N Rulebooks".
+        .linkImport(library.links)
         .addRulebooksSheet(library)
         .alert("Rename Game", isPresented: $isRenaming, presenting: renaming) { game in
             TextField("Name", text: $newName)
@@ -74,7 +74,8 @@ struct LibraryScreen: View {
         if !library.isLoaded {
             Color.clear
         } else if library.games.isEmpty {
-            EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSample: { library.addSample() })
+            EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSearchWeb: { library.links.askToSearch() },
+                             onSample: { library.addSample() })
         } else {
             GameList(games: library.games, covers: library.covers,
                      loadCover: { await library.loadCover(for: $0, pixelWidth: $1, scale: $2) },
@@ -111,4 +112,9 @@ struct LibraryScreen: View {
     return LibraryScreen(library: library, voice: AskController()).themed()
 }
 #Preview("French, AX5") { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5).previewInFrench() }
+#Preview("Downloading from a link") {
+    let library = LibraryFixtures.model(downloads: ScriptedDownloader(delay: .seconds(3600)))
+    library.links.add(link: "https://ledergames.com/rules.pdf", gameID: nil)
+    return LibraryScreen(library: library, voice: AskController()).themed()
+}
 #Preview("French, empty") { LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()).themed().previewInFrench() }

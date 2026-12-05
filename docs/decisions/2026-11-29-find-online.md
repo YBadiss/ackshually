@@ -1,5 +1,7 @@
 # Find Online: the server searches and downloads; the app reviews
 
+**Superseded by:** [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md) (Find Online was removed; ＋ → Search the Web / Paste a Link).
+
 *Amended by [2026-11-29 Find Online in steps](2026-11-29-find-online-steps.md): Download, processing, one confirm, instead of Add N then S14.*
 *Amended by [2026-12-01 Find Online: any site](2026-12-01-find-online-any-site.md): any site that hosts the PDF may be listed, "official" only decides the tick; localised editions searched in their language.*
 

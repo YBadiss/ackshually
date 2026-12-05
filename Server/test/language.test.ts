@@ -9,7 +9,7 @@ import { after, before, describe, it } from 'node:test'
 import { hashToken } from '../src/auth.ts'
 import { BookDisk } from '../src/bookDisk.ts'
 import { loadConfig, type Config } from '../src/config.ts'
-import { bookLanguage, detectLanguage, languageCode, languageName, textLanguage } from '../src/language.ts'
+import { bookLanguage, detectLanguage, languageCode, textLanguage } from '../src/language.ts'
 import { createApp } from '../src/server.ts'
 import { RateLimiter, Store } from '../src/store.ts'
 import { textPDF } from './support/pdf.ts'
@@ -72,8 +72,6 @@ describe('language detection', () => {
     assert.equal(languageCode(3), null)
     assert.equal(bookLanguage('Multi'), 'multi')
     assert.equal(bookLanguage('en_GB'), 'en')
-    assert.equal(languageName('fr'), 'French')
-    assert.equal(languageName('de'), 'German')
   })
 })
 

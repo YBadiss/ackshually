@@ -1,5 +1,7 @@
 # Voice input: the session's language and the game's words
 
+*Amended by [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md): Find Online's field (and its dictation) is gone.*
+
 **Decision.** Dictation (S3, and Find Online's field) listens in the session's language (Find Online: the search's), falling
 back to the device's, then US English. It is primed with the game's title and its books' glossary terms (rulebook terms,
 then table talk; deduplicated, at most 100), which the app reads from the server's new `POST /v1/rulebooks/glossary`

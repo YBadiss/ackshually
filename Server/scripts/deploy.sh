@@ -23,12 +23,6 @@ node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error(`
 for v in ANTHROPIC_API_KEY; do
   grep -qE "^$v=." "$env_file" || { echo "$v is not set in $env_file" >&2; exit 1; }
 done
-# Find Online runs on Opus in production only (owner's rule, 2026-12-02); the code's default is Sonnet. An env file
-# that already names a search model is left alone.
-if ! grep -qE "^SEARCH_MODEL=" "$env_file"; then
-  printf '\n# Find Online in production (scripts/deploy.sh)\nSEARCH_MODEL=claude-opus-5-5\n' >> "$env_file"
-  echo "Added SEARCH_MODEL=claude-opus-5-5 to $env_file"
-fi
 # Big rulebooks are shrunk with MuPDF (src/shrink.ts); without it they're kept as they come.
 if ! (mutool clean 2>&1 || true) | grep -q subsample-dpi; then
   echo "Warning: no mutool with image subsampling: big rulebooks won't be shrunk (Server/scripts/install-mupdf.sh)" >&2

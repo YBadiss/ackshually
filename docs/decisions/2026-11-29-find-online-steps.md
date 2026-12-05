@@ -1,5 +1,7 @@
 # Find Online in steps: Download, processing, one confirm
 
+**Superseded by:** [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md) (Find Online was removed; ＋ → Search the Web / Paste a Link).
+
 *Amended by [2026-12-01 Icons over text buttons](2026-12-01-icons-over-text.md): the download icon, the system checkmark and icon buttons instead of the labels below.*
 
 **Decision:** Find Online (S15) is one sheet in four steps, each with one action and no label used twice:

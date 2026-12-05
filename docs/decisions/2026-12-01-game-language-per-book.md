@@ -1,5 +1,7 @@
 # A game is played in one language: each book has a language, each session picks one
 
+*Amended by [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md): Find Online is gone, so its language picker and search model below no longer apply.*
+
 **Decision (#102, first part):**
 - **Each rulebook has a language**, detected once per book (sha256) on the server from its text layer, after OCR for
   a scan: common-word counts per page, no model and no dependency (`Server/src/language.ts`). The result is an ISO

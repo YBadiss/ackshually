@@ -1,5 +1,7 @@
 # The app in French and English
 
+*Amended by [2026-12-05 Remove Find Online](2026-12-05-remove-find-online.md): Find Online's server error codes are gone with it.*
+
 **Decision (owner, 2026-12-01, #102, app UI language):** the app ships in English (development language) and French. It follows the device language and iOS's per-app language (Settings → ackshually → Language), so it has no in-app picker.
 
 - **One String Catalog per kind:** `App/Sources/Resources/Localizable.xcstrings` (every string the app shows) and `InfoPlist.xcstrings` (the permission prompts). Both are in the app target through `project.yml`, with `CFBundleLocalizations: [en, fr]`.

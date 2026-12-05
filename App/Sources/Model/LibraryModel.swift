@@ -42,11 +42,8 @@ final class LibraryModel {
         get { review != nil && reviewIsShared }
         set { if !newValue && reviewIsShared { cancelReview() } }
     }
-    /// Find Online (#57, S15) while its sheet is up: from My Games (`gameID` nil) or a game's page. Kept until the
-    /// sheet is gone (`findOnlineDismissed`), which hands its downloads to the review.
-    private(set) var findOnline: FindOnlineModel?
-    /// The Find Online sheet should show; false (Cancel, a swipe down, the close after the downloads) lets it go.
-    private var findOnlineShown = false
+    /// Search the Web and Paste a Link: the in-app browser, the link alert and the download, which ends in the review.
+    let links: LinkImportModel
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
     /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
@@ -62,7 +59,6 @@ final class LibraryModel {
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private let suggestions: any RulebookSuggestions
     @ObservationIgnored private let preparation: any BookPreparation
-    @ObservationIgnored private let finder: any RulebookFinding
     @ObservationIgnored private let settings: any AppSettings
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
@@ -99,11 +95,12 @@ final class LibraryModel {
         providers = dependencies.providers
         suggestions = dependencies.suggestions
         preparation = dependencies.preparation
-        finder = dependencies.finder
         settings = dependencies.settings
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
+        links = LinkImportModel(downloader: dependencies.downloads)
         isLoaded = loadIndex
+        links.onDownloaded = { [weak self] file, gameID in self?.addDownloaded(file, to: gameID) }
     }
 
     /// Reads the saved index and sessions in the background, and deletes what the last run left pending deletion.
@@ -548,107 +545,11 @@ final class LibraryModel {
         SettingsSection.showsButton(SettingsSection.visible(for: settings))
     }
 
-    /// Find Online is possible: the server route is set.
-    var canFindOnline: Bool { finder.isAvailable }
-
-    /// ＋ → Find Online (My Games), or Find Rulebooks on a game's page (its name pre-filled).
-    func startFindOnline(from gameID: String? = nil) {
-        guard review == nil, findOnline == nil else { return }
-        error = nil
-        undoBar = nil
-        let find = FindOnlineModel(finder: finder, query: gameID.flatMap { index.entry(id: $0)?.title } ?? "", gameID: gameID,
-                                   language: preferredLanguages.first ?? "en")
-        find.onProcessed = { [weak self, weak find] books, game, failed in
-            self?.stageFound(books, game: game, failed: failed, from: gameID)
-            find?.discardCopies()
-        }
-        findOnline = find
-        findOnlineShown = true
-    }
-
-    /// Cancel (at any step) or a swipe down: the sheet goes; the search and the processing stop, and nothing is added.
-    func cancelFindOnline() {
-        findOnline?.cancel()
-        findOnlineShown = false
-    }
-
-    /// The Find Online sheet is up over My Games (`gameID` nil) or that game's page.
-    func showsFindOnline(from gameID: String?) -> Bool { findOnlineShown && findOnline != nil && findOnline?.gameID == gameID }
-
-    /// The Find Online sheet is gone: after Create / Add, the game's page opens; otherwise the copies go.
-    func findOnlineDismissed() {
-        findOnlineShown = false
-        let find = findOnline
-        findOnline = nil
-        find?.cancel()
-        if let stage = foundStage {
-            foundStage = nil
-            discardStage(stage)
-        }
-        let next = afterFind
-        afterFind = nil
-        next?()
-    }
-
-    // MARK: Find Online · confirm (step 4)
-
-    /// Step 4 of Find Online: the processed books, copied into the library but not added yet, under one game.
-    private(set) var foundStage: FoundStage?
-    /// What happens once the Find Online sheet is gone (the game's page after Create / Add).
-    @ObservationIgnored private var afterFind: (@MainActor () -> Void)?
-
-    /// The books from step 3 go into the library folder and into one group: an existing game when one matches (the
-    /// page the search started from, or the same name), else a new one. Nothing is in My Games until `confirmFound`.
-    func stageFound(_ books: [FindOnlineModel.Processed], game name: String, failed: [FindOnlineModel.Item], from gameID: String?) {
-        var staged: [FoundStage.Book] = []
-        for b in books {
-            do {
-                let copy = try storage.importPDF(from: b.file.url)
-                staged.append(.init(fileName: copy.lastPathComponent, title: b.file.title, role: b.file.role, source: b.file.sourceDomain,
-                                    firstPages: b.firstPages, serverID: b.serverID, language: b.language))
-                serverIDs[copy.lastPathComponent] = b.serverID
-            } catch {
-                self.error = String(localized: "Import failed: \(error.localizedDescription)", comment: "Error: the system's reason")
-            }
-        }
-        guard !staged.isEmpty else { return }
-        let existing = gameID.flatMap { index.entry(id: $0) } ?? index.entries.first { $0.title.caseInsensitiveCompare(name) == .orderedSame }
-        var stage = FoundStage(name: name, existingID: existing?.id, createsNew: existing == nil, books: staged,
-                               failed: failed.map { ($0.book.title, $0.failure?.message ?? "") }, gameID: gameID)
-        stage.rebuild(games: index.entries)
-        foundStage = stage
-    }
-
-    /// Add to <game> or Create new game (when one matched).
-    func setFoundCreatesNew(_ createsNew: Bool) {
-        guard foundStage?.existingID != nil else { return }
-        foundStage?.createsNew = createsNew
-        foundStage?.rebuild(games: index.entries)
-    }
-
-    func setFoundRole(_ fileName: String, _ role: BookRole) { foundStage?.setRole(fileName, role) }
-
-    /// Create Root / Add 2 Books to Root: the books go into My Games, the sheet closes and the game's page opens.
-    func confirmFound() {
-        guard let stage = foundStage else { return }
-        let batch = stage.batch
-        let created = index.add(batch)
-        storage.save(index)
-        for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
-        followOCR(batch.groups.flatMap(\.books).map(\.fileName))
-        foundStage = nil
-        let gameID = created.first ?? stage.existingID
-        afterFind = { [weak self] in if let gameID { self?.openAdded(gameID) } }
-        findOnline?.cancel()
-        findOnlineShown = false
-    }
-
-    /// Cancelled at step 4: the copies go, and the server forgets the books.
-    private func discardStage(_ stage: FoundStage) {
-        let names = stage.books.map(\.fileName)
-        let storage = storage
-        for name in names { Task { await storage.delete(fileName: name) } }
-        forgetOnServer(names)
+    /// A PDF downloaded from a link (Search the Web, Paste a Link): the same review as picked files; the download goes
+    /// once copied.
+    func addDownloaded(_ file: URL, to gameID: String?) {
+        addRulebooks([file], to: gameID)
+        try? FileManager.default.removeItem(at: file)
     }
 
     private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {
