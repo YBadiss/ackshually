@@ -628,6 +628,7 @@ export class ClaudeProvider {
       remappedPages: 0,
       strategy,
       route,
+      seenPages: seen,
     }
     let fallbackBody: string | null = null
     let fallbackSelection: PageSelection | null = null

@@ -1,0 +1,522 @@
+{
+  "description": "Follow-up conversations on the owner's Root shelf as used in production on 2026-12-05: the French core books (La Loi de Root, 12 pages; Apprendre à jouer, 32 pages, with the Underworld factions), joined to 44 pages, routed path (index). 12 conversations of 3–7 turns, 8 in French and 4 in English, table-talk style ('les chats', 'my birds', 'le raton', 'les loutres'), several turns needing pages the turn before didn't. Each turn: expected ruling, pages (each book's own PDF pages) and `quotes`, exact spans of the PDF text layer on that page (`npm run engine -- conv-eval check` verifies them). The PDFs are the books the owner uploaded (sha256 82a1b099… law, 30aa2094… learning), copied from the server to assets/rulebooks/ (git-ignored). Questions are written from the books; none comes from the owner's session (questions aren't logged).",
+  "games": [
+    {
+      "id": "root-fr",
+      "name": "Root",
+      "books": [
+        { "id": "law", "title": "La Loi de Root", "role": "core", "pdf": "assets/rulebooks/root-fr-law.pdf" },
+        { "id": "learning", "title": "Apprendre à jouer", "role": "core", "pdf": "assets/rulebooks/root-fr-learning.pdf" }
+      ],
+      "questions": [
+        {
+          "id": "c01-t1", "conversation": "c01", "lang": "fr",
+          "question": "Les chats peuvent bouger d'une clairière qu'ils contrôlent pas vers une autre qu'ils contrôlent pas non plus ?",
+          "expected_verdict": "No. To move, you must rule (control) the origin or the destination clearing, or both.",
+          "expected_confidence": "stated", "source": "own", "tags": ["movement", "control"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 5 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "devez contrôler soit la clairière de départ soit celle d’arrivée, ou les deux." }]
+        },
+        {
+          "id": "c01-t2", "conversation": "c01", "lang": "fr", "follows": "c01-t1",
+          "question": "Et si dans la clairière d'arrivée c'est égalité avec les oiseaux ?",
+          "expected_verdict": "The cats can't move there (unless they rule the origin): a tie normally means nobody rules the clearing, but the Eyrie (Canopée) rule tied clearings (Lords of the Forest), so the birds rule it.",
+          "expected_confidence": "stated", "source": "own", "tags": ["control", "faction-exception", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "law", "page": 3 }],
+          "quotes": [
+            { "book": "law", "page": 5, "quote": "La Canopée contrôle une clairière en cas d’égalité." },
+            { "book": "law", "page": 3, "quote": "En cas d’égalité dans une clairière, personne ne la contrôle." }
+          ]
+        },
+        {
+          "id": "c01-t3", "conversation": "c01", "lang": "fr", "follows": "c01-t2",
+          "question": "Ok. Pendant une Marche, je peux bouger deux fois le même guerrier ?",
+          "expected_verdict": "Yes. March is two moves, and a piece may be moved several times in a turn, so the same warrior can move twice.",
+          "expected_confidence": "stated", "source": "own", "tags": ["movement", "marquise"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "law", "page": 3 }],
+          "quotes": [
+            { "book": "law", "page": 5, "quote": "6.5.2 Marche. Effectuez 2 déplacements." },
+            { "book": "law", "page": 3, "quote": "Une pièce peut être déplacée plusieurs fois durant un tour." }
+          ]
+        },
+        {
+          "id": "c01-t4", "conversation": "c01", "lang": "fr", "follows": "c01-t3",
+          "question": "Et si je veux faire plus que 3 actions dans mon tour ?",
+          "expected_verdict": "After your 3 actions, each extra action costs one bird card (Hire Eagles / Embaucher des Aigles).",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "vous pouvez effectuer des actions additionnelles en dépensant une carte Oiseau par action." }]
+        },
+        {
+          "id": "c01-t5", "conversation": "c01", "lang": "fr", "follows": "c01-t4",
+          "question": "Mes gars se sont fait tuer au combat, je peux les récupérer ?",
+          "expected_verdict": "Yes, with Field Hospitals: spend one card matching the clearing where they were removed to place them in the Keep's clearing.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "context", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "elle peut dépenser 1 carte de la couleur de la clairière où se trouvent les guerriers pour les placer dans la clairière du donjon." }]
+        },
+
+        {
+          "id": "c02-t1", "conversation": "c02", "lang": "fr",
+          "question": "Je suis l'attaquant, je peux jouer une carte embuscade ?",
+          "expected_verdict": "Not to deal hits: only the defender plays an ambush (matching the battle clearing). The attacker may only play a matching ambush to cancel the defender's ambush.",
+          "expected_confidence": "stated", "source": "own", "tags": ["battle", "ambush"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 9 }],
+          "quotes": [
+            { "book": "law", "page": 4, "quote": "Le défenseur peut jouer une carte Embuscade de la couleur de la clairière du combat." },
+            { "book": "law", "page": 4, "quote": "l’attaquant peut la contrer en jouant une carte Embuscade de la couleur de la clairière du combat." }
+          ]
+        },
+        {
+          "id": "c02-t2", "conversation": "c02", "lang": "fr", "follows": "c02-t1",
+          "question": "Et si son embuscade tue tous mes guerriers ?",
+          "expected_verdict": "The battle ends at once: if the attacker has no warriors left after the ambush's 2 hits, there is no roll.",
+          "expected_confidence": "stated", "source": "own", "tags": ["battle", "ambush"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 9 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "Si l’attaquant n’a plus de guerriers, le combat prend fin immédiatement." }]
+        },
+        {
+          "id": "c02-t3", "conversation": "c02", "lang": "fr", "follows": "c02-t2",
+          "question": "Bon, pas d'embuscade cette fois. Je fais 3 et 1 aux dés mais j'ai que 2 guerriers dans la clairière, j'inflige combien ?",
+          "expected_verdict": "2 hits: the attacker deals the higher roll (3), but rolled hits are capped by the attacker's warriors in the battle clearing (2). Extra hits, if any, are not capped.",
+          "expected_confidence": "stated", "source": "own", "tags": ["battle"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 8 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "Le maximum de pertes infligées avec les dés est égal au nombre de guerriers présents dans la clairière du combat" }]
+        },
+        {
+          "id": "c02-t4", "conversation": "c02", "lang": "fr", "follows": "c02-t3",
+          "question": "Et si c'est l'Alliance qui défend, c'est pareil pour les dés ?",
+          "expected_verdict": "No: Guerrilla War. When the Alliance defends, it deals the higher roll and the attacker the lower.",
+          "expected_confidence": "stated", "source": "own", "tags": ["battle", "faction-exception", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 14 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "En défendant en combat, l’Alliance utilise le plus grand résultat des dés, l’attaquant utilise le petit." }]
+        },
+        {
+          "id": "c02-t5", "conversation": "c02", "lang": "fr", "follows": "c02-t4",
+          "question": "Si je leur détruis une base, ça leur fait quoi ?",
+          "expected_verdict": "The Alliance discards every supporter of that base's colour (birds included) and removes half its officers, rounded up; if no base is left and it has more than 5 supporters, it discards down to 5. You score 1 VP for the base.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 15 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "l’Alliance doit défausser tous ses partisans de la couleur correspondante (y compris les oiseaux), et retirer la moitié de ses officiers, arrondi au supérieur." }]
+        },
+
+        {
+          "id": "c03-t1", "conversation": "c03", "lang": "en",
+          "question": "My birds have to recruit from the decree but I have no warriors left in my supply. What happens?",
+          "expected_verdict": "You fall into turmoil: if you cannot fully take a Decree action, for any reason, you immediately fall into turmoil.",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "decree"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 13 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "Si vous ne pouvez pas réaliser une des actions du Décret (7.5.2) quelle que soit la raison, vous subissez une crise." }]
+        },
+        {
+          "id": "c03-t2", "conversation": "c03", "lang": "en", "follows": "c03-t1",
+          "question": "How many points do I lose?",
+          "expected_verdict": "1 VP per bird card in the Decree, Loyal Viziers included (Humiliation).",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 13 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "Perdez 1 point de victoire par carte Oiseau (Vizirs inclus) dans le Décret." }]
+        },
+        {
+          "id": "c03-t3", "conversation": "c03", "lang": "en", "follows": "c03-t2",
+          "question": "Do I keep my leader?",
+          "expected_verdict": "No. Your leader is deposed: set it aside face down, choose a new face-up leader and place your Loyal Viziers in the columns it shows (if all leaders are face down, turn them all face up).",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 13 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "Mettez votre dirigeant de côté face cachée, choisissez un nouveau dirigeant parmi ceux face visible" }]
+        },
+        {
+          "id": "c03-t4", "conversation": "c03", "lang": "en", "follows": "c03-t3",
+          "question": "Then do I go on with the rest of the decree?",
+          "expected_verdict": "No. After the purge and the new leader you rest: end Daylight and go to Evening. The Decree (except the Viziers) was discarded.",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 13 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "Terminez votre Jour et passez au Crépuscule." }]
+        },
+        {
+          "id": "c03-t5", "conversation": "c03", "lang": "en", "follows": "c03-t4",
+          "question": "In evening how do I score?",
+          "expected_verdict": "Score the VP shown on the rightmost empty space of your roost track, then draw 1 card plus bonuses and discard down to 5.",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "scoring"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 12 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "Marquez les points de victoire indiqués sur la case vide la plus à droite de votre piste de perchoirs." }]
+        },
+        {
+          "id": "c03-t6", "conversation": "c03", "lang": "en", "follows": "c03-t5",
+          "question": "Next birdsong can I put two bird cards in the decree to rebuild it fast?",
+          "expected_verdict": "No. You add 1 or 2 cards to the Decree, but only one of them may be a bird card.",
+          "expected_confidence": "stated", "source": "own", "tags": ["eyrie", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 12 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "Une seule de ces cartes peut être une carte Oiseau." }]
+        },
+
+        {
+          "id": "c04-t1", "conversation": "c04", "lang": "fr",
+          "question": "Le raton il peut aller dans un bois ?",
+          "expected_verdict": "Only with Slip in Birdsong (move to an adjacent clearing or forest without exhausting a boot). His Daylight move can't enter a forest; from a forest he can only move to an adjacent clearing.",
+          "expected_confidence": "stated", "source": "own", "tags": ["vagabond", "nickname"],
+          "expected_book_pages": [{ "book": "law", "page": 9 }, { "book": "learning", "page": 17 }],
+          "quotes": [
+            { "book": "law", "page": 9, "quote": "Vous pouvez vous déplacer vers une clairière ou un bois adjacent sans épuiser de M" },
+            { "book": "law", "page": 9, "quote": "Vous ne pouvez pas entrer dans un bois." }
+          ]
+        },
+        {
+          "id": "c04-t2", "conversation": "c04", "lang": "fr", "follows": "c04-t1",
+          "question": "Et s'il tape sur les chats, ils deviennent quoi pour lui ?",
+          "expected_verdict": "If he removes a warrior of a non-hostile faction, that faction's relationship marker goes straight to Hostile.",
+          "expected_confidence": "stated", "source": "own", "tags": ["vagabond", "context", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 8 }, { "book": "learning", "page": 19 }],
+          "quotes": [{ "book": "law", "page": 8, "quote": "Si vous retirez un guerrier d’une faction non hostile, déplacez immédiatement leur marqueur de relation sur la case Hostile." }]
+        },
+        {
+          "id": "c04-t3", "conversation": "c04", "lang": "fr", "follows": "c04-t2",
+          "question": "Il gagne des points à les taper après ?",
+          "expected_verdict": "Yes, Infamy: 1 VP each time he removes a piece of a hostile faction in battle (on top of points for buildings and tokens), but not for the warrior that made them hostile.",
+          "expected_confidence": "stated", "source": "own", "tags": ["vagabond", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 8 }, { "book": "learning", "page": 19 }],
+          "quotes": [{ "book": "law", "page": 8, "quote": "Chaque fois que vous retirez une pièce d’une faction hostile en combat, vous marquez 1 point de victoire." }]
+        },
+        {
+          "id": "c04-t4", "conversation": "c04", "lang": "fr", "follows": "c04-t3",
+          "question": "Il a plus d'épée utilisable, il peut quand même attaquer ?",
+          "expected_verdict": "No: battling costs exhausting one sword. (And with no intact sword he is defenseless in battle.)",
+          "expected_confidence": "stated", "source": "own", "tags": ["vagabond", "context", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 9 }, { "book": "learning", "page": 18 }],
+          "quotes": [{ "book": "law", "page": 9, "quote": "Épuisez 1 S pour initier un combat." }]
+        },
+        {
+          "id": "c04-t5", "conversation": "c04", "lang": "fr", "follows": "c04-t4",
+          "question": "Il peut garder combien d'objets dans sa sacoche ?",
+          "expected_verdict": "His item limit is 6 plus 2 per face-up bag on its track (counting the satchel and the damaged box); in Evening he removes satchel items over the limit to the box.",
+          "expected_confidence": "stated", "source": "own", "tags": ["vagabond", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 9 }, { "book": "learning", "page": 18 }],
+          "quotes": [{ "book": "law", "page": 9, "quote": "votre limite d’objets (6 plus 2 par B visible sur sa piste)" }]
+        },
+
+        {
+          "id": "c05-t1", "conversation": "c05", "lang": "fr",
+          "question": "Je déplace mes chats dans une clairière où l'Alliance a un jeton sympathie, il se passe quoi ?",
+          "expected_verdict": "Outrage: you must add a card of that clearing's colour from your hand to the Alliance's supporters; with no matching card (nor a bird), you show your hand and the Alliance draws a card from the deck as a supporter.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "outrage"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 14 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "il doit ajouter une carte de la couleur de la clairière affectée de sa main à la pile de partisans." }]
+        },
+        {
+          "id": "c05-t2", "conversation": "c05", "lang": "fr", "follows": "c05-t1",
+          "question": "Et si j'ai que des oiseaux en main ?",
+          "expected_verdict": "You must give a bird card: birds count as the matching colour (the rule says no matching card \"nor bird\"), so you only reveal your hand if you have neither.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "context", "birds-wild"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "law", "page": 2 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "S’il n’a pas de carte correspondante (ni d’Oiseau), il doit révéler sa main à l’Alliance" }]
+        },
+        {
+          "id": "c05-t3", "conversation": "c05", "lang": "fr", "follows": "c05-t2",
+          "question": "Combien ça leur coûte une révolte ?",
+          "expected_verdict": "2 supporters of the chosen clearing's colour; the clearing must be sympathetic and match the colour of a base they haven't placed yet.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 7 }, { "book": "learning", "page": 15 }],
+          "quotes": [{ "book": "law", "page": 7, "quote": "Dépensez 2 partisans de la couleur de la clairière choisie." }]
+        },
+        {
+          "id": "c05-t4", "conversation": "c05", "lang": "fr", "follows": "c05-t3",
+          "question": "Et ils posent combien de guerriers ?",
+          "expected_verdict": "As many warriors as there are sympathetic clearings of the base's colour, plus 1 warrior in the Officers box; all enemy pieces in the clearing are removed first.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 7 }, { "book": "learning", "page": 15 }],
+          "quotes": [{ "book": "law", "page": 7, "quote": "autant de guerriers que le nombre de clairières sympathisantes de la même couleur que la base." }]
+        },
+        {
+          "id": "c05-t5", "conversation": "c05", "lang": "fr", "follows": "c05-t4",
+          "question": "Sans base, ils peuvent avoir combien de partisans max ?",
+          "expected_verdict": "5. Without a base on the map the supporters stack is capped at 5 cards (extra ones are discarded); with at least one base it is unlimited.",
+          "expected_confidence": "stated", "source": "own", "tags": ["alliance", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 6 }, { "book": "learning", "page": 14 }],
+          "quotes": [{ "book": "law", "page": 6, "quote": "la pile de partisans est limitée à 5 cartes." }]
+        },
+
+        {
+          "id": "c06-t1", "conversation": "c06", "lang": "en",
+          "question": "When can I play a dominance card to win?",
+          "expected_verdict": "During your Daylight, if you have at least 10 VP, you may activate it by placing it in your play area.",
+          "expected_confidence": "stated", "source": "own", "tags": ["dominance"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 21 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Pendant votre phase de Jour, si vous avez au moins 10 points de victoire, vous pouvez activer" }]
+        },
+        {
+          "id": "c06-t2", "conversation": "c06", "lang": "en", "follows": "c06-t1",
+          "question": "I have the bird one. How do I win with it?",
+          "expected_verdict": "You win at the start of your Birdsong if you rule 2 clearings in diagonally opposite corners.",
+          "expected_confidence": "stated", "source": "own", "tags": ["dominance", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 21 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "vous contrôlez 2 clairières dans des coins diagonalement opposés." }]
+        },
+        {
+          "id": "c06-t3", "conversation": "c06", "lang": "en", "follows": "c06-t2",
+          "question": "Do I still score points after that?",
+          "expected_verdict": "No. You remove your score marker from the track and can no longer score VP.",
+          "expected_confidence": "stated", "source": "own", "tags": ["dominance", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 21 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Vous ne pouvez désormais plus gagner de points de victoire." }]
+        },
+        {
+          "id": "c06-t4", "conversation": "c06", "lang": "en", "follows": "c06-t3",
+          "question": "Wait, we're only 2 players tonight. Does that change anything?",
+          "expected_verdict": "Yes: in a 2-player game the dominance cards are not used (removed from the deck at setup), so you can't win this way.",
+          "expected_confidence": "stated", "source": "own", "tags": ["dominance", "setup", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 22 }],
+          "quotes": [
+            { "book": "law", "page": 4, "quote": "Si vous jouez à 2 joueurs, retirez du paquet les 4 cartes domination" },
+            { "book": "learning", "page": 22, "quote": "Lors de parties à 2 joueurs, n’utilisez pas les cartes Domination." }
+          ]
+        },
+        {
+          "id": "c06-t5", "conversation": "c06", "lang": "en", "follows": "c06-t4",
+          "question": "And at 4 players, can the raccoon use one?",
+          "expected_verdict": "Yes, but differently: in games of 4 or more the Vagabond activates a dominance card to form a coalition with the player with the fewest VP (his choice on a tie) and wins if they win.",
+          "expected_confidence": "stated", "source": "own", "tags": ["dominance", "vagabond", "nickname", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 8 }, { "book": "learning", "page": 21 }],
+          "quotes": [{ "book": "law", "page": 8, "quote": "Lors de parties à 4 joueurs ou plus, le Vagabond peut activer une carte Domination pour former une coalition" }]
+        },
+
+        {
+          "id": "c07-t1", "conversation": "c07", "lang": "fr",
+          "question": "Je peux fabriquer deux fois la même carte persistante ?",
+          "expected_verdict": "No. You cannot craft a persistent effect you already have a copy of in play.",
+          "expected_confidence": "stated", "source": "own", "tags": ["crafting"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 7 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Vous ne pouvez pas fabriquer d’effet persistant dont vous avez déjà une copie en jeu." }]
+        },
+        {
+          "id": "c07-t2", "conversation": "c07", "lang": "fr", "follows": "c07-t1",
+          "question": "Et un objet qui est plus dans la réserve ?",
+          "expected_verdict": "You can't craft that card: if the item on it is no longer in the supply, it cannot be crafted.",
+          "expected_confidence": "stated", "source": "own", "tags": ["crafting", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 7 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Si l’objet présent sur la carte n’est plus disponible dans la réserve, la carte ne peut pas être fabriquée." }]
+        },
+        {
+          "id": "c07-t3", "conversation": "c07", "lang": "fr", "follows": "c07-t2",
+          "question": "Les oiseaux marquent combien quand ils fabriquent des bottes ?",
+          "expected_verdict": "1 VP only (Disdain for Trade): the Eyrie ignore the VP on the card, unless their leader is the Builder, who ignores Disdain for Trade.",
+          "expected_confidence": "stated", "source": "own", "tags": ["crafting", "eyrie", "faction-exception", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "law", "page": 6 }, { "book": "learning", "page": 12 }],
+          "quotes": [
+            { "book": "law", "page": 5, "quote": "elle ignore les points de victoire indiqués sur la carte et marque 1 seul point de victoire." },
+            { "book": "law", "page": 6, "quote": "Lorsque vous fabriquez, ignorez votre Mépris du Commerce." }
+          ]
+        },
+        {
+          "id": "c07-t4", "conversation": "c07", "lang": "fr", "follows": "c07-t3",
+          "question": "Et pour les chats, un atelier je peux l'activer deux fois dans le même tour ?",
+          "expected_verdict": "No. Each crafting piece (a workshop for the Marquise) can be activated only once per turn.",
+          "expected_confidence": "stated", "source": "own", "tags": ["crafting", "marquise"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "learning", "page": 7 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Chaque pièce de fabrication ne peut être activée qu'une fois par tour." }]
+        },
+
+        {
+          "id": "c08-t1", "conversation": "c08", "lang": "fr",
+          "question": "Les loutres peuvent traverser la rivière même si elles contrôlent rien ?",
+          "expected_verdict": "Yes. The Riverfolk treat rivers as paths and move along them regardless of who rules the origin and destination (Swimmers).",
+          "expected_confidence": "stated", "source": "own", "tags": ["riverfolk", "nickname"],
+          "expected_book_pages": [{ "book": "law", "page": 11 }, { "book": "learning", "page": 28 }],
+          "quotes": [{ "book": "law", "page": 11, "quote": "peut se déplacer le long des rivières, peu importe qui contrôle les clairières de départ et d’arrivée." }]
+        },
+        {
+          "id": "c08-t2", "conversation": "c08", "lang": "fr", "follows": "c08-t1",
+          "question": "Si je leur achète des mercenaires, je peux les déplacer ?",
+          "expected_verdict": "No. Mercenaries count as yours for rule and battle against factions other than the Riverfolk in your Daylight and Evening, but you can't move them, count them for dominance or remove them except by taking hits.",
+          "expected_confidence": "stated", "source": "own", "tags": ["riverfolk", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 11 }, { "book": "learning", "page": 28 }],
+          "quotes": [{ "book": "law", "page": 11, "quote": "(L’acheteur ne peut pas les déplacer, les compter pour une Domination, ou les retirer, excepté en subissant des pertes.)" }]
+        },
+        {
+          "id": "c08-t3", "conversation": "c08", "lang": "fr", "follows": "c08-t2",
+          "question": "Je peux acheter combien de services par tour ?",
+          "expected_verdict": "1 service, plus 1 for each clearing with a trade post where you have pieces (bought at the start of your Birdsong).",
+          "expected_confidence": "stated", "source": "own", "tags": ["riverfolk", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 11 }, { "book": "learning", "page": 28 }],
+          "quotes": [{ "book": "law", "page": 11, "quote": "Chaque tour, un joueur peut acheter 1 service, plus 1 pour chaque clairière contenant un comptoir commercial et où il a des pièces." }]
+        },
+        {
+          "id": "c08-t4", "conversation": "c08", "lang": "fr", "follows": "c08-t3",
+          "question": "Et le vagabond, il paie comment lui ?",
+          "expected_verdict": "By exhausting items: for each item exhausted the Riverfolk put one of their own warriors in Payments. (He can't hire mercenaries.)",
+          "expected_confidence": "stated", "source": "own", "tags": ["riverfolk", "vagabond", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 11 }, { "book": "learning", "page": 28 }],
+          "quotes": [{ "book": "law", "page": 11, "quote": "Le Vagabond paye pour les services en épuisant ses objets." }]
+        },
+        {
+          "id": "c08-t5", "conversation": "c08", "lang": "fr", "follows": "c08-t4",
+          "question": "Et si on leur détruit un comptoir ?",
+          "expected_verdict": "Disrupted trade: the Riverfolk remove half their funds, rounded up, and the trade post is removed from the game (and the remover scores 1 VP for the token).",
+          "expected_confidence": "stated", "source": "own", "tags": ["riverfolk", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 11 }, { "book": "learning", "page": 28 }],
+          "quotes": [{ "book": "law", "page": 11, "quote": "la Compagnie retire la moitié de ses fonds, arrondi au supérieur, et retire le comptoir du jeu." }]
+        },
+
+        {
+          "id": "c09-t1", "conversation": "c09", "lang": "en",
+          "question": "Do bird cards count as wild for the lizards' rituals?",
+          "expected_verdict": "No. Hatred of Birds: bird cards are not wild for the Lizard Cult's rituals.",
+          "expected_confidence": "stated", "source": "own", "tags": ["lizards", "nickname"],
+          "expected_book_pages": [{ "book": "law", "page": 10 }, { "book": "learning", "page": 27 }],
+          "quotes": [{ "book": "law", "page": 10, "quote": "Les cartes Oiseau ne sont pas des jokers pour les rituels." }]
+        },
+        {
+          "id": "c09-t2", "conversation": "c09", "lang": "en", "follows": "c09-t1",
+          "question": "When I attack them and kill their warriors, where do they go?",
+          "expected_verdict": "Into their Acolytes box instead of their supply (Revenge: a Cult warrior removed while defending in battle).",
+          "expected_confidence": "stated", "source": "own", "tags": ["lizards", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 10 }, { "book": "learning", "page": 26 }],
+          "quotes": [{ "book": "law", "page": 10, "quote": "Lorsqu’un guerrier du Culte est retiré en défendant en combat, il est placé dans la case Acolytes" }]
+        },
+        {
+          "id": "c09-t3", "conversation": "c09", "lang": "en", "follows": "c09-t2",
+          "question": "Who rules a clearing where they have one garden and I have 3 warriors?",
+          "expected_verdict": "The Lizard Cult: they rule any clearing where they have at least one garden (Pilgrims).",
+          "expected_confidence": "stated", "source": "own", "tags": ["lizards", "control"],
+          "expected_book_pages": [{ "book": "law", "page": 10 }, { "book": "learning", "page": 26 }],
+          "quotes": [{ "book": "law", "page": 10, "quote": "Le Culte contrôle une clairière s’il y possède au moins un jardin." }]
+        },
+        {
+          "id": "c09-t4", "conversation": "c09", "lang": "en", "follows": "c09-t3",
+          "question": "Even if I'm the birds? We rule ties.",
+          "expected_verdict": "Yes, the Cult still rules it: Pilgrims overrides the Eyrie's Lords of the Forest.",
+          "expected_confidence": "stated", "source": "own", "tags": ["lizards", "eyrie", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 10 }, { "book": "learning", "page": 26 }],
+          "quotes": [{ "book": "law", "page": 10, "quote": "Ceci l’emporte sur la capacité de la Canopée (7.2.2)." }]
+        },
+        {
+          "id": "c09-t5", "conversation": "c09", "lang": "en", "follows": "c09-t4",
+          "question": "What happens when I burn one of their gardens?",
+          "expected_verdict": "The Cult must discard 1 random card (Fearful Faithful), and you score 1 VP for removing an enemy building.",
+          "expected_confidence": "stated", "source": "own", "tags": ["lizards", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 10 }, { "book": "law", "page": 3 }],
+          "quotes": [{ "book": "law", "page": 10, "quote": "Lorsqu’un jardin est retiré, le Culte doit défausser 1 carte au hasard." }]
+        },
+
+        {
+          "id": "c10-t1", "conversation": "c10", "lang": "fr",
+          "question": "On est trois ce soir, on prend quelles factions ?",
+          "expected_verdict": "For a 3-player game, leave out the Vagabond (Marquise, Eyrie, Alliance); page 22 lists other recommended 3-player mixes.",
+          "expected_confidence": "stated", "source": "own", "tags": ["setup"],
+          "expected_book_pages": [{ "book": "learning", "page": 4 }, { "book": "learning", "page": 22 }],
+          "quotes": [{ "book": "learning", "page": 4, "quote": "Pour une partie à trois joueurs, retirez le Vagabond." }]
+        },
+        {
+          "id": "c10-t2", "conversation": "c10", "lang": "fr", "follows": "c10-t1",
+          "question": "On donne combien de cartes au début ?",
+          "expected_verdict": "3 cards to each player.",
+          "expected_confidence": "stated", "source": "own", "tags": ["setup", "context"],
+          "expected_book_pages": [{ "book": "learning", "page": 4 }, { "book": "law", "page": 4 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "Chaque joueur pioche 3 cartes." }]
+        },
+        {
+          "id": "c10-t3", "conversation": "c10", "lang": "fr", "follows": "c10-t2",
+          "question": "Et on peut en avoir combien max en main à la fin du tour ?",
+          "expected_verdict": "5: in Evening, after drawing, discard down to 5 cards.",
+          "expected_confidence": "stated", "source": "own", "tags": ["hand", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "law", "page": 6 }, { "book": "learning", "page": 11 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "si vous avez plus de 5 cartes en main, défaussez-en jusqu’à en avoir 5." }]
+        },
+
+        {
+          "id": "c11-t1", "conversation": "c11", "lang": "fr",
+          "question": "Les chats veulent construire une scierie, il faut que le bois soit dans la même clairière ?",
+          "expected_verdict": "No. The wood can come from the chosen clearing, adjacent ruled clearings, or clearings connected to it through ruled clearings.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "build"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "Ce bois doit être retiré de la clairière choisie, de clairières adjacentes contrôlées, ou de clairières reliées à la clairière choisie par des clairières contrôlées." }]
+        },
+        {
+          "id": "c11-t2", "conversation": "c11", "lang": "fr", "follows": "c11-t1",
+          "question": "Ils peuvent construire là où ils sont pas majoritaires ?",
+          "expected_verdict": "No. The Marquise builds only in a clearing they rule.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "build", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "Choisissez une clairière que vous contrôlez." }]
+        },
+        {
+          "id": "c11-t3", "conversation": "c11", "lang": "fr", "follows": "c11-t2",
+          "question": "Et si la seule case libre de la clairière a une ruine dessus ?",
+          "expected_verdict": "Then they can't build there: a ruin fills the slot, a building needs an open slot, and only a Vagabond exploring can remove a ruin.",
+          "expected_confidence": "stated", "source": "own", "tags": ["build", "ruins", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 2 }, { "book": "learning", "page": 6 }],
+          "quotes": [
+            { "book": "law", "page": 2, "quote": "Vous ne pouvez pas placer de bâtiment dans une clairière sans emplacement libre." },
+            { "book": "law", "page": 2, "quote": "ruines ne peuvent être retirées que par l’action d’exploration d’un Vagabond" }
+          ]
+        },
+        {
+          "id": "c11-t4", "conversation": "c11", "lang": "fr", "follows": "c11-t3",
+          "question": "Je peux recruter deux fois dans le même tour ?",
+          "expected_verdict": "No. The Marquise's Recruit action (1 warrior on each recruiter) can be taken only once per turn.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "Vous ne pouvez effectuer cette action qu’une fois par tour." }]
+        },
+        {
+          "id": "c11-t5", "conversation": "c11", "lang": "fr", "follows": "c11-t4",
+          "question": "Les oiseaux peuvent poser des guerriers dans la clairière de mon donjon ?",
+          "expected_verdict": "No. Only the Marquise can place pieces in the Keep's clearing (other pieces can still move in).",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "keep", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "Seule la Marquise peut placer des pièces dans la clairière où se trouve le jeton du donjon." }]
+        },
+        {
+          "id": "c11-t6", "conversation": "c11", "lang": "fr", "follows": "c11-t5",
+          "question": "Et s'ils me détruisent le donjon ?",
+          "expected_verdict": "The Keep token goes back to the box (it is gone for good); the remover scores 1 VP for an enemy token.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "keep", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "law", "page": 3 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "Si le jeton du donjon est retiré, remettez-le dans la boite." }]
+        },
+        {
+          "id": "c11-t7", "conversation": "c11", "lang": "fr", "follows": "c11-t6",
+          "question": "Le surmenage ça marche comment déjà ?",
+          "expected_verdict": "Overwork: spend a card matching the colour of a clearing with a sawmill to place 1 wood there.",
+          "expected_confidence": "stated", "source": "own", "tags": ["marquise", "context"],
+          "expected_book_pages": [{ "book": "law", "page": 5 }, { "book": "learning", "page": 10 }],
+          "quotes": [{ "book": "law", "page": 5, "quote": "Dépensez 1 carte de la couleur d’une clairière contenant une scierie pour y placer 1 jeton Bois." }]
+        },
+
+        {
+          "id": "c12-t1", "conversation": "c12", "lang": "en",
+          "question": "Two of us hit 30 points at the same time. Who wins?",
+          "expected_verdict": "The player whose turn it is.",
+          "expected_confidence": "stated", "source": "own", "tags": ["victory"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "le joueur dont c’est le tour remporte la partie." }]
+        },
+        {
+          "id": "c12-t2", "conversation": "c12", "lang": "en", "follows": "c12-t1",
+          "question": "Do I score anything for killing warriors?",
+          "expected_verdict": "No, not in general: you score 1 VP for each enemy building or token you remove, not for warriors. (The Vagabond's Infamy against hostile factions is the exception.)",
+          "expected_confidence": "stated", "source": "own", "tags": ["scoring"],
+          "expected_book_pages": [{ "book": "law", "page": 3 }, { "book": "law", "page": 4 }],
+          "quotes": [{ "book": "law", "page": 3, "quote": "Chaque fois que vous retirez un bâtiment ou un jeton adverse, vous gagnez 1 point de victoire." }]
+        },
+        {
+          "id": "c12-t3", "conversation": "c12", "lang": "en", "follows": "c12-t2",
+          "question": "My cats just took 3 hits. Can I lose my sawmill instead of my guys?",
+          "expected_verdict": "No. You choose which pieces to remove, but all your warriors in the clearing must go before any building or token.",
+          "expected_confidence": "stated", "source": "own", "tags": ["battle", "nickname", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 4 }, { "book": "learning", "page": 8 }],
+          "quotes": [{ "book": "law", "page": 4, "quote": "retirer tous ses guerriers avant de pouvoir retirer un de ses bâtiments ou jetons" }]
+        },
+        {
+          "id": "c12-t4", "conversation": "c12", "lang": "en", "follows": "c12-t3",
+          "question": "Can I show my hand to the birds so we plan an attack together?",
+          "expected_verdict": "Only if they clearly ask: players may reveal cards in hand only when clearly asked. Talking and deals are allowed, but deals aren't binding.",
+          "expected_confidence": "stated", "source": "own", "tags": ["golden-rules", "new-page"],
+          "expected_book_pages": [{ "book": "law", "page": 2 }],
+          "quotes": [
+            { "book": "law", "page": 2, "quote": "Les joueurs ne peuvent révéler leurs cartes en main que si cela leur est clairement demandé" },
+            { "book": "law", "page": 2, "quote": "les accords passés n’engagent pas les joueurs." }
+          ]
+        }
+      ]
+    }
+  ]
+}

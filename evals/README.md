@@ -16,6 +16,7 @@ Runs a question set against rulebook PDFs through the same `AckshuallyCore` code
    | Root — Learning to Play | `root-learning.pdf` | contains `root` |
    | Azul | `azul.pdf` | contains `azul` |
    | Dune: Imperium | `dune-imperium.pdf` | contains `dune` |
+   | Root in French, follow-ups (`root-followups.json`) | `root-fr-law.pdf` (La Loi de Root, sha256 `82a1b099…`), `root-fr-learning.pdf` (Apprendre à jouer, `30aa2094…`): the owner's uploads, copied from the server's `RULEBOOK_DIR` | – |
    | Root, several books (`root-sets.json`) | `root-law.pdf`, `root-learning.pdf`, `root-riverfolk-learning.pdf`, `root-underworld-learning.pdf`, `root-marauder-learning.pdf`, `root-homeland-learning.pdf`, `root-clockwork-law.pdf` (Leder Games' resources page) | – |
 
    Missing PDFs are skipped (reported as *skipped*, not failures). PDFs are git-ignored.
@@ -139,6 +140,29 @@ pages (`PageSelectingProvider.oversizeOptions`), as in the app.
 
 The report adds a *Rulebooks sent* table (books, PDF size, excerpt or not, cited pages as "Riverfolk p.4").
 Set: `questions/root-sets.json` (6 questions that need an add-on, each asked with it ticked and unticked).
+
+### Conversations (`questions/root-followups.json`, `engine conv-eval`)
+
+Follow-ups chain by `follows`; a chain is a conversation, asked turn by turn through the engine the way the server
+answers a session (its kept history, the rule index and router, the prompt cache). Each turn has `quotes`
+(`{book, page, quote}`, exact spans of the text layer: `conv-eval check` verifies them, no API calls). The judge
+sees the earlier turns. Each turn records its cost, cache reads and writes, pages sent, fallback, step 1 and quotes
+located (`turns.jsonl`); `report` writes `report.md`, or compares runs.
+
+```sh
+cd Engine
+npm run engine -- conv-eval check                                    # every expected quote on its page
+ANTHROPIC_API_KEY=… npm run engine -- conv-eval run [--model M] [--conv c01,c02] [--max-usd 5]   # → evals/out/<stamp>-conv-…/
+ANTHROPIC_API_KEY=… npm run engine -- conv-eval judge ../evals/out/<run>                         # Sonnet judge, with the conversation
+npm run engine -- conv-eval report ../evals/out/<run> [../evals/out/<other run>…]                # report.md; several → one table
+```
+
+An OpenAI-compatible endpoint (open-weight models, `docs/open-weights-report.md`) runs the same set with
+`--answerer openai --model M --base-url URL --price IN,CACHED,OUT` and `OPENAI_COMPAT_API_KEY` (text path, no PDF
+retry; the page router stays Haiku). Another answerer registers in `answerers` (`Engine/src/convEval.ts`): it gets
+the same `AnswerRequest` (question, kept history, the game index) and streams back the engine's `AnswerEvent`s.
+Book indexes come from `evals/out/prod-index/<sha256>.index.json` when copied from the server (the same index as
+production), else from `evals/out/index-cache/` or are built (Haiku, a few cents a book).
 
 Once the PDFs are in, fill `expected_pages` (and boxes for `az-04..06`) in `questions/m1.json`,
 then re-run; until then the page metric shows TODO.

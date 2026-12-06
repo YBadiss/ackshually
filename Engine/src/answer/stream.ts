@@ -61,6 +61,8 @@ export interface RetrievalInfo {
   strategy?: 'whole_pdf' | 'whole_text' | 'routed' | 'keyword'
   /** The router's call (its own model and cost). */
   route?: { seconds: number; usage: TokenUsage; model: string; pages: number[] } | null
+  /** Every page the request carried (earlier turns' pages included), when the request is an excerpt conversation. */
+  seenPages?: number[]
 }
 
 export type AnswerEvent =
