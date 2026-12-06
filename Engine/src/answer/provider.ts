@@ -43,6 +43,16 @@ export interface ClaudeConfig {
   openai?: OpenAICompatConfig | null
   /** The rulebook index's calls (the page router); default: Claude with `credential`. */
   router?: ClaudeJSONConfig | null
+  /** A cheaper model answers first (`model`); this one takes over, with the same request, when the first answer
+   *  trips one of `on` before its first step is shown: not_covered, inferred, or a quote in step 1 that isn't on
+   *  the page it names. Its retries (wider pages, whole PDF) go to this model too. */
+  escalation?: Escalation | null
+}
+
+export type EscalationTrigger = 'not_covered' | 'inferred' | 'quote'
+export interface Escalation {
+  model: string
+  on: EscalationTrigger[]
 }
 
 export const defaultConfig = (credential: Credential, c: Partial<ClaudeConfig> = {}): ClaudeConfig => ({
@@ -86,6 +96,29 @@ export interface Excerpt {
   note: string
   pdf: Uint8Array | null
   text: string | null
+  /** Text after the pages, outside the cached block (this turn's table-talk note when the pages are a prefix
+   *  shared by every conversation on the books: the whole text). */
+  after?: string
+}
+
+/** A retry after not_covered: its request, and the pages it carries (null: the whole PDF, pages as numbered). */
+interface Fallback {
+  kind: 'wider_text' | 'whole_pdf' | 'wide_pdf' | 'escalate'
+  body: string
+  selection: PageSelection | null
+  /** The model it goes to (default: the configured one). */
+  model?: string
+  /** What sends the answer before it here (default: not_covered). */
+  on?: EscalationTrigger[]
+}
+
+/** `body` with another model (the request is otherwise the same bytes, so that model's cache prefix holds). */
+const withModel = (body: string, model: string): string => {
+  const b = JSON.parse(body) as Record<string, unknown>
+  b.model = model
+  if (fallbackModels.has(model)) b.fallbacks = 'default'
+  else delete b.fallbacks
+  return JSON.stringify(b)
 }
 
 /** An excerpt conversation: one attachment per turn, history first and the question last (null or missing: the
@@ -201,6 +234,21 @@ export class ClaudeProvider {
     return this.config.useFallbacks && fallbackModels.has(this.config.model)
   }
 
+  /** The model retries go to: the escalation's when there is one. */
+  private get retryModel(): string {
+    return this.config.escalation?.model ?? this.config.model
+  }
+
+  /** The escalation (first) and the retries for an answer sent as `body` with pages `sel`. */
+  private chain(body: string, sel: PageSelection | null, retries: Fallback[]): Fallback[] {
+    const e = this.config.escalation
+    const m = this.retryModel
+    const out: Fallback[] = []
+    if (e && e.model !== this.config.model) out.push({ kind: 'escalate', body: withModel(body, e.model), selection: sel, model: e.model, on: e.on })
+    for (const f of retries) out.push({ ...f, body: m === this.config.model ? f.body : withModel(f.body, m), model: m })
+    return out
+  }
+
   // MARK: Request
 
   /** The request for `r`. No plan: the full PDF first, then the conversation (Core's `requestBody(for:)` bytes).
@@ -221,6 +269,7 @@ export class ClaudeProvider {
         })
       }
       if (marked) out[out.length - 1]!.cache_control = cc
+      if (e.after) out.push({ type: 'text', text: e.after })
       return out
     }
     const messages: unknown[] = []
@@ -261,25 +310,25 @@ export class ClaudeProvider {
     return JSON.stringify(body)
   }
 
-  private headers(): Record<string, string> {
+  private headers(model = this.config.model): Record<string, string> {
     const h: Record<string, string> = { 'content-type': 'application/json', 'anthropic-version': '2026-10-21' }
     if (this.config.credential.kind === 'apiKey') h['x-api-key'] = this.config.credential.key
     else h.authorization = `Bearer ${this.config.credential.token}`
-    if (this.useFallbacks) h['anthropic-beta'] = 'server-side-fallback-2026-07-01'
+    if (this.config.useFallbacks && fallbackModels.has(model)) h['anthropic-beta'] = 'server-side-fallback-2026-07-01'
     return h
   }
 
   // MARK: Streaming
 
   /** One streamed request. Breaking out of the loop drops the connection; `usage` holds what was seen. */
-  call(body: string): StreamCall {
+  call(body: string, model = this.config.model): StreamCall {
     const o = this.config.openai
     if (o) {
       const url = `${o.baseURL.replace(/\/+$/, '')}/chat/completions`
       const headers = { 'content-type': 'application/json', authorization: `Bearer ${o.apiKey}` }
       return new StreamCall(url, headers, toChatCompletions(body, this.config.model, o.extraBody), this.config.model, this.config.requestTimeout, new ChatCompletionsAnswerParser(this.config.model))
     }
-    return new StreamCall(`${this.config.baseURL.replace(/\/+$/, '')}/v1/messages`, this.headers(), body, this.config.model, this.config.requestTimeout)
+    return new StreamCall(`${this.config.baseURL.replace(/\/+$/, '')}/v1/messages`, this.headers(model), body, model, this.config.requestTimeout)
   }
 
   /** The answer for `original`: the full PDF, or (page selection, or a document too large to send whole) an
@@ -287,6 +336,12 @@ export class ClaudeProvider {
   async *answer(original: AnswerRequest): AsyncGenerator<AnswerEvent> {
     const r: AnswerRequest = { ...original, pageSelection: effectiveSelection(original) }
     if (r.pageSelection.kind === 'full') {
+      if (this.config.escalation) {
+        const info: RetrievalInfo = { selection: fullSelection(0), representation: 'pdf', excerptBytes: r.pdf.length, prepareSeconds: 0, fellBackToFullDocument: false, fallbackAfterSeconds: null, discardedUsage: null, remappedPages: 0 }
+        const body = this.requestBody(r)
+        yield* this.excerptStream(body, null, r.rulebook ?? null, info, performance.now(), this.chain(body, null, []))
+        return
+      }
       yield* this.call(this.requestBody(r)).events()
       return
     }
@@ -390,22 +445,27 @@ export class ClaudeProvider {
       return
     }
     // The retry puts the full PDF first (as the full layout does): every retry on the book shares that prefix.
-    yield* this.excerptStream(this.requestBody(r, plan), plan.seen, book, info, start, options.fallbackOnNotCovered ? this.requestBody(r) : null)
+    const body = this.requestBody(r, plan)
+    yield* this.excerptStream(body, plan.seen, book, info, start, this.chain(body, plan.seen, options.fallbackOnNotCovered ? [{ kind: 'whole_pdf', body: this.requestBody(r), selection: null }] : []))
   }
 
-  /** The excerpt's answer with evidence pages mapped back; when it says not_covered (and `fallbackBody` is
-   *  given), dropped as soon as that streams and asked again with `fallbackBody`. */
+  /** The excerpt's answer with evidence pages mapped back; when it says not_covered and `fallbacks` remain,
+   *  dropped as soon as that streams and asked again with the next one (a wider excerpt, then the whole PDF:
+   *  `selection` null). The usage of dropped attempts is added to the answer's. */
   private async *excerptStream(
     body: string,
-    sel: PageSelection,
+    sel: PageSelection | null,
     book: RulebookIndex | null,
     info: RetrievalInfo,
     start: number,
-    fallbackBody: string | null,
-    fallbackSelection: PageSelection | null = null,
+    fallbacks: Fallback[],
+    carried: TokenUsage | null = null,
+    firstTokenSent = false,
+    model = this.config.model,
   ): AsyncGenerator<AnswerEvent> {
     const resolved = new Map<string, number>()
     const page = (e: Evidence): number => {
+      if (!sel) return e.page
       const key = `${e.page}|${e.quote ?? ''}`
       let p = resolved.get(key)
       if (p === undefined) {
@@ -423,39 +483,72 @@ export class ClaudeProvider {
       return e
     }
 
-    const fallback = fallbackBody !== null
+    const fallback = fallbacks.length > 0
+    // What drops this answer for the next attempt: not_covered for a retry; the escalation's triggers for it.
+    const triggers = new Set<EscalationTrigger>(fallbacks[0]?.on ?? ['not_covered'])
     const held: AnswerEvent[] = []
     let decided = !fallback
     let notCovered = false
-    let sentFirstToken = false
-    const first = this.call(body)
+    let reason: EscalationTrigger = 'not_covered'
+    let sentFirstToken = firstTokenSent
+    // A quote that isn't on the page it names (nor on another page sent: the excerpt's page numbers are
+    // remapped) means the answer may be made up: the stronger model takes over.
+    const quoteMissing = (st: Step): boolean =>
+      !!book && st.evidence.some((x) => !!x.quote && book.matcher.match(x.quote, x.page).kind === 'not_matched')
+    const first = this.call(body, model)
     for await (const raw of first.events()) {
       let e = remap(raw)
+      if (e.type === 'step' && e.index === 0 && !decided && triggers.has('quote') && quoteMissing(e.step)) {
+        notCovered = true
+        reason = 'quote'
+        break
+      }
       if (e.type === 'completed') {
         const res = { ...e.result }
         if (res.answer) {
           const a: Answer = res.answer
-          info.remappedPages = a.steps.flatMap((s) => s.evidence).filter((x) => page(x) !== x.page).length
+          if (!carried) info.remappedPages = a.steps.flatMap((s) => s.evidence).filter((x) => page(x) !== x.page).length
           res.answer = { ...a, steps: a.steps.map(remapStep), branches: a.branches.map(remapBranch) }
         }
-        if (res.answer?.confidence === 'not_covered' && fallback && !decided) {
-          notCovered = true
-          break
+        if (res.answer && fallback && !decided) {
+          const c = res.answer.confidence
+          const t: EscalationTrigger | null =
+            c === 'not_covered' && triggers.has('not_covered') ? 'not_covered'
+            : c === 'inferred' && triggers.has('inferred') ? 'inferred'
+            : triggers.has('quote') && res.answer.steps[0] && quoteMissing(res.answer.steps[0]) ? 'quote'
+            : null
+          if (t) {
+            notCovered = true
+            reason = t
+            break
+          }
         }
+        if (info.attempts?.length) info.attempts = [...info.attempts, { model, usage: res.usage, kind: info.fallbacks?.at(-1) ?? 'first', dropped: null }]
+        if (carried) res.usage = addUsage(res.usage, carried)
         res.retrieval = { ...info }
         e = { type: 'completed', result: res }
       }
       if (e.type === 'first_token') {
+        if (!sentFirstToken) yield e
         sentFirstToken = true
-        yield e
         continue
       }
       if (!decided) {
         if (e.type === 'confidence') {
-          if (e.confidence === 'not_covered') {
+          const t: EscalationTrigger | null = e.confidence === 'not_covered' && triggers.has('not_covered') ? 'not_covered' : e.confidence === 'inferred' && triggers.has('inferred') ? 'inferred' : null
+          if (t) {
             notCovered = true
+            reason = t
             break
           }
+          // The quote check waits for step 1; otherwise the answer is decided now.
+          if (triggers.has('quote')) held.push(e)
+          else {
+            decided = true
+            yield* held.splice(0)
+            yield e
+          }
+        } else if (e.type === 'step' && e.index === 0) {
           decided = true
           yield* held.splice(0)
           yield e
@@ -472,37 +565,16 @@ export class ClaudeProvider {
     }
     if (!notCovered) return
 
-    // The excerpt did not settle it: re-ask with the full PDF (or the wider excerpt given).
-    const usage1: TokenUsage = first.usage
-    info.fellBackToFullDocument = fallbackSelection === null
-    info.fallbackAfterSeconds = (performance.now() - start) / 1000
-    info.discardedUsage = usage1
-    const fsel = fallbackSelection
-    const fpage = (e: Evidence): number => (fsel && book ? book.resolvePage(e, fsel) : fsel ? resolveModelPage(fsel, e.page) : e.page)
-    const fmap = (e: AnswerEvent): AnswerEvent => {
-      if (!fsel) return e
-      if (e.type === 'evidence') return { ...e, evidence: { ...e.evidence, page: fpage(e.evidence) } }
-      if (e.type === 'step') return { ...e, step: mapEvidence(e.step, (x) => ({ ...x, page: fpage(x) })) }
-      if (e.type === 'branch') return { ...e, branch: { ...e.branch, steps: e.branch.steps.map((st) => mapEvidence(st, (x) => ({ ...x, page: fpage(x) }))) } }
-      return e
-    }
-    for await (const raw of this.call(fallbackBody!).events()) {
-      let e = fmap(raw)
-      if (e.type === 'completed' && fsel && e.result.answer) {
-        const a = e.result.answer
-        e = { ...e, result: { ...e.result, answer: { ...a, steps: a.steps.map((st) => mapEvidence(st, (x) => ({ ...x, page: fpage(x) }))), branches: a.branches.map((b) => ({ ...b, steps: b.steps.map((st) => mapEvidence(st, (x) => ({ ...x, page: fpage(x) }))) })) } } }
-      }
-      if (e.type === 'first_token') {
-        if (!sentFirstToken) {
-          sentFirstToken = true
-          yield e
-        }
-      } else if (e.type === 'completed') {
-        yield { type: 'completed', result: { ...e.result, usage: addUsage(e.result.usage, usage1), retrieval: { ...info } } }
-      } else {
-        yield e
-      }
-    }
+    // Not settled: re-ask with the next fallback.
+    const [next, ...rest] = fallbacks
+    const used = carried ? addUsage(carried, first.usage) : first.usage
+    info.attempts = [...(info.attempts ?? []), { model, usage: first.usage, kind: info.attempts?.length ? info.fallbacks?.at(-1) ?? 'first' : 'first', dropped: reason }]
+    if (next!.kind === 'escalate') info.escalations = [...(info.escalations ?? []), { from: model, to: next!.model!, reason, afterSeconds: (performance.now() - start) / 1000 }]
+    else info.fallbackAfterSeconds ??= (performance.now() - start) / 1000
+    info.discardedUsage = used
+    info.fallbacks = [...(info.fallbacks ?? []), next!.kind]
+    info.fellBackToFullDocument = next!.kind === 'whole_pdf'
+    yield* this.excerptStream(next!.body, next!.selection, book, info, start, rest, used, sentFirstToken, next!.model ?? this.config.model)
   }
 
   // MARK: Rulebook index (docs/index-report.md)
@@ -538,6 +610,11 @@ export class ClaudeProvider {
         remappedPages: 0,
         strategy: 'whole_pdf',
         route: null,
+      }
+      if (this.config.escalation) {
+        const body = this.requestBody(r)
+        yield* this.excerptStream(body, null, r.rulebook ?? (await this.rulebooks.get(r.pdf)), info, performance.now(), this.chain(body, null, []))
+        return
       }
       for await (const e of this.call(this.requestBody(r)).events()) yield e.type === 'completed' ? { ...e, result: { ...e.result, retrieval: info } } : e
       return
@@ -590,6 +667,12 @@ export class ClaudeProvider {
       const m = gi.matches(q)
       return m.length ? ` Table talk in the question: ${m.map((t) => `"${t.said}" = ${t.means}`).join('; ')}.` : ''
     }
+    // Next to a follow-up's question. With pages of text between the turns, the model lost who was acting: after "can
+    // the cats move…?", "and if it's a tie with the birds?" was answered for the birds (evals/results, 2026-12-06).
+    const followUp =
+      'This is a follow-up to the question just before it. Keep that situation (who is acting, what they are trying ' +
+      'to do, where, against whom) and change only what the follow-up changes; "they", "them", "it" are whoever was ' +
+      'just discussed.'
     const textNote = " The excerpt is the pages' text, with notes on what their pictures show; quote the page text, not the notes."
     const selection: PageSelection = { pages, pageCount: n, ranked, pinned: citedPages(r.history).filter((p) => p <= n), confidence: 1, isFullDocument: false, reason: null }
     const part = (p: number[]): PageSelection => ({ ...selection, pages: p })
@@ -599,22 +682,24 @@ export class ClaudeProvider {
       sofar = uniqueSorted([...sofar, ...p])
       const sel = part(p)
       let note: string
-      if (i === 0) {
-        note =
-          (sofar.length === n && whole
-            ? `The attached text is the full text of the rulebook "${title}", page by page, with notes on what each ` +
-              "page's pictures show. In evidence, cite the page numbers given in the === headers, and quote the page text " +
-              '(not the picture notes). If the rulebook does not settle the question, set confidence to "not_covered".'
-            : excerptNote(sel, title, o.fallbackOnNotCovered) + textNote) +
-          voice +
-          talk(questions[i]!)
+      if (i === 0 && whole) {
+        // The same bytes for every conversation on these books (the question's table talk comes after the cached
+        // block): one cache write serves them all.
+        const note =
+          `The attached text is the full text of the rulebook "${title}", page by page, with notes on what each ` +
+          "page's pictures show. In evidence, cite the page numbers given in the === headers, and quote the page text " +
+          '(not the picture notes). If the rulebook does not settle the question, set confidence to "not_covered".' +
+          voice
+        return { selection: sel, note, pdf: null, text: gi.excerptText(p, title), after: talk(questions[i]!).trim() || undefined }
+      } else if (i === 0) {
+        note = excerptNote(sel, title, o.fallbackOnNotCovered) + textNote + voice + talk(questions[i]!)
       } else if (p.length) {
-        note = addedPagesNote(sel, sofar, title, o.fallbackOnNotCovered) + textNote + talk(questions[i]!)
+        note = addedPagesNote(sel, sofar, title, o.fallbackOnNotCovered) + textNote
       } else {
-        note = talk(questions[i]!).trim()
-        if (!note) return null
+        return { selection: sel, note: followUp + talk(questions[i]!), pdf: null, text: null }
       }
-      return { selection: sel, note, pdf: null, text: p.length ? gi.excerptText(p, title) : null }
+      const after = i === 0 ? undefined : followUp + talk(questions[i]!)
+      return { selection: sel, note, pdf: null, text: gi.excerptText(p, title), after }
     })
     const plan: ConversationPlan = { attachments, seen: part(seen) }
     const info: RetrievalInfo = {
@@ -630,20 +715,40 @@ export class ClaudeProvider {
       route,
       seenPages: seen,
     }
-    let fallbackBody: string | null = null
-    let fallbackSelection: PageSelection | null = null
+    const fallbacks: Fallback[] = []
     if (o.fallbackOnNotCovered) {
-      if (!isOversize(r)) {
+      // First, when the pages were picked: more of them as text, added to this question, so the conversation
+      // before it is still read from the cache (the whole PDF was a cold 150k-token write).
+      const before = uniqueSorted(added.slice(0, -1).flat())
+      if (!whole && o.widerRetryPages > seen.length) {
+        const wide = uniqueSorted([...seen, ...routed, ...ranked].filter((p, i, a) => a.indexOf(p) === i).slice(0, o.widerRetryPages))
+        const extra = wide.filter((p) => !before.includes(p))
+        if (wide.length > seen.length) {
+          const sel = part(extra)
+          const note =
+            (before.length ? addedPagesNote(sel, wide, title, true) : excerptNote(sel, title, true)) +
+            textNote +
+            (before.length ? '' : voice)
+          const after = ((r.history.length ? followUp : '') + talk(r.question)).trim() || undefined
+          const last: Excerpt = { selection: sel, note, pdf: null, text: gi.excerptText(extra, title), after }
+          fallbacks.push({ kind: 'wider_text', body: this.requestBody(r, { attachments: [...attachments.slice(0, -1), last], seen: part(wide) }), selection: part(wide) })
+        }
+      }
+      if (!isOversize(r) && !whole) {
         // The full PDF first: every retry on the book shares that prefix, whatever the conversation.
-        fallbackBody = this.requestBody(r)
+        fallbacks.push({ kind: 'whole_pdf', body: this.requestBody(r), selection: null })
       } else {
-        const wide = [...new Set([...seen, ...ranked])].slice(0, Math.max(o.fallbackPages, seen.length)).sort((a, b) => a - b)
-        fallbackSelection = { ...selection, pages: wide }
-        const pdf = await book.excerptPDF(fallbackSelection)
-        fallbackBody = this.requestBody(r, { selection: fallbackSelection, note: book.excerptNote(fallbackSelection, title, false), pdf, text: null })
+        // The model had the whole text: only pictures can add something, so the likeliest pages as PDF.
+        const wide = whole
+          ? uniqueSorted(ranked.slice(0, o.figurePages))
+          : [...new Set([...seen, ...ranked])].slice(0, Math.max(o.fallbackPages, seen.length)).sort((a, b) => a - b)
+        const fsel = { ...selection, pages: wide }
+        const pdf = wide.length ? await book.excerptPDF(fsel) : null
+        if (pdf) fallbacks.push({ kind: 'wide_pdf', body: this.requestBody(r, { selection: fsel, note: book.excerptNote(fsel, title, false), pdf, text: null }), selection: fsel })
       }
     }
-    yield* this.excerptStream(this.requestBody(r, plan), plan.seen, book, info, start, fallbackBody, fallbackSelection)
+    const body = this.requestBody(r, plan)
+    yield* this.excerptStream(body, plan.seen, book, info, start, this.chain(body, plan.seen, fallbacks))
   }
 }
 

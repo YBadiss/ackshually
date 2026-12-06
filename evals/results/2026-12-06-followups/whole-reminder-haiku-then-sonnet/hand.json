@@ -1,0 +1,6 @@
+{
+ "c08-t4": {
+  "label": "partially_correct",
+  "note": "Verdict says one item per service; it is one per warrior of the cost (the judge passed it)"
+ }
+}

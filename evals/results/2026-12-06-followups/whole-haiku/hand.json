@@ -1,0 +1,22 @@
+{
+ "c01-t2": {
+  "label": "incorrect",
+  "note": "Answered for the birds (not judged)"
+ },
+ "c01-t3": {
+  "label": "correct",
+  "note": "not judged"
+ },
+ "c01-t4": {
+  "label": "correct",
+  "note": "not judged"
+ },
+ "c01-t5": {
+  "label": "partially_correct",
+  "note": "Says the Keep must be in the battle clearing (not judged)"
+ },
+ "c07-t3": {
+  "label": "correct",
+  "note": "The Builder is in the assumptions"
+ }
+}

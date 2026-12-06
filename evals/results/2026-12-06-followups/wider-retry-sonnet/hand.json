@@ -1,0 +1,10 @@
+{
+ "c01-t2": {
+  "label": "partially_correct",
+  "note": "Verdict says \"Oui\" while the steps say the move is impossible (the judge passed it)"
+ },
+ "c12-t4": {
+  "label": "correct",
+  "note": "The rule is quoted; no one asked to see the hand"
+ }
+}

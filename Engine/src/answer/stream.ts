@@ -61,6 +61,14 @@ export interface RetrievalInfo {
   strategy?: 'whole_pdf' | 'whole_text' | 'routed' | 'keyword'
   /** The router's call (its own model and cost). */
   route?: { seconds: number; usage: TokenUsage; model: string; pages: number[] } | null
+  /** The retries a not_covered answer took, in order (`wider_text`: more pages as text after the conversation;
+   *  `whole_pdf`: the whole book as PDF; `wide_pdf`: a wider PDF excerpt of a book too large to send). */
+  fallbacks?: ('wider_text' | 'whole_pdf' | 'wide_pdf' | 'escalate')[]
+  /** When an answer took several requests: each one's model and tokens (for the cost: models differ), and why it
+   *  was dropped (null: the one shown). */
+  attempts?: { model: string; usage: TokenUsage; kind: string; dropped: string | null }[]
+  /** Escalations to the stronger model. */
+  escalations?: { from: string; to: string; reason: string; afterSeconds: number }[]
   /** Every page the request carried (earlier turns' pages included), when the request is an excerpt conversation. */
   seenPages?: number[]
 }

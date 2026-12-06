@@ -241,7 +241,8 @@ export const defaultSelectionOptions = (o: Partial<PageSelectionOptions> = {}): 
 /** Answers through the rulebook index (docs/index-report.md): the whole text when the books are short, else the
  *  pages the router picks (plus BM25's best), as text with figure notes; a PDF retry when that says not_covered. */
 export interface IndexAnswerOptions {
-  /** Books whose text (and figure notes) is at most this many tokens go whole, as text (cached). */
+  /** Books whose text (and figure notes) is at most this many tokens go whole, as text: one cached block, shared
+   *  by every conversation on them, no router, no missed page. */
   wholeTextTokens: number
   /** Pages the router may pick. */
   routedPages: number
@@ -251,17 +252,24 @@ export interface IndexAnswerOptions {
   fallbackOnNotCovered: boolean
   /** Pages of that wider excerpt, at most. */
   fallbackPages: number
+  /** On not_covered, before the PDF: the pages sent so far widened to this many, as text added to the question
+   *  (the conversation before it stays cached). 0: straight to the PDF. */
+  widerRetryPages: number
+  /** The same, when the whole text was sent: this many pages as PDF, for their pictures. */
+  figurePages: number
   /** One book that can be sent whole goes as the PDF (images and layout), not as text. On by default: as text,
    *  Root's "can my guys walk from a spot the cats own…" was read as asked by the cats, every time (index report). */
   singleBookAsPDF: boolean
 }
 
 export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexAnswerOptions => ({
-  wholeTextTokens: 20_000,
+  wholeTextTokens: 90_000,
   routedPages: 5,
   keywordPages: 2,
   fallbackOnNotCovered: true,
   fallbackPages: 12,
+  widerRetryPages: 28,
+  figurePages: 6,
   singleBookAsPDF: true,
   ...o,
 })

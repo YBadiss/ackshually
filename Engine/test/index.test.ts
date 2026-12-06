@@ -20,14 +20,17 @@ let upstream: Server
 let baseURL = ''
 let bodies: Record<string, any>[] = []
 let confidence = 'stated'
+/** Confidences for the next answers, in order (then `confidence`). */
+let script: string[] = []
+let quote = 'at the end of your turn you must discard all unused energy'
 let routed = [3]
 
 const answerSSE = (): string => {
   const text = JSON.stringify({
     restated_question: 'Q?',
     verdict: 'V.',
-    confidence,
-    steps: [{ title: 'Rule', text: 'T', evidence: [{ page: 3, quote: 'at the end of your turn you must discard all unused energy', box: null }] }],
+    confidence: script.shift() ?? confidence,
+    steps: [{ title: 'Rule', text: 'T', evidence: [{ page: 3, quote, box: null }] }],
     branches: [],
     assumptions: [],
     needs_web: false,
@@ -68,6 +71,8 @@ after(() => upstream.close())
 beforeEach(() => {
   bodies = []
   confidence = 'stated'
+  script = []
+  quote = 'at the end of your turn you must discard all unused energy'
   routed = [3]
 })
 
@@ -87,7 +92,7 @@ async function run(provider: ClaudeProvider, rb: RulebookIndex, gi: GameIndex, w
     documentTitle: 'Power Plant Rush',
     question: 'Do I keep my juice at the end of my turn?',
     history: [],
-    pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false }) },
+    pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false, widerRetryPages: 0 }) },
     rulebook: rb,
     index: gi,
   })) events.push(e)
@@ -213,4 +218,109 @@ test('routed conversation after a restart (no memory): one rebuild, then the pre
   routed = [2]
   const third = await ask(fresh, 'Can I own a fourth plant?', [...h, { question: 'And with a Battery?', answer: null, rawAssistantText: '{"verdict":"2"}' }])
   assert.equal(JSON.stringify(third.messages.slice(0, second.messages.length)), JSON.stringify(second.messages))
+})
+
+const textOf = (body: Record<string, any>): string => body.messages.map((m: any) => (typeof m.content === 'string' ? m.content : m.content.map((c: { text?: string }) => c.text ?? '').join('\n'))).join('\n')
+
+test('whole text: the books are one cached block, the same for every conversation (table talk comes after it)', async () => {
+  const { rb, gi, provider } = await setup()
+  const ask = async (question: string) => {
+    bodies = []
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 20_000, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) void _
+    return bodies.find((b) => b.stream)!
+  }
+  const a = (await ask('Do I keep my juice at the end of my turn?')).messages[0].content as Record<string, unknown>[]
+  const b = (await ask('How many plants can I own?')).messages[0].content as Record<string, unknown>[]
+  const cached = (c: Record<string, unknown>[]) => c.slice(0, c.findIndex((x) => x.cache_control) + 1)
+  assert.ok(cached(a).length > 0)
+  assert.equal(JSON.stringify(cached(a)), JSON.stringify(cached(b)))
+  assert.match(String(a[cached(a).length]!.text), /"juice" = energy/)
+})
+
+test('not_covered from the whole text: a few pages as PDF for their pictures, never the whole book', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  script = ['not_covered', 'not_covered']
+  const events: AnswerEvent[] = []
+  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my energy?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: false, figurePages: 1 }) }, rulebook: rb, index: gi })) events.push(e)
+  const answers = bodies.filter((b) => b.stream)
+  assert.equal(answers.length, 2)
+  const doc = answers[1]!.messages[0].content.find((c: { type: string }) => c.type === 'document')
+  assert.ok(doc && doc.source.data.length < Buffer.from(pdf).toString('base64').length)
+  const done = events.find((e) => e.type === 'completed')
+  assert.ok(done?.type === 'completed')
+  assert.deepEqual(done.result.retrieval?.fallbacks, ['wide_pdf'])
+  assert.equal(done.result.retrieval?.fellBackToFullDocument, false)
+  assert.equal(done.result.answer?.confidence, 'not_covered')
+})
+
+test('a follow-up carries the reminder to keep the situation, next to its question', async () => {
+  const { rb, gi, provider } = await setup()
+  for (const wholeTextTokens of [0, 20_000]) {
+    bodies = []
+    const history = [{ question: 'Can I buy a plant?', answer: null, rawAssistantText: '{}' }]
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'And two?', history, pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) void _
+    const [first, , last] = bodies.find((b) => b.stream)!.messages
+    assert.match(last.content.at(-2).text, /^This is a follow-up/)
+    assert.doesNotMatch(JSON.stringify(first), /This is a follow-up/)
+  }
+})
+
+test('not_covered: first more pages as text after the conversation, then the PDF', async () => {
+  const { rb, gi, provider } = await setup()
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, keywordPages: 0, widerRetryPages: 4 })
+  const ask = async () => {
+    bodies = []
+    const events: AnswerEvent[] = []
+    for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my juice?', history: [], pageSelection: { kind: 'index', options }, rulebook: rb, index: gi })) events.push(e)
+    const done = events.find((e) => e.type === 'completed')
+    assert.ok(done?.type === 'completed')
+    return { answers: bodies.filter((b) => b.stream), result: done.result, events }
+  }
+  script = ['not_covered', 'stated']
+  const one = await ask()
+  assert.equal(one.answers.length, 2)
+  assert.ok(one.answers.every((b) => b.messages[0].content.every((c: { type: string }) => c.type === 'text')), 'no PDF')
+  assert.match(textOf(one.answers[1]!), /=== Rulebook page 1 ===/)
+  assert.deepEqual(one.result.retrieval?.fallbacks, ['wider_text'])
+  assert.deepEqual(one.result.retrieval?.selection.pages, [3])
+  assert.equal(one.events.filter((e) => e.type === 'verdict').length, 1)
+
+  script = ['not_covered', 'not_covered', 'stated']
+  const two = await ask()
+  assert.equal(two.answers.length, 3)
+  assert.ok(two.answers[2]!.messages[0].content.some((c: { type: string }) => c.type === 'document'))
+  assert.deepEqual(two.result.retrieval?.fallbacks, ['wider_text', 'whole_pdf'])
+  assert.equal(two.result.retrieval?.fellBackToFullDocument, true)
+})
+
+test('escalation: the cheap model answers; a quote not on its page sends the same request to the stronger model', async () => {
+  const { rb, gi } = await setup()
+  const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'k' }, { baseURL, model: 'claude-haiku-5-5', escalation: { model: 'claude-sonnet-5-5', on: ['not_covered', 'quote'] } }))
+  const ask = async () => {
+    bodies = []
+    const events: AnswerEvent[] = []
+    for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my juice?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) events.push(e)
+    const done = events.find((e) => e.type === 'completed')
+    assert.ok(done?.type === 'completed')
+    return { answers: bodies.filter((b) => b.stream), result: done.result, events }
+  }
+  const ok = await ask()
+  assert.deepEqual(ok.answers.map((b) => b.model), ['claude-haiku-5-5'])
+  assert.equal(ok.result.retrieval?.escalations, undefined)
+
+  quote = 'players may trade plants freely with each other at any time'
+  const esc = await ask()
+  assert.deepEqual(esc.answers.map((b) => b.model), ['claude-haiku-5-5', 'claude-sonnet-5-5'])
+  assert.equal(JSON.stringify(esc.answers[1]!.messages), JSON.stringify(esc.answers[0]!.messages))
+  assert.equal(esc.result.retrieval?.escalations?.[0]?.reason, 'quote')
+  assert.deepEqual(esc.result.retrieval?.attempts?.map((a) => [a.model, a.dropped]), [['claude-haiku-5-5', 'quote'], ['claude-sonnet-5-5', null]])
+  assert.equal(esc.events.filter((e) => e.type === 'verdict').length, 1)
+
+  quote = 'at the end of your turn you must discard all unused energy'
+  script = ['not_covered']
+  const nc = await ask()
+  assert.equal(nc.result.retrieval?.escalations?.[0]?.reason, 'not_covered')
+  // The stronger model's own retry (the PDF) comes only if it says not_covered too.
+  assert.equal(nc.answers.length, 2)
 })

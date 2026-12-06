@@ -70,11 +70,12 @@ export class GameIndex {
     return this.rulebook.pageCount
   }
 
-  /** Text layer plus figure notes, every page: what the whole-text answer reads (~4 characters a token). */
+  /** Text layer plus figure notes, every page: what the whole-text answer reads. ~2.2 characters a token, measured
+   *  on rulebooks (French 2.2, English 2.5–3.2): the high side. */
   get textTokens(): number {
     let n = 0
     for (let i = 0; i < this.pageCount; i++) n += this.rulebook.pageTexts[i]!.length + this.figures[i]!.join(' ').length
-    return Math.round(n / 4)
+    return Math.round(n / 2.2)
   }
 
   /** The books and their page topics, one line a page: the router's (cached) view of the game. */

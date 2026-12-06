@@ -636,7 +636,7 @@ export class EngineRoutes {
       b.pages === 'auto'
         ? { kind: 'automatic', options: defaultSelectionOptions() }
         : index
-          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: !c.indexWholeText }) }
+          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: !c.indexWholeText, wholeTextTokens: c.indexWholeTokens }) }
           : { kind: 'full' }
     timing.indexMs = Date.now() - started - timing.documentMs! - timing.readMs!
     const events = this.provider(model).answer({
