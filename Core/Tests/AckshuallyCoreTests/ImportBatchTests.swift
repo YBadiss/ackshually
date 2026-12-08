@@ -39,7 +39,7 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertEqual(b.groups[2].books.first?.role, .core, "a file without a suggestion is its own game")
         XCTAssertEqual(b.skipped.map(\.fileName), ["score.pdf"])
         XCTAssertEqual(b.bookCount, 5)
-        XCTAssertEqual(b.newGameCount, 2)
+        XCTAssertEqual(b.groups.filter(\.isNew).count, 2)
         XCTAssertEqual(Set(b.fileNames).count, 6)
     }
 

@@ -87,7 +87,6 @@ public struct ImportBatch: Sendable, Equatable {
     public var fileNames: [String] { (sorting + groups.flatMap(\.books) + skipped).map(\.fileName) }
     /// Books that Add would add.
     public var bookCount: Int { groups.reduce(0) { $0 + $1.books.count } }
-    public var newGameCount: Int { groups.filter(\.isNew).count }
 
     public func group(_ id: String) -> Group? { groups.first { $0.id == id } }
     public func group(containing fileName: String) -> Group? { groups.first { $0.books.contains { $0.fileName == fileName } } }

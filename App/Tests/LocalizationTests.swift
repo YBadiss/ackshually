@@ -1,5 +1,4 @@
 import XCTest
-import AckshuallyCore
 @testable import Ackshually
 
 /// The String Catalog as the app resolves it (#102): French is in the bundle, plurals pick the right variant in both

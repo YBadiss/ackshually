@@ -7,7 +7,6 @@ import AckshuallyCore
 /// Settings' too.
 struct AdminSection: View {
     var content: AdminContent
-    var actions: AdminActions
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
@@ -73,22 +72,22 @@ struct AdminSection: View {
 
 #Preview("Admin") {
     NavigationStack {
-        Form { AdminSection(content: AdminContent(usage: Fixtures.adminUsage), actions: AdminActions()) }
+        Form { AdminSection(content: AdminContent(usage: Fixtures.adminUsage)) }
     }
     .themed()
 }
 #Preview("Loading, then failed") {
     NavigationStack {
         Form {
-            AdminSection(content: AdminContent(isLoading: true), actions: AdminActions())
-            AdminSection(content: AdminContent(error: "Couldn't reach the server."), actions: AdminActions())
+            AdminSection(content: AdminContent(isLoading: true))
+            AdminSection(content: AdminContent(error: "Couldn't reach the server."))
         }
     }
     .themed()
 }
 #Preview("Admin, dark, AX5") {
     NavigationStack {
-        Form { AdminSection(content: AdminContent(usage: Fixtures.adminUsage), actions: AdminActions()) }
+        Form { AdminSection(content: AdminContent(usage: Fixtures.adminUsage)) }
     }
     .themed()
     .preferredColorScheme(.dark)

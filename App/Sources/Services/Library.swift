@@ -20,9 +20,6 @@ final class LoadedRulebook: @unchecked Sendable {
     /// The books in play, each on its own: what the server's engine is sent (it joins them itself, the same way,
     /// so its page numbers are this document's).
     let sources: [RulebookSource]
-    /// Page index for documents too large to send whole (page selection needs it on every question);
-    /// nil otherwise (the provider never parses the PDF then).
-    let index: RulebookIndex?
     /// What this document was built from (`Library.signature`): a game whose books, ticks or names changed
     /// since needs a new one.
     let signature: String
@@ -41,8 +38,6 @@ final class LoadedRulebook: @unchecked Sendable {
         self.matcher = QuoteMatcher(document: matcherDoc)
         self.contents = contents
         self.fileNames = fileNames
-        // Its own PDFDocument: PDFKit documents aren't thread-safe, and matching and page selection run apart.
-        index = data.count > ClaudeProvider.maxDocumentBytes ? RulebookIndex(data: data) : nil
     }
 
     /// One PDF on its own (launch arguments, fixtures): titled from the file.

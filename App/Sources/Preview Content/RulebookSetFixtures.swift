@@ -52,12 +52,4 @@ extension Fixtures {
         if let card { m.navigator.selectStep(card) }
         return m
     }
-
-    static let headerSet = HeaderContent(state: .answered, question: solarAnswer.restatedQuestion, verdict: solarAnswer.verdict,
-                                         confidence: .stated, pages: bookPages)
-
-    static let cardWithBook: StepCardContent = .step(number: 2, title: "Solar overrides it",
-                                                     pages: [PageReference(book: "Solar Expansion", page: 2),
-                                                             PageReference(book: "Power Plant Rush", page: 3)],
-                                                     text: solarAnswer.steps[1].text, figure: false)
 }

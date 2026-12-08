@@ -31,7 +31,7 @@ final class LibraryLayoutTests: XCTestCase {
         library.navigationPath = [.game(id: id)]
         library.startSession(id)
         library.navigationPath = []
-        XCTAssertFalse(library.playing.isEmpty, "a session is on")
+        XCTAssertNotNil(library.sessions.ongoing(id), "a session is on")
 
         let h = await screen(library)
         let settings = try XCTUnwrap(h.frame("settings"))

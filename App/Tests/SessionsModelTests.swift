@@ -83,15 +83,12 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertEqual(library.sessions.log(id).past.first?.id, s.id)
         XCTAssertTrue(v.session.isReadOnly)
         XCTAssertFalse(v.session.canFollowUp)
-        XCTAssertTrue(library.playing.isEmpty, "no longer in My Games' Playing section")
     }
 
-    func testPlayingSectionListsOngoingSessionsAndResumesInOneTap() throws {
+    func testOpeningAnOngoingSessionFromMyGamesPutsItsGamePageUnderIt() throws {
         try start()
         let s = try XCTUnwrap(ongoing)
         library.navigationPath = []
-        XCTAssertEqual(library.playing.map(\.gameID), [id])
-        XCTAssertEqual(library.playing.first?.detail, "\(s.dayLabel()) · No questions yet")
         library.open(id, s.id)
         XCTAssertEqual(library.path, [page, .session(gameID: id, id: s.id)], "the game page sits under it, for Back")
         XCTAssertNotNil(library.current)
@@ -230,7 +227,6 @@ final class SessionsModelTests: XCTestCase {
         await launching.load()
         XCTAssertEqual(launching.games.map(\.id), [id])
         XCTAssertTrue(launching.sessions.logs.isEmpty)
-        XCTAssertTrue(launching.playing.isEmpty)
     }
 
     func testExportCarriesTheGameAndItsSessions() async throws {

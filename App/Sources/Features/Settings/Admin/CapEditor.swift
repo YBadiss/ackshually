@@ -7,8 +7,6 @@ struct CapEditor: View {
     var title: String
     /// What the cap is for, under the field.
     var footer: String
-    /// The current cap.
-    var capUSD: Double
     /// The cap is its own (else Use Default is off).
     var isOverride: Bool
     /// What Use Default goes back to.
@@ -30,7 +28,6 @@ struct CapEditor: View {
          label: String? = nil, onSave: @escaping (String, Double?) async -> Bool) {
         self.title = title
         self.footer = footer
-        self.capUSD = capUSD
         self.isOverride = isOverride
         self.defaultUSD = defaultUSD
         self.maxUSD = maxUSD
