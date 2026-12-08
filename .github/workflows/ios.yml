@@ -11,49 +11,19 @@ on:
 permissions:
   contents: read
 
-# Branch pushes (this repo's own code) run on the owner's Namespace runners (profile ackshually-macos: 6 vCPU
-# M4, macOS 27.2, Xcode 27.2, cache volume); fork pull requests never do, they stay on GitHub's free runners.
-# TestFlight, Build cache and the What changed job stay on GitHub.
-env:
-  CACHE_MODE: ${{ github.event_name == 'pull_request' && 'restore' || 'namespace' }}
-
 defaults:
   run:
     shell: bash # -eo pipefail: a failing xcodebuild fails the step even when piped
 
-# A newer push to the same branch replaces the run in progress.
+# A newer run on the same branch replaces the one in progress.
 concurrency:
-  group: ios-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  group: ios-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
-  # Does this branch change the app itself? Core-only changes skip the UI tests (Core's and the Unit plan's tests
-  # cover them). Linux: a few seconds, no macOS runner.
-  changes:
-    name: What changed
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: ubuntu-latest
-    outputs:
-      app: ${{ steps.diff.outputs.app }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - id: diff
-        run: |
-          base=$(git merge-base origin/main HEAD)
-          if [ "${{ github.event_name }}" = workflow_dispatch ] || git diff --name-only "$base" HEAD | grep -qE '^(App/|\.github/)'; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "app=false" >> "$GITHUB_OUTPUT"
-          fi
-          git diff --name-only "$base" HEAD | head -50
-
   unit:
     name: Core and Unit
-    needs: changes
-    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
+    runs-on: namespace-profile-ackshually-macos
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +33,6 @@ jobs:
       - uses: ./.github/actions/xcode-setup
 
       - name: Cache Core's build (Namespace)
-        if: env.CACHE_MODE == 'namespace'
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
           path: Core/.build
@@ -74,8 +43,6 @@ jobs:
         run: swift test --parallel
 
       - uses: ./.github/actions/app-test-setup
-        with:
-          cache: ${{ env.CACHE_MODE }}
 
       # Seconds: the build's extracted strings against Localizable.xcstrings (no string missing, stale or without
       # French). Fix: App/Scripts/strings.py sync, then translate (docs/decisions/2026-12-01-localisation.md).
@@ -98,9 +65,7 @@ jobs:
 
   console:
     name: Console check (Smoke)
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ${{ github.event_name == 'pull_request' && 'xcode-27' || 'namespace-profile-ackshually-macos' }}
+    runs-on: namespace-profile-ackshually-macos
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,8 +73,6 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/app-test-setup
-        with:
-          cache: ${{ env.CACHE_MODE }}
 
       # The app writes its own console (the runner's `log show` can't decode system messages), and an
       # AttributeGraph cycle crashes it, failing the test outright.
