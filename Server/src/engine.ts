@@ -13,7 +13,7 @@ import type { ClaudeJSONConfig } from '../../Engine/src/index/claudeJSON.ts'
 import { BookDisk } from './bookDisk.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
-import { firstPagesLimit, leadPages, OcrQueue, type OcrStatus } from './ocr.ts'
+import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
@@ -43,7 +43,6 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
 //                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
-//   POST /v1/highlight            {books, gameTitle, notInPlay?, page, quote} → match outcome (no model call)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the set's glossary terms (rulebook terms, then
 //                                 table talk) for the app's voice input; [] until the first answers built it (no model call)
 
@@ -587,14 +586,6 @@ export class EngineRoutes {
       this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known, language })
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id), language }))
-      return true
-    }
-    if (req.method === 'POST' && path === '/v1/highlight') {
-      const b = await readJSON(req)
-      if (typeof b.quote !== 'string' || b.quote.length > 2000 || !Number.isInteger(b.page)) throw new HttpError(400, 'invalid_request_error', 'page and quote required')
-      const d = await this.document(books(b.books), typeof b.gameTitle === 'string' ? b.gameTitle : '', strings(b.notInPlay, 'notInPlay'))
-      res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify(d.rulebook.matcher.match(b.quote, b.page as number)))
       return true
     }
     if (req.method === 'POST' && path === '/v1/rulebooks/glossary') {
