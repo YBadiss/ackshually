@@ -23,11 +23,11 @@ final class ErrorStubAPI: URLProtocol {
 
 /// The server (`Server/`) answers errors in Anthropic's shape; Core surfaces status, type, message and retry-after.
 final class ServerRouteTests: XCTestCase {
-    private func provider() -> ClaudeProvider {
+    private func provider() -> ServerEngineProvider {
         let c = URLSessionConfiguration.ephemeral
         c.protocolClasses = [ErrorStubAPI.self]
-        return ClaudeProvider(config: ClaudeConfig(credential: .appToken("ack_test"), baseURL: URL(string: "https://server.test")!),
-                              session: URLSession(configuration: c))
+        return ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "ack_test"),
+                                    session: URLSession(configuration: c))
     }
 
     private func error(_ canned: ErrorStubAPI.Canned) async throws -> ClaudeAPIError {
@@ -53,7 +53,7 @@ final class ServerRouteTests: XCTestCase {
         XCTAssertEqual(e.message, "Missing or unknown app token")
         XCTAssertNil(e.retryAfter)
         let sent = try XCTUnwrap(ErrorStubAPI.seen.first)
-        XCTAssertEqual(sent.url?.absoluteString, "https://server.test/v1/messages")
+        XCTAssertEqual(sent.url?.absoluteString, "https://server.test/v1/answer")
         XCTAssertEqual(sent.value(forHTTPHeaderField: "authorization"), "Bearer ack_test")
         XCTAssertNil(sent.value(forHTTPHeaderField: "x-api-key"))
     }

@@ -12,8 +12,8 @@ import { type MatchOutcome, QuoteMatcher } from './match/quoteMatcher.ts'
 import { defaultIndexOptions, defaultSelectionOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
 import { RulebookIndex } from './retrieval/rulebook.ts'
 
-// `engine run`: bench's `run` through this engine. Writes `results.jsonl` in bench's record format (judge left
-// empty) so `swift run bench judge DIR` grades it with the same judge and writes the same report.
+// `engine run`: the live eval of a question set. Writes `results.jsonl` in bench's record format (judge left
+// empty) so `swift run bench judge DIR` grades it and writes the report.
 
 interface BookSpec {
   id: string
@@ -249,7 +249,7 @@ async function ask(
       else if (e.type === 'verdict') rec.tVerdict ??= t()
       else if (e.type === 'evidence' && e.step === 0) rec.tFirstEvidence ??= t()
       else if (e.type === 'step' && e.index === 0) rec.tFirstStep ??= t()
-      // New: when the first step's spotlight is ready (Swift's app matches after the step, on the phone).
+      // When the first step's spotlight is ready (highlights come in the answer stream).
       else if (e.type === 'highlight' && e.target.kind === 'step' && e.target.step === 0) rec.tFirstHighlight ??= t()
       else if (e.type === 'completed') {
         rec.tTotal = t()

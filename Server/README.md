@@ -1,13 +1,14 @@
 # Server
 
-Keeps the Anthropic API key off the phone. The app's `ClaudeProvider` (Core) sends the same streamed
-`POST /v1/messages` it would send to Anthropic, with `Authorization: Bearer <session token>` instead of the key
-(see [How a client authenticates](#how-a-client-authenticates)). The server:
+Keeps the Anthropic API key off the phone. Answers go through the engine (`/v1/answer`, below). Besides those, a
+client can send the same streamed `POST /v1/messages` it would send to Anthropic, with
+`Authorization: Bearer <session token>` instead of the key (see [How a client authenticates](#how-a-client-authenticates)).
+The server:
 
 1. checks the session token (only sha256 hashes are stored) and a per-subject rate limit and daily spend cap,
-2. checks the body against an allowlist of the two shapes Core sends ([`src/validate.ts`](src/validate.ts)), so a
+2. checks the body against an allowlist of two shapes ([`src/validate.ts`](src/validate.ts)), so a
    leaked token isn't a general-purpose Claude relay:
-   - **answers** (`ClaudeProvider`): `ALLOWED_MODELS`, `max_tokens` ≤ `MAX_TOKENS`, `stream: true`, text and PDF
+   - **answers** (the shape of Core's former Swift `ClaudeProvider`, removed 2026-12-11; no current client sends it): `ALLOWED_MODELS`, `max_tokens` ≤ `MAX_TOKENS`, `stream: true`, text and PDF
      blocks only, no tools;
    - **rulebook sorting** (`RulebookSorter`, spec S14): `SORT_MODELS` (Haiku), `max_tokens` ≤ `SORT_MAX_TOKENS`
      (4096), `stream: true`, one user message of text (no document), `thinking` disabled, no tools. It sends file
@@ -181,16 +182,15 @@ npm test                          # against a fake upstream, no key needed
 npm run typecheck
 ```
 
-Bench through it, as the app would (the judge still calls Anthropic directly):
+The rulebook sorter through it, as the app would:
 
 ```sh
 cd evals
-ACKSHUALLY_DEV_TOKEN=ack_... swift run bench run --questions questions/fixture.json --base-url http://127.0.0.1:3002
+ACKSHUALLY_DEV_TOKEN=ack_... swift run bench sort --base-url http://127.0.0.1:3002
 ```
 
 When Core starts sending a new request field, add it to `src/validate.ts` (and its test). Core's
-`testRequestFieldsAreAllowedByServer` (answers) and `RulebookSorterTests.testRequestBodyShape` (sorting) fail first
-as a reminder.
+`RulebookSorterTests.testRequestBodyShape` (sorting) fails first as a reminder.
 
 ## Deploy
 

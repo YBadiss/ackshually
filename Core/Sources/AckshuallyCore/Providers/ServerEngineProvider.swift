@@ -5,8 +5,8 @@ import Foundation
 /// as NDJSON (one event per line). Rulebooks are sent once: the server keeps them by sha256 for a while, and when
 /// it doesn't know one it answers 404 `not_found_error`; the provider then uploads what's missing and asks again.
 ///
-/// Same `AnswerEvent`s as `ClaudeProvider`, plus `.highlight` after each evidence item. Errors before the stream
-/// starts come in Anthropic's shape, as `ClaudeAPIError`, so callers handle them the same way.
+/// Streams `AnswerEvent`s, with `.highlight` after each evidence item. Errors before the stream starts come in
+/// Anthropic's shape, as `ClaudeAPIError`.
 public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
     public struct Config: Sendable {
         public var baseURL: URL
@@ -68,7 +68,6 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
                 return h
             },
         ]) { a, _ in a }
-        if case .automatic = r.pageSelection { body["pages"] = "auto" }
         if let language = r.answerLanguage { body["language"] = language }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }

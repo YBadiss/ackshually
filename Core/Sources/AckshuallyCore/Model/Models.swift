@@ -151,3 +151,12 @@ public struct NormalizedBox: Codable, Sendable, Equatable {
         px >= x && px <= x + w && py >= y && py <= y + h
     }
 }
+
+extension Evidence {
+    /// An empty quote is no quote.
+    func normalized() -> Evidence {
+        var e = self
+        if let q = e.quote, q.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { e.quote = nil }
+        return e
+    }
+}

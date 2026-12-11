@@ -95,42 +95,6 @@ public struct RulebookContents: Codable, Sendable, Equatable {
         return p.firstPage + page - 1
     }
 
-    /// Something for the prompt to say: several books, or add-ons left out.
+    /// Something for the answer to know: several books, or add-ons left out (the app sends `contents` only then).
     public var needsPromptNote: Bool { isJoined || !notInPlay.isEmpty }
-
-    /// The note sent before the document: table of contents (book, kind, page range), the order of authority,
-    /// and what is not in play. Stable for a given set of books, so it sits in the cached prefix.
-    public var promptNote: String {
-        var s = ""
-        if isJoined {
-            s += "The attached PDF holds the rulebooks for \"\(gameTitle)\" in play tonight, joined into one file, one book after another:\n"
-            for p in parts {
-                let range = p.pageCount > 1 ? "pages \(p.firstPage)–\(p.lastPage)" : "page \(p.firstPage)"
-                s += "- \(range): \"\(p.title)\" (\(p.role == .core ? "core" : "add-on"))\n"
-            }
-            s += """
-            Page numbers in evidence are pages of this file (the ranges above), never the page numbers printed \
-            on the pages.
-            When books disagree, follow the more authoritative one: errata and FAQs over a rules reference, and a \
-            rules reference over a learning guide or walkthrough. Judge what kind of book each one is from its \
-            title and content. Cite the most authoritative passage; a learning guide may be cited alongside it.
-
-            """
-        } else if let p = parts.first {
-            s += "The attached PDF is \"\(p.title)\", the rulebook in play tonight for \"\(gameTitle)\".\n"
-        }
-        if !notInPlay.isEmpty {
-            let names = notInPlay.map { "\"\($0)\"" }.joined(separator: ", ")
-            s += """
-            Not in play tonight (add-ons the players did not pick): \(names). Content that only they add (their \
-            factions, cards, maps, pieces and rules) is not part of this game, even where the books above describe \
-            it: a rules reference often covers its expansions too. If the question is about such content, still \
-            answer from the books above if they cover it, and add the assumption that it is in play (it is not \
-            ticked tonight); if they don't cover it, set confidence to "not_covered" and say which add-on it \
-            belongs to.
-
-            """
-        }
-        return s.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
 }

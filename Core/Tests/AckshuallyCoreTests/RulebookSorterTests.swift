@@ -118,8 +118,8 @@ final class RulebookSorterTests: XCTestCase {
         XCTAssertFalse(f.text.isEmpty)
         XCTAssertLessThanOrEqual(f.text.count, RulebookSorter.File.textLimit)
         XCTAssertFalse(f.text.contains("\n"))
-        let page3 = RulebookIndex.pageText(doc, at: 2).split(whereSeparator: \.isWhitespace).prefix(6).joined(separator: " ")
-        if !page3.isEmpty, !RulebookIndex.pageText(doc, at: 0).contains(page3) { XCTAssertFalse(f.text.contains(page3)) }
+        let page3 = RulebookSorter.File.pageText(doc, at: 2).split(whereSeparator: \.isWhitespace).prefix(6).joined(separator: " ")
+        if !page3.isEmpty, !RulebookSorter.File.pageText(doc, at: 0).contains(page3) { XCTAssertFalse(f.text.contains(page3)) }
         XCTAssertEqual(RulebookSorter.File.clip(String(repeating: "word  \n", count: 1000)).count, RulebookSorter.File.textLimit)
         let scan = RulebookSorter.File(fileName: "Scan 28 Nov.pdf", pdfTitle: nil, pageCount: 20, text: "")
         XCTAssertEqual(scan.withScannedText("POWER GRID\n  RULEBOOK\n").text, "POWER GRID RULEBOOK", "the server's words, clipped like a text layer")
