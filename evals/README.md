@@ -1,9 +1,15 @@
 # evals — answer-engine evals
 
-The `bench` CLI runs question sets against rulebook PDFs and scores correctness, evidence, highlights, latency and cost. Same `Core` code path as the app.
+Question sets (`questions/`), kept runs (`results/`) and the `bench` CLI. Answers come from the TypeScript engine in
+`Engine/`, the one the server runs for the app: `npm run engine -- run` (a question set, one question at a time),
+`conv-eval` (conversations with follow-ups) and `index-eval` (the rule index experiment). `bench` (Swift, on `Core`)
+grades `engine run` output with an LLM judge and writes the report, and runs the rulebook sorter and quote matcher
+sets, which test Core code the app uses.
 
-Runs a question set against rulebook PDFs through the same `AckshuallyCore` code the app will use
-(`ClaudeProvider` → streaming → `QuoteMatcher`) and writes a markdown report plus raw JSONL.
+Core's Swift answer engine (`ClaudeProvider`, `PageSelectingProvider`) and `bench run`, `bench retrieve`,
+`bench engine-dump` and `compare.sh` were removed on 2026-12-11
+([decision](../docs/decisions/2026-12-11-remove-swift-answer-engine.md)); runs they made stay in `results/` and
+still load in `bench report` / `bench rescore`. The code is in git history before that date.
 
 ## Prerequisites
 
@@ -20,9 +26,9 @@ Runs a question set against rulebook PDFs through the same `AckshuallyCore` code
    | Root, several books (`root-sets.json`) | `root-law.pdf`, `root-learning.pdf`, `root-riverfolk-learning.pdf`, `root-underworld-learning.pdf`, `root-marauder-learning.pdf`, `root-homeland-learning.pdf`, `root-clockwork-law.pdf` (Leder Games' resources page) | – |
 
    Missing PDFs are skipped (reported as *skipped*, not failures). PDFs are git-ignored.
-2. **API key**: `export ANTHROPIC_API_KEY=sk-ant-...`. Without it `bench run` exits with code 2 and
-   sends nothing.
-3. Xcode 16.2 / Swift 6.0.3, macOS 14+.
+2. **API key**: `export ANTHROPIC_API_KEY=sk-ant-...`. Without it `engine run`, `bench judge` and `bench sort`
+   exit with code 2 and send nothing.
+3. Node 24 (`cd Engine && npm install`); for `bench`, Xcode / Swift 6, macOS 14+.
 
 Find Online (#57) and its runner were removed on 2026-12-05 (`docs/decisions/2026-12-05-remove-find-online.md`);
 its past runs stay in `results/` as history (the runner and its set are in git history before that date).
@@ -30,56 +36,34 @@ its past runs stay in `results/` as history (the runner and its set are in git h
 ## Run
 
 ```sh
-cd evals
+cd Engine
 
-# 0. smoke test on the generated fake rulebook (~5 cheap questions, ~1 minute)
-swift run bench run --questions questions/fixture.json
+# 0. smoke test on the generated fake rulebook (~5 cheap questions)
+npm run engine -- run --questions questions/fixture.json
 
-# 1. the M1 set (28 questions), default: claude-sonnet-5-5, json evidence mode, effort low
-swift run bench run
+# 1. the M1 set (28 questions), default: claude-sonnet-5-5, effort low
+npm run engine -- run [--game azul] [--id az-01] [--model claude-opus-5-5] [--pages auto|index|index-text] [--budget 3]
 
-# 2. the comparison matrix (opus json / opus citations / sonnet json / haiku json)
-./compare.sh
+# 2. grade it (LLM judge, claude-sonnet-5-5) and write report.md
+cd ../evals && swift run -c release bench judge out/<that run>
 ```
 
-Each run prints progress to stderr and writes `evals/out/<stamp>-<model>-<mode>-<effort>/`:
-`report.md`, `results.jsonl` (one record per question: timings, usage, cost, full answer, raw
-model text, judge verdict, per-quote highlight outcome), `config.txt`.
+Each run writes `evals/out/<stamp>-ts-…/`: `results.jsonl` (one record per question: timings, usage, cost, full
+answer, per-quote highlight outcome; judge filled in by `bench judge`), `config.txt`, and `report.md` after judging.
+Options are listed at the top of `Engine/src/run.ts`.
 
-### Useful options
-
-| Option | Default | |
-|---|---|---|
-| `--model ID` | `claude-opus-5-5` | e.g. `claude-sonnet-5-5`, `claude-haiku-5-5` |
-| `--mode json\|citations` | `json` | see *Evidence modes* below |
-| `--effort low\|medium\|high\|xhigh\|max` | `low` | thinking depth; trades latency for accuracy |
-| `--game powergrid,azul` / `--id az-04` / `--limit N` | all | subsets |
-| `--judge-model ID` / `--no-judge` | `claude-sonnet-5-5` | LLM judge for verdict correctness |
-| `--timeout SEC` | `120` | per question; a timeout is a failure |
-| `--resume DIR` | | continue an interrupted run in `DIR` (skips questions already answered, rebuilds follow-up context) |
-| `--no-schema` | | json mode without structured outputs (prompt-only JSON) |
-| `--no-fallbacks` | | drop the server-side refusal fallback (`fallbacks: "default"`) if the API rejects it |
-| `--base-url URL` | api.anthropic.com | proxy / mock server |
-| `--pages all\|auto` | `all` | `auto` = page selection: rank pages locally (BM25) and send only the best ones (see [docs/speed-report.md](../docs/speed-report.md)) |
-| `--k N` / `--neighbors N` / `--max-pages N` | `3` / `1` / none | page selection: top-ranked pages, pages either side of each, cap |
-| `--excerpt pdf\|text` | `pdf` | send a sub-PDF (text + page images) or only the extracted page text |
-| `--full-if-coverage X` / `--min-confidence X` | `0.75` / `0` | send the full PDF when the selection covers ≥ X of the book / scores are flat |
-| `--no-page-fallback` | | don't re-ask with the full PDF when the excerpt answers `not_covered` |
-
-Other subcommands:
+`bench` subcommands:
 
 ```sh
-swift run bench report out/<dir>                          # rebuild report.md from results.jsonl
+swift run bench judge out/<dir> [--questions FILE]          # grade a run's ungraded records and rewrite its report
+swift run bench report out/<dir>                           # rebuild report.md from results.jsonl
 swift run bench pages ../assets/rulebooks/azul.pdf         # which pages have a text layer (scans need OCR)
-swift run bench retrieve --k 3 --neighbors 0               # offline: pages page selection would send + recall (no API)
 swift run bench match ../assets/rulebooks/azul.pdf 6 "..."  # debug one quote → highlight (fragments, coverage; --render out/x.png)
 swift run bench match-set                                  # matcher regression set (fixtures/match-set.json, real PDFs; skips missing ones)
 swift run bench match-set --render out/handcheck           # … plus a crop of each placement, to check by eye (git-ignored)
 swift run bench rescore results/<dir> [--continuous-only]  # re-match a recorded run's quotes offline → out/rescore-<dir>/
 swift run bench fixture                                    # regenerate fixtures/fake-rulebook.pdf
 swift run bench sort                                       # rulebook sorter (S14) on questions/sort-set.json (Haiku, one call per scenario)
-swift run bench engine-dump                                # offline: Core's text layers, matches, selections, request body as JSON (compare with Engine/)
-swift run bench judge out/<dir>                            # grade a run's ungraded records (e.g. made by Engine/) and rewrite its report
 ```
 
 ## What is measured
@@ -88,7 +72,7 @@ Per question (and split **cold** = first question on a PDF / **warm** = later ne
 read / **followup** = same session with conversation context):
 
 - time to first token, restated question, verdict, first step-1 evidence, step 1 complete, full answer
-- input / cache-write / cache-read / output tokens and USD cost (list prices in `Core/.../Pricing.swift`)
+- input / cache-write / cache-read / output tokens and USD cost (list prices in `Engine/src/answer/pricing.ts`)
 - **verdict correct** — graded by an LLM judge (marked as such everywhere; spot-check `Misses`)
 - **evidence page correct** — any cited page ∈ `expected_pages` (shown as TODO while those are empty)
 - **highlight matched** — each quote fuzzy-matched to the PDF text layer on the cited page
@@ -96,13 +80,11 @@ read / **followup** = same session with conversation context):
 - figure **boxes** — sanity (inside page, not degenerate, not whole page) and IoU vs `expected_box`
 - failures: timeouts, invalid/truncated output, API errors
 
-## Evidence modes
+## Evidence mode
 
-- `json` — the model writes the SPEC §3 JSON itself (quotes + optional figure `box`), enforced with
-  structured outputs; fields stream in contract order and are surfaced as soon as each closes.
-- `citations` — Claude's native PDF citations: the model writes `QUESTION:/VERDICT:/STEP:` lines
-  and the API attaches page-located `cited_text` to each step. Quotes are extracted by the API
-  rather than typed by the model; no figure boxes (citations can't be combined with structured outputs).
+`json`: the model writes the SPEC §3 JSON itself (quotes + optional figure `box`), enforced with structured outputs;
+fields stream in contract order and are surfaced as soon as each closes. M1 also measured `citations` (Claude's
+native PDF citations) with the removed Swift engine; its runs are in `results/2026-11-21-m1-opus-citations`.
 
 ## Question set format (`questions/*.json`)
 
@@ -121,9 +103,9 @@ read / **followup** = same session with conversation context):
 ### Several rulebooks per game (S13)
 
 A game can list its books instead of one `pdf`. Core books are always sent; a question ticks add-ons by id.
-The books in play are joined into one PDF (`RulebookJoiner`, same code as the app), with the table of contents,
-order of authority and not-in-play note in the prompt. A joined PDF over 22 MB is sent as an excerpt of selected
-pages (`PageSelectingProvider.oversizeOptions`), as in the app.
+The engine joins the books in play into one document (`Engine/src/books/contents.ts`, as the server does for the
+app), with the table of contents, order of authority and not-in-play note in the prompt. A set over 22 MB is sent
+as an excerpt of selected pages.
 
 ```jsonc
 { "id": "root-sets", "name": "Root",

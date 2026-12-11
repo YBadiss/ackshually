@@ -73,7 +73,7 @@ public enum FixtureRulebook {
         var mediaBox = CGRect(x: 0, y: 0, width: 612, height: 792)
         guard let consumer = CGDataConsumer(url: url as CFURL),
               let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-            throw AssemblyError(message: "cannot create PDF context at \(url.path)")
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
         }
         let body = CTFontCreateWithName("Helvetica" as CFString, 13, nil)
         let head = CTFontCreateWithName("Helvetica-Bold" as CFString, 20, nil)

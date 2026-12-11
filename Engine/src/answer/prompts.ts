@@ -1,5 +1,4 @@
-// Port of Core's Prompts (json evidence mode). Must stay byte-identical to the Swift strings: the compare
-// script checks the request body against Core's.
+// The answer prompts (json evidence mode). Ported from the Swift engine (Core's Prompts, removed 2026-12-11).
 
 export const commonSystem =
   'You are a neutral board-game rules referee. Players are mid-game and the table is waiting: be fast, ' +

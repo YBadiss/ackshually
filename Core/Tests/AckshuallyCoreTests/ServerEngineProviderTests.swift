@@ -184,9 +184,6 @@ final class ServerEngineProviderTests: XCTestCase {
         // Set later (the app builds the request, then fills in options): trimmed the same way.
         r.history = turns
         XCTAssertEqual(r.history.map(\.question), expected)
-        let claude = ClaudeProvider(config: ClaudeConfig(apiKey: "x")).requestBody(for: r).serialized()
-        XCTAssertFalse(claude.contains("\"Q\(25 - cap)\""))
-        XCTAssertTrue(claude.contains("\"Q\(26 - cap)\""))
     }
 
     /// Past the cap the first turn sent moves in steps (5), not by one each question: between two steps every

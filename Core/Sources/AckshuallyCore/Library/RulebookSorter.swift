@@ -26,7 +26,7 @@ public struct RulebookSorter: Sendable {
         public static let pagesRead = 2
         public static let textLimit = 1_500
 
-        /// Reads a PDF the way the sorter needs it (same text layer as `RulebookIndex`). Nil if it isn't a PDF.
+        /// Reads a PDF the way the sorter needs it (PDFKit's text layer, as `QuoteMatcher` reads it). Nil if it isn't a PDF.
         public init?(fileName: String, url: URL) {
             guard let doc = PDFDocument(url: url) else { return nil }
             self.init(fileName: fileName, document: doc)
@@ -35,9 +35,14 @@ public struct RulebookSorter: Sendable {
         public init(fileName: String, document doc: PDFDocument) {
             let title = (doc.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let pages = (0..<min(Self.pagesRead, doc.pageCount)).map { RulebookIndex.pageText(doc, at: $0) }
+            let pages = (0..<min(Self.pagesRead, doc.pageCount)).map { Self.pageText(doc, at: $0) }
             self.init(fileName: fileName, pdfTitle: title?.isEmpty == true ? nil : title, pageCount: doc.pageCount,
                       text: Self.clip(pages.joined(separator: "\n")))
+        }
+
+        /// One page's text layer; "" for a page without text.
+        static func pageText(_ document: PDFDocument, at index: Int) -> String {
+            document.page(at: index)?.string ?? ""
         }
 
         /// A scan (no text on its first pages): the words the server's OCR read on them (`ServerOCRStatus.firstPages`).
