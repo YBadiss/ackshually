@@ -29,8 +29,8 @@ server {
         client_body_buffer_size 1M;
     }
 
-    # Answer engine (Engine/ in the server): answers and highlights stream as NDJSON.
-    location ~ ^/v1/(answer|highlight)$ {
+    # Answer engine (Engine/ in the server): answers, with their highlights, stream as NDJSON.
+    location = /v1/answer {
         limit_except POST { deny all; }
         limit_req zone=ackshually_api burst=10 nodelay;
 

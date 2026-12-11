@@ -404,8 +404,6 @@ final class LibraryModel {
         storage.save(index)
     }
 
-    func url(for fileName: String) -> URL { storage.url(for: fileName) }
-
     // MARK: Sessions (S12)
 
     /// Start Session on the game page: a new session with the books ticked (the ongoing one ends; the page asked

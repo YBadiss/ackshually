@@ -193,7 +193,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const session = authorize(req, res)
     if (!session) return
     const client = session.subject
-    // Checking for a rulebook (and its OCR progress), its glossary, and forgetting one are free; uploads, answers, highlights
+    // Checking for a rulebook (and its OCR progress), its glossary, and forgetting one are free; uploads and answers
     // count against the per-minute limit.
     if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE' && path !== '/v1/rulebooks/glossary') {
       const wait = limiter.take(client)
@@ -315,7 +315,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (path === '/v1/answer' || path === '/v1/highlight' || path.startsWith('/v1/rulebooks')) {
+    if (path === '/v1/answer' || path.startsWith('/v1/rulebooks')) {
       engineRoute(req, res, path).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')

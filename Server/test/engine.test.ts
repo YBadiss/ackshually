@@ -155,13 +155,6 @@ describe('engine routes', () => {
     assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
   })
 
-  it('re-highlights without a model call', async () => {
-    await upload()
-    const res = await fetch(`${base}/v1/highlight`, { method: 'POST', headers: auth, body: JSON.stringify({ books, gameTitle: 'Power Plant Rush', page: 2, quote: 'never own more than three plants' }) })
-    assert.equal((await res.json()).kind, 'matched')
-    assert.equal(upstreamBodies.length, 0)
-  })
-
   it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {
     await upload()
     const history = Array.from({ length: 25 }, (_, i) => ({ question: `Q${i + 1}`, rawAssistantText: `{"n":${i + 1}}` }))

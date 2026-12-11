@@ -57,8 +57,6 @@ public actor SessionAuthenticator: SessionTokenSource {
         self.now = now
     }
 
-    public var session: Session? { current }
-
     public func token() async throws -> String {
         if let s = current, s.expiresAt.timeIntervalSince(now()) > 60 { return s.token }
         if let pending { return try await pending.value.token }

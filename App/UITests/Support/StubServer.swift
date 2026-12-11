@@ -1,7 +1,6 @@
 import Foundation
 import Network
 import UIKit
-import CryptoKit
 
 /// A local stand-in for the ackshually server's answer engine, so UI tests never reach the real one. It listens
 /// on 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
@@ -141,8 +140,6 @@ final class StubServer: @unchecked Sendable {
             return d
         }
     }
-
-    private static func sha(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 
     private func head(_ status: Int, _ headers: [String: String]) -> String {
         let reason = [200: "OK", 401: "Unauthorized", 404: "Not Found", 429: "Too Many Requests"][status] ?? "Error"

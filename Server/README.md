@@ -20,7 +20,7 @@ Errors come back in Anthropic's error shape, so the app shows them the same way.
 
 ## How a client authenticates
 
-Every API route (`/v1/answer`, `/v1/highlight`, `/v1/rulebooks…`, `/v1/messages`, and any route added later) checks
+Every API route (`/v1/answer`, `/v1/rulebooks…`, `/v1/messages`, and any route added later) checks
 one thing: `Authorization: Bearer <session token>`, a short-lived token this server issued. One middleware
 (`authorize` in [`src/server.ts`](src/server.ts)) looks it up and hands the route its **subject**; routes never see
 how the token was obtained. Per-minute limits, the per-client daily cap and logs key off the subject.
@@ -107,7 +107,6 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing; `x-rulebook-language` when the book's language is known |
 | `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`, 150) → `{"id": sha256, "pages": n, "ocr", "language"}`; a big one is kept shrunk under the same id (below) |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
-| `POST /v1/highlight` | `{books, gameTitle, notInPlay?, page, quote}` → the match outcome, no model call |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
 | `DELETE /v1/rulebooks/<sha256>` | forget the book (memory and disk) and cancel its OCR (the user removed it) |

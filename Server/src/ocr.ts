@@ -35,8 +35,8 @@ export interface OcrStatus {
 }
 
 /** Pages read for `firstPages`, and how much of their text is kept (as RulebookSorter.File). */
-export const leadPages = 2
-export const firstPagesLimit = 1500
+const leadPages = 2
+const firstPagesLimit = 1500
 
 interface Job {
   id: string

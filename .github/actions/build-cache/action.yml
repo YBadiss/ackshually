@@ -1,14 +1,8 @@
 name: Build cache
 description: >-
-  Creates the test simulator and sets BUILD_CACHE_ARGS, so PR checks and the cache warm-up on main build with the
-  same paths and settings. Xcode's compilation cache is keyed on file contents, not timestamps, so it still hits
-  after a fresh checkout (a plain DerivedData cache would not). mode=restore loads the newest cache saved on main;
-  mode=fresh starts empty (build-cache.yml saves it afterwards).
-
-inputs:
-  mode:
-    description: restore (main's GitHub cache) | fresh (empty, build-cache.yml saves it) | namespace (the runner's cache volume)
-    required: true
+  Creates the test simulator, sets UDID and BUILD_CACHE_ARGS, and attaches the Namespace runner's cache volume.
+  Xcode's compilation cache is keyed on file contents, not timestamps, so it still hits after a fresh checkout (a
+  plain DerivedData cache would not).
 
 runs:
   using: composite
@@ -21,22 +15,12 @@ runs:
         mkdir -p "$cache"
         {
           echo "UDID=$udid"
-          echo "BUILD_CACHE_DIR=$cache"
           echo "BUILD_CACHE_ARGS=-derivedDataPath $HOME/DerivedData -clonedSourcePackagesDirPath $cache/spm COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=$cache/cas"
         } >> "$GITHUB_ENV"
-
-    - name: Restore the build cache (from main)
-      if: inputs.mode == 'restore'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/ci-cache
-        key: build-cache-xcode27.2-${{ github.sha }}
-        restore-keys: build-cache-xcode27.2-
 
     # Namespace runners: the profile's cache volume keeps the same folders between runs (symlinked, nothing to
     # upload). DerivedData too: with the compilation cache, a fresh checkout's rebuild is mostly cache hits.
     - name: Attach the cache volume (Namespace)
-      if: inputs.mode == 'namespace'
       uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
       with:
         path: |

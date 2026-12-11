@@ -156,10 +156,4 @@ final class ServerRouteUITests: UITestCase {
         while e.exists && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
         return !e.exists
     }
-
-    private func waitFor(_ e: XCUIElement, _ key: KeyPath<XCUIElement, String>, _ value: String, timeout: TimeInterval = 10) -> Bool {
-        let end = Date().addingTimeInterval(timeout)
-        while e[keyPath: key] != value && Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
-        return e[keyPath: key] == value
-    }
 }

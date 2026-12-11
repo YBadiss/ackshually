@@ -28,7 +28,7 @@ come from the search, confirmed by the server's first-page check.
 nothing happened (the sheet couldn't close, so S14 never opened: fixed in #103). The owner's model is find → download →
 processing → one confirm. One sheet removes the hand-off between two sheets that broke; S14's controls (Sorting…,
 drag between games, Skip) don't apply to a single game. Proposal with views in light and dark:
-`docs/design/explorations/find-online-flow.html`.
+`docs/design/explorations/find-online-flow.html` (deleted on 2026-12-08; in git history).
 
 **Replaces:** in 2026-11-29 Find Online, "Add N … then S14 opens with the books grouped under their game" and the app's
 use of `POST /v1/rulebooks/fetch` (kept for builds already on TestFlight).

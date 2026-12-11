@@ -21,7 +21,6 @@ struct LegibleGlass: ViewModifier {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.displayScale) private var displayScale
 
     private var kind: Kind { Kind(reduceTransparency: reduceTransparency, increasedContrast: contrast == .increased) }
 

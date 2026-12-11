@@ -3,7 +3,7 @@ import Observation
 import AckshuallyCore
 
 /// Every game's sessions (S12), saved through `LibraryStorage` as one log per game. Keeps the one rule (one
-/// ongoing session per game, in `SessionLog`), answers the Playing section and the game page, and records what
+/// ongoing session per game, in `SessionLog`), answers the game page, and records what
 /// open viewers report (`SessionEvent`: answers and ratings). Owned by `LibraryModel`, which does the navigation.
 @MainActor
 @Observable
@@ -31,11 +31,6 @@ final class SessionsModel {
     func ongoing(_ gameID: String) -> GameSession? { logs[gameID]?.ongoing }
 
     func session(_ gameID: String, _ id: UUID) -> GameSession? { logs[gameID]?.session(id) }
-
-    /// My Games' Playing section: each game's ongoing session, most recently started first.
-    var playing: [(gameID: String, session: GameSession)] {
-        logs.values.compactMap { log in log.ongoing.map { (log.gameID, $0) } }.sorted { $0.session.started > $1.session.started }
-    }
 
     // MARK: Starting and ending
 

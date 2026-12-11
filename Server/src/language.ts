@@ -28,8 +28,6 @@ for (const [lang, list] of Object.entries(words)) {
   }
 }
 
-export const detectableLanguages = Object.keys(words)
-
 /** Common-word hits per language in `text`. */
 function hits(text: string): Map<string, number> {
   const counts = new Map<string, number>()

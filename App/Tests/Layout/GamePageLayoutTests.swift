@@ -1,6 +1,5 @@
 import XCTest
 import SwiftUI
-import AckshuallyCore
 @testable import Ackshually
 
 /// The game page (S13), hosted at the owner's iPhone 13 mini size: the hero for

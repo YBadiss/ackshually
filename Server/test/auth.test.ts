@@ -166,7 +166,7 @@ describe('session tokens and the /v1/auth exchanges', () => {
     const expired = await head(first.token)
     assert.equal(expired.status, 401)
     assert.equal(expired.headers.get('www-authenticate'), 'Bearer error="invalid_token"')
-    const body = await fetch(`${base}/v1/highlight`, { method: 'POST', headers: { authorization: `Bearer ${first.token}` }, body: '{}' })
+    const body = await fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${first.token}` }, body: '{}' })
     assert.match(((await body.json()) as { error: { message: string } }).error.message, /expired/)
 
     const res = await refresh(production, 1)
@@ -211,7 +211,7 @@ describe('session tokens and the /v1/auth exchanges', () => {
     await start({}, 1)
     const a = (await (await attest(production)).json()) as { token: string }
     const b = (await (await attest(development)).json()) as { token: string }
-    const ask = (t: string) => fetch(`${base}/v1/highlight`, { method: 'POST', headers: { authorization: `Bearer ${t}` }, body: '{}' })
+    const ask = (t: string) => fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${t}` }, body: '{}' })
     assert.equal((await ask(a.token)).status, 400) // counted, then refused as an empty body
     assert.equal((await ask(a.token)).status, 429)
     assert.equal((await ask(b.token)).status, 400)

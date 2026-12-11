@@ -82,7 +82,7 @@ struct SettingsView: View {
             }
             .listRowBackground(theme.colors.card)
         case .admin:
-            AdminSection(content: admin, actions: adminActions)
+            AdminSection(content: admin)
         case .route:
             Section {
                 RouteStatusRow(status: status)
