@@ -1,0 +1,10 @@
+{
+ "h06-t1": {
+  "label": "partially_correct",
+  "note": "A branch says the Vagabond cannot buy Riverboats; only mercenaries are barred (the judge passed it)"
+ },
+ "h06-t2": {
+  "label": "partially_correct",
+  "note": "Same wrong branch"
+ }
+}

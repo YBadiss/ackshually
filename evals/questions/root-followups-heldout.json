@@ -1,0 +1,383 @@
+{
+  "description": "Held-out follow-ups for root-followups.json: 6 conversations (14 turns) whose follow-up changes one thing of the situation before it (who attacks, what is in the clearing, who rules), on the same French Root books. Written after the follow-up reminder was tuned on root-followups' c01 and c09, before any run on these.",
+  "games": [
+    {
+      "id": "root-fr",
+      "name": "Root",
+      "books": [
+        {
+          "id": "law",
+          "title": "La Loi de Root",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-fr-law.pdf"
+        },
+        {
+          "id": "learning",
+          "title": "Apprendre à jouer",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-fr-learning.pdf"
+        }
+      ],
+      "questions": [
+        {
+          "id": "h01-t1",
+          "conversation": "h01",
+          "lang": "fr",
+          "question": "L'Alliance veut poser un jeton sympathie dans une clairière vide, ça lui coûte quoi ?",
+          "expected_verdict": "Supporters of that clearing's colour, as many as shown above the sympathy token on its track (by Spread Sympathy; the clearing must be adjacent to a sympathetic one if there is any).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 7
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 7,
+              "quote": "Dépensez des partisans de la couleur de la clairière choisie."
+            }
+          ]
+        },
+        {
+          "id": "h01-t2",
+          "conversation": "h01",
+          "lang": "fr",
+          "question": "Et s'il y a 3 chats dedans ?",
+          "expected_verdict": "One more supporter of that colour (Martial Law: at least 3 warriors of another player in the clearing).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 7
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 7,
+              "quote": "Vous devez dépenser 1 partisan additionnel de la couleur de la clairière choisie si elle contient au moins 3 guerriers appartenant à un autre joueur."
+            }
+          ],
+          "follows": "h01-t1"
+        },
+        {
+          "id": "h02-t1",
+          "conversation": "h02",
+          "lang": "en",
+          "question": "The raccoon attacks my birds where I only have a roost, no warriors. Does he get a bonus?",
+          "expected_verdict": "Yes: I'm defenseless (no warriors in the clearing), so he deals one extra hit.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 4,
+              "quote": "Si le défenseur n’a pas de guerrier dans la clairière du combat, l’attaquant inflige une perte additionnelle."
+            }
+          ]
+        },
+        {
+          "id": "h02-t2",
+          "conversation": "h02",
+          "lang": "en",
+          "question": "And the other way round, if I attack him and he has no swords?",
+          "expected_verdict": "Yes, I get it too: the Vagabond is defenseless with no undamaged sword, so I deal one extra hit.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 7
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 7,
+              "quote": "défense (4.3.2.III) s’il n’a aucune S intacte."
+            }
+          ],
+          "follows": "h02-t1"
+        },
+        {
+          "id": "h02-t3",
+          "conversation": "h02",
+          "lang": "en",
+          "question": "What does he lose then?",
+          "expected_verdict": "Not his pawn: for each hit he damages one undamaged item (if he has none left, he ignores the hits).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 8
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 8,
+              "quote": "il doit endommager un objet intact en le plaçant dans la case Endommagé."
+            }
+          ],
+          "follows": "h02-t2"
+        },
+        {
+          "id": "h03-t1",
+          "conversation": "h03",
+          "lang": "fr",
+          "question": "Les chats attaquent l'Alliance, qui prend le plus gros dé ?",
+          "expected_verdict": "The Alliance: when it defends, it uses the higher roll and the attacker the lower (Guerrilla War).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 6
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 6,
+              "quote": "En défendant en combat, l’Alliance utilise le plus grand résultat des dés, l’attaquant utilise le petit."
+            }
+          ]
+        },
+        {
+          "id": "h03-t2",
+          "conversation": "h03",
+          "lang": "fr",
+          "question": "Et si c'est eux qui attaquent les chats ?",
+          "expected_verdict": "The Alliance again, but by the normal rule: the attacker (the Alliance) deals the higher roll, the defending cats the lower. Guerrilla War only applies when the Alliance defends.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 4,
+              "quote": "L’attaquant infligera autant de pertes que le plus grand résultat, et le défenseur autant que le plus petit résultat."
+            }
+          ],
+          "follows": "h03-t1"
+        },
+        {
+          "id": "h04-t1",
+          "conversation": "h04",
+          "lang": "fr",
+          "question": "Les oiseaux peuvent entrer dans la clairière du donjon ?",
+          "expected_verdict": "Yes, pieces may move into the Keep's clearing (normal movement rules); they just can't be placed there.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 4,
+              "quote": "(Des pièces peuvent s’y déplacer.)"
+            }
+          ]
+        },
+        {
+          "id": "h04-t2",
+          "conversation": "h04",
+          "lang": "fr",
+          "question": "Et y construire un perchoir ?",
+          "expected_verdict": "No. Building places a piece, and only the Marquise can place pieces in the Keep's clearing.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 4,
+              "quote": "Seule la Marquise peut placer des pièces dans la clairière où se trouve le jeton du donjon."
+            }
+          ],
+          "follows": "h04-t1"
+        },
+        {
+          "id": "h04-t3",
+          "conversation": "h04",
+          "lang": "fr",
+          "question": "Et si les chats ont perdu le donjon ?",
+          "expected_verdict": "Then yes: the Keep token is out of the game, so the birds may build a roost there under the normal rules (they rule the clearing, matching Decree card, free slot, no roost yet).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 4
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 4,
+              "quote": "Si le jeton du donjon est retiré, remettez-le dans la boite."
+            }
+          ],
+          "follows": "h04-t2"
+        },
+        {
+          "id": "h05-t1",
+          "conversation": "h05",
+          "lang": "en",
+          "question": "My cats have 3 warriors against 2 lizards in a clearing. Do I rule it, can I build there?",
+          "expected_verdict": "Yes: most warriors and buildings rules the clearing, so you can build there (with a free slot and the wood), as long as the Cult has no garden there.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 3
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 3,
+              "quote": "le plus grand nombre de guerriers et de bâtiments."
+            }
+          ]
+        },
+        {
+          "id": "h05-t2",
+          "conversation": "h05",
+          "lang": "en",
+          "question": "What if they have a garden?",
+          "expected_verdict": "Then no: the Cult rules any clearing where it has a garden (Pilgrims), so your cats don't rule it and can't build there.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 10
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 10,
+              "quote": "Le Culte contrôle une clairière s’il y possède au moins un jardin."
+            }
+          ],
+          "follows": "h05-t1"
+        },
+        {
+          "id": "h06-t1",
+          "conversation": "h06",
+          "lang": "fr",
+          "question": "Si j'achète les bateaux aux loutres, je peux me déplacer par la rivière ?",
+          "expected_verdict": "Yes: rivers count as paths for you until the end of your turn.",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 11
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 11,
+              "quote": "L’acheteur traite les rivières comme des chemins jusqu’à la fin de son tour."
+            }
+          ]
+        },
+        {
+          "id": "h06-t2",
+          "conversation": "h06",
+          "lang": "fr",
+          "question": "Même sans contrôler ni le départ ni l'arrivée ?",
+          "expected_verdict": "No: Riverboats only make rivers paths. You must still rule the origin or the destination; only the Riverfolk themselves ignore that (Swimmers).",
+          "expected_confidence": "stated",
+          "source": "own",
+          "tags": [
+            "context"
+          ],
+          "expected_book_pages": [
+            {
+              "book": "law",
+              "page": 3
+            }
+          ],
+          "quotes": [
+            {
+              "book": "law",
+              "page": 3,
+              "quote": "devez contrôler soit la clairière de départ soit celle d’arrivée, ou les deux."
+            }
+          ],
+          "follows": "h06-t1"
+        }
+      ]
+    }
+  ]
+}

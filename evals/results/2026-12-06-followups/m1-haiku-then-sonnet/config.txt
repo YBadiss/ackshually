@@ -1,0 +1,8 @@
+engine: TypeScript (Engine/, conv-eval)
+answerer: anthropic claude-haiku-5-5 (low) → claude-sonnet-5-5 on not_covered/inferred/quote
+model: claude-haiku-5-5
+effort: low
+answer language: (none)
+questions: questions/m1.json
+pages: index {"wholeTextTokens":20000,"routedPages":5,"keywordPages":2,"fallbackOnNotCovered":true,"fallbackPages":12,"widerRetryPages":0,"singleBookAsPDF":true}
+history: keptHistory (10, step 5)

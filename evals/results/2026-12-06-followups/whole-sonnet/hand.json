@@ -1,0 +1,10 @@
+{
+ "c01-t2": {
+  "label": "incorrect",
+  "note": "Answered for the birds; the cats were moving"
+ },
+ "c10-t1": {
+  "label": "partially_correct",
+  "note": "Verdict garbled; the steps are right (the judge passed it)"
+ }
+}

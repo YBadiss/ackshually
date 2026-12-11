@@ -1,0 +1,22 @@
+{
+ "c05-t3": {
+  "label": "partially_correct",
+  "note": "Cost right; claims birds are not wild for supporters"
+ },
+ "c10-t1": {
+  "label": "partially_correct",
+  "note": "Verdict garbled; the steps are right (the judge passed it)"
+ },
+ "c08-t1": {
+  "label": "correct",
+  "note": "The Riverboats branch follows from 4.2.1"
+ },
+ "c09-t4": {
+  "label": "correct",
+  "note": "The Cult rules the destination, so only the origin counts"
+ },
+ "c12-t4": {
+  "label": "correct",
+  "note": "The rule is quoted; no one asked to see the hand"
+ }
+}

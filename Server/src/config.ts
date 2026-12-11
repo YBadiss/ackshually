@@ -61,6 +61,9 @@ export interface Config {
   indexBooks: boolean
   /** A single book that fits whole goes as text too, not as the PDF (off: see docs/index-report.md). */
   indexWholeText: boolean
+  /** Several books whose text is at most this many tokens go whole, as one cached block; 0: always the router's
+   *  pages (docs/decisions/2026-12-06-whole-books-cached.md). */
+  indexWholeTokens: number
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
 }
@@ -156,6 +159,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rulebookDiskDays: number('RULEBOOK_DISK_DAYS', 90),
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
+    indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 90_000),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
   }
 }
