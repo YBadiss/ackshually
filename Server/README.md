@@ -35,7 +35,7 @@ token without asking the store, and a self-verifying token couldn't be revoked b
 |---|---|---|
 | `device:<12 hex>` | App Attest: Apple vouches that the request comes from our app (team `V6C8VFG8GJ`, bundle `app.ackshually.viewer`) on a real device | `POST /v1/auth/challenge`, then `POST /v1/auth/apple` |
 | `dev:<name>` | a developer token from `DEV_TOKENS` (the simulator, local tools; off when empty) | `POST /v1/auth/dev` |
-| `user:…` | later, for the web app: a user sign-in (Sign in with Apple / Google) | `/v1/auth/apple-id`, `/v1/auth/google` (not built) |
+| `user:<uuid>` | a code sent to an invited email (below; off without `DATABASE_URL`) | `POST /v1/auth/email`, then `/v1/auth/email/verify`; afterwards `/v1/auth/refresh` |
 | `android:…` | later, if there's an Android app: Play Integrity | `/v1/auth/play` (not built) |
 
 A client:
@@ -90,12 +90,42 @@ UI tests and CI never reach this server: they run against a local stub.
 
 **Platforms:** `platform` (`ios`, `android`, `web`, `dev`) is what the client says it is, logged with the
 session; nothing depends on it. The frontends are the iPhone app (App Attest; developer tokens in DEBUG builds and the
-simulator, which can't attest) and, later, a web app, which will sign users in (Sign in with Apple or Google →
-`/v1/auth/<provider>` → a `user:…` session). There's no Mac app.
+simulator, which can't attest) and, later, a web app, which will sign people in with an email code (a `user:…`
+session). There's no Mac app.
 
 A token sent directly on an API route is refused (`401`): only session tokens work. (Until #7, builds carried a
 long-lived app token and sent it directly; `APP_TOKENS` is no longer read, and the server logs a reminder at start if
 the env file still has it.)
+
+## Accounts and the synced library
+
+Off unless `DATABASE_URL` is set (#141, [decision](../docs/decisions/2026-12-26-accounts-and-library.md)). No client uses
+them yet. Accounts and libraries are in Postgres ([`src/postgres.ts`](src/postgres.ts), migrations in
+[`src/migrations/`](src/migrations), applied at start); usage, caps, device keys and sessions stay in SQLite. When Postgres
+is down these routes answer `503` (`library_unavailable`) and answers keep working.
+
+**Signing in** ([`src/account-routes.ts`](src/account-routes.ts), [`src/accounts.ts`](src/accounts.ts)): only invited
+emails, no password.
+
+| Route | |
+|---|---|
+| `POST /v1/auth/email` | `{email, language?}` → `{request}`. The answer is the same when the email isn't invited. 5 an hour per email (`too_many_codes`) |
+| `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. A code works once, for 10 minutes, with its own `request`, and 5 wrong tries end it (`wrong_code`) |
+| `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
+| `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
+| `GET`, `DELETE /v1/account` | the account; deleting erases it, its library and its claims on books |
+| `GET`, `POST /v1/admin/users`, `PATCH /v1/admin/users/<id>` | list, invite `{email, name?, language?}`, change `{email?, name?, disabled?}`. A new email or `disabled` signs the person out |
+
+`ADMIN_EMAILS` are always invited and are admins. Emails go through Resend ([`src/email.ts`](src/email.ts)); a failure is
+logged (`email_failed`) without the address, and can't be shown to the person without telling who is invited.
+
+**Library** ([`src/library.ts`](src/library.ts)): `GET /v1/library/changes?since=<revision>` and
+`POST /v1/library/changes`. An item sent is a patch, so only the fields that changed are replaced; the last one received
+wins. `deleted` hides and can be undone. Every changed item takes the account's next revision. A page can hold a question
+before its session, so a client shows the library once `more` is false. The shapes are at the top of the file and in
+[`test/library.test.ts`](test/library.test.ts).
+
+The tests need a Postgres: `initdb` on the machine is enough (a throwaway one is started), or `TEST_DATABASE_URL`.
 
 ## Answer engine
 
@@ -174,8 +204,8 @@ Rulebooks are kept in memory only, never on disk (except for the seconds mutool 
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
 again (it checks with `HEAD` first).
 
-Node 24 runs the TypeScript directly (type stripping), so there is no build step. The runtime dependencies are the
-engine's PDFium and Tesseract (both WebAssembly, with the English OCR model from npm: nothing to apt-get). The deploy installs it on the droplet from `Engine/package-lock.json`, with install
+Node 24 runs the TypeScript directly (type stripping), so there is no build step. The runtime dependencies are `pg` and the
+engine's PDFium and Tesseract (both WebAssembly, with the English OCR model from npm: nothing to apt-get). The deploy installs them on the droplet from the two `package-lock.json`, with install
 scripts off.
 
 ## Run locally
@@ -183,7 +213,7 @@ scripts off.
 ```sh
 (cd Engine && npm install)        # the engine the server imports
 cd Server
-npm install                       # dev tools only (TypeScript, Node types)
+npm install
 cp .env.example .env              # set ANTHROPIC_API_KEY
 npm run token -- my-laptop        # prints a developer token and the DEV_TOKENS entry to put in .env
 npm run dev                       # http://127.0.0.1:3002

@@ -1,6 +1,7 @@
 // All settings come from the environment (see .env.example). Parsed once at startup so a bad value fails the
 // deploy's health check instead of the first request.
 
+import { normalizeEmail } from './accounts.ts'
 import type { AttestEnvironment } from './attest.ts'
 
 export interface Config {
@@ -23,6 +24,15 @@ export interface Config {
   dailyLimitPerDev: number
   /** Session tokens' lifetime (every exchange: App Attest, developer token). */
   sessionTTLMs: number
+  /** Accounts and synced libraries (#141): Postgres. '' = off: their routes answer 404 and nothing else changes. */
+  databaseURL: string
+  /** Sign-in codes and invites: Resend's API key and the sender (`Ackshually <hello@…>`). '' = can't send. */
+  resendApiKey: string
+  emailFrom: string
+  /** Always invited, and admins once signed in. */
+  adminEmails: Set<string>
+  /** The link in an invite ('' = none). */
+  appInstallURL: string
   /** App Attest: `<team ID>.<bundle ID>` and the environments accepted. */
   attestAppID: string
   attestEnvironments: Set<AttestEnvironment>
@@ -117,6 +127,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
   }
 
+  const adminEmails = new Set<string>()
+  for (const [i, e] of list(env.ADMIN_EMAILS ?? '').entries()) {
+    const email = normalizeEmail(e)
+    // Not the value: startup errors go to the logs.
+    if (!email) throw new Error(`ADMIN_EMAILS: entry ${i + 1} is not an email address`)
+    adminEmails.add(email)
+  }
+  const databaseURL = env.DATABASE_URL?.trim() ?? ''
+  if (databaseURL && !/^postgres(ql)?:\/\//.test(databaseURL)) throw new Error('DATABASE_URL must start with postgres://')
+  const resendApiKey = env.RESEND_API_KEY?.trim() ?? ''
+  const emailFrom = env.EMAIL_FROM?.trim() ?? ''
+  if (!resendApiKey !== !emailFrom) throw new Error('RESEND_API_KEY and EMAIL_FROM go together')
+
   const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
   for (const e of environments) {
     if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
@@ -133,6 +156,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminSubjects,
     dailyLimitPerDev: number('DAILY_LIMIT_USD_PER_DEV', 1),
     sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
+    databaseURL,
+    resendApiKey,
+    emailFrom,
+    adminEmails,
+    appInstallURL: env.APP_INSTALL_URL?.trim() ?? '',
     attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
     attestEnvironments: environments as Set<AttestEnvironment>,
     maxNewDevicesPerDay: number('MAX_NEW_DEVICES_PER_DAY', 50),

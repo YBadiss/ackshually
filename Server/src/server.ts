@@ -1,12 +1,17 @@
 import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
+import { ACCOUNT_AUTH_PATHS, AccountRoutes } from './account-routes.ts'
+import { Accounts, subjectUser } from './accounts.ts'
 import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { BookClaims } from './bookClaims.ts'
+import { resendMailer, type Mailer } from './email.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
+import { Library, MAX_LIBRARY_BODY } from './library.ts'
+import { Postgres } from './postgres.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
@@ -61,6 +66,8 @@ export interface AppOptions {
   newChallenge?: () => string
   /** Shrinks big rulebooks on arrival; default: `mutool` per the config (tests pass a stand-in). */
   shrinker?: Shrinker | null
+  /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
+  mailer?: Mailer | null
 }
 
 async function readJSON(req: IncomingMessage, max: number): Promise<Record<string, unknown>> {
@@ -86,7 +93,15 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const now = options.now ?? Date.now
   const sessions = new Sessions(store.db, now)
   sessions.keepDevSubjects(config.devTokens.values())
+  // Accounts and libraries: only with a database (#141).
+  const postgres = config.databaseURL ? new Postgres(config.databaseURL, log) : null
+  const accounts = postgres && new Accounts(postgres, config.adminEmails, now)
+  const library = postgres && new Library(postgres, now)
+  // Migrates now rather than on the first request; if the database is down, that request tries again.
+  postgres?.ready().catch((e: unknown) => log({ event: 'postgres_error', error: String(e) }))
+  const admin = (subject: string): boolean => isAdmin(subject, config.adminSubjects) || (accounts?.knownAdmin(subject) ?? false)
   const auth = new AuthRoutes({
+    isAdmin: admin,
     config,
     sessions,
     devices: new Devices(store.db),
@@ -109,6 +124,21 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   }
   const caps = new Caps(store.db, config)
   const engine = new EngineRoutes({ config, claims: new BookClaims(store.db), record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  const mailer = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
+  const accountRoutes =
+    accounts &&
+    new AccountRoutes({
+      accounts,
+      mailer,
+      installURL: config.appInstallURL,
+      now,
+      log,
+      issue: (subject, platform) => auth.issue(subject, platform),
+      endSessions: (subject) => void sessions.revoke(subject),
+      forgetBooks: (subject) => engine.releaseAll(subject),
+    })
+  // A sync sends several requests in a row, and none of them costs money.
+  const libraryLimiter = new RateLimiter(120, now)
 
   /**
    * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
@@ -131,7 +161,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const me = (session: Session) => ({
     subject: session.subject,
     developer: isDeveloper(session.subject, config.developerSubjects),
-    admin: isAdmin(session.subject, config.adminSubjects),
+    admin: admin(session.subject),
     expiresAt: new Date(session.expiresAt).toISOString(),
   })
 
@@ -142,13 +172,47 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     return (cap !== null && store.spentToday(client) >= cap) || store.spentToday() >= caps.totalCap
   }
 
+  /** `admin`, reading the account again: after a restart, or when it was changed. */
+  async function checkedAdmin(subject: string): Promise<boolean> {
+    const user = subjectUser(subject)
+    // A database that's down leaves what was last known.
+    if (accounts && user) await accounts.get(user).catch(() => undefined)
+    return admin(subject)
+  }
+
+  /** `/v1/account` and `/v1/library/changes`: only for someone signed in to an account. */
+  async function accountRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
+    if (!accountRoutes || !library) return sendError(res, 404, 'not_found_error', 'Not found')
+    const session = authorize(req, res)
+    if (!session) return
+    const user = subjectUser(session.subject)
+    if (!user) return sendError(res, 403, 'permission_error', 'Sign in to an account first', {}, { code: 'account_required' })
+    const wait = libraryLimiter.take(session.subject)
+    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
+    try {
+      let body: object | undefined
+      if (path === '/v1/account') body = await accountRoutes.account(req.method, user)
+      else if (path === '/v1/library/changes' && req.method === 'GET') {
+        const since = new URLSearchParams(query).get('since') ?? '0'
+        if (!/^\d{1,15}$/.test(since)) throw new HttpError(400, 'invalid_request_error', 'since must be a revision')
+        body = await library.changes(user, Number(since))
+      } else if (path === '/v1/library/changes' && req.method === 'POST') body = await library.apply(user, await readJSON(req, MAX_LIBRARY_BODY))
+      if (!body) return sendError(res, 404, 'not_found_error', 'Not found')
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(body))
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
+      throw e
+    }
+  }
+
   /** `/v1/admin/*` (admin.ts): only for `ADMIN_SUBJECTS`, 403 for every other session. */
   async function adminRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const session = authorize(req, res)
     if (!session) return
-    const admin = session.subject
-    if (!isAdmin(admin, config.adminSubjects)) {
-      log({ event: 'admin_denied', client: admin, path })
+    const subject = session.subject
+    if (!(await checkedAdmin(subject))) {
+      log({ event: 'admin_denied', client: subject, path })
       return sendError(res, 403, 'permission_error', 'Not an admin')
     }
     const reply = (body: unknown): void => {
@@ -158,15 +222,17 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     try {
       if (req.method === 'GET' && path === '/v1/admin/usage') return reply(caps.usage())
       if (req.method === 'PUT' && path === '/v1/admin/caps') {
-        const wait = limiter.take(admin)
+        const wait = limiter.take(subject)
         if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
         for (const change of caps.apply(await readJSON(req, 64 * 1024))) {
-          const fields = { event: 'admin_change', client: admin, ...change }
+          const fields = { event: 'admin_change', client: subject, ...change }
           log(fields)
           store.event(fields)
         }
         return reply(caps.usage())
       }
+      const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
+      if (users) return reply(users)
       sendError(res, 404, 'not_found_error', 'Not found')
     } catch (e) {
       if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
@@ -179,7 +245,9 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const wait = auth.limit(ip)
     if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     try {
-      const body = await auth.handle(path, () => readJSON(req, 64 * 1024), ip)
+      const body = ACCOUNT_AUTH_PATHS.has(path)
+        ? await accountRoutes?.auth(path, await readJSON(req, 64 * 1024), ip)
+        : await auth.handle(path, () => readJSON(req, 64 * 1024), ip)
       if (!body) return sendError(res, 404, 'not_found_error', 'Not found')
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(body))
@@ -298,7 +366,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   }
 
   const server = createServer((req, res) => {
-    const path = (req.url ?? '/').split('?')[0] ?? '/'
+    const [path = '/', query = ''] = (req.url ?? '/').split('?')
     if (req.method === 'GET' && path === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
@@ -306,8 +374,18 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (req.method === 'GET' && path === '/v1/me') {
       const session = authorize(req, res)
       if (!session) return
-      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-      return void res.end(JSON.stringify(me(session)))
+      void checkedAdmin(session.subject).then(() => {
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+        res.end(JSON.stringify(me(session)))
+      })
+      return
+    }
+    if (path === '/v1/account' || path.startsWith('/v1/library/')) {
+      accountRoute(req, res, path, query).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
     }
     if (path.startsWith('/v1/admin/')) {
       adminRoute(req, res, path).catch((e: unknown) => {
@@ -323,7 +401,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (req.method === 'POST' && AUTH_PATHS.has(path)) {
+    if (req.method === 'POST' && (AUTH_PATHS.has(path) || ACCOUNT_AUTH_PATHS.has(path))) {
       authRoute(req, res, path).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')
@@ -340,6 +418,9 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     sendError(res, 404, 'not_found_error', 'Not found')
   })
   // OCR workers are threads: stop them with the server.
-  server.on('close', () => void ocr?.close())
+  server.on('close', () => {
+    void ocr?.close()
+    void postgres?.close()
+  })
   return server
 }

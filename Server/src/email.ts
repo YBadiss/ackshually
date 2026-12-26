@@ -1,0 +1,59 @@
+// The two emails the server sends: a sign-in code and an invite. Resend's HTTP API (droplets can't use the SMTP
+// ports); another provider is another `Mailer`. Addresses and codes never go to the logs.
+
+export interface Email {
+  to: string
+  subject: string
+  text: string
+}
+
+export interface Mailer {
+  send(email: Email): Promise<void>
+}
+
+export type EmailLanguage = 'en' | 'fr'
+export const emailLanguage = (v: unknown): EmailLanguage => (typeof v === 'string' && /^fr\b/i.test(v) ? 'fr' : 'en')
+
+export function resendMailer(o: { apiKey: string; from: string; baseURL?: string }): Mailer {
+  return {
+    async send(email) {
+      const res = await fetch(`${o.baseURL ?? 'https://api.resend.com'}/emails`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${o.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ from: o.from, to: [email.to], subject: email.subject, text: email.text }),
+        signal: AbortSignal.timeout(10_000),
+      })
+      await res.body?.cancel()
+      // Only the status: the body can repeat the address.
+      if (!res.ok) throw new Error(`Resend answered ${res.status}`)
+    },
+  }
+}
+
+export function codeEmail(to: string, code: string, language: EmailLanguage, minutes: number): Email {
+  return language === 'fr'
+    ? {
+        to,
+        subject: `${code} est votre code Ackshually`,
+        text: `Votre code de connexion : ${code}\n\nIl est valable ${minutes} minutes. Si vous n'avez rien demandé, ignorez cet e-mail et ne donnez ce code à personne.\n`,
+      }
+    : {
+        to,
+        subject: `${code} is your Ackshually code`,
+        text: `Your sign-in code: ${code}\n\nIt works for ${minutes} minutes. If you didn't ask for it, ignore this email and don't give the code to anyone.\n`,
+      }
+}
+
+export function inviteEmail(to: string, language: EmailLanguage, installURL: string): Email {
+  return language === 'fr'
+    ? {
+        to,
+        subject: 'Vous êtes invité(e) sur Ackshually',
+        text: `Ackshually répond aux questions de règles de vos jeux de société, avec la page du livret à l'appui.\n\n${installURL ? `Installez l'app : ${installURL}\n\n` : ''}Connectez-vous avec cette adresse e-mail : vous recevrez un code, il n'y a pas de mot de passe.\n`,
+      }
+    : {
+        to,
+        subject: "You're invited to Ackshually",
+        text: `Ackshually answers rules questions about your board games and shows the page of the rulebook.\n\n${installURL ? `Get the app: ${installURL}\n\n` : ''}Sign in with this email address: you'll get a code, there's no password.\n`,
+      }
+}

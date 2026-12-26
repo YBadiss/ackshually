@@ -66,14 +66,16 @@ export class AuthRoutes {
   private readonly log: Log
   private readonly challenges: Challenges
   private readonly limiter: RateLimiter
+  private readonly isAdmin: (subject: string) => boolean
 
-  constructor(o: { config: Config; sessions: Sessions; devices: Devices; rootCA: X509Certificate; now: () => number; log: Log; newChallenge?: () => string }) {
+  constructor(o: { config: Config; sessions: Sessions; devices: Devices; rootCA: X509Certificate; now: () => number; log: Log; newChallenge?: () => string; isAdmin?: (subject: string) => boolean }) {
     this.config = o.config
     this.sessions = o.sessions
     this.devices = o.devices
     this.rootCA = o.rootCA
     this.now = o.now
     this.log = o.log
+    this.isAdmin = o.isAdmin ?? ((s) => isAdmin(s, o.config.adminSubjects))
     this.challenges = new Challenges(5 * 60_000, 10_000, o.now, o.newChallenge)
     this.limiter = new RateLimiter(o.config.authRequestsPerMinute, o.now)
   }
@@ -83,7 +85,7 @@ export class AuthRoutes {
     return this.limiter.take(ip)
   }
 
-  private issue(subject: string, platform: Platform): Exchange {
+  issue(subject: string, platform: Platform): Exchange {
     const { token, expiresAt } = this.sessions.issue(subject, platform, this.config.sessionTTLMs)
     return {
       token,
@@ -91,7 +93,7 @@ export class AuthRoutes {
       expiresIn: Math.round((expiresAt - this.now()) / 1000),
       subject,
       developer: isDeveloper(subject, this.config.developerSubjects),
-      admin: isAdmin(subject, this.config.adminSubjects),
+      admin: this.isAdmin(subject),
     }
   }
 
