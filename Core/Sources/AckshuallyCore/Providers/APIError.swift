@@ -29,10 +29,16 @@ public struct ClaudeAPIError: Error, CustomStringConvertible, Sendable {
     public var errorType: String? { errorField("type") }
     public var message: String? { errorField("message") }
 
-    private func errorField(_ key: String) -> String? {
-        guard let obj = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any],
-              let error = obj["error"] as? [String: Any] else { return nil }
-        return error[key] as? String
+    /// The server's own name for the error (`wrong_code`, `signed_out`…), for the app to say in the user's language.
+    public var code: String? { errorField("code") }
+    /// A number that goes with `code` (`minutes` to wait).
+    public func param(_ name: String) -> Int? { (errorObject?["params"] as? [String: Any])?[name] as? Int }
+
+    private func errorField(_ key: String) -> String? { errorObject?[key] as? String }
+
+    private var errorObject: [String: Any]? {
+        let obj = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any]
+        return obj?["error"] as? [String: Any]
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The ackshually server (`Server/`), and for Debug builds a developer token for the simulator (it can't attest).
+/// The ackshually server (`Server/`), and for Debug builds a developer token (the simulator, UI tests).
 /// Both come from build settings (`App/Config/Base.xcconfig`, the token from the git-ignored `Secrets.xcconfig`)
 /// through Info.plist (`AckshuallyServerURL`, `AckshuallyDevToken`). Release builds carry no token (#7).
 ///
@@ -15,6 +15,15 @@ enum ServerConfig {
         if let s = UserDefaults.standard.string(forKey: "serverURL"), let u = URL(string: s), u.host() != nil { return u }
         #endif
         return builtInURL
+    }
+
+    /// Release builds need an account. Debug builds use a developer token unless `-requireAccount YES`.
+    static var requiresAccount: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "requireAccount")
+        #else
+        true
+        #endif
     }
 
     static var host: String { baseURL.host() ?? baseURL.absoluteString }

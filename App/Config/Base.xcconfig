@@ -4,8 +4,8 @@
 // "//" starts a comment in xcconfig files, hence "$()".
 ACKSHUALLY_SERVER_URL = https:/$()/ackshually.badyass.xyz
 
-// A developer token for Debug builds in the simulator (it can't attest), exchanged at /v1/auth/dev. Empty here;
-// set it in the git-ignored Secrets.xcconfig. Release builds force it empty (project.yml): they use App Attest.
+// A developer token for Debug builds without an account (the simulator), exchanged at /v1/auth/dev. Empty here;
+// set it in the git-ignored Secrets.xcconfig. Release builds force it empty (project.yml): people sign in.
 ACKSHUALLY_DEV_TOKEN =
 
 // Which build this is, shown at the bottom of Settings (BuildInfo). The TestFlight workflow sets the commit

@@ -46,7 +46,7 @@ jobs:
 
       # Secrets go to files only: the git-ignored Secrets.xcconfig (read by Config/Base.xcconfig) and the .p8 key
       # in the runner's temp folder. GitHub masks secret values in the log; nothing here prints them. The build
-      # carries no long-lived token (#7): the app answers with App Attest.
+      # carries no long-lived token (#7): people sign in.
       - name: Write signing config and API key
         env:
           DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
@@ -84,8 +84,7 @@ jobs:
 
       # Unsigned: signing happens once, at export, with Apple's cloud-managed distribution certificate (the API
       # key). Signing the archive made every fresh runner create an Apple Development certificate, until the
-      # account hit its limit. The App Attest entitlement isn't needed here: Apple runs TestFlight and App Store
-      # builds in the production environment whatever it says.
+      # account hit its limit.
       - name: Archive (Release, unsigned)
         if: ${{ !inputs.list_certificates }}
         run: |

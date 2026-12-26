@@ -22,7 +22,7 @@ public struct StaticToken: SessionTokenSource {
 public struct Session: Sendable, Equatable {
     public var token: String
     public var expiresAt: Date
-    /// `device:…` (App Attest), `dev:…` (a developer token).
+    /// `user:…` (an account), `dev:…` (a developer token).
     public var subject: String
     /// The server lists the subject in `DEVELOPER_SUBJECTS`: the app shows its developer settings. Grants
     /// nothing on the server; false when the server doesn't say.

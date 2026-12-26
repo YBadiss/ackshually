@@ -2,7 +2,7 @@ import Foundation
 import AckshuallyCore
 
 /// Who suggests which game each picked PDF belongs to (S14). Live: `RulebookSorter` (Claude Haiku) through the
-/// ackshually server only, with the route's session (App Attest, the bundled token or the developer token
+/// ackshually server only, with the route's session (the account, the bundled token or the developer token
 /// override); no credential means no suggestions (the user sorts). Unit tests inject `ScriptedSuggestions`.
 protocol RulebookSuggestions: Sendable {
     /// False without a server route: the review sheet then shows the files unsorted right away.

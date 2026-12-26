@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Minimal generic-password Keychain wrapper for the access token and the dev-only API key.
+/// Minimal generic-password Keychain wrapper for the sign-in and the Debug builds' access token.
 enum Keychain {
     private static let service = "app.ackshually.viewer"
 

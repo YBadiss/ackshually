@@ -2,8 +2,8 @@ import Foundation
 import Synchronization
 import AckshuallyCore
 
-/// Credentials kept in memory (previews, unit tests): a developer token if given, what Settings saves, and App
-/// Attest when given a device (none by default, like the simulator).
+/// Credentials kept in memory (previews, unit tests): an account or a developer token if given, and
+/// what Settings saves.
 final class InMemoryCredentials: CredentialAccess {
     private let saved = Mutex<[CredentialItem: String]>([:])
     let devToken: String?
@@ -11,17 +11,17 @@ final class InMemoryCredentials: CredentialAccess {
     let sessions: ServerSessions
 
     init(devToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.badyass.xyz")!,
-         attest: any AppAttestDevice = UnsupportedAttestDevice(), urlSession: URLSession = .shared,
+         signedIn: SignedIn? = nil, urlSession: URLSession = .shared,
          settings: (any AppSettings)? = nil) {
         self.devToken = devToken
         self.serverURL = serverURL
-        sessions = ServerSessions(device: attest, keys: InMemoryAttestKeyStore(), urlSession: urlSession,
-                                  onSession: { settings?.keep($0) })
+        sessions = ServerSessions(accounts: Accounts(client: AuthClient(baseURL: serverURL, session: urlSession), storage: InMemoryAccountStorage(signedIn)),
+                                  urlSession: urlSession, onSession: { settings?.keep($0) })
     }
 
     var route: AnswerRoute? {
         let s = saved.withLock { $0 }
-        return AnswerRoute.resolve(attestSupported: sessions.attestSupported, devToken: devToken,
+        return AnswerRoute.resolve(accountID: sessions.accounts.account?.id, devToken: devToken,
                                    tokenOverride: s[.tokenOverride], serverURL: serverURL)
     }
 
@@ -29,11 +29,10 @@ final class InMemoryCredentials: CredentialAccess {
 
     var status: RouteStatus {
         let s = saved.withLock { $0 }
-        let active: ActiveCredential = sessions.attestSupported ? .appAttest
+        let active: ActiveCredential = sessions.accounts.account != nil ? .account
             : devToken != nil ? .devToken
             : s[.tokenOverride] != nil ? .tokenOverride : .none
-        return RouteStatus(active: active, serverHost: serverURL.host() ?? "", tokenOverrideSaved: s[.tokenOverride] != nil,
-                           attest: sessions.lastAttestOutcome)
+        return RouteStatus(active: active, serverHost: serverURL.host() ?? "", tokenOverrideSaved: s[.tokenOverride] != nil)
     }
 
     func save(_ value: String?, for item: CredentialItem) {
@@ -42,9 +41,10 @@ final class InMemoryCredentials: CredentialAccess {
     }
 }
 
-/// The App Attest key state in memory.
-final class InMemoryAttestKeyStore: AttestKeyStore {
-    private let state = Mutex<AttestKeyState?>(nil)
-    func load() -> AttestKeyState? { state.withLock { $0 } }
-    func save(_ state: AttestKeyState?) { self.state.withLock { $0 = state } }
+/// The sign-in in memory.
+final class InMemoryAccountStorage: AccountStorage {
+    private let state: Mutex<SignedIn?>
+    init(_ signedIn: SignedIn? = nil) { state = Mutex(signedIn) }
+    func load() -> SignedIn? { state.withLock { $0 } }
+    func save(_ signedIn: SignedIn?) { state.withLock { $0 = signedIn } }
 }

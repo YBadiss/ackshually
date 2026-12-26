@@ -1,10 +1,15 @@
 import SwiftUI
+import AckshuallyCore
 
 /// Everything the app reads from outside itself, created once in `AckshuallyApp` (`.live`) and handed to the
 /// models by initialiser and to the few glue views (Settings) through the environment. Previews and unit tests
 /// use in-memory versions (`AppDependencies.preview`, `InMemory…`), so no Keychain, UserDefaults or files.
 struct AppDependencies: Sendable {
     var credentials: any CredentialAccess
+    /// The account this device is signed in to; `credentials` use it.
+    var accounts: Accounts
+    /// The app asks to sign in at launch (`AccountModel.isRequired`).
+    var requiresAccount: Bool
     var settings: any AppSettings
     var library: any LibraryStorage
     var providers: any AnswerProviderFactory
@@ -22,8 +27,10 @@ struct AppDependencies: Sendable {
 
     static func live() -> AppDependencies {
         let settings = UserDefaultsSettings()
-        let credentials = LiveCredentials(settings: settings)
-        return AppDependencies(credentials: credentials, settings: settings, library: FileLibraryStorage(),
+        CredentialStore.resetIsolatedIfRequested()
+        let accounts = Accounts(client: AuthClient(baseURL: ServerConfig.baseURL), storage: KeychainAccountStorage())
+        let credentials = LiveCredentials(accounts: accounts, settings: settings)
+        return AppDependencies(credentials: credentials, accounts: accounts, requiresAccount: ServerConfig.requiresAccount, settings: settings, library: FileLibraryStorage(),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),

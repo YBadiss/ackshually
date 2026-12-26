@@ -13,21 +13,24 @@ final class SettingsLayoutTests: XCTestCase {
     private func settings(developer: Bool, admin: Bool = false, dark: Bool = false,
                           size: CGSize = CGSize(width: 402, height: 1400)) async -> HostedView {
         let h = HostedView(size: size, dark: dark, safeArea: true) {
-            SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
+            SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
                          onDone: {}, buildInfo: Fixtures.buildInfo.text(),
                          sections: SettingsSection.visible(debugBuild: false, developer: developer, admin: admin),
-                         appearance: .constant(.system), admin: AdminContent(usage: Fixtures.adminUsage))
+                         appearance: .constant(.system), admin: AdminContent(usage: Fixtures.adminUsage),
+                         account: AccountContent(account: Fixtures.account))
         }
         host = h
         await h.settle()
         return h
     }
 
-    /// Not a developer: Appearance and the build line, nothing else (no route, Demo Answers, Developer or engine).
-    func testEveryoneSeesOnlyAppearanceAndTheBuildLine() async throws {
+    /// Not a developer: Appearance, Account and the build line, nothing else (no route, Demo Answers, Developer or engine).
+    func testEveryoneSeesOnlyAppearanceAccountAndTheBuildLine() async throws {
         for dark in [false, true] {
             let h = await settings(developer: false, dark: dark)
             let picker = try XCTUnwrap(h.frame("appearancePicker"), "Appearance")
+            let account = try XCTUnwrap(h.frame("account"), "Account")
+            XCTAssertGreaterThan(account.minY, picker.maxY)
             let line = try XCTUnwrap(h.frame("buildInfo"), "the build line")
             XCTAssertGreaterThan(line.minY, picker.maxY, "the build line comes last")
             for id in ["developerSection", "removeAllGames", "tokenOverrideField", "adminTotal", "adminSubject-device:28321e727978"] {

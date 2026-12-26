@@ -28,8 +28,7 @@ struct RouteStatusRow: View {
 
 #Preview {
     Form {
-        RouteStatusRow(status: Fixtures.routeAttested)
-        RouteStatusRow(status: Fixtures.routeAttestFailed)
+        RouteStatusRow(status: Fixtures.routeAccount)
         RouteStatusRow(status: Fixtures.routeDevToken)
         RouteStatusRow(status: Fixtures.routeOverride)
         RouteStatusRow(status: Fixtures.routeNone)

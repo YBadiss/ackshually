@@ -321,6 +321,16 @@
         }
       }
     },
+    "6-digit code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code à 6 chiffres"
+          }
+        }
+      }
+    },
     "7 days: %@": {
       "comment": "Settings › Admin: spend over the last 7 days",
       "localizations": {
@@ -370,6 +380,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeton d’accès de remplacement"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte"
           }
         }
       }
@@ -565,34 +585,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les réponses que vous avez approuvées, toutes parties confondues."
-          }
-        }
-      }
-    },
-    "App Attest failed: %@ · %@": {
-      "comment": "Settings: the server's reason (English), then its host",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "App Attest failed: %1$@ · %2$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Échec d’App Attest : %1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "App Attest · this device · %@": {
-      "comment": "Settings: the device proves it runs the app (App Attest is Apple's name); the server's host",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App Attest · cet appareil · %@"
           }
         }
       }
@@ -831,6 +823,17 @@
         }
       }
     },
+    "Couldn't reach the server. Check your connection and try again.": {
+      "comment": "Signing in, the account: no network",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Couldn't reach the site. Check the connection and try again.": {
       "comment": "Add from a link: no connection or the site is down",
       "localizations": {
@@ -935,6 +938,16 @@
         }
       }
     },
+    "Delete Account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le compte"
+          }
+        }
+      }
+    },
     "Delete Game": {
       "comment": "Undo menu action name (“Undo Delete Game”)",
       "localizations": {
@@ -953,6 +966,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer les jeux"
+          }
+        }
+      }
+    },
+    "Delete your account?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer votre compte ?"
           }
         }
       }
@@ -1185,6 +1208,16 @@
         }
       }
     },
+    "Email": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-mail"
+          }
+        }
+      }
+    },
     "End Session": {
       "localizations": {
         "fr": {
@@ -1236,6 +1269,16 @@
         }
       }
     },
+    "Enter the code sent to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrez le code envoyé à %@"
+          }
+        }
+      }
+    },
     "Every rulebook PDF in My Games is removed from this device.": {
       "localizations": {
         "fr": {
@@ -1253,6 +1296,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout le monde ensemble. Au-delà, chaque requête reçoit le message de limite du jour."
+          }
+        }
+      }
+    },
+    "Everything kept in your account is erased, for good. The games on this device stay here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce que contient votre compte est effacé définitivement. Les jeux de cet appareil y restent."
           }
         }
       }
@@ -1319,12 +1372,12 @@
         }
       }
     },
-    "For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.": {
+    "For development. Without an account, this Debug build answers with its built-in developer token, else with a token override, kept in this device's Keychain only.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour le développement. Sur un appareil, l’app utilise App Attest ; dans le simulateur, le jeton développeur intégré à cette version de debug passe d’abord, puis un jeton de remplacement, échangé avec le serveur ackshually et conservé uniquement dans le trousseau de cet appareil."
+            "value": "Pour le développement. Sans compte, cette version de debug répond avec son jeton développeur intégré, sinon avec un jeton de remplacement, conservé uniquement dans le trousseau de cet appareil."
           }
         }
       }
@@ -1500,6 +1553,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déduit des règles"
+          }
+        }
+      }
+    },
+    "It can take a minute. If nothing comes, look in spam and check that this is the email you were invited with.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela peut prendre une minute. Si rien n’arrive, regardez dans les spams et vérifiez que c’est bien l’e-mail avec lequel vous avez été invité."
           }
         }
       }
@@ -2467,6 +2530,26 @@
         }
       }
     },
+    "Send Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer le code"
+          }
+        }
+      }
+    },
+    "Send a New Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer un nouveau code"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "fr": {
@@ -2513,6 +2596,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Affiche toute l’étape"
+          }
+        }
+      }
+    },
+    "Sign In": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter"
+          }
+        }
+      }
+    },
+    "Sign Out": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter"
+          }
+        }
+      }
+    },
+    "Sign Out Everywhere": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter partout"
+          }
+        }
+      }
+    },
+    "Sign Out on This Device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter sur cet appareil"
+          }
+        }
+      }
+    },
+    "Sign in to ask your rulebooks questions.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous pour interroger vos règles."
+          }
+        }
+      }
+    },
+    "Sign out?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter ?"
           }
         }
       }
@@ -2571,6 +2714,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un problème est survenu (HTTP %1$lld) : %2$@"
+          }
+        }
+      }
+    },
+    "Something went wrong on the server. Try again in a moment.": {
+      "comment": "Signing in, the account",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un problème est survenu sur le serveur. Réessayez dans un instant."
           }
         }
       }
@@ -2900,6 +3054,17 @@
         }
       }
     },
+    "That doesn't look like an email address.": {
+      "comment": "Signing in",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela ne ressemble pas à une adresse e-mail."
+          }
+        }
+      }
+    },
     "That link isn't a PDF. Open the rulebook PDF itself, then share it or copy its link.": {
       "comment": "Add from a link: the page isn't a PDF",
       "localizations": {
@@ -2951,17 +3116,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent un jeton d’accès (Développeur, plus bas)."
-          }
-        }
-      }
-    },
-    "The sample rulebook still gets demo answers. Your own rulebooks need this device to verify the app with Apple (App Attest), which it can't.": {
-      "comment": "Settings",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent que cet appareil vérifie l’app auprès d’Apple (App Attest), ce qu’il ne peut pas faire."
           }
         }
       }
@@ -3137,6 +3291,47 @@
         }
       }
     },
+    "Too many codes for this email. Try again in %lld minutes.": {
+      "comment": "Signing in: minutes to wait",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many codes for this email. Try again in %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too many codes for this email. Try again in %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de codes pour cet e-mail. Réessayez dans %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trop de codes pour cet e-mail. Réessayez dans %lld minutes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Too many questions at once. Try again in %lld minutes.": {
       "comment": "Answer error: the per-minute limit; minutes to wait",
       "localizations": {
@@ -3298,6 +3493,16 @@
         }
       }
     },
+    "Use Another Email": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser un autre e-mail"
+          }
+        }
+      }
+    },
     "Use Default (%@)": {
       "localizations": {
         "fr": {
@@ -3345,6 +3550,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Était-ce juste ?"
+          }
+        }
+      }
+    },
+    "We'll email you a 6-digit code. You need an invitation: use the email it was sent to.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous vous enverrons un code à 6 chiffres par e-mail. Il faut une invitation : utilisez l’e-mail qui l’a reçue."
           }
         }
       }
@@ -3420,6 +3635,17 @@
         }
       }
     },
+    "Wrong or expired code. Check the latest email, or send a new code.": {
+      "comment": "Signing in",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code erroné ou expiré. Regardez le dernier e-mail, ou envoyez un nouveau code."
+          }
+        }
+      }
+    },
     "Yesterday": {
       "comment": "When a session was played (a row title)",
       "localizations": {
@@ -3441,12 +3667,44 @@
         }
       }
     },
+    "You were signed out. Sign in again.": {
+      "comment": "The account: the sign-in ended",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez été déconnecté. Reconnectez-vous."
+          }
+        }
+      }
+    },
+    "Your account · %@": {
+      "comment": "Settings: answers go through the account; the server's host",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre compte · %@"
+          }
+        }
+      }
+    },
     "Your changes to the games and names are lost, and the copies are removed.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications des jeux et des noms sont perdues, et les copies sont supprimées."
+          }
+        }
+      }
+    },
+    "Your games stay on this device. You need a new code to sign in again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos jeux restent sur cet appareil. Il faudra un nouveau code pour vous reconnecter."
           }
         }
       }

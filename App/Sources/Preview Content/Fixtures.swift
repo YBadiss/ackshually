@@ -69,10 +69,8 @@ enum Fixtures {
     static let buildInfo = BuildInfo(version: "0.3.0", build: "42", commit: "abc1234",
                                      date: Date(timeIntervalSince1970: 1_795_824_000)) // 2026-11-28 00:00 UTC
     static let routeDevToken = RouteStatus(active: .devToken, serverHost: "ackshually.badyass.xyz")
-    static let routeAttested = RouteStatus(active: .appAttest, serverHost: "ackshually.badyass.xyz",
-                                           attest: .attested(subject: "device:1a2b3c4d5e6f"))
-    static let routeAttestFailed = RouteStatus(active: .appAttest, serverHost: "ackshually.badyass.xyz",
-                                               attest: .failed(reason: "App Attest rejected: unknown App Attest environment"))
+    static let routeAccount = RouteStatus(active: .account, serverHost: "ackshually.badyass.xyz")
+    static let account = Account(id: "6f1d2c3b-0000-4000-8000-000000000001", email: "sam@example.com")
     static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.badyass.xyz", tokenOverrideSaved: true)
     static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
 

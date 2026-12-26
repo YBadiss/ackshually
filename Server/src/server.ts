@@ -196,7 +196,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
    *  whether it's an admin (`ADMIN_SUBJECTS`). */
   const me = (session: Session) => ({
     subject: session.subject,
-    developer: isDeveloper(session.subject, config.developerSubjects),
+    developer: isDeveloper(session.subject, config.developerSubjects) || admin(session.subject),
     admin: admin(session.subject),
     expiresAt: new Date(session.expiresAt).toISOString(),
   })

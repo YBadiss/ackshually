@@ -1,10 +1,10 @@
 import Foundation
 import AckshuallyCore
 
-/// Where answers' credentials come from and where Settings saves them. Live: `LiveCredentials` (App Attest,
+/// Where answers' credentials come from and where Settings saves them. Live: `LiveCredentials` (the account,
 /// Keychain, bundled token); previews and tests: `InMemoryCredentials`.
 protocol CredentialAccess: Sendable {
-    /// App Attest or a token → the server, else nil (Settings opens on a real rulebook).
+    /// The account or a token → the server, else nil (Settings opens on a real rulebook).
     var route: AnswerRoute? { get }
     /// The session token source for a route: one per proof, reused across questions (`ServerSessions`).
     func auth(for route: AnswerRoute) -> any SessionTokenSource
@@ -28,24 +28,23 @@ extension CredentialAccess {
     }
 }
 
-/// The app's credentials: App Attest (`LiveAppAttestDevice`, key state in the Keychain), `CredentialStore`
+/// The app's credentials: the account (`Accounts`, its sign-in in the Keychain), `CredentialStore`
 /// (Keychain, bundled token) and `ServerConfig`.
 struct LiveCredentials: CredentialAccess {
     let sessions: ServerSessions
 
     /// Each exchange's developer and admin flags are kept in `settings` (`lastSessionDeveloper`, `lastSessionAdmin`).
-    init(settings: any AppSettings) {
-        sessions = ServerSessions(device: LiveAppAttestDevice(), keys: KeychainAttestKeyStore(),
-                                  onSession: { settings.keep($0) })
+    init(accounts: Accounts, settings: any AppSettings) {
+        sessions = ServerSessions(accounts: accounts, onSession: { settings.keep($0) })
     }
 
-    var route: AnswerRoute? { CredentialStore.route(attestSupported: sessions.attestSupported) }
+    var route: AnswerRoute? { CredentialStore.route(account: sessions.accounts.account) }
 
     func auth(for route: AnswerRoute) -> any SessionTokenSource { sessions.source(for: route) }
 
     var status: RouteStatus {
-        RouteStatus(active: CredentialStore.active(attestSupported: sessions.attestSupported), serverHost: ServerConfig.host,
-                    tokenOverrideSaved: CredentialStore.saved(.tokenOverride) != nil, attest: sessions.lastAttestOutcome)
+        RouteStatus(active: CredentialStore.active(account: sessions.accounts.account), serverHost: ServerConfig.host,
+                    tokenOverrideSaved: CredentialStore.saved(.tokenOverride) != nil)
     }
 
     func save(_ value: String?, for item: CredentialItem) { CredentialStore.save(value, item) }

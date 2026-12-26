@@ -42,21 +42,16 @@ final class AnswerRouteTests: XCTestCase {
 
     // MARK: Precedence
 
-    func testAppAttestWhereSupportedAndNoTokenWithIt() {
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, devToken: "d", tokenOverride: "o", serverURL: server),
-                       .server(proof: .appAttest, url: server), "a device attests: no token goes with it")
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: true, devToken: nil, tokenOverride: nil, serverURL: server),
-                       .server(proof: .appAttest, url: server), "a release build needs no token")
-    }
-
-    func testWithoutAppAttestDevTokenThenOverride() {
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: "d", tokenOverride: "o", serverURL: server),
-                       .server(proof: .token("d"), url: server))
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: nil, tokenOverride: "o", serverURL: server),
-                       .server(proof: .token("o"), url: server))
-        XCTAssertEqual(AnswerRoute.resolve(attestSupported: false, devToken: "", tokenOverride: "o", serverURL: server),
-                       .server(proof: .token("o"), url: server))
-        XCTAssertNil(AnswerRoute.resolve(attestSupported: false, devToken: nil, tokenOverride: "", serverURL: server))
+    func testTheAccountThenTheDevTokenThenTheOverride() {
+        func proof(_ account: String?, _ dev: String?, _ override: String?) -> AnswerRoute.Proof? {
+            AnswerRoute.resolve(accountID: account, devToken: dev, tokenOverride: override, serverURL: server)?.proof
+        }
+        XCTAssertEqual(proof("u1", "d", "o"), .account(id: "u1"), "no token goes with an account")
+        XCTAssertEqual(proof("u1", nil, nil), .account(id: "u1"), "a release build needs no token")
+        XCTAssertEqual(proof(nil, "d", "o"), .token("d"))
+        XCTAssertEqual(proof(nil, nil, "o"), .token("o"))
+        XCTAssertEqual(proof(nil, "", "o"), .token("o"))
+        XCTAssertNil(proof(nil, nil, ""))
     }
 
     /// Release builds carry no token (#7): the build setting is forced empty and `ServerConfig` reads it only in

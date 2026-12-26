@@ -92,7 +92,7 @@ export class AuthRoutes {
       expiresAt: new Date(expiresAt).toISOString(),
       expiresIn: Math.round((expiresAt - this.now()) / 1000),
       subject,
-      developer: isDeveloper(subject, this.config.developerSubjects),
+      developer: isDeveloper(subject, this.config.developerSubjects) || this.isAdmin(subject),
       admin: this.isAdmin(subject),
     }
   }
