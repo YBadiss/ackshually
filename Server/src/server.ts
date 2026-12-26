@@ -5,6 +5,7 @@ import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
+import { BookClaims } from './bookClaims.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
@@ -107,7 +108,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
   }
   const caps = new Caps(store.db, config)
-  const engine = new EngineRoutes({ config, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  const engine = new EngineRoutes({ config, claims: new BookClaims(store.db), record: (r) => store.record(r), log: engineLog, ocr, shrinker })
 
   /**
    * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
