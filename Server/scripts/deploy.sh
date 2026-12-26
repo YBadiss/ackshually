@@ -1,8 +1,8 @@
 #!/bin/bash
 # Uploads the server and the answer engine it imports (no build step: Node 24 runs the TypeScript directly) to the
 # droplet and (re)starts it under PM2 from the new directory. Keeps the 3 latest deploys.
-# Layout: $DIR/Server/src (the server) and $DIR/Engine (src + its one runtime dependency, PDFium as WebAssembly,
-# installed on the droplet from the lockfile with install scripts off).
+# Layout: $DIR/Server/src (the server) and $DIR/Engine/src; both get their runtime dependencies (pg; PDFium and
+# Tesseract as WebAssembly) installed on the droplet from their lockfiles, with install scripts off.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,9 +30,9 @@ fi
 CHECK
 
 ssh "$SERVER" "mkdir -p $DIR/Server $DIR/Engine $BASE/data"
-scp -rq src scripts package.json "$SERVER:$DIR/Server/"
+scp -rq src scripts package.json package-lock.json "$SERVER:$DIR/Server/"
 scp -rq ../Engine/src ../Engine/package.json ../Engine/package-lock.json "$SERVER:$DIR/Engine/"
-ssh "$SERVER" "cd $DIR/Engine && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error"
+ssh "$SERVER" "for d in Server Engine; do (cd $DIR/\$d && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error) || exit 1; done"
 ssh "$SERVER" "ln -s $ENV_FILE $DIR/Server/.env && ln -sfn $DIR/Server $BASE/server"
 
 # PORT and DATA_FOLDER are set here; node --env-file never overrides variables already in the environment.

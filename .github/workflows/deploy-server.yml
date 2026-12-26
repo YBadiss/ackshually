@@ -28,6 +28,16 @@ jobs:
     name: Check
     runs-on: ubuntu-latest
 
+    # The account and library tests run on a real Postgres (test/support/postgres.ts).
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +55,8 @@ jobs:
 
       - name: Typecheck and test
         working-directory: Server
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
         run: |
           (cd ../Engine && npm ci)
           npm ci
@@ -58,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # No build step and nothing installed here: the engine's dependency is installed on the droplet (scripts off),
+      # No build step and nothing installed here: the dependencies are installed on the droplet (scripts off),
       # so nothing third-party runs with the SSH key.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -530,6 +530,18 @@ export class EngineRoutes {
     return d
   }
 
+  /** Gives up the client's claim on a book; its files go with the last one. */
+  private release(id: string, client: string): void {
+    if (!this.deps.claims.release(id, client, this.rulebooks.has(id))) return
+    this.rulebooks.delete(id)
+    this.languages.delete(id)
+  }
+
+  /** The client is gone (a deleted account): gives up all its books. */
+  releaseAll(client: string): void {
+    for (const id of this.deps.claims.of(client)) this.release(id, client)
+  }
+
   /** Handles an engine route for an authenticated client; false when the path isn't one. */
   async handle(req: IncomingMessage, res: ServerResponse, path: string, client: string): Promise<boolean> {
     const head = /^\/v1\/rulebooks\/([0-9a-f]{64})$/.exec(path)
@@ -548,11 +560,7 @@ export class EngineRoutes {
       return true
     }
     if (req.method === 'DELETE' && head) {
-      const id = head[1]!
-      if (this.deps.claims.release(id, client, this.rulebooks.has(id))) {
-        this.rulebooks.delete(id)
-        this.languages.delete(id)
-      }
+      this.release(head[1]!, client)
       res.writeHead(204)
       res.end()
       return true

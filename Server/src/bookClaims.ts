@@ -52,6 +52,11 @@ export class BookClaims {
     return true
   }
 
+  /** The books a subject has. */
+  of(subject: Subject): string[] {
+    return (this.db.prepare(`SELECT book FROM book_claims WHERE subject = ? AND released = 0`).all(subject) as { book: string }[]).map((r) => r.book)
+  }
+
   /** Somebody has the book. */
   claimed(book: string): boolean {
     return this.db.prepare(`SELECT 1 FROM book_claims WHERE book = ? AND released = 0 LIMIT 1`).get(book) !== undefined

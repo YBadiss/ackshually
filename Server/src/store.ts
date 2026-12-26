@@ -91,26 +91,30 @@ export class Store {
   }
 }
 
-/** Fixed one-minute windows per client, in memory (resets on restart, which is fine for a burst limit). */
+/** Fixed windows (one minute unless told otherwise) per client, in memory (resets on restart, which is fine for a burst limit). */
 export class RateLimiter {
   private readonly windows = new Map<string, { start: number; count: number }>()
-  private readonly perMinute: number
+  private readonly perWindow: number
   private readonly now: () => number
+  private readonly windowMs: number
 
-  constructor(perMinute: number, now: () => number = Date.now) {
-    this.perMinute = perMinute
+  constructor(perWindow: number, now: () => number = Date.now, windowMs = 60_000) {
+    this.perWindow = perWindow
     this.now = now
+    this.windowMs = windowMs
   }
 
   /** Seconds to wait if the client is over the limit, else 0 (and the request is counted). */
   take(client: string): number {
     const t = this.now()
     const w = this.windows.get(client)
-    if (!w || t - w.start >= 60_000) {
+    if (!w || t - w.start >= this.windowMs) {
+      // Clients come and go: forget the finished windows now and then.
+      if (this.windows.size >= 10_000) for (const [c, x] of this.windows) if (t - x.start >= this.windowMs) this.windows.delete(c)
       this.windows.set(client, { start: t, count: 1 })
       return 0
     }
-    if (w.count >= this.perMinute) return Math.ceil((w.start + 60_000 - t) / 1000)
+    if (w.count >= this.perWindow) return Math.ceil((w.start + this.windowMs - t) / 1000)
     w.count += 1
     return 0
   }
