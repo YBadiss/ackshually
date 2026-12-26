@@ -8,13 +8,15 @@
 - Order: accounts, then iPhone sync, then the web (Remix 3, after a trial).
 
 **Built so far, server only, off until `DATABASE_URL` is set:** sign-in, invites, account deletion and the library's
-sync routes, and accounts' books. Not yet: the server saving answers itself, backups, and any app that uses it.
+sync routes, accounts' books, and the server saving answers itself. Not yet: backups, and any app that uses it.
 
 **Choices made while building:**
 - A code is checked together with a random id that only the device asking for it has. Someone else asking for codes
   can't break or guess yours, and a copy of the table can't be used to find codes.
 - A device sends only the fields that changed. Opening a game on one phone can't undo its new name from another.
 - An item the server can't save is refused by name and the others are saved, so one bad item never blocks a device.
+- An answer that will be saved finishes even if the app or tab is gone. So a stop is said explicitly
+  (`/v1/answer/stop`): a closed connection alone can't tell a stop from a lost network.
 - A device's long-lived token isn't replaced at each use: a lost reply would sign the device out. It can be revoked.
 
 **Why:** the library exists only on each device, so losing the phone or deleting the app loses it.

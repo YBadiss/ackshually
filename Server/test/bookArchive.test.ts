@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
-import { connect, createServer as createTCP, type AddressInfo, type Server as TCPServer, type Socket } from 'node:net'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test'
 import pg from 'pg'
 import { Store } from '../src/store.ts'
 import { AccountServer, DEV_TOKEN, OWNER, type SignedIn } from './support/account-server.ts'
+import { Cable } from './support/cable.ts'
 import { textPDF } from './support/pdf.ts'
 import { testPostgres } from './support/postgres.ts'
 
@@ -17,42 +18,6 @@ import { testPostgres } from './support/postgres.ts'
 const db = await testPostgres()
 const pdf = textPDF(['The active player draws two cards, then plays one of them.', 'The game ends when the deck is empty.'])
 const id = createHash('sha256').update(pdf).digest('hex')
-
-/** Between the server and Postgres, to cut it off. */
-class Cable {
-  private readonly sockets = new Set<Socket>()
-  private readonly server: TCPServer
-  private cut = false
-  url = ''
-  constructor(target: string) {
-    const to = new URL(target)
-    this.server = createTCP((a) => {
-      if (this.cut) return void a.destroy()
-      const b = connect(Number(to.port), to.hostname)
-      for (const [x, y] of [[a, b], [b, a]] as const) {
-        this.sockets.add(x)
-        x.on('error', () => {}).on('close', () => y.destroy())
-        x.pipe(y)
-      }
-    })
-  }
-  async plug(target: string): Promise<this> {
-    await new Promise<void>((r) => this.server.listen(0, '127.0.0.1', r))
-    const url = new URL(target)
-    url.hostname = '127.0.0.1'
-    url.port = String((this.server.address() as AddressInfo).port)
-    this.url = url.toString()
-    return this
-  }
-  set down(cut: boolean) {
-    this.cut = cut
-    if (cut) for (const s of this.sockets) s.destroy()
-  }
-  close(): void {
-    this.down = true
-    this.server.close()
-  }
-}
 
 describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
   let upstream: Server

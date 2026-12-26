@@ -112,6 +112,12 @@ only frees the server's disk: the account still has it, and the files are erased
 deleted. Saving happens before the upload's reply; if Postgres is down it's done later (at start, then hourly), and
 the disk keeps the book until then (`book_archive_failed` in the log). Books only devices have aren't kept here.
 
+**Answers save themselves**: a question to `/v1/answer` can carry `save: {id, asked, session: {id, …}, game?: {id, …}}`,
+with ids the device makes and the session and game as in `/v1/library/changes` (only the id when the server has them).
+The answer is saved once it's sent. If the client is gone, it still finishes and is saved. `POST /v1/answer/stop {id}`
+is how a person stops one: it ends and isn't saved. The device saves its own copy too (the same `id`, so there's one),
+which covers a database that was down (`answer_save_failed` in the log). Ignored for devices without an account.
+
 **Where the files are**: behind [`src/fileStore.ts`](src/fileStore.ts) (`put`, `get`, `delete`, `list`), in Postgres for
 now ([`src/postgresFiles.ts`](src/postgresFiles.ts)). To move to Spaces/S3: write another class, run the checks in
 [`test/support/file-store.ts`](test/support/file-store.ts) on it, copy every key over, and change one line in `server.ts`.

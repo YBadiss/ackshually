@@ -17,7 +17,9 @@ server.listen(config.port, config.host, () => {
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
-    server.close(() => {
+    server.close(async () => {
+      // Answers to save whose client is gone.
+      await server.idle()
       store.close()
       process.exit(0)
     })
