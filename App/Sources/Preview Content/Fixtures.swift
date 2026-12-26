@@ -71,6 +71,7 @@ enum Fixtures {
     static let routeDevToken = RouteStatus(active: .devToken, serverHost: "ackshually.badyass.xyz")
     static let routeAccount = RouteStatus(active: .account, serverHost: "ackshually.badyass.xyz")
     static let account = Account(id: "6f1d2c3b-0000-4000-8000-000000000001", email: "sam@example.com")
+    static let invites = InvitesContent(invites: Invites(invites: [.init(email: "ann@example.com", joined: true), .init(email: "bob@example.com", joined: false)], left: 3))
     static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.badyass.xyz", tokenOverrideSaved: true)
     static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
 

@@ -100,6 +100,46 @@
         }
       }
     },
+    "%lld invitations left.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld invitation left."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld invitations left."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Il reste %lld invitation."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Il reste %lld invitations."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more books": {
       "localizations": {
         "en": {
@@ -1578,6 +1618,36 @@
         }
       }
     },
+    "Invitation sent to %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation envoyée à %@."
+          }
+        }
+      }
+    },
+    "Invite People": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviter des personnes"
+          }
+        }
+      }
+    },
+    "Invited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnes invitées"
+          }
+        }
+      }
+    },
     "It can take a minute. If nothing comes, look in spam and check that this is the email you were invited with.": {
       "localizations": {
         "fr": {
@@ -1635,6 +1705,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Joined": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inscrit(e)"
           }
         }
       }
@@ -2010,6 +2090,16 @@
         }
       }
     },
+    "Not Yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore"
+          }
+        }
+      }
+    },
     "Not added. Long-press one to add it to a game.": {
       "localizations": {
         "fr": {
@@ -2195,6 +2285,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "En jeu"
+          }
+        }
+      }
+    },
+    "Privacy Policy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
           }
         }
       }
@@ -2587,6 +2687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envoyer le code"
+          }
+        }
+      }
+    },
+    "Send Invitation": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer l'invitation"
           }
         }
       }
@@ -3147,6 +3257,17 @@
         }
       }
     },
+    "That's enough invitations for today. Try again tomorrow.": {
+      "comment": "Inviting someone by email",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez envoyé assez d'invitations pour aujourd'hui. Réessayez demain."
+          }
+        }
+      }
+    },
     "That's not a web address. Copy the PDF's link and try again.": {
       "comment": "Paste a Link: the text has no link in it",
       "localizations": {
@@ -3246,6 +3367,16 @@
         }
       }
     },
+    "They get an email with a link to install the app. Sending it again to the same address doesn't use another invitation.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La personne reçoit un e-mail avec un lien pour installer l'app. Renvoyer l'invitation à la même adresse n'en utilise pas une autre."
+          }
+        }
+      }
+    },
     "This device couldn't send them. Check your connection and try again, or they will be lost.": {
       "localizations": {
         "fr": {
@@ -3263,6 +3394,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet appareil n’est pas administrateur."
+          }
+        }
+      }
+    },
+    "This person already has an account, or an invitation.": {
+      "comment": "Inviting someone by email",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personne a déjà un compte, ou une invitation."
           }
         }
       }
@@ -3744,6 +3886,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre question : %@"
+          }
+        }
+      }
+    },
+    "You have no invitations left.": {
+      "comment": "Inviting someone by email",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il ne vous reste plus d'invitation."
           }
         }
       }

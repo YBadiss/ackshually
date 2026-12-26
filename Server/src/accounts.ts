@@ -89,10 +89,11 @@ export class Accounts {
 
   // MARK: Signing in
 
-  /** The invited person with this email. An admin's own account is made the first time (nobody can invite them). */
-  async invited(email: string): Promise<User | undefined> {
+  /** The invited person with this email. An admin's own account is made the first time (nobody can invite them), and so is
+   *  the reviewers' (`always`). */
+  async invited(email: string, always = false): Promise<User | undefined> {
     return this.pg.tx(async (db) => {
-      if (this.adminEmails.has(email)) await db.query('INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [randomUUID(), email])
+      if (always || this.adminEmails.has(email)) await db.query('INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [randomUUID(), email])
       const r = await db.query<UserRow>(`SELECT ${COLUMNS} FROM users WHERE email = $1 AND disabled_at IS NULL`, [email])
       return r.rows[0] && this.user(r.rows[0])
     })
@@ -100,8 +101,8 @@ export class Accounts {
 
   /** A new code for a request. Earlier ones keep working until they expire: asking again (or someone else asking)
    *  doesn't break the code already in the mailbox. */
-  async createCode(userID: string, request: string): Promise<string> {
-    const code = String(randomInt(1_000_000)).padStart(6, '0')
+  async createCode(userID: string, request: string, fixed?: string): Promise<string> {
+    const code = fixed ?? String(randomInt(1_000_000)).padStart(6, '0')
     await this.pg.tx(async (db) => {
       await db.query('DELETE FROM sign_in_codes WHERE expires_at <= $1', [this.at()])
       await db.query('INSERT INTO sign_in_codes (hash, code_hash, user_id, expires_at) VALUES ($1, $2, $3, $4)', [
@@ -198,6 +199,28 @@ export class Accounts {
     return this.pg
       .tx(async (db) => this.user((await db.query<UserRow>(`INSERT INTO users (id, email, name, invited_by) VALUES ($1, $2, $3, $4) RETURNING ${COLUMNS}`, [randomUUID(), email, name, by ?? null])).rows[0]!))
       .catch(emailTaken)
+  }
+
+  // MARK: Invites from the app
+
+  /** Who this person invited, latest first. */
+  async invitees(id: string): Promise<User[]> {
+    return this.pg.tx(async (db) => (await db.query<UserRow>(`SELECT ${COLUMNS} FROM users WHERE invited_by = $1 ORDER BY created DESC, email`, [id])).rows.map((r) => this.user(r)))
+  }
+
+  /** Invites from someone who isn't an admin, `limit` at most. An email they already invited that hasn't signed in yet is
+   *  answered again, so the email can be sent once more. */
+  async inviteFrom(id: string, email: string, limit: number): Promise<User> {
+    return this.pg.tx(async (db) => {
+      // Locked, so two invites at once can't both take the last place.
+      await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [id])
+      const known = (await db.query<UserRow & { invited_by: string | null }>(`SELECT ${COLUMNS}, invited_by FROM users WHERE email = $1`, [email])).rows[0]
+      if (known?.invited_by === id && !known.first_sign_in && !known.disabled_at) return this.user(known)
+      if (known) throw new HttpError(409, 'invalid_request_error', 'This email already has an account', { code: 'email_taken' })
+      const used = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM users WHERE invited_by = $1', [id])).rows[0]!.n
+      if (used >= limit) throw new HttpError(403, 'permission_error', 'No invites left', { code: 'no_invites_left' })
+      return this.user((await db.query<UserRow>(`INSERT INTO users (id, email, invited_by) VALUES ($1, $2, $3) RETURNING ${COLUMNS}`, [randomUUID(), email, id])).rows[0]!)
+    }).catch(emailTaken)
   }
 
   /** Absent fields stay. Disabling someone, or changing their email, signs out their devices. */

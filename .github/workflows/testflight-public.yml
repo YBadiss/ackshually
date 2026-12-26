@@ -1,0 +1,43 @@
+name: TestFlight for friends
+
+# By hand, once: opens testing outside the team (a public link, Apple's beta review). Then after every upload: gives that
+# group the new build. See .github/scripts/testflight-public.mts.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [TestFlight]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-public
+  cancel-in-progress: false
+
+jobs:
+  friends:
+    name: Friends
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Production secrets live in this environment, which only main can use (#143).
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Open, or give the group the new build
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && 'open' || 'update' }}
+          BUNDLE_ID: app.ackshually.viewer
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
+        run: node .github/scripts/testflight-public.mts "$MODE"

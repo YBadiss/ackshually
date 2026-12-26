@@ -1,0 +1,65 @@
+// GET /privacy: the privacy policy, in English and French. Change it with what the server keeps or who it shares with.
+
+const UPDATED = '2026-12-26'
+const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
+export function privacyPage(contact: string): string {
+  const mail = `<a href="mailto:${escape(contact)}">${escape(contact)}</a>`
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ackshually: privacy</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.55 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1.5rem}h2{margin-top:2rem;font-size:1.15rem}hr{margin:3rem 0}</style>
+</head><body>
+<p><a href="#fr">Français</a></p>
+<main>
+<h1>Ackshually: privacy</h1>
+<p>Ackshually answers rules questions about your board games. No ads, no tracking, and nothing is sold.</p>
+<h2>What we keep</h2>
+<ul>
+<li><b>Your account:</b> your email address, your name if whoever invited you gave it, who invited you, and when you signed in.</li>
+<li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, answers and ratings.</li>
+<li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
+</ul>
+<p>Speech is turned into text by Apple's speech recognition, not by us. We never receive the recording.</p>
+<h2>Who else handles it</h2>
+<ul>
+<li><b>Anthropic</b> (Claude) receives your questions and the rulebooks, to answer. It doesn't train its models on them.</li>
+<li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
+<li><b>Resend</b> sends our emails.</li>
+<li><b>Apple</b> distributes the app, with TestFlight.</li>
+</ul>
+<p>These companies may process data in the United States. The person who runs Ackshually could technically read what is kept, and does so only to fix a problem or answer a request from you.</p>
+<h2>How long</h2>
+<p>As long as you have an account. Deleting a game hides it but doesn't erase it. <b>Settings › Account › Delete Account</b> erases your account and your library at once, and backups lose them within 30 days. A rulebook that someone else also added stays in their library.</p>
+<h2>Your rights</h2>
+<p>You can ask for a copy of your data, a correction or its deletion, and complain to your data protection authority. Write to ${mail}.</p>
+<p><small>Updated ${UPDATED}</small></p>
+</main>
+<hr>
+<main id="fr" lang="fr">
+<h1>Ackshually : confidentialité</h1>
+<p>Ackshually répond aux questions de règles sur vos jeux de société. Pas de publicité, pas de pistage, et rien n'est vendu.</p>
+<h2>Ce que nous conservons</h2>
+<ul>
+<li><b>Votre compte :</b> votre adresse e-mail, votre nom si la personne qui vous a invité l'a donné, qui vous a invité et quand vous vous êtes connecté.</li>
+<li><b>Votre ludothèque :</b> vos jeux, les livrets de règles que vous ajoutez (les fichiers PDF), vos parties, questions, réponses et évaluations.</li>
+<li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas vos questions ni les réponses.</li>
+</ul>
+<p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
+<h2>Qui d'autre les traite</h2>
+<ul>
+<li><b>Anthropic</b> (Claude) reçoit vos questions et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
+<li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
+<li><b>Resend</b> envoie nos e-mails.</li>
+<li><b>Apple</b> distribue l'app, avec TestFlight.</li>
+</ul>
+<p>Ces entreprises peuvent traiter des données aux États-Unis. La personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à votre demande.</p>
+<h2>Combien de temps</h2>
+<p>Tant que vous avez un compte. Supprimer un jeu le masque sans l'effacer. <b>Réglages › Compte › Supprimer le compte</b> efface aussitôt votre compte et votre ludothèque, et les sauvegardes les perdent sous 30 jours. Un livret que quelqu'un d'autre a aussi ajouté reste dans sa ludothèque.</p>
+<h2>Vos droits</h2>
+<p>Vous pouvez demander une copie de vos données, une correction ou leur suppression, et saisir votre autorité de protection des données (la CNIL en France). Écrivez à ${mail}.</p>
+<p><small>Mis à jour le ${UPDATED}</small></p>
+</main>
+</body></html>
+`
+}

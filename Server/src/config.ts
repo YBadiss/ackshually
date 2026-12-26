@@ -31,8 +31,14 @@ export interface Config {
   emailFrom: string
   /** Always invited, and admins once signed in. */
   adminEmails: Set<string>
-  /** The link in an invite ('' = none). */
+  /** The link in an invite ('' = none, and people can't invite from the app). */
   appInstallURL: string
+  /** How many people someone who isn't an admin can invite. */
+  invitesPerPerson: number
+  /** Apple's reviewers: an account whose sign-in code never changes. */
+  review: { email: string; code: string } | null
+  /** Signs Resend's calls to `/v1/email/received` ('' = off). */
+  resendWebhookSecret: string
   /** App Attest: `<team ID>.<bundle ID>` and the environments accepted. */
   attestAppID: string
   attestEnvironments: Set<AttestEnvironment>
@@ -147,6 +153,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const emailFrom = env.EMAIL_FROM?.trim() ?? ''
   if (!resendApiKey !== !emailFrom) throw new Error('RESEND_API_KEY and EMAIL_FROM go together')
 
+  const reviewEmail = env.REVIEW_EMAIL ? normalizeEmail(env.REVIEW_EMAIL) : ''
+  const reviewCode = env.REVIEW_CODE?.trim() ?? ''
+  if (reviewEmail === undefined || !reviewEmail !== !reviewCode || (reviewCode && !/^\d{6}$/.test(reviewCode))) throw new Error('REVIEW_EMAIL and REVIEW_CODE (6 digits) go together')
+  if (reviewEmail && adminEmails.has(reviewEmail)) throw new Error("REVIEW_EMAIL can't be an admin")
+
   const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
   for (const e of environments) {
     if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
@@ -168,6 +179,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     emailFrom,
     adminEmails,
     appInstallURL: env.APP_INSTALL_URL?.trim() ?? '',
+    invitesPerPerson: number('INVITES_PER_PERSON', 5),
+    review: reviewEmail ? { email: reviewEmail, code: reviewCode } : null,
+    resendWebhookSecret: env.RESEND_WEBHOOK_SECRET?.trim() ?? '',
     attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
     attestEnvironments: environments as Set<AttestEnvironment>,
     maxNewDevicesPerDay: number('MAX_NEW_DEVICES_PER_DAY', 50),

@@ -103,4 +103,9 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           EMAIL_FROM: Ackshually <hello@mail.badyass.xyz>
+          RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
+          # The public TestFlight link, once Apple has approved a build: invites open with it.
+          APP_INSTALL_URL: ${{ secrets.APP_INSTALL_URL }}
         run: npm run deploy

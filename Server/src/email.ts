@@ -44,16 +44,22 @@ export function codeEmail(to: string, code: string, language: EmailLanguage, min
       }
 }
 
-export function inviteEmail(to: string, language: EmailLanguage, installURL: string): Email {
+/** `from`: the email of the person inviting (an admin's invites don't say). */
+export function inviteEmail(to: string, language: EmailLanguage, installURL: string, from?: string): Email {
   return language === 'fr'
     ? {
         to,
         subject: 'Vous êtes invité(e) sur Ackshually',
-        text: `Ackshually répond aux questions de règles de vos jeux de société, avec la page du livret à l'appui.\n\n${installURL ? `Installez l'app : ${installURL}\n\n` : ''}Connectez-vous avec cette adresse e-mail : vous recevrez un code, il n'y a pas de mot de passe.\n`,
+        text: `${from ? `${from} vous invite sur Ackshually.\n\n` : ''}Ackshually répond aux questions de règles de vos jeux de société, avec la page du livret à l'appui.\n\n${installURL ? `Installez l'app sur votre iPhone, avec TestFlight d'Apple : ${installURL}\n\n` : ''}Connectez-vous avec cette adresse e-mail : vous recevrez un code, il n'y a pas de mot de passe.\n`,
       }
     : {
         to,
         subject: "You're invited to Ackshually",
-        text: `Ackshually answers rules questions about your board games and shows the page of the rulebook.\n\n${installURL ? `Get the app: ${installURL}\n\n` : ''}Sign in with this email address: you'll get a code, there's no password.\n`,
+        text: `${from ? `${from} invited you to Ackshually.\n\n` : ''}Ackshually answers rules questions about your board games and shows the page of the rulebook.\n\n${installURL ? `Get the app on your iPhone, through Apple's TestFlight: ${installURL}\n\n` : ''}Sign in with this email address: you'll get a code, there's no password.\n`,
       }
+}
+
+/** Someone wrote to the server's own address: Resend keeps the message, the admins are told. */
+export function receivedEmail(to: string, from: string, subject: string): Email {
+  return { to, subject: `Ackshually: email from ${from}`, text: `From: ${from}\nSubject: ${subject}\n\nRead it in Resend: https://resend.com/emails/receiving\n` }
 }

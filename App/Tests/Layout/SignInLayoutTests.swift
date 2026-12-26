@@ -45,6 +45,18 @@ final class SignInLayoutTests: XCTestCase {
         XCTAssertGreaterThan(delete.minY, out.maxY)
     }
 
+    func testInvitingPeople() async throws {
+        for (size, type) in [(CGSize(width: 375, height: 667), DynamicTypeSize.large), (CGSize(width: 402, height: 2400), .accessibility5)] {
+            let h = await show(size, type) { InvitesView(content: Fixtures.invites, onInvite: { _ in true }) }
+            for id in ["inviteEmail", "sendInvite", "invitesLeft", "invite-ann@example.com"] {
+                let f = try XCTUnwrap(h.frame(id), "\(id) at \(type)")
+                XCTAssertGreaterThanOrEqual(f.minX, 16, id)
+                XCTAssertLessThanOrEqual(f.maxX, size.width - 16, id)
+            }
+            h.close()
+        }
+    }
+
     /// Without an account a Release build shows the sign-in screen, not My Games.
     func testTheRootAsksToSignInFirst() async throws {
         for required in [true, false] {

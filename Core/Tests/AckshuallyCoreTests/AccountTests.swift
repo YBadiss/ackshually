@@ -79,4 +79,17 @@ final class AccountTests: XCTestCase {
             XCTAssertNil(e?.param("hours"))
         }
     }
+
+    func testInvites() async throws {
+        reply("/v1/invites", 200, #"{"invites":[{"email":"ann@example.com","joined":true}],"left":null}"#)
+        let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = [AccountStubAPI.self]
+        let server = InviteServer(RulebookServer(baseURL: URL(string: "https://server.test")!, token: "acks_1", session: URLSession(configuration: c)))
+        let list = try await server.list()
+        XCTAssertEqual(list, Invites(invites: [.init(email: "ann@example.com", joined: true)], left: nil))
+        _ = try await server.invite("ann@example.com", language: "fr")
+        XCTAssertEqual(sent.map(\.method), ["GET", "POST"])
+        XCTAssertEqual(sent[1].body as? [String: String], ["email": "ann@example.com", "language": "fr"])
+        XCTAssertEqual(sent[1].auth, "Bearer acks_1")
+    }
 }

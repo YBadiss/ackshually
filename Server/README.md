@@ -145,10 +145,17 @@ emails, no password.
 | `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
 | `GET`, `DELETE /v1/account` | the account; deleting erases it, its library and its claims on books |
+| `GET`, `POST /v1/invites` | who the caller invited and how many invites are left; `{email, language?}` invites someone (`INVITES_PER_PERSON`, 5; no limit for admins). `invites_closed` without `APP_INSTALL_URL` |
 | `GET`, `POST /v1/admin/users`, `PATCH /v1/admin/users/<id>` | list, invite `{email, name?, language?}`, change `{email?, name?, disabled?}`. A new email or `disabled` signs the person out |
 
 `ADMIN_EMAILS` are always invited and are admins. Emails go through Resend ([`src/email.ts`](src/email.ts)); a failure is
 logged (`email_failed`) without the address, and can't be shown to the person without telling who is invited.
+`REVIEW_EMAIL` signs in with `REVIEW_CODE`, always the same, for Apple's reviewers.
+
+**The privacy policy** is `GET /privacy` ([`src/privacy.ts`](src/privacy.ts)): change it with what the server keeps or who
+it shares with. **Emails to our address** (`EMAIL_FROM`) are received by Resend, which calls `POST /v1/email/received`
+(signed, `RESEND_WEBHOOK_SECRET`); the admins get the sender and subject ([`src/inbox.ts`](src/inbox.ts)).
+([decision](../docs/decisions/2026-12-26-invites.md))
 
 **Library** ([`src/library.ts`](src/library.ts)): `GET /v1/library/changes?since=<revision>` and
 `POST /v1/library/changes`. An item sent is a patch, so only the fields that changed are replaced; the last one received

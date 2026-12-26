@@ -30,6 +30,7 @@ struct AccountView: View {
                                                   onCancel: actions.keepSignedIn))
             }
             .listRowBackground(theme.colors.card)
+            Section { PrivacyLink() }.listRowBackground(theme.colors.card)
             Section {
                 Button("Delete Account", role: .destructive) { confirmingDelete = true }
                     .accessibilityIdentifier("deleteAccount")
