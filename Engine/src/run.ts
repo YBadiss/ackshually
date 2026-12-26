@@ -57,11 +57,13 @@ export async function run(root: string, args: string[]): Promise<void> {
     return i >= 0 ? args[i + 1] : undefined
   }
   // --provider openai: an OpenAI-compatible endpoint (open-weight models, docs/open-weights-report.md), key in
-  // OPENAI_COMPAT_API_KEY, --base-url, --price IN,CACHED,OUT (USD per million tokens) for the cost. Text path only
-  // (--pages index-text). ANTHROPIC_API_KEY is still needed for the index (page router, Haiku).
+  // OPENAI_COMPAT_API_KEY, --base-url, --price IN,CACHED,OUT (USD per million tokens) for the cost, and optionally
+  // --reasoning-effort. Text paths only: --pages text, or --pages index-text, which still needs ANTHROPIC_API_KEY
+  // for the index (page router, Haiku).
   const providerKind = option('--provider') ?? 'claude'
-  const key = process.env.ANTHROPIC_API_KEY
-  if (!key) {
+  const pagesOption = option('--pages')
+  const key = process.env.ANTHROPIC_API_KEY ?? ''
+  if (!key && !(providerKind === 'openai' && pagesOption === 'text')) {
     console.error('ANTHROPIC_API_KEY is not set (Claude answers, and the rulebook index and router)')
     process.exit(2)
   }
@@ -90,8 +92,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const onlyGames = new Set((option('--game') ?? '').split(',').filter(Boolean))
   const onlyIDs = new Set((option('--id') ?? '').split(',').filter(Boolean))
   // --pages index: the rule index as in production (single books as PDF, PDF retry on not_covered). index-text: the
-  // same with text only (no PDF anywhere), the only path an open-weight model can take.
-  const pagesOption = option('--pages')
+  // same with text only (no PDF anywhere), for a model that can't read PDFs. text: every page's text, no index and no router.
   const pages: PageSelectionMode =
     pagesOption === 'auto'
       ? { kind: 'automatic', options: defaultSelectionOptions({ topK: Number(option('--k') ?? 3), neighbors: Number(option('--neighbors') ?? 1) }) }
@@ -100,17 +101,20 @@ export async function run(root: string, args: string[]): Promise<void> {
         : pagesOption === 'index-text'
           ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: false, fallbackOnNotCovered: false }) }
           : { kind: 'full' }
-  if (providerKind === 'openai' && pagesOption !== 'index-text') {
-    console.error('--provider openai answers from text only: add --pages index-text')
+  const wholeText = pagesOption === 'text'
+  if (providerKind === 'openai' && !wholeText && pagesOption !== 'index-text') {
+    console.error('--provider openai answers from text only: add --pages text or --pages index-text')
     process.exit(2)
   }
+  const reasoningEffort = option('--reasoning-effort')
+  const extraBody = reasoningEffort ? { reasoning_effort: reasoningEffort } : undefined
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
   const outDir = resolve(option('--out') ?? join(root, 'evals/out', `${stamp}-ts-${model.split('/').pop()}-json-${effort}`))
   mkdirSync(outDir, { recursive: true })
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}\nreasoning effort: ${reasoningEffort ?? '(provider default)'}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${wholeText ? 'whole book as text' : JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
@@ -118,7 +122,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const provider = new ClaudeProvider(
     defaultConfig(
       { kind: 'apiKey', key },
-      { model, effort, requestTimeout: timeout, router, openai: providerKind === 'openai' ? { baseURL: baseURL!, apiKey: openaiKey! } : null },
+      { model, effort, requestTimeout: timeout, router, openai: providerKind === 'openai' ? { baseURL: baseURL!, apiKey: openaiKey!, extraBody } : null },
     ),
   )
   const cost = (m: string, u: TokenUsage): number | null => (price ? flatCostUSD(price, u) : costUSD(m, u))
@@ -177,7 +181,10 @@ export async function run(root: string, args: string[]): Promise<void> {
           })
         : (q.expected_pages ?? [])
       console.error(`  → ${q.id} [${position}] ${q.question.slice(0, 70)}`)
-      const rec = await ask(provider, q, g, doc, history, position, pages, expected, timeout, model, effort, answerLanguage, cost)
+      const sent: PageSelectionMode = wholeText
+        ? { kind: 'pages', pages: Array.from({ length: doc.rulebook.pageCount }, (_, i) => i + 1), representation: 'text' }
+        : pages
+      const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, answerLanguage, cost)
       spent += ((rec.costUSD as number) ?? 0) + ((rec.routerCostUSD as number) ?? 0)
       turnsByID.set(q.id, [...history, { question: q.question, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
       const hl = (rec.highlights as { quote: string | null; outcome: string }[]).filter((h) => h.quote)
