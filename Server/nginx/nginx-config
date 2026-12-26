@@ -1,4 +1,6 @@
-# ackshually.badyass.xyz → the ackshually server (PM2, port 3002). Only the routes the app uses are exposed.
+# ackshually.badyass.xyz → the ackshually server (PM2, port 3002). Everything under /v1/ is
+# forwarded and the server decides what exists (404), who may call it (401, 403) and with which method; a route only
+# needs its own block here for different limits. test/nginx.test.ts runs this file.
 limit_req_zone $binary_remote_addr zone=ackshually_api:1m rate=2r/s;
 # Session exchanges (/v1/auth/*): a few per launch at most.
 limit_req_zone $binary_remote_addr zone=ackshually_auth:1m rate=30r/m;
@@ -29,10 +31,9 @@ server {
         client_body_buffer_size 1M;
     }
 
-    # Answer engine (Engine/ in the server): answers, with their highlights, stream as NDJSON.
-    location = /v1/answer {
-        limit_except POST { deny all; }
-        limit_req zone=ackshually_api burst=10 nodelay;
+    # Every other route. Answers stream as NDJSON: pass them through as they arrive.
+    location /v1/ {
+        limit_req zone=ackshually_api burst=20 nodelay;
 
         proxy_pass http://127.0.0.1:3002;
         proxy_http_version 1.1;
@@ -44,8 +45,6 @@ server {
         proxy_read_timeout 180s;
         client_max_body_size 1M;
     }
-
-    # Find Online's routes (/v1/rulebooks/search|fetch|import) are gone (2026-12-05): older builds get the 404 below.
 
     # Rulebook uploads (raw PDF, once per book), the "do you have it?" check and OCR progress by sha256, the
     # OCR'd copy (/pdf), and DELETE when the user removes a book.
@@ -64,34 +63,8 @@ server {
     }
 
     # Session exchanges: App Attest (challenge, attestation, assertion) and developer tokens. Small JSON bodies.
-    location ~ ^/v1/auth/(challenge|apple|dev)$ {
-        limit_except POST { deny all; }
+    location /v1/auth/ {
         limit_req zone=ackshually_auth burst=10 nodelay;
-
-        proxy_pass http://127.0.0.1:3002;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        client_max_body_size 64k;
-    }
-
-    # Who the session is for and whether clients treat it as a developer (DEVELOPER_SUBJECTS).
-    location = /v1/me {
-        limit_except GET { deny all; }
-        limit_req zone=ackshually_api burst=10 nodelay;
-
-        proxy_pass http://127.0.0.1:3002;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    # Admin (ADMIN_SUBJECTS only; the server answers 403 to anyone else): spend per device, daily caps.
-    location ~ ^/v1/admin/(usage|caps)$ {
-        limit_except GET PUT { deny all; }
-        limit_req zone=ackshually_api burst=10 nodelay;
 
         proxy_pass http://127.0.0.1:3002;
         proxy_http_version 1.1;

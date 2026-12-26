@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, describe, it } from 'node:test'
+import { AUTH_PATHS } from '../src/auth-routes.ts'
+
+// Runs nginx/nginx-config in a real nginx, in front of a stub server: every /v1 route must reach the server (the
+// glossary and admin routes each shipped without their nginx rule, and only production showed it). Without nginx on
+// the machine it's skipped, except on CI.
+const hasNginx = spawnSync('nginx', ['-v']).status === 0
+const skip = hasNginx || process.env.CI ? false : 'nginx is not installed'
+
+const listen = (s: Server): Promise<number> =>
+  new Promise((resolve) => s.listen(0, '127.0.0.1', () => resolve((s.address() as AddressInfo).port)))
+
+const freePort = async (): Promise<number> => {
+  const s = createServer()
+  const port = await listen(s)
+  await new Promise((resolve) => s.close(resolve))
+  return port
+}
+
+/** The deployed file on a local port: no TLS, no port-80 redirect, logs in `dir`, limits out of the way. */
+const localConfig = (dir: string, port: number, upstream: number): string => {
+  const site = readFileSync(new URL('../nginx/nginx-config', import.meta.url), 'utf8')
+    .replace(/\nserver \{\s*listen 80;[^}]*\}/, '')
+    .replace('listen 443 ssl;', `listen 127.0.0.1:${port};`)
+    .replace(/^\s*(ssl_\w+|include) .*;$/gm, '')
+    .replace(/rate=\d+r\/[sm]/g, 'rate=1000r/s')
+    .replaceAll('/var/log/nginx', dir)
+    .replaceAll('127.0.0.1:3002', `127.0.0.1:${upstream}`)
+  const temp = ['client_body', 'proxy', 'fastcgi', 'uwsgi', 'scgi'].map((t) => `${t}_temp_path ${join(dir, t)};`).join('\n')
+  return `daemon off;\npid ${join(dir, 'nginx.pid')};\nerror_log stderr;\nevents {}\nhttp {\n${temp}\n${site}\n}\n`
+}
+
+describe('nginx', { skip }, () => {
+  let dir: string
+  let base: string
+  let upstream: Server
+  let nginx: ChildProcess
+  let output = ''
+
+  before(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'ackshually-nginx-'))
+    upstream = createServer((req, res) => {
+      let bytes = 0
+      req.on('data', (c: Buffer) => (bytes += c.length))
+      req.on('end', () => {
+        res.setHeader('x-reached', `${req.method} ${req.url} ${bytes}`)
+        res.end()
+      })
+    })
+    const port = await freePort()
+    writeFileSync(join(dir, 'nginx.conf'), localConfig(dir, port, await listen(upstream)))
+    base = `http://127.0.0.1:${port}`
+    nginx = spawn('nginx', ['-p', dir, '-c', join(dir, 'nginx.conf')])
+    nginx.on('error', (e) => (output += String(e)))
+    nginx.stderr?.on('data', (d: Buffer) => (output += d.toString()))
+    for (let i = 0; ; i++) {
+      if (await fetch(`${base}/health`).then((r) => r.ok, () => false)) return
+      assert.ok(i < 50, `nginx didn't start: ${output}`)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  })
+
+  after(() => {
+    nginx?.kill()
+    upstream?.close()
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  })
+
+  const call = async (method: string, path: string, bytes = 0): Promise<{ status: number; reached: string | null }> => {
+    const r = await fetch(base + path, { method, ...(bytes ? { body: new Uint8Array(bytes) } : {}) })
+    await r.arrayBuffer()
+    return { status: r.status, reached: r.headers.get('x-reached') }
+  }
+
+  it('forwards every route the server has, and any it gets later', async () => {
+    const id = 'a'.repeat(64)
+    const routes: [string, string][] = [
+      ['POST', '/v1/messages'],
+      ['POST', '/v1/answer'],
+      ['PUT', '/v1/rulebooks'],
+      ['HEAD', `/v1/rulebooks/${id}`],
+      ['GET', `/v1/rulebooks/${id}`],
+      ['DELETE', `/v1/rulebooks/${id}`],
+      ['GET', `/v1/rulebooks/${id}/pdf`],
+      ['POST', '/v1/rulebooks/glossary'],
+      ...[...AUTH_PATHS].map((p): [string, string] => ['POST', p]),
+      ['GET', '/v1/me'],
+      ['GET', '/v1/admin/usage'],
+      ['PUT', '/v1/admin/caps'],
+      ['POST', '/v1/not/written/yet'],
+    ]
+    for (const [method, path] of routes) assert.deepEqual(await call(method, path), { status: 200, reached: `${method} ${path} 0` })
+  })
+
+  it('keeps everything outside /v1/ from the server', async () => {
+    for (const path of ['/', '/admin', '/v2/answer']) assert.deepEqual(await call('GET', path), { status: 404, reached: null })
+  })
+
+  it('takes big bodies only where the app sends them', async () => {
+    const mb = 1024 * 1024
+    assert.equal((await call('PUT', '/v1/rulebooks', 40 * mb)).status, 200)
+    assert.equal((await call('POST', '/v1/messages', 20 * mb)).status, 200)
+    for (const [path, bytes] of [['/v1/answer', 2 * mb], ['/v1/rulebooks/glossary', 2 * mb], ['/v1/auth/apple', 100 * 1024]] as const) {
+      // nginx may close the connection while the body is still on its way.
+      const r = await call('POST', path, bytes).catch(() => ({ status: 413, reached: null }))
+      assert.deepEqual(r, { status: 413, reached: null }, path)
+    }
+  })
+})
