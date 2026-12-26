@@ -66,6 +66,10 @@ export interface Config {
    *  how long an unused book stays. */
   rulebookDir: string
   rulebookDiskDays: number
+  /** The accounts' daily backup (backup.ts): the folder ('' = none, the default without DATA_FOLDER) and how long one
+   *  is kept. */
+  backupDir: string
+  backupDays: number
   /** Each book's rule index, built at upload, and answers through it (docs/index-report.md). Needs the disk
    *  store; on by default with it. */
   indexBooks: boolean
@@ -78,11 +82,14 @@ export interface Config {
   ocrWorkers: number
 }
 
-function rulebookDir(env: Record<string, string | undefined>): string {
-  const dir = env.RULEBOOK_DIR?.trim()
+const rulebookDir = (env: Record<string, string | undefined>): string => folder(env, 'RULEBOOK_DIR', 'rulebooks')
+
+/** The folder a variable names, else this one in DATA_FOLDER, else none. */
+function folder(env: Record<string, string | undefined>, name: string, inData: string): string {
+  const dir = env[name]?.trim()
   if (dir !== undefined) return dir
   const data = env.DATA_FOLDER?.trim()
-  return data ? `${data.replace(/\/+$/, '')}/rulebooks` : ''
+  return data ? `${data.replace(/\/+$/, '')}/${inData}` : ''
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -185,6 +192,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     rulebookTTLMinutes: number('RULEBOOK_TTL_MINUTES', 120),
     rulebookDir: rulebookDir(env),
     rulebookDiskDays: number('RULEBOOK_DISK_DAYS', 90),
+    backupDir: folder(env, 'BACKUP_DIR', 'backups'),
+    backupDays: number('BACKUP_DAYS', 30),
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
     indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 90_000),

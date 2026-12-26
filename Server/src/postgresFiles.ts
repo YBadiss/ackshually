@@ -1,4 +1,4 @@
-import type { FileStore } from './fileStore.ts'
+import type { FileStore, StoredFile } from './fileStore.ts'
 import type { Postgres } from './postgres.ts'
 
 /** The database server has little memory: a file goes through it in pieces of this size. */
@@ -42,7 +42,7 @@ export class PostgresFiles implements FileStore {
     if (keys.length) await this.pg.tx((db) => db.query('DELETE FROM files WHERE key = ANY($1)', [keys]))
   }
 
-  async list(prefix: string): Promise<string[]> {
-    return this.pg.tx(async (db) => (await db.query<{ key: string }>('SELECT key FROM files WHERE starts_with(key, $1) ORDER BY key', [prefix])).rows.map((r) => r.key))
+  async list(prefix: string): Promise<StoredFile[]> {
+    return this.pg.tx(async (db) => (await db.query<{ key: string; size: string; updated: Date }>('SELECT key, size, updated FROM files WHERE starts_with(key, $1) ORDER BY key', [prefix])).rows.map((r) => ({ ...r, size: Number(r.size) })))
   }
 }

@@ -118,6 +118,19 @@ The answer is saved once it's sent. If the client is gone, it still finishes and
 is how a person stops one: it ends and isn't saved. The device saves its own copy too (the same `id`, so there's one),
 which covers a database that was down (`answer_save_failed` in the log). Ignored for devices without an account.
 
+**Backups** ([`src/backup.ts`](src/backup.ts)): once a day the server copies the accounts' data to its own disk,
+`$DATA_FOLDER/backups` (`BACKUP_DIR`, kept `BACKUP_DAYS`, 30): every row in one `db-<time>.jsonl.gz`, read back to check
+it, and the stored files that changed in `files/`. It logs `backup` or `backup_failed`, and emails the admins when none
+has worked for two days. This covers losing PlanetScale, which keeps its own backups for smaller accidents. To restore,
+into a new and empty database:
+
+```sh
+DATABASE_URL='postgres://…' node scripts/restore.ts <data>/backups/db-….jsonl.gz
+```
+
+It refuses a database with rows in it and a damaged backup. Then give the server the new `DATABASE_URL`. An account
+deleted since the backup comes back with it: delete it again.
+
 **Where the files are**: behind [`src/fileStore.ts`](src/fileStore.ts) (`put`, `get`, `delete`, `list`), in Postgres for
 now ([`src/postgresFiles.ts`](src/postgresFiles.ts)). To move to Spaces/S3: write another class, run the checks in
 [`test/support/file-store.ts`](test/support/file-store.ts) on it, copy every key over, and change one line in `server.ts`.

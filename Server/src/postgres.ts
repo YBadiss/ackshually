@@ -39,8 +39,11 @@ export class Postgres {
   private readonly pool: pg.Pool
   private readonly log: (fields: Record<string, unknown>) => void
   private migrated: Promise<void> | undefined
+  private readonly only: string[] | undefined
 
-  constructor(connectionString: string, log: (fields: Record<string, unknown>) => void) {
+  /** `only`: just these migrations, for a backup made before the others (backup.ts). */
+  constructor(connectionString: string, log: (fields: Record<string, unknown>) => void, only?: string[]) {
+    this.only = only
     this.pool = new pg.Pool(poolConfig(connectionString))
     this.log = log
     // A connection that breaks emits an error, which would end the process if nobody listened: the pool listens for
@@ -60,7 +63,8 @@ export class Postgres {
 
   private async migrate(): Promise<void> {
     const dir = new URL('./migrations/', import.meta.url)
-    const files = readdirSync(dir).filter((f) => /^\d{3}-.+\.sql$/.test(f)).sort()
+    const files = readdirSync(dir).filter((f) => /^\d{3}-.+\.sql$/.test(f) && (this.only?.includes(f) ?? true)).sort()
+    if (this.only && files.length !== this.only.length) throw new Error('This backup needs a newer server')
     const client = await this.pool.connect()
     try {
       await client.query('BEGIN')
