@@ -244,7 +244,9 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   [`test/nginx.test.ts`](test/nginx.test.ts) runs the file in a real nginx on every PR (locally only if nginx is
   installed).
 
-Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The
+Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
+(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`) come from GitHub's `production` environment: change them there and run
+the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
 ### First deploy (once, by hand)

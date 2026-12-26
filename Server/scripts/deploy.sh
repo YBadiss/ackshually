@@ -35,6 +35,12 @@ scp -rq ../Engine/src ../Engine/package.json ../Engine/package-lock.json "$SERVE
 ssh "$SERVER" "for d in Server Engine; do (cd $DIR/\$d && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error) || exit 1; done"
 ssh "$SERVER" "ln -s $ENV_FILE $DIR/Server/.env && ln -sfn $DIR/Server $BASE/server"
 
+# The secrets GitHub holds (the workflow's `env`) go into the env file; one that's empty or absent (a deploy by hand)
+# leaves the file's own. They travel on stdin, never on a command line, and only their names are printed.
+for v in DATABASE_URL RESEND_API_KEY EMAIL_FROM ADMIN_EMAILS; do
+  if [ -n "${!v:-}" ]; then printf '%s=%s\n' "$v" "${!v}"; fi
+done | ssh "$SERVER" "bash $DIR/Server/scripts/set-env.sh $ENV_FILE"
+
 # PORT and DATA_FOLDER are set here; node --env-file never overrides variables already in the environment.
 ssh "$SERVER" "pm2 delete $NAME >/dev/null 2>&1 || true; cd $DIR/Server && \
   PORT=$PORT DATA_FOLDER=$BASE/data NODE_ENV=production pm2 start src/main.ts --name $NAME --interpreter node \
