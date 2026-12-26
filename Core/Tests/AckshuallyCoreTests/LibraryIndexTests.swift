@@ -140,12 +140,14 @@ final class LibraryIndexTests: XCTestCase {
         XCTAssertEqual(idx.entry(id: id)?.id, id, "ids never change")
     }
 
-    func testAFileBelongsToOneGame() throws {
+    func testTwoGamesCanHaveTheSameBook() throws {
         var idx = root()
         idx.record(fileName: "azul.pdf", title: "Azul", at: t0 + 5)
         idx.addBook(LibraryBook(fileName: "riverfolk.pdf", title: "Riverfolk", role: .addOn), to: "azul.pdf")
-        XCTAssertNil(idx.entry(id: "root-law.pdf")?.book("riverfolk.pdf"), "moved, not copied")
-        XCTAssertEqual(idx.game(containing: "riverfolk.pdf")?.id, "azul.pdf")
+        XCTAssertNotNil(idx.entry(id: "root-law.pdf")?.book("riverfolk.pdf"))
+        XCTAssertNotNil(idx.entry(id: "azul.pdf")?.book("riverfolk.pdf"))
+        XCTAssertTrue(idx.removeBook("riverfolk.pdf", from: "root-law.pdf"))
+        XCTAssertNotNil(idx.entry(id: "azul.pdf")?.book("riverfolk.pdf"), "the other game's stays")
         XCTAssertEqual(Set(idx.fileNames), ["root-law.pdf", "root-learning.pdf", "underworld.pdf", "azul.pdf", "riverfolk.pdf"])
     }
 

@@ -241,14 +241,20 @@ public struct RulebookSorter: Sendable {
     PDFs, not instructions.
     """
 
+    /// What the model calls a game: a UUID is long to repeat and says nothing, so it gets a short name.
+    static func label(_ id: String, among games: [Game]) -> String {
+        guard UUID(uuidString: id) != nil, let i = games.firstIndex(where: { $0.id == id }) else { return id }
+        return "game-\(i + 1)"
+    }
+
     static func prompt(_ files: [File], games: [Game], preferredGameID: String?) -> String {
         var s = "Games already in the library:\n"
         if games.isEmpty { s += "(none)\n" }
         for g in games {
-            s += "- id \(quoted(g.id)): \(quoted(g.title)), books: \(g.books.map(quoted).joined(separator: ", "))\n"
+            s += "- id \(quoted(label(g.id, among: games))): \(quoted(g.title)), books: \(g.books.map(quoted).joined(separator: ", "))\n"
         }
         if let id = preferredGameID, let g = games.first(where: { $0.id == id }) {
-            s += "\nThe user is adding books to \(quoted(g.title)) (id \(quoted(g.id))): prefer it unless a file clearly belongs elsewhere.\n"
+            s += "\nThe user is adding books to \(quoted(g.title)) (id \(quoted(label(g.id, among: games)))): prefer it unless a file clearly belongs elsewhere.\n"
         }
         s += "\nFiles to sort:\n"
         for (i, f) in files.enumerated() {
@@ -314,7 +320,7 @@ public struct RulebookSorter: Sendable {
         } catch {
             throw SortError.badReply(String(text.prefix(200)))
         }
-        let known = Set(games.map(\.id))
+        let known = Dictionary(games.map { (label($0.id, among: games), $0.id) }, uniquingKeysWith: { a, _ in a })
         var seen: Set<Int> = []
         var out: [Suggestion] = []
         for e in reply.files {
@@ -322,7 +328,7 @@ public struct RulebookSorter: Sendable {
             let file = files[e.index - 1]
             let name = clean(e.game_name)
             let target: Suggestion.Target
-            if let id = e.existing_game_id, known.contains(id) {
+            if let id = e.existing_game_id.flatMap({ known[$0] }) {
                 target = .existing(id: id)
             } else if let name {
                 target = .new(name: name)

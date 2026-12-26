@@ -2362,6 +2362,17 @@
         }
       }
     },
+    "Rulebook": {
+      "comment": "Title of a rulebook whose name is unknown",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livret de règles"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "fr": {

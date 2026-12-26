@@ -117,6 +117,6 @@ final class SharedFilesTests: XCTestCase {
         l.confirmReview()
         l.reviewDismissed(open: false)
         XCTAssertTrue(l.path.isEmpty, "the app's own sheet stays; nothing opens under it")
-        XCTAssertEqual(l.games.map(\.id), ["tile-garden.pdf"])
+        XCTAssertEqual(l.games.map(\.title), ["Tile garden"])
     }
 }

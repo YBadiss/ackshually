@@ -1,7 +1,7 @@
 import Foundation
 
 /// One rulebook PDF of a game (S13). `fileName` is relative to the app's rulebook folder (container paths
-/// change between installs) and is the book's identity: a file belongs to one game.
+/// change between installs) and is the book's identity: its fingerprint (`BookFile`). Two games can have the same book.
 public struct LibraryBook: Codable, Hashable, Sendable, Identifiable {
     public var fileName: String
     public var title: String
@@ -48,8 +48,8 @@ public enum BookLanguage {
     }
 }
 
-/// One game in My Games (S1): its rulebooks in the user's order, each core or an add-on. `id` never changes
-/// (games from before several books existed keep their file name as their id, so routes and covers carry over).
+/// One game in My Games (S1): its rulebooks in the user's order, each core or an add-on. `id` never changes:
+/// a UUID (the sample's is its file name; so were all before `LibraryConversion`).
 public struct LibraryEntry: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
@@ -167,7 +167,7 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
         entries.first { $0.id == id }
     }
 
-    /// The game a rulebook file belongs to.
+    /// A game with this rulebook file.
     public func game(containing fileName: String) -> LibraryEntry? {
         entries.first { $0.book(fileName) != nil }
     }
@@ -185,7 +185,6 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
             if let b = entries[i].books.firstIndex(where: { $0.fileName == fileName }) { entries[i].books[b].title = title }
             entries[i].lastOpened = date
         } else {
-            removeBookEverywhere(fileName)
             entries.append(LibraryEntry(fileName: fileName, title: title, added: date, lastOpened: date))
         }
         sort()
@@ -225,23 +224,26 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
     }
 
     /// Add on the "Add N Rulebooks" sheet (S14): books for existing games go after their others (ticked), each
-    /// new group becomes a game (its id is its first core book's file name). Skipped files are not added.
+    /// new group becomes a game with an id of its own. Skipped files are not added. `files`: the names the picked files
+    /// have in the library, by the names they had in the batch (`BookFile`). A book the game already has isn't added twice.
     /// Returns the ids of the new games, in the batch's order.
     @discardableResult
-    public mutating func add(_ batch: ImportBatch, at date: Date = .now) -> [String] {
+    public mutating func add(_ batch: ImportBatch, files: [String: String] = [:], at date: Date = .now) -> [String] {
         var created: [String] = []
         for g in batch.groups where !g.books.isEmpty {
-            let books = g.books.map { LibraryBook(fileName: $0.fileName, title: $0.title, role: $0.role, ticked: true, language: $0.language) }
+            var books: [LibraryBook] = []
+            for b in g.books {
+                let file = files[b.fileName] ?? b.fileName
+                guard !books.contains(where: { $0.fileName == file }) else { continue }
+                books.append(LibraryBook(fileName: file, title: b.title, role: b.role, ticked: true, language: b.language))
+            }
             switch g.target {
             case .existing(let id):
-                guard index(of: id) != nil else { fallthrough }
-                for b in books { addBook(b, to: id) }
+                guard let game = entry(id: id) else { fallthrough }
+                for b in books where game.book(b.fileName) == nil { addBook(b, to: id) }
             case .new:
-                var books = books
                 if !books.contains(where: { $0.role == .core }) { books[0].role = .core }
-                for b in books { removeBookEverywhere(b.fileName) }
-                let id = books.first { $0.role == .core }?.fileName ?? books[0].fileName
-                entries.removeAll { $0.id == id }
+                let id = LibraryConversion.newGameID()
                 entries.append(LibraryEntry(id: id, title: g.name, added: date, lastOpened: date, books: books))
                 created.append(id)
             }
@@ -252,10 +254,8 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
 
     // MARK: Books
 
-    /// Adds a book to a game, after its others ("Add to <game>"). A file already in another game moves here.
+    /// Adds a book to a game, after its others ("Add to <game>").
     public mutating func addBook(_ book: LibraryBook, to id: String) {
-        guard index(of: id) != nil else { return }
-        removeBookEverywhere(book.fileName, except: id)
         guard let i = index(of: id) else { return }
         if let b = entries[i].books.firstIndex(where: { $0.fileName == book.fileName }) {
             entries[i].books[b] = book
@@ -305,9 +305,9 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
     /// Returns whether it changed.
     @discardableResult
     public mutating func fillLanguage(_ fileName: String, _ language: String) -> Bool {
-        guard let id = game(containing: fileName)?.id, game(containing: fileName)?.book(fileName)?.language == nil else { return false }
-        update(fileName, in: id) { $0.language = language }
-        return true
+        let ids = entries.filter { g in g.book(fileName).map { $0.language == nil } ?? false }.map(\.id)
+        for id in ids { update(fileName, in: id) { $0.language = language } }
+        return !ids.isEmpty
     }
 
     /// The language picked on the game page for the next session (#102).
@@ -333,15 +333,6 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
     private mutating func update(_ fileName: String, in id: String, _ change: (inout LibraryBook) -> Void) {
         guard let i = index(of: id), let b = entries[i].books.firstIndex(where: { $0.fileName == fileName }) else { return }
         change(&entries[i].books[b])
-    }
-
-    /// A file belongs to one game: take it out of any other (dropping a game left with no books).
-    private mutating func removeBookEverywhere(_ fileName: String, except id: String? = nil) {
-        for i in entries.indices where entries[i].id != id {
-            entries[i].books.removeAll { $0.fileName == fileName }
-            if entries[i].coreCount == 0, !entries[i].books.isEmpty { entries[i].books[0].role = .core }
-        }
-        entries.removeAll { $0.books.isEmpty }
     }
 
     private mutating func sort() {

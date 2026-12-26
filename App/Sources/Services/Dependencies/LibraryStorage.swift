@@ -12,6 +12,8 @@ protocol LibraryStorage: Sendable {
     func url(for fileName: String) -> URL
     /// Copies a picked (security-scoped) file into the library under a name no other book has; returns the copy.
     func importPDF(from picked: URL) throws -> URL
+    /// Add: a copied file takes its name in the library (its fingerprint); returns it.
+    func adopt(fileName: String) -> String
     /// A shared file was copied in (or refused): iOS's copy of it in `Documents/Inbox` is deleted (#55).
     func discardInboxCopy(_ url: URL)
     /// The document for a game's books in play (joined and cached when there are several). Slow the first
@@ -48,6 +50,7 @@ struct FileLibraryStorage: LibraryStorage {
     func reset() -> LibraryIndex { Library.reset() }
     func url(for fileName: String) -> URL { Library.url(for: fileName) }
     func importPDF(from picked: URL) throws -> URL { try Library.importPDF(from: picked) }
+    func adopt(fileName: String) -> String { Library.adopt(fileName) }
     func discardInboxCopy(_ url: URL) { Library.discardInboxCopy(url) }
     func load(_ game: LibraryEntry) -> LoadedRulebook? { Library.load(game, url: Library.url(for:), joined: Library.joinedFolder) }
     func sampleRulebook() throws -> URL { try Library.sampleRulebook() }

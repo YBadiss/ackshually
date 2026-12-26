@@ -91,7 +91,7 @@ final class ImportOCRTests: XCTestCase {
         l.confirmReview()
         XCTAssertTrue(l.viewers.isEmpty, "no session opened")
         await eventually("the OCR'd copy kept") {
-            (try? Data(contentsOf: storage.url(for: "power-grid.pdf"))) == server.copyData
+            l.games.first?.books.first.flatMap { try? Data(contentsOf: storage.url(for: $0.fileName)) } == server.copyData
         }
         await eventually("the skipped one forgotten") { server.forgotten.count == 1 }
     }
