@@ -15,7 +15,7 @@ struct SettingsSheet: View {
     // body rarely re-runs (environment changes), and building one only reads the credentials and settings.
     var body: some View {
         SettingsSheetContent(model: SettingsModel(credentials: dependencies.credentials, settings: dependencies.settings),
-                             admin: AdminModel(admin: dependencies.admin),
+                             admin: AdminModel(admin: dependencies.admin), invites: InvitesModel(inviting: dependencies.inviting),
                              appearance: appearance ?? AppearanceModel(settings: dependencies.settings),
                              account: account ?? AccountModel(dependencies: dependencies), sync: sync, sections: dependencies.settingsSections,
                              gameCount: library?.games.count ?? 0, onRemoveAllGames: { library?.removeAllGames() },
@@ -27,6 +27,7 @@ private struct SettingsSheetContent: View {
     /// Seeded once per presentation (later inits of this view are discarded).
     @State private var model: SettingsModel
     @State private var admin: AdminModel
+    @State private var invites: InvitesModel
     /// The app's (from the environment), else one for this presentation (previews).
     @State private var appearance: AppearanceModel
     /// Likewise.
@@ -37,10 +38,11 @@ private struct SettingsSheetContent: View {
     var onRemoveAllGames: () -> Void
     var onDone: () -> Void
 
-    init(model: SettingsModel, admin: AdminModel, appearance: AppearanceModel, account: AccountModel, sync: SyncModel?, sections: [SettingsSection], gameCount: Int,
+    init(model: SettingsModel, admin: AdminModel, invites: InvitesModel, appearance: AppearanceModel, account: AccountModel, sync: SyncModel?, sections: [SettingsSection], gameCount: Int,
          onRemoveAllGames: @escaping () -> Void, onDone: @escaping () -> Void) {
         _model = State(initialValue: model)
         _admin = State(initialValue: admin)
+        _invites = State(initialValue: invites)
         _appearance = State(initialValue: appearance)
         _account = State(initialValue: account)
         self.sync = sync
@@ -58,7 +60,9 @@ private struct SettingsSheetContent: View {
                      gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text(),
                      sections: sections, appearance: $appearance.setting, voiceEngine: $model.voiceEngine,
                      admin: AdminContent(usage: admin.usage, isLoading: admin.isLoading, error: admin.error),
-                     adminActions: adminActions, account: accountContent, accountActions: AccountActions(account))
+                     adminActions: adminActions, account: accountContent, accountActions: AccountActions(account),
+                     invites: invites.content, onInvite: { await invites.invite($0, account: account.content.account?.id) })
+            .task(id: account.content.account?.id) { await invites.load(account: account.content.account?.id) }
             .task {
                 if sections.contains(.admin) { await admin.refresh() }
             }

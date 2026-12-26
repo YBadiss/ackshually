@@ -15,6 +15,7 @@ struct SignInView: View {
             } else {
                 EmailStep(isWorking: content.isWorking, error: content.error, onSubmit: actions.sendCode)
             }
+            Section { PrivacyLink() }.listRowBackground(theme.colors.card)
         }
         .scrollContentBackground(.hidden)
         .background(theme.colors.groupedBackground)

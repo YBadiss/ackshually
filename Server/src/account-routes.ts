@@ -14,6 +14,8 @@ import { RateLimiter } from './store.ts'
 //   POST   /v1/auth/signout        {refreshToken, everywhere?} → {}
 //   GET    /v1/account             → {id, email, name, created}
 //   DELETE /v1/account             erases the account and its library → {}
+//   GET    /v1/invites             → {invites: [{email, joined}], left}; left is null for an admin (no limit)
+//   POST   /v1/invites             {email, language?} → the same. `invites_closed` until there is a link to install the app
 //   GET    /v1/admin/users         → {users}
 //   POST   /v1/admin/users         {email, name?, language?} → {users}: invites someone, by email
 //   PATCH  /v1/admin/users/<id>    {email?, name?, disabled?} → {users}
@@ -22,6 +24,8 @@ export const ACCOUNT_AUTH_PATHS = new Set(['/v1/auth/email', '/v1/auth/email/ver
 
 const CODES_PER_HOUR = 5
 const HOUR = 3_600_000
+/** Tries of one person, so invites can't be used to look up who has an account or to flood an address. */
+const INVITES_PER_DAY = 20
 
 type Json = Record<string, unknown>
 type Log = (fields: Json) => void
@@ -30,6 +34,9 @@ export interface AccountDeps<Session> {
   accounts: Accounts
   mailer: Mailer | null
   installURL: string
+  invitesPerPerson: number
+  /** Apple's reviewers can't read our emails: this account's code is always the same. */
+  review: { email: string; code: string } | null
   now: () => number
   log: Log
   /** A new short-lived session for a subject. */
@@ -57,11 +64,13 @@ const nameField = (v: unknown): string | null => {
 export class AccountRoutes<Session extends object> {
   private readonly d: AccountDeps<Session>
   private readonly perEmail: RateLimiter
+  private readonly perInviter: RateLimiter
   private sending: Promise<unknown> = Promise.resolve()
 
   constructor(d: AccountDeps<Session>) {
     this.d = d
     this.perEmail = new RateLimiter(CODES_PER_HOUR, d.now, HOUR)
+    this.perInviter = new RateLimiter(INVITES_PER_DAY, d.now, 24 * HOUR)
   }
 
   /** Resolves when every email under way is sent or has failed (tests). */
@@ -104,11 +113,13 @@ export class AccountRoutes<Session extends object> {
     // Counted for every address, invited or not.
     const wait = this.perEmail.take(email)
     if (wait > 0) throw new HttpError(429, 'rate_limit_error', 'Too many codes for this email, try again later', { code: 'too_many_codes', params: { minutes: Math.ceil(wait / 60) } })
-    const user = await this.d.accounts.invited(email)
+    const user = await this.d.accounts.invited(email, this.d.review?.email === email)
     const request = randomBytes(32).toString('base64url')
     if (user) {
       this.later('code', async () => {
-        const code = await this.d.accounts.createCode(user.id, request)
+        const review = this.d.review?.email === email ? this.d.review.code : undefined
+        const code = await this.d.accounts.createCode(user.id, request, review)
+        if (review) return
         await mailer.send(codeEmail(email, code, emailLanguage(body.language), CODE_MINUTES))
       })
     }
@@ -149,6 +160,28 @@ export class AccountRoutes<Session extends object> {
       return {}
     }
     return undefined
+  }
+
+  async invites(method: string | undefined, userID: string, readJSON: () => Promise<Json>): Promise<object | undefined> {
+    if (method !== 'GET' && method !== 'POST') return undefined
+    const me = await this.d.accounts.get(userID)
+    if (!me) throw signedOut()
+    // Without the link, the email couldn't say how to get the app. The review account never invites.
+    if (!this.d.installURL || !this.d.mailer || me.email === this.d.review?.email) throw new HttpError(403, 'permission_error', "Invites aren't open", { code: 'invites_closed' })
+    const limit = this.d.accounts.isAdmin(me) ? Infinity : this.d.invitesPerPerson
+    if (method === 'POST') {
+      const body = await readJSON()
+      const email = normalizeEmail(body.email)
+      if (!email) throw bad('email must be an email address', 'invalid_email')
+      const wait = this.perInviter.take(userID)
+      if (wait > 0) throw new HttpError(429, 'rate_limit_error', 'Too many invites today', { code: 'too_many_invites' })
+      const u = await this.d.accounts.inviteFrom(userID, email, limit)
+      const mailer = this.mailer()
+      this.d.log({ event: 'invited', client: userSubject(userID), subject: userSubject(u.id) })
+      this.later('invite', () => mailer.send(inviteEmail(email, emailLanguage(body.language), this.d.installURL, me.email)))
+    }
+    const all = await this.d.accounts.invitees(userID)
+    return { invites: all.map((u) => ({ email: u.email, joined: u.firstSignIn !== null })), left: limit === Infinity ? null : Math.max(0, limit - all.length) }
   }
 
   /** `/v1/admin/users…`; the caller has checked that `admin` is one. */

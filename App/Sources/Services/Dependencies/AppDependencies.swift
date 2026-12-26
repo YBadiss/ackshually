@@ -23,6 +23,10 @@ struct AppDependencies: Sendable {
     var downloads: any PDFDownloading
     /// Spend per device and the daily caps, for an admin's Settings.
     var admin: any UsageAdministration
+    /// Inviting people from Settings.
+    var inviting: any Inviting
+    /// The policy's page.
+    var privacyPolicy: URL
 
     /// The Settings sections this user sees (all of them in Debug builds or for a developer session).
     var settingsSections: [SettingsSection] { SettingsSection.visible(for: settings) }
@@ -38,7 +42,9 @@ struct AppDependencies: Sendable {
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
                                downloads: URLSessionPDFDownloader(),
-                               admin: LiveUsageAdministration(credentials: credentials))
+                               admin: LiveUsageAdministration(credentials: credentials),
+                               inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
+                               privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))
     }
 }
 

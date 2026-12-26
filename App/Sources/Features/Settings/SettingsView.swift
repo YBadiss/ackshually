@@ -25,6 +25,9 @@ struct SettingsView: View {
     /// Settings › Account.
     var account = AccountContent()
     var accountActions = AccountActions()
+    /// Settings › Invite People.
+    var invites = InvitesContent()
+    var onInvite: (String) async -> Bool = { _ in false }
     @State private var confirmingRemoveAll = false
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
     @State private var developerExpanded: Bool
@@ -36,12 +39,15 @@ struct SettingsView: View {
          sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system),
          voiceEngine: Binding<VoiceEngine> = .constant(.dictation), admin: AdminContent = AdminContent(),
          adminActions: AdminActions = AdminActions(), account: AccountContent = AccountContent(),
-         accountActions: AccountActions = AccountActions()) {
+         accountActions: AccountActions = AccountActions(), invites: InvitesContent = InvitesContent(),
+         onInvite: @escaping (String) async -> Bool = { _ in false }) {
         self.sections = sections
         self.admin = admin
         self.adminActions = adminActions
         self.account = account
         self.accountActions = accountActions
+        self.invites = invites
+        self.onInvite = onInvite
         _appearance = appearance
         _voiceEngine = voiceEngine
         self.gameCount = gameCount
@@ -74,6 +80,7 @@ struct SettingsView: View {
                     SignInView(content: account, actions: accountActions)
                 }
             }
+            .navigationDestination(for: InvitesPage.self) { _ in InvitesView(content: invites, onInvite: onInvite) }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             // Settings saves as you go: ✕ closes (✓ is only for a sheet that commits, #34).
@@ -95,7 +102,7 @@ struct SettingsView: View {
             }
             .listRowBackground(theme.colors.card)
         case .account:
-            AccountSection(content: account)
+            AccountSection(content: account, canInvite: invites.invites != nil)
         case .admin:
             AdminSection(content: admin)
         case .route:
@@ -191,7 +198,7 @@ private struct RefreshableWhen: ViewModifier {
     @Previewable @State var appearance = AppearanceSetting.system
     SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: false),
-                 appearance: $appearance, account: AccountContent(account: Fixtures.account))
+                 appearance: $appearance, account: AccountContent(account: Fixtures.account), invites: Fixtures.invites)
         .themed()
 }
 #Preview("Everyone, dark") {

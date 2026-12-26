@@ -18,6 +18,7 @@ extension AppDependencies {
                          preparation: (any BookPreparation)? = nil,
                          downloads: (any PDFDownloading)? = nil,
                          admin: (any UsageAdministration)? = nil,
+                         inviting: (any Inviting)? = nil,
                          requiresAccount: Bool = false) -> AppDependencies {
         AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
                         remote: remote ?? ScriptedLibraryRemote(),
@@ -25,7 +26,9 @@ extension AppDependencies {
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
                         downloads: downloads ?? ScriptedDownloader(),
-                        admin: admin ?? ScriptedAdministration())
+                        admin: admin ?? ScriptedAdministration(),
+                        inviting: inviting ?? ScriptedInviting(),
+                        privacyPolicy: URL(string: "https://example.com/privacy")!)
     }
 }
 
@@ -116,6 +119,31 @@ final class ScriptedLibraryRemote: LibraryRemote {
 
     func changes(since revision: Int, account: String) async throws -> LibraryPage { try reach().changes(since: revision) }
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
+}
+
+/// Invites for previews and tests: `failure`, or a list that grows.
+final class ScriptedInviting: Inviting {
+    private let state: Mutex<(invites: Invites, failure: ClaudeAPIError?)>
+
+    init(_ invites: Invites = Invites(invites: [], left: 5), failure: ClaudeAPIError? = nil) { state = Mutex((invites, failure)) }
+
+    var failure: ClaudeAPIError? {
+        get { state.withLock { $0.failure } }
+        set { state.withLock { $0.failure = newValue } }
+    }
+
+    func list(account: String) async throws -> Invites {
+        try state.withLock { if let f = $0.failure { throw f } else { return $0.invites } }
+    }
+
+    func invite(_ email: String, account: String) async throws -> Invites {
+        try state.withLock {
+            if let f = $0.failure { throw f }
+            $0.invites.invites.insert(.init(email: email, joined: false), at: 0)
+            $0.invites.left = $0.invites.left.map { $0 - 1 }
+            return $0.invites
+        }
+    }
 }
 
 /// Suggestions for previews and tests: a fixed reply (or failure) after an optional delay; `nil` reply means

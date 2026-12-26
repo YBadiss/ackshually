@@ -7,11 +7,13 @@ import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
+import { received, signedByResend } from './inbox.ts'
+import { privacyPage } from './privacy.ts'
 import { Backups } from './backup.ts'
 import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
-import { resendMailer, type Mailer } from './email.ts'
+import { receivedEmail, resendMailer, type Mailer } from './email.ts'
 import { type AnswerSave, EngineRoutes, HttpError } from './engine.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
@@ -167,12 +169,31 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       accounts,
       mailer,
       installURL: config.appInstallURL,
+      invitesPerPerson: config.invitesPerPerson,
+      review: config.review,
       now,
       log,
       issue: (subject, platform) => auth.issue(subject, platform),
       endSessions: (subject) => void sessions.revoke(subject),
       forgetBooks: (subject) => engine.releaseAll(subject),
     })
+  // Spam to our address can't use up the emails we can send in a day.
+  const inboxLimiter = new RateLimiter(10, now, 3_600_000)
+  const contact = /<([^>]+)>/.exec(config.emailFrom)?.[1] ?? config.emailFrom
+
+  /** `POST /v1/email/received`, from Resend: someone wrote to our address, tell the admins. */
+  async function emailReceived(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const body = await readBody(req, 1024 * 1024)
+    if (!signedByResend(req.headers, body, config.resendWebhookSecret, now())) return sendError(res, 401, 'authentication_error', 'Bad signature')
+    const mail = received(body)
+    if (mail && inboxLimiter.take('') === 0) {
+      // A failure is an error reply, so Resend calls again.
+      for (const to of config.adminEmails) await mailer?.send(receivedEmail(to, mail.from, mail.subject))
+    }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end('{}')
+  }
+
   // A sync sends several requests in a row, and none of them costs money.
   const libraryLimiter = new RateLimiter(120, now)
 
@@ -216,7 +237,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     return admin(subject)
   }
 
-  /** `/v1/account` and `/v1/library/changes`: only for someone signed in to an account. */
+  /** `/v1/account`, `/v1/invites` and `/v1/library/changes`: only for someone signed in to an account. */
   async function accountRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
     if (!accountRoutes || !library) return sendError(res, 404, 'not_found_error', 'Not found')
     const session = authorize(req, res)
@@ -228,6 +249,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     try {
       let body: object | undefined
       if (path === '/v1/account') body = await accountRoutes.account(req.method, user)
+      else if (path === '/v1/invites') body = await accountRoutes.invites(req.method, user, () => readJSON(req, 64 * 1024))
       else if (path === '/v1/library/changes' && req.method === 'GET') {
         const since = new URLSearchParams(query).get('since') ?? '0'
         if (!/^\d{1,15}$/.test(since)) throw new HttpError(400, 'invalid_request_error', 'since must be a revision')
@@ -407,6 +429,18 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
     }
+    if (req.method === 'GET' && path === '/privacy' && contact) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'max-age=3600', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" })
+      return void res.end(privacyPage(contact))
+    }
+    if (req.method === 'POST' && path === '/v1/email/received') {
+      emailReceived(req, res).catch((e: unknown) => {
+        if (e instanceof TooLarge) return sendError(res, 413, 'request_too_large', 'Request is too large')
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
+    }
     if (req.method === 'GET' && path === '/v1/me') {
       const session = authorize(req, res)
       if (!session) return
@@ -416,7 +450,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (path === '/v1/account' || path.startsWith('/v1/library/')) {
+    if (path === '/v1/account' || path === '/v1/invites' || path.startsWith('/v1/library/')) {
       accountRoute(req, res, path, query).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')

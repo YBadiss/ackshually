@@ -11,4 +11,4 @@ SCREENS.s17 = {t:'17 · Sign In', ms:'M3 · decision 2026-12-26-sign-in-first',
   ${s17note('It can take a minute. If nothing comes, look in spam and check that this is the email you were invited with.')}
   ${crow('<span style="color:var(--muted)">Sign In</span>', '')}
   ${crow('<span style="color:#3b82f6">Send a New Code</span>', '')}
-  ${crow('<span style="color:#3b82f6">Use Another Email</span>', '')}</div>`};
+  ${crow('<span style="color:#3b82f6">Use Another Email</span>', '')}<div style="height:8px"></div>${crow('<span style="color:#3b82f6">Privacy Policy</span>', '')}</div>`};
