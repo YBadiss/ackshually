@@ -5,7 +5,7 @@ options:
   minimumXcodeGenVersion: 2.48.0
   bundleIdPrefix: app.ackshually
   deploymentTarget:
-    iOS: "27.0"
+    iOS: "26.0"
   createIntermediateGroups: true
   # English is the development language; French is in the String Catalogs (#102). The app follows the device
   # language and iOS's per-app language (Settings → ackshually → Language).

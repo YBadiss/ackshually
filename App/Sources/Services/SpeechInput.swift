@@ -72,12 +72,16 @@ final class SpeechInput {
             let input = audio.inputNode
             let format = input.outputFormat(forBus: 0)
             input.removeTap(onBus: 0)
-            // iOS 27 replaces installTap(…block:) with a throwing variant. The SDK only exposes it as the raw
-            // `__installTap(…error:block:)`, imported as `throws` with a placeholder `error: ()` argument.
-            try input.__installTap(onBus: 0, bufferSize: 1024, format: format, error: (),
-                                   block: Self.tapBlock(feed: feed) { [weak self] lvl in
+            let tap = Self.tapBlock(feed: feed) { [weak self] lvl in
                 Task { @MainActor in self?.level = lvl }
-            })
+            }
+            if #available(iOS 27, *) {
+                // iOS 27 replaces installTap(…block:) with a throwing variant. The SDK only exposes it as the raw
+                // `__installTap(…error:block:)`, imported as `throws` with a placeholder `error: ()` argument.
+                try input.__installTap(onBus: 0, bufferSize: 1024, format: format, error: (), block: tap)
+            } else {
+                input.installTap(onBus: 0, bufferSize: 1024, format: format, block: tap)
+            }
             audio.prepare()
             try audio.start()
             isRecording = true
@@ -168,7 +172,7 @@ final class SpeechInput {
             c.contextualStrings[.general] = context.terms
             try await analyzer.setContext(c)
         }
-        let converter = Unchecked(try await AnalyzerInputConverter.converter(compatibleWith: [listener.module]))
+        let convert = try await Self.converter(for: listener.module)
         let (stream, inputs) = AsyncStream<AnalyzerInput>.makeStream()
         try await analyzer.start(inputSequence: stream)
         self.analyzer = analyzer
@@ -188,8 +192,20 @@ final class SpeechInput {
         }
         return { buffer, time in
             // Only used on the audio thread, one buffer at a time.
-            for input in (try? converter.value.convert(buffer, at: time)) ?? [] { inputs.yield(input) }
+            for input in (try? convert(buffer, time)) ?? [] { inputs.yield(input) }
         }
+    }
+
+    /// The microphone's buffers as the analyzer's input: the system's converter, or ours on iOS 26.
+    nonisolated private static func converter(
+        for module: any SpeechModule
+    ) async throws -> @Sendable (AVAudioPCMBuffer, AVAudioTime) throws -> [AnalyzerInput] {
+        if #available(iOS 27, *) {
+            let converter = Unchecked(try await AnalyzerInputConverter.converter(compatibleWith: [module]))
+            return { try converter.value.convert($0, at: $1) }
+        }
+        let converter = Unchecked(try await AnalyzerAudioConverter.converter(compatibleWith: [module]))
+        return { buffer, _ in [AnalyzerInput(buffer: try converter.value.convert(buffer))] }
     }
 
     // MARK: SFSpeechRecognizer

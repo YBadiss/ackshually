@@ -21,6 +21,8 @@ struct AdaptiveViewerLayout: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.displayScale) private var displayScale
     @State private var container = Container()
+    /// The window's bottom safe area without the keyboard (`container.safeBottom` includes it).
+    @State private var homeIndicatorInset: CGFloat = 0
     /// Height of the answer sheet's selected detent (nil while it isn't presented or not yet measured).
     @State private var sheetCovered: CGFloat?
     @State private var askHeight: CGFloat = 0
@@ -68,6 +70,11 @@ struct AdaptiveViewerLayout: View {
             .onGeometryChange(for: Container.self) {
                 Container(size: $0.size, safeBottom: $0.safeAreaInsets.bottom)
             } action: { container = $0 }
+            .background {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { homeIndicatorInset = $0 }
+                    .ignoresSafeArea(.keyboard)
+            }
             if columnPresented {
                 Rectangle().fill(theme.colors.chromeSeparator).frame(width: 1 / displayScale).ignoresSafeArea()
                 AnswerInspector(model: model, voice: voice)
@@ -93,15 +100,24 @@ struct AdaptiveViewerLayout: View {
         }
         .sheet(isPresented: sheetBinding) {
             AnswerSheet(model: model, voice: voice,
-                        containerHeight: container.size.height + container.safeBottom) { sheetCovered = $0 }
+                        containerHeight: container.size.height + container.safeBottom,
+                        bottomInset: homeIndicatorInset) { sheetCovered = $0 }
                 .themed()
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(model.sheetVisible ? "Hide Answer" : "Show Answer", systemImage: "sidebar.trailing", action: toggleAnswer)
-                    .accessibilityIdentifier("toggleAnswer")
+            let shown = wide && model.session.answer != nil
+            if #available(iOS 26.4, *) {
+                answerToggle.hidden(!shown)
+            } else if shown {
+                answerToggle
             }
-            .hidden(!(wide && model.session.answer != nil))
+        }
+    }
+
+    private var answerToggle: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button(model.sheetVisible ? "Hide Answer" : "Show Answer", systemImage: "sidebar.trailing", action: toggleAnswer)
+                .accessibilityIdentifier("toggleAnswer")
         }
     }
 

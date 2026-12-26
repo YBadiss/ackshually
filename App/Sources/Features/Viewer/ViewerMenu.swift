@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The viewer's ⋯ menu: the system toolbar overflow menu, so its actions join the system's own
+/// The viewer's ⋯ menu: the system toolbar overflow menu (a plain menu on iOS 26), so its actions join the system's own
 /// overflow instead of nesting a custom ellipsis menu inside it. Only this game's items live here: the answer
 /// (Show Answer, Answer Details) and the session (Questions, End Session, S12); app-wide items (Settings, adding a
 /// rulebook) are on My Games.
@@ -22,28 +22,20 @@ struct ViewerMenu: ToolbarContent {
 
     var body: some ToolbarContent {
         if hasAnswer || isSession {
-            ToolbarOverflowMenu {
-                Section {
-                    if hasAnswer, !answerShown {
-                        Button("Show Answer", systemImage: "text.below.photo", action: onShowAnswer)
-                    }
-                    if isSession {
-                        Button("Questions", systemImage: "list.bullet", action: onQuestions)
-                    }
-                    if hasAnswer {
-                        Button("Answer Details", systemImage: "list.bullet.rectangle", action: onDetails)
-                    }
-                } header: {
-                    if isDemo { Text("Demo answers: no access token set") }
-                }
-                if canEnd || canResume {
-                    Section {
-                        if canEnd { Button("End Session", systemImage: "stop.circle", action: onEnd) }
-                        if canResume { Button("Resume Session", systemImage: "play", action: onResume) }
-                    }
+            if #available(iOS 27, *) {
+                ToolbarOverflowMenu { items }
+            } else {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("More", systemImage: "ellipsis") { items }
                 }
             }
         }
+    }
+
+    private var items: ViewerMenuItems {
+        ViewerMenuItems(hasAnswer: hasAnswer, answerShown: answerShown, isDemo: isDemo, isSession: isSession,
+                        canEnd: canEnd, canResume: canResume, onShowAnswer: onShowAnswer, onDetails: onDetails,
+                        onQuestions: onQuestions, onEnd: onEnd, onResume: onResume)
     }
 }
 

@@ -107,6 +107,8 @@ struct PDFViewer: UIViewRepresentable {
             didSet { for o in overlays.values { o.style = style.spotlight } }
         }
         var applied: PDFFocus?
+        /// The page is where `apply` put it: no pinch or pan by the user since.
+        private var following = false
         /// A document swap waiting for the current SwiftUI update to end (see `updateUIView`).
         var swapScheduled = false
         var pendingUpdate: (() -> Void)?
@@ -120,6 +122,12 @@ struct PDFViewer: UIViewRepresentable {
 
         func attach(to v: PDFView) {
             view = v
+            // Rotation, the answer column: PDFKit doesn't keep the evidence in view when its size changes (iOS 26
+            // goes back to a tiny first page), and what covers the page may stay the same.
+            (v as? FitPagePDFView)?.onResized = { [weak self] in
+                guard let self, self.following, let focus = self.applied else { return }
+                self.apply(focus, animated: false)
+            }
             // Watch (don't replace) PDFKit's own gestures to tell user moves from ours.
             let pan = UIPanGestureRecognizer(target: self, action: #selector(userGesture(_:)))
             let pinch = UIPinchGestureRecognizer(target: self, action: #selector(userGesture(_:)))
@@ -150,6 +158,7 @@ struct PDFViewer: UIViewRepresentable {
         @objc func userGesture(_ g: UIGestureRecognizer) {
             if g.state == .began {
                 stopAnimation()
+                following = false
                 (view as? FitPagePDFView)?.fitWholePage = false
                 onUserMove()
             }
@@ -247,6 +256,7 @@ struct PDFViewer: UIViewRepresentable {
             }
             (v as? FitPagePDFView)?.onSized = nil
             applied = focus
+            following = true
             observeScrollGestures()
             drawHighlights(focus.highlight, on: page)
             let m = style.margin
@@ -400,8 +410,17 @@ final class FitPagePDFView: PDFView {
     /// Runs once, at the first layout with a size (a focus that arrived before it).
     var onSized: (() -> Void)?
 
+    /// Runs after the size changed (not for the first size), once that layout is over: PDFKit still moves the page
+    /// during it.
+    var onResized: (() -> Void)?
+    private var laidOutSize = CGSize.zero
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        if bounds.size != laidOutSize {
+            if laidOutSize != .zero { Task { @MainActor [weak self] in self?.onResized?() } }
+            laidOutSize = bounds.size
+        }
         if bounds.width > 0, bounds.height > 0, let run = onSized {
             onSized = nil
             run()

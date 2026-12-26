@@ -30,13 +30,21 @@ final class GlassLegibilityTests: XCTestCase {
         return zip(a, b).map { abs(Double($0) - Double($1)) }.reduce(0, +) / Double(a.count)
     }
 
+    /// The page without text. On iOS 26 dark glass turns light over a plain white page, text and all (readable, but
+    /// nothing like the same control over text, which stays dark): a light grey page keeps it dark, so the two
+    /// renders still differ only by the text behind the glass.
+    private static func blankPage(dark: Bool) -> Color {
+        if #available(iOS 27, *) { return .white }
+        return dark ? Color(white: 0.8) : .white
+    }
+
     private func render(dark: Bool, busy: Bool, id: String, @ViewBuilder _ control: () -> some View) async -> (UIImage, CGRect?) {
         let h = HostedView(size: Self.size, dark: dark) {
             control()
                 .padding(.horizontal, 16)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .padding(.bottom, 24)
-                .background { if busy { Fixtures.busyBackdrop } else { Color.white.ignoresSafeArea() } }
+                .background { if busy { Fixtures.busyBackdrop } else { Self.blankPage(dark: dark).ignoresSafeArea() } }
         }
         defer { h.close() }
         await h.settle()
