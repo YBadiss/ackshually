@@ -54,6 +54,8 @@ jobs:
   deploy:
     name: Deploy
     needs: check
+    # Production secrets live in this environment, which only main can use (#143).
+    environment: production
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 

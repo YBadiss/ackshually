@@ -33,6 +33,8 @@ env:
 jobs:
   upload:
     name: Archive and upload
+    # Production secrets live in this environment, which only main can use (#143).
+    environment: production
     runs-on: xcode-27
     timeout-minutes: 75
     steps:
@@ -52,7 +54,7 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           for v in DEVELOPMENT_TEAM ASC_KEY_ID ASC_KEY_P8_BASE64; do
-            [ -n "${!v}" ] || { echo "::error::Repository secret $v is not set"; exit 1; }
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set (production environment)"; exit 1; }
           done
           umask 077
           printf 'DEVELOPMENT_TEAM = %s\n' "$DEVELOPMENT_TEAM" > App/Config/Secrets.xcconfig
