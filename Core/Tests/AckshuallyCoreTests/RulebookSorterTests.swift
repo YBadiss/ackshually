@@ -74,6 +74,18 @@ final class RulebookSorterTests: XCTestCase {
         XCTAssertTrue(s[3].notARulebook)
     }
 
+    /// A game's id is a UUID: the model gets a short name to answer with.
+    func testAGameWithAUUIDIsCalledByItsPlace() throws {
+        let id = LibraryConversion.newGameID()
+        let games = games + [RulebookSorter.Game(id: id, title: "Azul", books: ["Azul"])]
+        let prompt = RulebookSorter.prompt(files, games: games, preferredGameID: id)
+        XCTAssertTrue(prompt.contains(#"- id "game-2": "Azul""#) && prompt.contains(#""Azul" (id "game-2")"#), prompt)
+        XCTAssertTrue(prompt.contains(#"- id "root-law-old.pdf": "Root""#))
+        XCTAssertFalse(prompt.contains(id))
+        let s = try RulebookSorter.parse(#"{"files":[{"index":3,"existing_game_id":"game-2","role":"core","title":"T"}]}"#, files: files, games: games)
+        XCTAssertEqual(s.first?.target, .existing(id: id))
+    }
+
     func testBadJSONThrows() {
         for bad in ["", "Sure! Here are the groups:", #"{"files":[{"index":"one"}]}"#, #"{"games":[]}"#, #"{"files":[{"index":1"#] {
             XCTAssertThrowsError(try RulebookSorter.parse(bad, files: files, games: games), bad) {

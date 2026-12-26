@@ -179,10 +179,12 @@ final class ImportBatchTests: XCTestCase {
         b.apply([suggestion("learn.pdf", .existing(id: "root-law.pdf"), .core, title: "Learning to Play"),
                  suggestion("azul.pdf", .new(name: "Azul"), .addOn), suggestion("azul-faq.pdf", .new(name: "Azul"), .addOn),
                  suggestion("score.pdf", .new(name: "Azul"), skip: true)], games: [root])
-        let created = idx.add(b, at: t0 + 60)
-        XCTAssertEqual(created, ["azul.pdf"])
-        XCTAssertEqual(idx.entries.map(\.id), ["azul.pdf", "root-law.pdf"], "new games come first")
-        XCTAssertEqual(idx.entry(id: "azul.pdf")?.books.map(\.role), [.core, .addOn], "a new game gets a core book")
+        let created = idx.add(b, files: ["azul.pdf": "f1.pdf"], at: t0 + 60)
+        XCTAssertEqual(created.count, 1)
+        XCTAssertNotNil(UUID(uuidString: created[0]), "an id no other device can have")
+        XCTAssertEqual(idx.entries.map(\.id), [created[0], "root-law.pdf"], "new games come first")
+        XCTAssertEqual(idx.entry(id: created[0])?.books.map(\.role), [.core, .addOn], "a new game gets a core book")
+        XCTAssertEqual(idx.entry(id: created[0])?.books.map(\.fileName), ["f1.pdf", "azul-faq.pdf"], "under its name in the library")
         XCTAssertEqual(idx.entry(id: "root-law.pdf")?.books.map(\.title), ["Law of Root", "Learning to Play"])
         XCTAssertNil(idx.game(containing: "score.pdf"))
     }
@@ -191,9 +193,28 @@ final class ImportBatchTests: XCTestCase {
         var idx = LibraryIndex()
         var b = batch(["x.pdf"])
         b.apply([suggestion("x.pdf", .existing(id: "root-law.pdf"))], games: [root])
-        XCTAssertEqual(idx.add(b, at: t0), ["x.pdf"])
-        XCTAssertEqual(idx.entry(id: "x.pdf")?.title, "Root")
-        XCTAssertEqual(idx.entry(id: "x.pdf")?.books.first?.role, .core)
+        let id = idx.add(b, at: t0)[0]
+        XCTAssertEqual(idx.entry(id: id)?.title, "Root")
+        XCTAssertEqual(idx.entry(id: id)?.books.first?.role, .core)
+    }
+
+    /// The same PDF under two names has one name in the library.
+    func testTheSameBookIsAddedOnceToAGameAndCanBeInTwo() {
+        var idx = LibraryIndex(entries: [root])
+        var b = batch(["again.pdf", "azul.pdf", "azul copy.pdf"])
+        b.apply([suggestion("again.pdf", .existing(id: "root-law.pdf"), .addOn, title: "Again"),
+                 suggestion("azul.pdf", .new(name: "Azul")), suggestion("azul copy.pdf", .new(name: "Azul"), .addOn)], games: [root])
+        let id = idx.add(b, files: ["again.pdf": "root-law.pdf", "azul.pdf": "f.pdf", "azul copy.pdf": "f.pdf"], at: t0)[0]
+        XCTAssertEqual(idx.entry(id: "root-law.pdf")?.books, root.books, "still there, with its name and role")
+        XCTAssertEqual(idx.entry(id: id)?.books.map(\.fileName), ["f.pdf"])
+
+        var c = batch(["third.pdf"])
+        c.apply([suggestion("third.pdf", .new(name: "Third"))], games: [])
+        let other = idx.add(c, files: ["third.pdf": "f.pdf"], at: t0)[0]
+        XCTAssertNotNil(idx.entry(id: id)?.book("f.pdf"))
+        XCTAssertNotNil(idx.entry(id: other)?.book("f.pdf"))
+        XCTAssertTrue(idx.fillLanguage("f.pdf", "fr"))
+        XCTAssertEqual([id, other].map { idx.entry(id: $0)?.book("f.pdf")?.language }, ["fr", "fr"])
     }
 
     func testDeleteSeveralRemoveAllAndOnlyBook() {

@@ -54,6 +54,10 @@ final class LoadedRulebook: @unchecked Sendable {
             .replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
         let name = base.prefix(1).uppercased() + base.dropFirst()
         if let t = pdfTitle, !t.isEmpty, t.count < 40, !t.lowercased().hasPrefix("microsoft") { return t }
+        // Only when the list is rebuilt from the files: a fingerprint says nothing.
+        if BookFile.fingerprint(of: url.lastPathComponent) != nil {
+            return String(localized: "Rulebook", comment: "Title of a rulebook whose name is unknown")
+        }
         return name
     }
 }
@@ -133,6 +137,24 @@ enum Library {
     }
 
     static let sampleExpansionFileName = "solar-expansion.pdf"
+    /// Generated here, so never the same bytes on two devices: they keep their names (`BookFile`).
+    static let localFiles: Set<String> = [sampleFileName, sampleExpansionFileName]
+
+    /// Add: a picked file takes its name in the library, its fingerprint. The same PDF already there (in another game):
+    /// that file is the one. Returns the name it has now (the same one if it can't be read).
+    static func adopt(_ fileName: String, in folder: URL = folder) -> String {
+        let from = folder.appending(path: fileName)
+        guard let id = try? BookFile.fingerprint(ofFileAt: from) else { return fileName }
+        let name = BookFile.name(fingerprint: id), to = folder.appending(path: name)
+        guard name != fileName else { return name }
+        let fm = FileManager.default
+        do {
+            if fm.fileExists(atPath: to.path) { try fm.removeItem(at: from) } else { try fm.moveItem(at: from, to: to) }
+            return name
+        } catch {
+            return fileName
+        }
+    }
 
     /// The OCR'd copy (#56) takes the book's place, only while the book is still in the library (not removed
     /// meanwhile). Atomic: a reader sees the old or the new file.
@@ -165,14 +187,17 @@ enum Library {
         try? FileManager.default.moveItem(at: folder.appending(path: fileName), to: dest)
     }
 
-    /// Moves the files back, all or none: false when a name has been taken again in the library (a new import).
+    /// Moves the files back, all or none: false when a name has been taken again in the library (a new import), unless
+    /// the name is a fingerprint: then the same book was added again, and that file serves both.
     /// A file that isn't pending (it was already missing) doesn't block the undo; the index prunes it on launch.
     static func restoreFromPending(_ fileNames: [String], in folder: URL = folder) -> Bool {
         let fm = FileManager.default
         let pending = pendingFolder(in: folder)
         let back = fileNames.filter { fm.fileExists(atPath: pending.appending(path: $0).path) }
-        guard back.allSatisfy({ !fm.fileExists(atPath: folder.appending(path: $0).path) }) else { return false }
-        for name in back { try? fm.moveItem(at: pending.appending(path: name), to: folder.appending(path: name)) }
+        func taken(_ name: String) -> Bool { fm.fileExists(atPath: folder.appending(path: name).path) }
+        guard back.allSatisfy({ !taken($0) || BookFile.fingerprint(of: $0) != nil }) else { return false }
+        for name in back where taken(name) { try? fm.removeItem(at: pending.appending(path: name)) }
+        for name in back where !taken(name) { try? fm.moveItem(at: pending.appending(path: name), to: folder.appending(path: name)) }
         return true
     }
 
@@ -253,7 +278,7 @@ enum Library {
     /// One JSON file per game (`SessionLog`), next to the index. Not a PDF, so an index rebuild skips it.
     static func sessionsFolder(in folder: URL) -> URL { folder.appending(path: "Sessions", directoryHint: .isDirectory) }
 
-    /// A game's id is a file name; the log's file is named after it ("root.pdf.json"), with path separators replaced.
+    /// The log's file is named after the game's id (the sample's is a file name), with path separators replaced.
     static func sessionsURL(gameID: String, in folder: URL = folder) -> URL {
         let safe = gameID.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
         return sessionsFolder(in: folder).appending(path: safe + ".json")
@@ -289,6 +314,7 @@ enum Library {
         }
         index.prune { FileManager.default.fileExists(atPath: url(for: $0).path) }
         save(index)
+        index = LibraryConverter(folder: folder).run(index)
         return index
     }
 

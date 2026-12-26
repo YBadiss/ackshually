@@ -23,7 +23,16 @@ final class AddRulebooksModelTests: XCTestCase {
     private func picked(_ names: String...) throws -> [URL] {
         let dir = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return try names.map { try FixtureRulebook.write(to: dir.appending(path: $0), pages: FixtureRulebook.expansionPages) }
+        return try names.map { name in
+            let url = try FixtureRulebook.write(to: dir.appending(path: name), pages: FixtureRulebook.expansionPages)
+            // Each its own book: the same bytes would be the same one.
+            try (Data(contentsOf: url) + Data("\n% \(name)".utf8)).write(to: url)
+            return url
+        }
+    }
+
+    private func game(titled title: String, in l: LibraryModel) throws -> LibraryEntry {
+        try XCTUnwrap(l.games.first { $0.title == title })
     }
 
     private func eventually(_ what: String, timeout: Duration = .seconds(5), file: StaticString = #filePath, line: UInt = #line,
@@ -53,7 +62,7 @@ final class AddRulebooksModelTests: XCTestCase {
         XCTAssertEqual(l.games.count, 2)
         XCTAssertTrue(l.path.isEmpty, "not while the sheet is still up")
         l.reviewDismissed()
-        XCTAssertEqual(l.path, [.game(id: "tile-garden.pdf")])
+        XCTAssertEqual(l.path, [.game(id: try game(titled: "Tile garden", in: l).id)])
     }
 
     /// #31: Cancel discards at once (and a swipe down is allowed) until something is changed in the sheet; then
@@ -92,10 +101,11 @@ final class AddRulebooksModelTests: XCTestCase {
         // Move the FAQ to Power Plant Rush by hand, then Add.
         l.moveBook("garden-faq.pdf", toGroup: "game:\(id)")
         l.confirmReview()
-        XCTAssertEqual(l.game("garden-rules.pdf")?.books.map(\.title), ["Rulebook"])
+        XCTAssertEqual(try game(titled: "Tile Garden", in: l).books.map(\.title), ["Rulebook"])
         XCTAssertEqual(l.game(id)?.books.map(\.title), ["Power plant rush", "Solar Expansion", "Storms", "FAQ"])
         await eventually("the skipped copy is deleted") { !exists("score.pdf") }
-        XCTAssertTrue(exists("garden-faq.pdf"))
+        XCTAssertFalse(exists("garden-faq.pdf"), "it has its name in the library now")
+        XCTAssertTrue(l.index.fileNames.allSatisfy(exists))
         l.reviewDismissed()
         XCTAssertTrue(l.path.isEmpty, "a new game plus another game's books: back to My Games")
     }
@@ -148,8 +158,55 @@ final class AddRulebooksModelTests: XCTestCase {
         await eventually("suggested") { l.review?.origin == .suggested }
         l.confirmReview()
         l.reviewDismissed()
-        XCTAssertEqual(l.path, [.game(id: "x.pdf")], "its page, where its add-ons are ticked")
+        XCTAssertEqual(l.path, [.game(id: try game(titled: "X", in: l).id)], "its page, where its add-ons are ticked")
         XCTAssertNil(l.current, "no viewer before a session starts")
+    }
+
+    /// #141: a book is named after its bytes. The same PDF added to another game is the same file, which stays until no
+    /// game has it.
+    func testTheSamePDFInTwoGamesIsOneFile() async throws {
+        let l = library()
+        let first = try picked("tile-garden.pdf")
+        let again = first[0].deletingLastPathComponent().appending(path: "garden again.pdf")
+        try FileManager.default.copyItem(at: first[0], to: again)
+        let bytes = try Data(contentsOf: again)
+        for url in [first[0], again] {
+            l.addRulebooks([url])
+            await eventually("unsorted") { l.review?.isSorting == false }
+            l.confirmReview()
+        }
+        let games = [try game(titled: "Tile garden", in: l), try game(titled: "Garden again", in: l)]
+        let file = BookFile.name(fingerprint: RulebookServer.id(of: bytes))
+        XCTAssertEqual(games.map { $0.books.map(\.fileName) }, [[file], [file]])
+        XCTAssertFalse(exists("garden again.pdf"))
+
+        l.swipeDelete(games[0])
+        XCTAssertTrue(exists(file), "the other game still has it")
+        l.swipeDelete(games[1])
+        XCTAssertFalse(exists(file))
+        l.undo(l.removals[0])
+        XCTAssertEqual(try Data(contentsOf: storage.url(for: file)), bytes, "back with either game")
+        l.undo(l.removals[0])
+        XCTAssertEqual(l.games.count, 3)
+        XCTAssertTrue(exists(file))
+    }
+
+    /// Deleted, then added again before the delete is final: Undo still brings the first game back.
+    func testUndoAfterAddingTheSameBookAgain() async throws {
+        let l = library()
+        let url = try picked("tile-garden.pdf")
+        l.addRulebooks(url)
+        await eventually("unsorted") { l.review?.isSorting == false }
+        l.confirmReview()
+        let game = try game(titled: "Tile garden", in: l)
+        l.swipeDelete(game)
+        l.addRulebooks(url)
+        await eventually("unsorted") { l.review?.isSorting == false }
+        l.confirmReview()
+        l.undo(try XCTUnwrap(l.removals.first))
+        XCTAssertEqual(l.games.filter { $0.title == "Tile garden" }.count, 2)
+        await l.purgeRemovals()
+        XCTAssertTrue(exists(game.books[0].fileName))
     }
 
     // MARK: Removing

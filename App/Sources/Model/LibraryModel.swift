@@ -63,6 +63,9 @@ final class LibraryModel {
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
+    /// Files that got their library name at Add, by the name they had in the review: an upload or a detection started
+    /// before Add still reports under that one.
+    @ObservationIgnored private var adopted: [String: String] = [:]
     /// Each set of books' glossary terms (by document signature), once the server has them: dictation's words.
     @ObservationIgnored private var glossaryTerms: [String: [String]] = [:]
     /// Books just added, followed until the server has read their scanned pages and their OCR'd copy has replaced the
@@ -157,7 +160,7 @@ final class LibraryModel {
     /// or in the review.
     func recordLanguage(_ fileName: String, _ language: String) {
         review?.fillLanguage(fileName, language)
-        guard index.fillLanguage(fileName, language) else { return }
+        guard index.fillLanguage(current(fileName), language) else { return }
         storage.save(index)
     }
 
@@ -232,24 +235,28 @@ final class LibraryModel {
         let storage = storage, preparation = preparation
         Task { [weak self] in
             for name in fileNames {
-                guard self?.isImported(name) == true,
-                      let data = await Task.detached(priority: .utility, operation: { try? Data(contentsOf: storage.url(for: name)) }).value
+                guard self?.isImported(name) == true, let file = self?.current(name),
+                      let data = await Task.detached(priority: .utility, operation: { try? Data(contentsOf: storage.url(for: file)) }).value
                 else { continue }
-                let id = RulebookServer.id(of: data)
-                self?.serverIDs[name] = id
+                self?.noteServerID(RulebookServer.id(of: data), name)
                 // Its language, for the review's rows (a scan's comes later, once OCR has read it). From the upload's
                 // reply, not a status check: asking for the status would count as opening the book.
                 if let language = try? await preparation.upload(data) { self?.recordLanguage(name, language) }
                 // Cancelled or skipped while it was going up: forgotten again.
-                if self?.isImported(name) == false { self?.forgetOnServer([name]) }
+                if self?.isImported(name) == false { self?.forgetOnServer([self?.current(name) ?? name]) }
             }
         }
     }
 
     /// Still in the review or in a game.
     private func isImported(_ name: String) -> Bool {
-        review?.fileNames.contains(name) == true || index.game(containing: name) != nil
+        review?.fileNames.contains(name) == true || index.game(containing: current(name)) != nil
     }
+
+    /// The name a file has now.
+    private func current(_ name: String) -> String { adopted[name] ?? name }
+
+    private func noteServerID(_ id: String, _ name: String) { serverIDs[current(name)] = id }
 
     /// Add: the added books are followed until read, and their OCR'd copies kept, with no viewer open.
     private func followOCR(_ fileNames: [String]) {
@@ -486,9 +493,7 @@ final class LibraryModel {
               index.removeBook(fileName, from: id) else { return }
         storage.save(index)
         var removal = Removal(kind: .book(game.books[position], gameID: id, position: position))
-        removal.covers[fileName] = covers.removeValue(forKey: fileName)
-        storage.moveToPending(fileName: fileName)
-        forgetOnServer([fileName])
+        retire(&removal)
         remember(removal, undoManager: undoManager)
         restageViewers(of: id)
     }
@@ -567,6 +572,7 @@ final class LibraryModel {
             do {
                 let copy = try storage.importPDF(from: url)
                 let title = storage.title(of: copy)
+                adopted[copy.lastPathComponent] = nil
                 copied.append((copy.lastPathComponent, target.map { Self.bookTitle(title, in: $0) } ?? title))
             } catch {
                 self.error = String(localized: "Import failed: \(error.localizedDescription)", comment: "Error: the system's reason")
@@ -701,17 +707,30 @@ final class LibraryModel {
     func confirmReview() {
         guard let batch = review, !batch.isSorting else { return }
         sortTask?.cancel()
-        let created = index.add(batch)
+        // The files first: the index only ever names files that are there.
+        var files: [String: String] = [:]
+        for b in batch.groups.flatMap(\.books) { files[b.fileName] = adopt(b.fileName) }
+        let created = index.add(batch, files: files)
         storage.save(index)
         for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
         let storage = storage
         for b in batch.skipped { Task { await storage.delete(fileName: b.fileName) } }
         forgetOnServer(batch.skipped.map(\.fileName))
-        followOCR(batch.groups.flatMap(\.books).map(\.fileName))
+        followOCR(Array(Set(files.values)))
         review = nil
         if batch.preferredGameID == nil, created.count == 1, batch.groups.count == 1, let id = created.first {
             afterReview = { [weak self] in self?.openAdded(id) }
         }
+    }
+
+    /// The picked file takes its name in the library, and what's known about it moves along.
+    private func adopt(_ name: String) -> String {
+        let new = storage.adopt(fileName: name)
+        guard new != name else { return name }
+        adopted[name] = new
+        if let id = serverIDs.removeValue(forKey: name) { serverIDs[new] = serverIDs[new] ?? id }
+        if let cover = covers.removeValue(forKey: name) { covers[new] = covers[new] ?? cover }
+        return new
     }
 
     /// Cancel: every copy is removed again.
@@ -812,12 +831,8 @@ final class LibraryModel {
         guard !removed.isEmpty else { return }
         storage.save(index)
         var removal = Removal(kind: .games(removed))
-        for name in removal.fileNames {
-            removal.covers[name] = covers.removeValue(forKey: name)
-            storage.moveToPending(fileName: name)
-        }
+        retire(&removal)
         removal.sessions = sessions.remove(removed.map(\.id))
-        forgetOnServer(removal.fileNames)
         forget(removed)
         remember(removal, undoManager: undoManager)
     }
@@ -839,6 +854,16 @@ final class LibraryModel {
         let ids = Set(games.map(\.id))
         viewers.removeAll { $0.route?.gameID.map(ids.contains) ?? false }
         path.removeAll { $0.gameID.map(ids.contains) ?? false }
+    }
+
+    /// The removed books' files wait to be deleted, except those another game still has.
+    private func retire(_ removal: inout Removal) {
+        let gone = Set(removal.fileNames).subtracting(index.fileNames)
+        for name in gone {
+            removal.covers[name] = covers.removeValue(forKey: name)
+            storage.moveToPending(fileName: name)
+        }
+        forgetOnServer(Array(gone))
     }
 
     // MARK: Undo
