@@ -104,6 +104,18 @@ them yet. Accounts and libraries are in Postgres ([`src/postgres.ts`](src/postgr
 [`src/migrations/`](src/migrations), applied at start); usage, caps, device keys and sessions stay in SQLite. When Postgres
 is down these routes answer `503` (`library_unavailable`) and answers keep working.
 
+**Accounts' books** ([`src/bookArchive.ts`](src/bookArchive.ts),
+[decision](../docs/decisions/2026-12-26-pdfs-in-postgres.md)): kept for good, one copy per book whoever has it, with
+`user_books` saying which account has which. The disk is a cache of them: a book it lost or let expire comes back when
+it's opened. An account sees only books it uploaded itself (else 404, even if the server has the file). Removing a book
+keeps it while a game, session or question of that account uses it, hidden ones included; the files go when no account
+has the book. Saving happens before the upload's reply; if Postgres is down it's done later (at start, then hourly), and
+the disk keeps the book until then (`book_archive_failed` in the log). Books only devices have aren't kept here.
+
+**Where the files are**: behind [`src/fileStore.ts`](src/fileStore.ts) (`put`, `get`, `delete`, `list`), in Postgres for
+now ([`src/postgresFiles.ts`](src/postgresFiles.ts)). To move to Spaces/S3: write another class, run the checks in
+[`test/support/file-store.ts`](test/support/file-store.ts) on it, copy every key over, and change one line in `server.ts`.
+
 **Signing in** ([`src/account-routes.ts`](src/account-routes.ts), [`src/accounts.ts`](src/accounts.ts)): only invited
 emails, no password.
 
@@ -144,7 +156,7 @@ These routes use the same session token, per-minute limit and daily spend cap as
 
 **Books on disk** ([`src/bookDisk.ts`](src/bookDisk.ts)): besides the in-memory store (`RULEBOOK_CACHE_MB`,
 `RULEBOOK_TTL_MINUTES`), every book is kept in `RULEBOOK_DIR` (default `$DATA_FOLDER/rulebooks`; off without a data
-folder) until it has gone `RULEBOOK_DISK_DAYS` (90) unused: its PDF (shrunk, OCR'd), its OCR outcome and its rule
+folder) until it has gone `RULEBOOK_DISK_DAYS` (90) unused (accounts' books are also kept for good, above): its PDF (shrunk, OCR'd), its OCR outcome and its rule
 index. A book that left memory, or a restart, costs a disk read, not an upload from the phone.
 
 **Who has each book** ([`src/bookClaims.ts`](src/bookClaims.ts), #132,

@@ -2,13 +2,13 @@
 
 **Decision** (#141, all points settled by the owner on 26 December 2026):
 - Everyone signs in, on the iPhone too. Invite only, with a 6-digit code sent by email: no password, no Apple or Google.
-- Games, sessions, questions, answers and ratings are kept in PlanetScale Postgres; PDFs in DigitalOcean Spaces, one file
-  per book, which accounts refer to.
+- Games, sessions, questions, answers and ratings are kept in PlanetScale Postgres; PDFs there too, one copy per
+  book, which accounts refer to ([decision](2026-12-26-pdfs-in-postgres.md); first planned in DigitalOcean Spaces).
 - Deleting only hides, with no time limit. Deleting the account is the exception: it erases everything.
 - Order: accounts, then iPhone sync, then the web (Remix 3, after a trial).
 
 **Built so far, server only, off until `DATABASE_URL` is set:** sign-in, invites, account deletion and the library's
-sync routes. Not yet: books in Spaces, the server saving answers itself, backups, and any app that uses it.
+sync routes, and accounts' books. Not yet: the server saving answers itself, backups, and any app that uses it.
 
 **Choices made while building:**
 - A code is checked together with a random id that only the device asking for it has. Someone else asking for codes

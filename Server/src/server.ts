@@ -7,11 +7,14 @@ import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
+import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
+import type { BookDisk } from './bookDisk.ts'
 import { resendMailer, type Mailer } from './email.ts'
 import { EngineRoutes, HttpError } from './engine.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
+import { PostgresFiles } from './postgresFiles.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
@@ -123,7 +126,14 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
   }
   const caps = new Caps(store.db, config)
-  const engine = new EngineRoutes({ config, claims: new BookClaims(store.db), record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  const claims = new BookClaims(store.db)
+  // Where accounts' books are kept: another FileStore (Spaces/S3) goes here.
+  const files = postgres && new PostgresFiles(postgres)
+  const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
+  const engine = new EngineRoutes({ config, claims, archive, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  void engine.archive?.catchUp()
+  const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
+  catchUp.unref()
   const mailer = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
   const accountRoutes =
     accounts &&
@@ -419,8 +429,10 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   })
   // OCR workers are threads: stop them with the server.
   server.on('close', () => {
+    clearInterval(catchUp)
     void ocr?.close()
-    void postgres?.close()
+    // What's being saved finishes first.
+    void Promise.resolve(engine.archive?.settled()).then(() => postgres?.close())
   })
   return server
 }

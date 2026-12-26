@@ -10,6 +10,8 @@ import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import { type BookIndex, bookIndexVersion, buildBookIndex } from '../../Engine/src/index/bookIndex.ts'
 import { GameIndex, type Glossary, buildGlossary, glossaryVersion } from '../../Engine/src/index/gameIndex.ts'
 import type { ClaudeJSONConfig } from '../../Engine/src/index/claudeJSON.ts'
+import { subjectUser } from './accounts.ts'
+import type { BookArchive } from './bookArchive.ts'
 import type { BookClaims } from './bookClaims.ts'
 import { BookDisk } from './bookDisk.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
@@ -263,6 +265,8 @@ export interface EngineDeps {
   log: (fields: Record<string, unknown>) => void
   /** OCR for pages without a text layer; null turns it off. */
   ocr?: OcrEngine | null
+  /** Makes the archive that keeps accounts' books for good, on this disk; absent: no accounts. */
+  archive?: (disk: BookDisk) => BookArchive
   /** Shrinks big rulebooks on arrival (shrink.ts); null or absent: kept as they come. */
   shrinker?: Shrinker | null
 }
@@ -276,6 +280,8 @@ export class EngineRoutes {
   private readonly deps: EngineDeps
   /** Books on disk; null when the server keeps them in memory only. */
   readonly disk: BookDisk | null
+  /** Accounts' books, for good; null without accounts or without a disk. */
+  readonly archive: BookArchive | null
   /** Rule indexes by book id (loaded from disk or built), and the books waiting to be indexed, one at a time. */
   private readonly indexes = new Map<string, { bytes: string; index: BookIndex }>()
   private indexChain: Promise<void> = Promise.resolve()
@@ -302,6 +308,7 @@ export class EngineRoutes {
       // Kept with the book, so a restart doesn't read it again; then the book (its final text) is indexed.
       onFinished: (id, status) => {
         if (status.state !== 'failed') this.disk?.updateMeta(id, { ocr: status })
+        void this.archive?.save(id)
         this.wantIndex(id)
         // The OCR'd text can tell the language the upload's text layer couldn't.
         if (!this.languages.has(id)) void this.language(id)
@@ -314,6 +321,7 @@ export class EngineRoutes {
     const c = deps.config
     this.disk = c.rulebookDir ? new BookDisk(c.rulebookDir, c.rulebookDiskDays, now) : null
     this.rulebooks.disk = this.disk
+    this.archive = (this.disk && deps.archive?.(this.disk)) ?? null
     // Back from disk: its OCR outcome as it was (or read it again), and its index if it has none yet.
     this.rulebooks.onLoad = (id, pdf) => {
       const meta = this.disk?.readMeta<{ ocr?: OcrStatus }>(id)
@@ -322,7 +330,7 @@ export class EngineRoutes {
       if (meta?.ocr || !this.ocr.enabled) this.wantIndex(id)
     }
     if (this.disk) {
-      const removed = this.disk.sweep()
+      const removed = this.disk.sweep((id) => this.archive?.mayExpire(id) ?? true)
       for (const id of removed) deps.claims.drop(id)
       if (removed.length) deps.log({ event: 'rulebook_swept', count: removed.length })
     }
@@ -349,6 +357,7 @@ export class EngineRoutes {
     if (found !== null || (state !== 'checking' && state !== 'queued' && state !== 'reading')) {
       this.languages.set(id, found)
       this.disk?.updateMeta(id, { language: found })
+      void this.archive?.save(id)
     }
     return found
   }
@@ -408,6 +417,7 @@ export class EngineRoutes {
     const entry = { bytes: this.bytesHash(id, pdf), index }
     this.indexes.set(id, entry)
     this.disk?.writeIndex(id, entry)
+    void this.archive?.save(id)
     const u = engineUsage(index.usage, index.model)
     const cost = costUSD(u)
     this.deps.record({ client: 'server:index', status: 200, durationMs: index.ms, usage: u, costUSD: cost })
@@ -530,8 +540,26 @@ export class EngineRoutes {
     return d
   }
 
+  /**
+   * Whether the client can use the book, which is then in memory or on disk. For an account, only a book it has (it
+   * uploaded it once), back from the archive when the disk has forgotten it: to anyone else, the server doesn't say it
+   * has the book. For a device, any book that's here, as before accounts.
+   */
+  private async open(id: string, client: string): Promise<boolean> {
+    if (!this.archive || !subjectUser(client)) return this.rulebooks.has(id)
+    if (!(await this.archive.has(id, client))) return false
+    if (!this.rulebooks.has(id) && !(await this.archive.restore(id))) return false
+    this.deps.claims.add(id, client, true)
+    return true
+  }
+
   /** Gives up the client's claim on a book; its files go with the last one. */
   private release(id: string, client: string): void {
+    this.releaseHere(id, client)
+    void this.archive?.release(id, client)
+  }
+
+  private releaseHere(id: string, client: string): void {
     if (!this.deps.claims.release(id, client, this.rulebooks.has(id))) return
     this.rulebooks.delete(id)
     this.languages.delete(id)
@@ -539,7 +567,8 @@ export class EngineRoutes {
 
   /** The client is gone (a deleted account): gives up all its books. */
   releaseAll(client: string): void {
-    for (const id of this.deps.claims.of(client)) this.release(id, client)
+    for (const id of this.deps.claims.of(client)) this.releaseHere(id, client)
+    void this.archive?.collect()
   }
 
   /** Handles an engine route for an authenticated client; false when the path isn't one. */
@@ -547,7 +576,7 @@ export class EngineRoutes {
     const head = /^\/v1\/rulebooks\/([0-9a-f]{64})$/.exec(path)
     if ((req.method === 'HEAD' || req.method === 'GET') && head) {
       const id = head[1]!
-      const has = this.rulebooks.get(id) !== undefined
+      const has = (await this.open(id, client)) && this.rulebooks.get(id) !== undefined
       // The app checks with HEAD before it uploads, and skips the upload when the book is here.
       if (has && req.method === 'HEAD') this.deps.claims.add(id, client, true)
       else if (has) this.deps.claims.keep(id, client)
@@ -567,7 +596,7 @@ export class EngineRoutes {
     }
     const file = /^\/v1\/rulebooks\/([0-9a-f]{64})\/pdf$/.exec(path)
     if (req.method === 'GET' && file) {
-      const pdf = this.rulebooks.get(file[1]!)
+      const pdf = (await this.open(file[1]!, client)) ? this.rulebooks.get(file[1]!) : undefined
       if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${file[1]}: upload it first`)
       this.deps.claims.keep(file[1]!, client)
       res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(pdf.length), 'x-ocr-state': this.ocrStatus(file[1]!).state })
@@ -580,6 +609,8 @@ export class EngineRoutes {
       const receivedMs = Date.now() - started
       // The app knows the book by the sha256 of what it sent, whatever the server keeps.
       const id = sha256(pdf)
+      // Kept from before: that copy is already shrunk and read (OCR). Without the database, it's processed again.
+      if (this.archive && subjectUser(client) && !this.rulebooks.has(id)) await this.archive.restore(id).catch(() => false)
       let kept = this.rulebooks.get(id)
       let pages: number
       if (kept) {
@@ -606,6 +637,8 @@ export class EngineRoutes {
         if (!this.ocr.enabled) this.wantIndex(id)
       }
       const language = await this.language(id)
+      // The reply says the book is safe, unless the database is down: then it's saved later (`catchUp`).
+      if (this.archive && subjectUser(client)) await this.archive.save(id)
       // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
       // had this book before (expired or restarted since), so the app sent it again.
       this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known, language })
@@ -616,7 +649,10 @@ export class EngineRoutes {
     if (req.method === 'POST' && path === '/v1/rulebooks/glossary') {
       const b = await readJSON(req)
       const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
-      const g = await this.builtGlossary(GameIndex.key(gameTitle, books(b.books)).slice(0, 32))
+      const refs = books(b.books)
+      const open = await Promise.all(refs.map((r) => this.open(r.id, client)))
+      const known = !subjectUser(client) || open.every(Boolean)
+      const g = known ? await this.builtGlossary(GameIndex.key(gameTitle, refs).slice(0, 32)) : null
       const entries = g?.entries ?? []
       const terms = [...new Set([...entries.map((e) => e.means), ...entries.flatMap((e) => e.says)])]
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
@@ -642,6 +678,9 @@ export class EngineRoutes {
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
     const t0 = Date.now()
+    for (const [i, open] of (await Promise.all(refs.map((r) => this.open(r.id, client)))).entries()) {
+      if (!open) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${refs[i]!.id}: upload it first`)
+    }
     const document = this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
     // Every book is here (else a 404 above).
     for (const r of refs) this.deps.claims.add(r.id, client, true)
