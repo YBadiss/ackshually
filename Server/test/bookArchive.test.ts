@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { connect, createServer as createTCP, type AddressInfo, type Server as TCPServer, type Socket } from 'node:net'
@@ -104,11 +104,6 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     dir = mkdtempSync(join(tmpdir(), 'ackshually-archive-'))
     s = await boot()
   }
-  const pushGame = async (o: object = {}) => {
-    const g = { id: randomUUID(), title: 'Root', added: '2026-12-01T10:00:00Z', lastOpened: '2026-12-01T10:00:00Z', books: [{ id, title: 'Rules', role: 'core', ticked: true, language: 'en' }], ...o }
-    const r = await s.call('POST', '/v1/library/changes', { games: [g] }, me.token)
-    assert.deepEqual([r.status, r.body.rejected], [200, []])
-  }
 
   before(async () => {
     upstream = createServer(async (req, res) => {
@@ -173,23 +168,24 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     assert.equal(existsSync(join(dir, `${id}.pdf`)), false)
   })
 
-  it('stays after a removal while a game uses it, a deleted one included', async () => {
+  it('stays after a removal: deleting only hides', async () => {
     await upload(me)
     await allStored()
-    await pushGame({ deleted: true })
     await remove(me)
     assert.equal(existsSync(join(dir, `${id}.pdf`)), false)
-    // The game is restored: its book opens.
     assert.equal(await head(me), 200)
-    assert.equal((await stored()).length, 3)
+    assert.deepEqual(await stored(), ALL)
   })
 
-  it('goes after a removal when nothing uses it', async () => {
+  it('stays after a removal while the database was down', async () => {
+    cable.down = true
     await upload(me)
-    await allStored()
     await remove(me)
-    await until('files gone', async () => (await stored()).length === 0)
-    assert.equal(await head(me), 404)
+    await s.stop()
+    cable.down = false
+    s = await boot()
+    await until('saved', async () => (await stored()).includes('.pdf'))
+    assert.equal(await head(me), 200)
   })
 
   it('works while the database is down, and is saved later', async () => {
@@ -207,6 +203,22 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     cable.down = false
     s = await boot()
     await allStored()
+  })
+
+  it('is remembered for a second account that uploads it during an outage', async () => {
+    await upload(me)
+    await allStored()
+    const friend = await s.join('friend@example.com')
+    cable.down = true
+    assert.equal((await upload(friend)).status, 200)
+    await s.stop()
+    for (const f of readdirSync(dir)) utimesSync(join(dir, f), new Date(0), new Date(0))
+    s = await boot()
+    await s.stop()
+    cable.down = false
+    s = await boot()
+    await until('both have it', async () => (await query('SELECT * FROM user_books')).length === 2)
+    assert.equal(await head(friend), 200)
   })
 
   it('expires from the disk once saved, and is saved again if the store loses it', async () => {

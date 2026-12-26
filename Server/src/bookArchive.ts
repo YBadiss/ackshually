@@ -12,6 +12,9 @@ import type { Postgres } from './postgres.ts'
 //
 // The disk's claims (bookClaims.ts) say what still has to be saved, so a save that failed is done again later
 // (`catchUp`: at start, then every hour). Saves and removals run one at a time, in order.
+//
+// Removing a book never removes it from here: deleting only hides (#141). Its files go when the last account that has it
+// is deleted.
 
 type Log = (fields: Record<string, unknown>) => void
 const PREFIX = 'books/'
@@ -37,6 +40,8 @@ export class BookArchive {
     this.log = o.log
     // What each stored file was when it was saved, so that only changes are sent.
     this.db.exec('CREATE TABLE IF NOT EXISTS saved_files (key TEXT PRIMARY KEY, sha TEXT NOT NULL) WITHOUT ROWID')
+    // Which accounts are known by the database to have a book.
+    this.db.exec('CREATE TABLE IF NOT EXISTS saved_owners (subject TEXT NOT NULL, book TEXT NOT NULL, PRIMARY KEY (subject, book)) WITHOUT ROWID')
   }
 
   /** One at a time. A failure is logged, and `catchUp` tries again. */
@@ -67,13 +72,15 @@ export class BookArchive {
 
   private async saveNow(book: string): Promise<void> {
     // Now, not when it was asked for: the book may have been removed meanwhile.
-    const users = this.claims.subjects(book).flatMap((s) => subjectUser(s) ?? [])
+    const owners = this.claims.subjects(book).filter(subjectUser)
+    const users = owners.map((s) => subjectUser(s)!)
     if (!users.length) return
     const kept = await this.pg.tx(async (db) => {
       // An account that's gone has no row to refer to.
       await db.query('INSERT INTO user_books (user_id, book) SELECT id, $2 FROM users WHERE id = ANY($1::uuid[]) ON CONFLICT DO NOTHING', [users, book])
       return (await db.query('SELECT 1 FROM user_books WHERE book = $1 LIMIT 1', [book])).rowCount === 1
     })
+    for (const s of owners) this.db.prepare('INSERT OR IGNORE INTO saved_owners (subject, book) VALUES (?, ?)').run(s, book)
     if (!kept) return
     for (const part of PARTS) {
       const bytes = this.disk.read(book, part)
@@ -93,9 +100,12 @@ export class BookArchive {
     this.db.prepare('INSERT INTO saved_files (key, sha) VALUES (?, ?) ON CONFLICT DO UPDATE SET sha = excluded.sha').run(k, sha)
   }
 
-  /** On the disk and changed since it was last saved: the disk has the only copy. */
+  /** The database misses something only this server knows: that an account has the book, or its PDF as it is now. */
   private unsaved(book: string): boolean {
-    if (!this.claims.subjects(book).some(subjectUser)) return false
+    const owners = this.claims.subjects(book).filter(subjectUser)
+    if (!owners.length) return false
+    const known = this.db.prepare('SELECT 1 FROM saved_owners WHERE subject = ? AND book = ?')
+    if (owners.some((s) => !known.get(s, book))) return true
     const pdf = this.disk.read(book, '.pdf')
     return pdf !== undefined && this.savedSha(key(book, '.pdf')) !== createHash('sha256').update(pdf).digest('hex')
   }
@@ -131,25 +141,10 @@ export class BookArchive {
     return true
   }
 
-  /** The person removed the book. It stays theirs while something in their library uses it, hidden things included: a
-   *  game can be restored, and past answers point at its pages. */
-  release(book: string, subject: string): Promise<void> {
-    const user = subjectUser(subject)
-    if (!user) return Promise.resolve()
-    return this.run('release', async () => {
-      // Added again since.
-      if (this.claims.has(book, subject)) return
-      await this.pg.tx((db) =>
-        db.query(
-          `DELETE FROM user_books WHERE user_id = $1 AND book = $2
-             AND NOT EXISTS (SELECT 1 FROM games WHERE user_id = $1 AND books @> jsonb_build_array(jsonb_build_object('id', $2::text)))
-             AND NOT EXISTS (SELECT 1 FROM game_sessions WHERE user_id = $1 AND books @> jsonb_build_array(jsonb_build_object('id', $2::text)))
-             AND NOT EXISTS (SELECT 1 FROM turns WHERE user_id = $1 AND books ? $2::text)`,
-          [user, book],
-        ),
-      )
-      await this.collectNow()
-    })
+  /** The account is deleted: so are the files only it had. */
+  forget(subject: string): Promise<void> {
+    this.db.prepare('DELETE FROM saved_owners WHERE subject = ?').run(subject)
+    return this.collect()
   }
 
   /** Deletes the files of books no account has any more. */

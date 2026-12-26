@@ -108,8 +108,8 @@ is down these routes answer `503` (`library_unavailable`) and answers keep worki
 [decision](../docs/decisions/2026-12-26-pdfs-in-postgres.md)): kept for good, one copy per book whoever has it, with
 `user_books` saying which account has which. The disk is a cache of them: a book it lost or let expire comes back when
 it's opened. An account sees only books it uploaded itself (else 404, even if the server has the file). Removing a book
-keeps it while a game, session or question of that account uses it, hidden ones included; the files go when no account
-has the book. Saving happens before the upload's reply; if Postgres is down it's done later (at start, then hourly), and
+only frees the server's disk: the account still has it, and the files are erased when the last account that has it is
+deleted. Saving happens before the upload's reply; if Postgres is down it's done later (at start, then hourly), and
 the disk keeps the book until then (`book_archive_failed` in the log). Books only devices have aren't kept here.
 
 **Where the files are**: behind [`src/fileStore.ts`](src/fileStore.ts) (`put`, `get`, `delete`, `list`), in Postgres for

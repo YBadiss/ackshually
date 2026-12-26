@@ -553,13 +553,8 @@ export class EngineRoutes {
     return true
   }
 
-  /** Gives up the client's claim on a book; its files go with the last one. */
+  /** Gives up the client's claim on a book; its files here go with the last one. An account still has it (archive). */
   private release(id: string, client: string): void {
-    this.releaseHere(id, client)
-    void this.archive?.release(id, client)
-  }
-
-  private releaseHere(id: string, client: string): void {
     if (!this.deps.claims.release(id, client, this.rulebooks.has(id))) return
     this.rulebooks.delete(id)
     this.languages.delete(id)
@@ -567,8 +562,8 @@ export class EngineRoutes {
 
   /** The client is gone (a deleted account): gives up all its books. */
   releaseAll(client: string): void {
-    for (const id of this.deps.claims.of(client)) this.releaseHere(id, client)
-    void this.archive?.collect()
+    for (const id of this.deps.claims.of(client)) this.release(id, client)
+    void this.archive?.forget(client)
   }
 
   /** Handles an engine route for an authenticated client; false when the path isn't one. */
@@ -589,7 +584,8 @@ export class EngineRoutes {
       return true
     }
     if (req.method === 'DELETE' && head) {
-      this.release(head[1]!, client)
+      // An account's book that isn't saved yet (the database is down) stays until it is.
+      if (!subjectUser(client) || (this.archive?.mayExpire(head[1]!) ?? true)) this.release(head[1]!, client)
       res.writeHead(204)
       res.end()
       return true
