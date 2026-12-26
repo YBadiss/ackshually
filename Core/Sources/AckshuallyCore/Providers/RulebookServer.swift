@@ -105,7 +105,7 @@ public struct RulebookServer: Sendable {
         try await authorized(request(path, method: method)) { try await session.data(for: $0) }
     }
 
-    private static func check(_ data: Data, _ response: URLResponse, ok: Set<Int> = [200]) throws {
+    static func check(_ data: Data, _ response: URLResponse, ok: Set<Int> = [200]) throws {
         let http = response as? HTTPURLResponse
         let status = http?.statusCode ?? 0
         guard ok.contains(status) else {
