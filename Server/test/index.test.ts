@@ -46,6 +46,8 @@ describe('books on disk and the rule index', () => {
   let bodies: Record<string, any>[] = []
   let dir: string
   let config: Config
+  /** The database outlives a restart, like the books on disk. */
+  const kept = new Store(':memory:')
 
   before(async () => {
     upstream = createServer(async (req, res) => {
@@ -80,7 +82,7 @@ describe('books on disk and the rule index', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  async function start(store = new Store(':memory:')) {
+  async function start(store = kept) {
     const app = createApp(config, store, { limiter: new RateLimiter(100) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`

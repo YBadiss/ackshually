@@ -10,6 +10,7 @@ import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import { type BookIndex, bookIndexVersion, buildBookIndex } from '../../Engine/src/index/bookIndex.ts'
 import { GameIndex, type Glossary, buildGlossary, glossaryVersion } from '../../Engine/src/index/gameIndex.ts'
 import type { ClaudeJSONConfig } from '../../Engine/src/index/claudeJSON.ts'
+import type { BookClaims } from './bookClaims.ts'
 import { BookDisk } from './bookDisk.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
@@ -37,7 +38,8 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 screen)
 //   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection)
-//   DELETE /v1/rulebooks/<sha256> forget the book and cancel its OCR (the user removed it)
+//   DELETE /v1/rulebooks/<sha256> the user removed the book: gives up the caller's claim (bookClaims.ts); the files, and
+//                                 any OCR still running, go with the last claim
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
 //                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
@@ -136,7 +138,7 @@ export class RulebookStore {
     return this.entries.get(id)?.version ?? -1
   }
 
-  /** The user removed the book: gone from memory and disk. */
+  /** Nobody has the book any more: gone from memory and disk. */
   delete(id: string): boolean {
     const had = this.has(id)
     this.drop(id)
@@ -254,6 +256,8 @@ async function readJSON(req: IncomingMessage): Promise<Record<string, unknown>> 
 
 export interface EngineDeps {
   config: Config
+  /** Who has each book: it is kept until the last one removes it, or until it expires. */
+  claims: BookClaims
   /** Called once per answer with what it cost (also when the client hung up: what was seen so far). */
   record: (r: { client: string; status: number; durationMs: number; usage: Usage; costUSD: number }) => void
   log: (fields: Record<string, unknown>) => void
@@ -319,6 +323,7 @@ export class EngineRoutes {
     }
     if (this.disk) {
       const removed = this.disk.sweep()
+      for (const id of removed) deps.claims.drop(id)
       if (removed.length) deps.log({ event: 'rulebook_swept', count: removed.length })
     }
   }
@@ -531,6 +536,9 @@ export class EngineRoutes {
     if ((req.method === 'HEAD' || req.method === 'GET') && head) {
       const id = head[1]!
       const has = this.rulebooks.get(id) !== undefined
+      // The app checks with HEAD before it uploads, and skips the upload when the book is here.
+      if (has && req.method === 'HEAD') this.deps.claims.add(id, client, true)
+      else if (has) this.deps.claims.keep(id, client)
       if (has && req.method === 'GET') this.ocr.want(id)
       if (!has && req.method === 'HEAD') this.deps.log({ event: 'rulebook_missing', client, id: id.slice(0, 12), known: this.everSeen.has(id) })
       // A book kept from before languages were detected gets one now (the app asks after it opens a game).
@@ -540,8 +548,11 @@ export class EngineRoutes {
       return true
     }
     if (req.method === 'DELETE' && head) {
-      this.rulebooks.delete(head[1]!)
-      this.languages.delete(head[1]!)
+      const id = head[1]!
+      if (this.deps.claims.release(id, client, this.rulebooks.has(id))) {
+        this.rulebooks.delete(id)
+        this.languages.delete(id)
+      }
       res.writeHead(204)
       res.end()
       return true
@@ -550,6 +561,7 @@ export class EngineRoutes {
     if (req.method === 'GET' && file) {
       const pdf = this.rulebooks.get(file[1]!)
       if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${file[1]}: upload it first`)
+      this.deps.claims.keep(file[1]!, client)
       res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(pdf.length), 'x-ocr-state': this.ocrStatus(file[1]!).state })
       res.end(pdf)
       return true
@@ -563,6 +575,7 @@ export class EngineRoutes {
       let kept = this.rulebooks.get(id)
       let pages: number
       if (kept) {
+        this.deps.claims.add(id, client, true)
         pages = (await this.parsed.get(kept)).pageCount
       } else {
         let rulebook: RulebookIndex
@@ -571,15 +584,19 @@ export class EngineRoutes {
         } catch {
           throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
         }
+        // Claimed before the slow part: a DELETE that comes during it counts, and the book isn't kept.
+        this.deps.claims.add(id, client, this.rulebooks.has(id))
         const s = await this.shrink(pdf, rulebook, client)
         kept = s.pdf
         pages = s.rulebook.pageCount
-        this.rulebooks.put(kept, id)
+        if (this.deps.claims.claimed(id)) this.rulebooks.put(kept, id)
       }
       const known = this.everSeen.has(id)
       this.everSeen.add(id)
-      this.ocr.add(id, kept)
-      if (!this.ocr.enabled) this.wantIndex(id)
+      if (this.rulebooks.has(id)) {
+        this.ocr.add(id, kept)
+        if (!this.ocr.enabled) this.wantIndex(id)
+      }
       const language = await this.language(id)
       // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
       // had this book before (expired or restarted since), so the app sent it again.
@@ -617,7 +634,10 @@ export class EngineRoutes {
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
     const t0 = Date.now()
-    const d = await this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
+    const document = this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
+    // Every book is here (else a 404 above).
+    for (const r of refs) this.deps.claims.add(r.id, client, true)
+    const d = await document
     // Stage timings (ms since the request started), logged with the answer: docs/index-report.md.
     const timing: Record<string, number> = { documentMs: Date.now() - t0, readMs: t0 - started }
     let highlightMs = 0

@@ -113,7 +113,7 @@ export class BookDisk {
     if (isKey(key)) this.write(join(this.dir, `glossary-${key}.json`), JSON.stringify(glossary))
   }
 
-  /** The user removed the book: forget everything about it. */
+  /** Nobody has the book any more: forget everything about it. */
   delete(id: string): void {
     for (const ext of ['.pdf', '.json', '.index.json']) rmSync(this.path(id, ext), { force: true })
     this.touched.delete(id)

@@ -110,13 +110,20 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
-| `DELETE /v1/rulebooks/<sha256>` | forget the book (memory and disk) and cancel its OCR (the user removed it) |
+| `DELETE /v1/rulebooks/<sha256>` | the user removed the book: gives up the caller's claim on it (below); the book goes (memory, disk, OCR still running) with the last claim. Always 204 |
 
 **Books on disk** ([`src/bookDisk.ts`](src/bookDisk.ts)): besides the in-memory store (`RULEBOOK_CACHE_MB`,
 `RULEBOOK_TTL_MINUTES`), every book is kept in `RULEBOOK_DIR` (default `$DATA_FOLDER/rulebooks`; off without a data
 folder) until it has gone `RULEBOOK_DISK_DAYS` (90) unused: its PDF (shrunk, OCR'd), its OCR outcome and its rule
-index. A book that left memory, or a restart, costs a disk read, not an upload from the phone. `DELETE` removes the
-files.
+index. A book that left memory, or a restart, costs a disk read, not an upload from the phone.
+
+**Who has each book** ([`src/bookClaims.ts`](src/bookClaims.ts), #132,
+[decision](../docs/decisions/2026-12-26-book-claims.md)): there is one copy per PDF, shared by everyone who has that PDF.
+The `book_claims` table records each subject that uploads a book, checks for it, or asks about it. `DELETE` gives up the
+caller's claim only; the files go when nobody has one left, or when the book expires (its claims go too). Leaving memory
+(`RULEBOOK_TTL_MINUTES`) changes no claim. After a `DELETE`, the same subject's status polls (`GET`) don't bring its claim
+back; a `HEAD`, an upload or a question does. A book on disk with no recorded owner (kept from before claims) gets an
+`unknown` one, so no `DELETE` removes it: it only expires.
 
 **Rule index** ([docs/index-report.md](../docs/index-report.md), `Engine/src/index/`; `INDEX_BOOKS=0` turns it off,
 on by default with the disk store): once a book's OCR is over, Haiku reads the PDF (page images included, 20 pages
