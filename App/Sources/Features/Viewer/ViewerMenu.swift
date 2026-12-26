@@ -32,26 +32,10 @@ struct ViewerMenu: ToolbarContent {
         }
     }
 
-    @ViewBuilder private var items: some View {
-        Section {
-            if hasAnswer, !answerShown {
-                Button("Show Answer", systemImage: "text.below.photo", action: onShowAnswer)
-            }
-            if isSession {
-                Button("Questions", systemImage: "list.bullet", action: onQuestions)
-            }
-            if hasAnswer {
-                Button("Answer Details", systemImage: "list.bullet.rectangle", action: onDetails)
-            }
-        } header: {
-            if isDemo { Text("Demo answers: no access token set") }
-        }
-        if canEnd || canResume {
-            Section {
-                if canEnd { Button("End Session", systemImage: "stop.circle", action: onEnd) }
-                if canResume { Button("Resume Session", systemImage: "play", action: onResume) }
-            }
-        }
+    private var items: ViewerMenuItems {
+        ViewerMenuItems(hasAnswer: hasAnswer, answerShown: answerShown, isDemo: isDemo, isSession: isSession,
+                        canEnd: canEnd, canResume: canResume, onShowAnswer: onShowAnswer, onDetails: onDetails,
+                        onQuestions: onQuestions, onEnd: onEnd, onResume: onResume)
     }
 }
 
