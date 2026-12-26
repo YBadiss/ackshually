@@ -586,8 +586,10 @@ export class EngineRoutes {
   private async open(id: string, client: string): Promise<boolean> {
     if (!this.archive || !subjectUser(client)) return this.rulebooks.has(id)
     if (!(await this.archive.has(id, client))) return false
-    if (!this.rulebooks.has(id) && !(await this.archive.restore(id))) return false
-    this.deps.claims.add(id, client, true)
+    const here = this.rulebooks.has(id)
+    if (!here && !(await this.archive.restore(id))) return false
+    // Back from the archive: it's this account's, not a book from before claims.
+    this.deps.claims.add(id, client, here)
     return true
   }
 
@@ -644,7 +646,7 @@ export class EngineRoutes {
       // The app knows the book by the sha256 of what it sent, whatever the server keeps.
       const id = sha256(pdf)
       // Kept from before: that copy is already shrunk and read (OCR). Without the database, it's processed again.
-      if (this.archive && subjectUser(client) && !this.rulebooks.has(id)) await this.archive.restore(id).catch(() => false)
+      if (this.archive && subjectUser(client) && !this.rulebooks.has(id) && (await this.archive.restore(id).catch(() => false))) this.deps.claims.add(id, client, false)
       let kept = this.rulebooks.get(id)
       let pages: number
       if (kept) {
