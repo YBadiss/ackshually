@@ -7,7 +7,7 @@
 
 ```sh
 App/bootstrap.sh               # generates the git-ignored Ackshually.xcodeproj from project.yml (XcodeGen 2.48+); again after pulls
-open App/Ackshually.xcodeproj  # scheme "Ackshually", iOS 27+, iPhone first; runs on iPad and on Mac ("Designed for iPad")
+open App/Ackshually.xcodeproj  # scheme "Ackshually", iOS 26+, iPhone first; runs on iPad and on Mac ("Designed for iPad")
 ```
 
 - **Answers go through the server.** (Since #7: on a device the app uses App Attest and carries no token; for the simulator, a Debug-only developer token goes after `ACKSHUALLY_DEV_TOKEN =` in `Secrets.xcconfig`. The rest of this note is the 2026-11-22 setup.) The app token was built into the app: `cp App/Config/Secrets.example.xcconfig App/Config/Secrets.xcconfig`, paste the token, build. Settings then says *Answers by ackshually server*. Without it, Settings → Developer takes a token override or your own Anthropic API key (direct, as before; the simulator also reads `ANTHROPIC_API_KEY` from the launch environment). With none of them the sample still gets the scripted **demo answer**, and asking about another rulebook opens Settings with the question kept. See [Server route](#server-route).
@@ -448,7 +448,7 @@ Dark (medium, expanded, idle) · AX5 Dynamic Type (medium, expanded)
 
 ### swiftui-pro review (fixed before the PR)
 
-- Toolbar: the custom ellipsis `Menu` → `ToolbarOverflowMenu` (needs iOS 27, hence the target); the conditional inspector toggle → `.hidden()`.
+- Toolbar: the custom ellipsis `Menu` → `ToolbarOverflowMenu` (needs iOS 27; iOS 26 gets a plain `Menu` since 2026-12-26); the conditional inspector toggle → `.hidden()`.
 - One type per file: split `ValueRow`, `StepListRows`, `AssumptionRows`, `CardCaption`, `TrailingIconLabelStyle`, `ViewerMenu`, `ViewerChrome`, `AskFieldBackground`, `SettingsSheet`, `ViewerPresentation`, `AnswerMetrics`, `AnswerPlacement`, `ViewerPreview`, `SlideToCancelHint`, `Confidence+Display`.
 - `AnswerContent`'s `some View` helper properties → `AnswerShelf`, `FullAnswerSections`, `FollowUpSection`, `DemoNote`; button actions moved out of `body`.
 - 44 pt minimum tap areas for the mic, send, stop, thumbs; close/stop glass buttons at `.large` control size.

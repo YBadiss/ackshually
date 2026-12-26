@@ -97,11 +97,19 @@ struct AdaptiveViewerLayout: View {
                 .themed()
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(model.sheetVisible ? "Hide Answer" : "Show Answer", systemImage: "sidebar.trailing", action: toggleAnswer)
-                    .accessibilityIdentifier("toggleAnswer")
+            let shown = wide && model.session.answer != nil
+            if #available(iOS 26.4, *) {
+                answerToggle.hidden(!shown)
+            } else if shown {
+                answerToggle
             }
-            .hidden(!(wide && model.session.answer != nil))
+        }
+    }
+
+    private var answerToggle: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button(model.sheetVisible ? "Hide Answer" : "Show Answer", systemImage: "sidebar.trailing", action: toggleAnswer)
+                .accessibilityIdentifier("toggleAnswer")
         }
     }
 
