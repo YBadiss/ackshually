@@ -114,9 +114,9 @@ test('book index: one call per part, every page numbered, figure notes kept', as
 test("several books' glossaries: a word means what the core book says, and a term is one entry", () => {
   assert.deepEqual(
     mergeGlossaries([
-      { role: 'addOn', glossary: [{ says: ['Rats'], means: 'Knaves' }, { says: ['place', 'spot'], means: 'Clearing' }, { says: ['otters'], means: 'Riverfolk' }] },
+      { role: 'add_on', glossary: [{ says: ['Rats'], means: 'Knaves' }, { says: ['place', 'spot'], means: 'Clearing' }, { says: ['otters'], means: 'Riverfolk' }] },
       { role: 'core', glossary: [{ says: ['rats', 'own'], means: 'Lord of the Hundreds' }, { says: ['spot'], means: 'clearing' }] },
-      { role: 'addOn' },
+      { role: 'add_on' },
     ]),
     [{ says: ['rats', 'own'], means: 'Lord of the Hundreds' }, { says: ['spot', 'place'], means: 'clearing' }, { says: ['otters'], means: 'Riverfolk' }],
   )
