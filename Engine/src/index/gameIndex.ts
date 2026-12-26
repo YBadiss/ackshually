@@ -48,7 +48,7 @@ export class GameIndex {
     this.rulebook = rulebook
     this.contents = contents
     this.books = books
-    this.glossary = mergeGlossaries(books.map((b) => b.glossary ?? []))
+    this.glossary = mergeGlossaries(books)
     this.topics = rulebook.pageTexts.map(() => [])
     this.figures = rulebook.pageTexts.map(() => [])
     books.forEach((b, i) => {
@@ -141,14 +141,15 @@ export class GameIndex {
 
 // MARK: Glossary (once per book, with its index)
 
-/** The books' glossaries as one. A word means one thing: the first book that has it decides (the core book comes
- *  first), and the same rulebook term from several books is one entry. */
-export function mergeGlossaries(glossaries: GlossaryEntry[][]): GlossaryEntry[] {
+/** The books' glossaries as one. A word means one thing: the first book that has it decides, core books
+ *  before add-ons, and the same rulebook term from several books is one entry. */
+export function mergeGlossaries(books: { role: BookRole; glossary?: GlossaryEntry[] | null }[]): GlossaryEntry[] {
   const key = (s: string): string => words(s).join(' ')
   const said = new Set<string>()
   const byTerm = new Map<string, GlossaryEntry>()
-  for (const entries of glossaries) {
-    for (const e of entries) {
+  const coreFirst = [...books.filter((b) => b.role === 'core'), ...books.filter((b) => b.role !== 'core')]
+  for (const b of coreFirst) {
+    for (const e of b.glossary ?? []) {
       const says: string[] = []
       for (const s of e.says) {
         const k = key(s)

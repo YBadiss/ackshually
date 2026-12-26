@@ -1,8 +1,8 @@
 # One glossary per book, not per set of books
 
 **Decision** (26 December 2026): the table-talk glossary ("rats" → Lord of the Hundreds) is written for each PDF, right
-after its page index, and kept with it. Books played together have theirs merged: a word means what the first book says
-(the app lists the core book first), and the same rulebook term is one entry.
+after its page index, and kept with it. Books played together have theirs merged: a word means what the core book
+says if it has it, and the same rulebook term is one entry.
 
 **Why:** it's simpler. Everything the server works out now belongs to a PDF: made once, shared by everyone who has that
 PDF, saved and restored with it. Per set, every combination of books, and every title given to the game, paid for its own

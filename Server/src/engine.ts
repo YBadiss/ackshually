@@ -692,7 +692,7 @@ export class EngineRoutes {
       const refs = books(b.books)
       const open = await Promise.all(refs.map((r) => this.open(r.id, client)))
       const known = !subjectUser(client) || open.every(Boolean)
-      const entries = known ? mergeGlossaries(refs.map((r) => this.bookIndex(r.id)?.glossary?.entries ?? [])) : []
+      const entries = known ? mergeGlossaries(refs.map((r) => ({ role: r.role, glossary: this.bookIndex(r.id)?.glossary?.entries }))) : []
       const terms = [...new Set([...entries.map((e) => e.means), ...entries.flatMap((e) => e.says)])]
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify({ terms }))
