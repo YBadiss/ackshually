@@ -142,6 +142,22 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     assert.deepEqual(await stored(), ALL)
   })
 
+  for (const [how, back] of [
+    ['opened again', () => head(me)],
+    ['uploaded again', async () => (await upload(me)).status],
+  ] as const) {
+    it(`leaves the disk with its account after it came back, ${how}`, async () => {
+      await upload(me)
+      await allStored()
+      await remove(me)
+      assert.equal(await back(), 200)
+      assert.ok(existsSync(join(dir, `${id}.pdf`)))
+      assert.equal((await s.call('DELETE', '/v1/account', undefined, me.token)).status, 200)
+      await until('files gone', async () => (await stored()).length === 0)
+      assert.deepEqual(readdirSync(dir).filter((f) => f.startsWith(id)), [])
+    })
+  }
+
   it('stays after a removal while the database was down', async () => {
     cable.down = true
     await upload(me)
