@@ -1,10 +1,10 @@
 import XCTest
 @testable import AckshuallyCore
 
-/// Two devices and a server (#141). `FakeLibrary` keeps the rules of `Server/src/library.ts`; `testAgainstTheServer`
+/// Two devices and a server (#141). `FakeLibraryServer` keeps the rules of `Server/src/library.ts`; `testAgainstTheServer`
 /// runs the same exchange with the real one when it's given (`SYNC_TEST_SERVER`, `SYNC_TEST_TOKEN`).
 final class LibrarySyncTests: XCTestCase {
-    private let server = FakeLibrary()
+    private let server = FakeLibraryServer()
     private var a = Device()
     private var b = Device()
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000.4)
@@ -277,54 +277,5 @@ private struct Device {
         content.games.removeAll { $0.id == game }
         content.logs[game] = nil
         sync.delete([game])
-    }
-}
-
-/// `Server/src/library.ts` in short: patches by field, a revision per changed item, one open session per game, 100 a page.
-private final class FakeLibrary {
-    typealias Item = [String: Any]
-    var items: [String: Item] = [:]
-    var kinds: [String: String] = [:]
-    var revisions: [String: Int] = [:]
-    var revision = 0
-    var refuses: (Item) -> Bool = { _ in false }
-
-    func apply(_ changes: LibraryChanges) throws -> LibraryChanges.Reply {
-        let body = try JSONSerialization.jsonObject(with: changes.body) as! [String: [Item]]
-        var rejected: [Item] = []
-        for kind in ["games", "sessions", "turns"] {
-            for patch in body[kind]! {
-                let id = patch["id"] as! String
-                if refuses(patch) { rejected.append(["kind": kind, "id": id, "reason": "invalid", "message": "no"]); continue }
-                var item = items[id] ?? ["deleted": false]
-                for (k, v) in patch where !(k == "lastOpened" && (item[k] as? String ?? "") > v as! String) { item[k] = v }
-                put(id, kind, item)
-            }
-        }
-        for game in Set(body["sessions"]!.compactMap { items[$0["id"] as! String]?["game"] as? String }) {
-            let open = items.values.filter { $0["game"] as? String == game && ($0["ended"] ?? NSNull()) is NSNull }.sorted { ($0["started"] as! String) < ($1["started"] as! String) }
-            for (s, next) in zip(open, open.dropFirst()) {
-                var s = s
-                s["ended"] = next["started"]
-                put(s["id"] as! String, "sessions", s)
-            }
-        }
-        return try JSONDecoder().decode(LibraryChanges.Reply.self, from: JSONSerialization.data(withJSONObject: ["revision": revision, "rejected": rejected]))
-    }
-
-    private func put(_ id: String, _ kind: String, _ item: Item) {
-        guard (items[id] as NSDictionary?) != item as NSDictionary else { return }
-        items[id] = item
-        kinds[id] = kind
-        revision += 1
-        revisions[id] = revision
-    }
-
-    func changes(since: Int) throws -> LibraryPage {
-        let new = revisions.filter { $0.value > since }.sorted { $0.value < $1.value }
-        let page = new.prefix(100)
-        var out: Item = ["games": [], "sessions": [], "turns": [], "more": new.count > page.count, "revision": page.last?.value ?? revision]
-        for kind in ["games", "sessions", "turns"] { out[kind] = page.filter { kinds[$0.key] == kind }.map { items[$0.key]! } }
-        return try SyncFields.decoder().decode(LibraryPage.self, from: JSONSerialization.data(withJSONObject: out))
     }
 }

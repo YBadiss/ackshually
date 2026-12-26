@@ -39,7 +39,7 @@ final class SignInLayoutTests: XCTestCase {
     }
 
     func testTheAccountPage() async throws {
-        let h = await show(CGSize(width: 375, height: 667), dark: true) { AccountView(account: Fixtures.account, actions: AccountActions()) }
+        let h = await show(CGSize(width: 375, height: 667), dark: true) { AccountView(account: Fixtures.account, content: AccountContent(library: .waiting), actions: AccountActions()) }
         XCTAssertTrue(h.elements.contains { $0.label.contains("sam@example.com") })
         let out = try XCTUnwrap(h.frame("signOut")), delete = try XCTUnwrap(h.frame("deleteAccount"))
         XCTAssertGreaterThan(delete.minY, out.maxY)

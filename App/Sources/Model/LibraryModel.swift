@@ -86,7 +86,20 @@ final class LibraryModel {
     /// False until the index is read; the list shows nothing (not "No Games Yet") until then.
     private(set) var isLoaded: Bool
 
+    /// Something changed on this device, or games were deleted here: `SyncModel` sends it.
+    @ObservationIgnored var onChange: () -> Void = {} { didSet { sessions.onChange = onChange } }
+    @ObservationIgnored var onDelete: ([String]) -> Void = { _ in }
+    /// Books being downloaded from the account.
+    @ObservationIgnored private var fetching: [String: Task<Bool, Never>] = [:]
+    /// Covers asked for before their book was here.
+    @ObservationIgnored private var coversWanted: [String: (pixelWidth: Int, scale: CGFloat)] = [:]
+
     var games: [LibraryEntry] { index.entries }
+
+    private func saveIndex() {
+        storage.save(index)
+        onChange()
+    }
 
     func game(_ id: String) -> LibraryEntry? { index.entry(id: id) }
 
@@ -114,6 +127,75 @@ final class LibraryModel {
         isLoaded = true
         flushShared()
         await storage.purgePending()
+    }
+
+    // MARK: Sync (#141)
+
+    var content: LibraryContent { LibraryContent(games: index.entries, logs: sessions.logs) }
+
+    /// The library as merged with the account's. A game deleted elsewhere leaves with its viewers; a session that got
+    /// answers elsewhere is opened again from what's saved.
+    func apply(_ new: LibraryContent) {
+        let old = content
+        guard new != old else { return }
+        let gone = old.games.filter { g in !new.games.contains { $0.id == g.id } }
+        index = LibraryIndex(entries: new.games)
+        sessions.apply(new.logs)
+        storage.save(index)
+        forget(gone)
+        let kept = Set(index.fileNames).union(removals.flatMap(\.fileNames))
+        for name in Set(gone.flatMap(\.books).map(\.fileName)).subtracting(kept) {
+            covers[name] = nil
+            let storage = storage
+            Task { await storage.delete(fileName: name) }
+        }
+        for game in new.games where old.logs[game.id] != new.logs[game.id] {
+            viewers.removeAll { $0.route?.gameID == game.id && !path.contains($0.route!) }
+            for v in viewers {
+                guard case .session(let g, let id)? = v.route, g == game.id, let s = sessions.session(g, id) else { continue }
+                v.session.isReadOnly = !s.isOngoing
+            }
+        }
+        for game in new.games where old.games.first(where: { $0.id == game.id }) != game { restageViewers(of: game.id) }
+    }
+
+    /// The files were swapped for another account's, or erased (`SyncModel`).
+    func reload() async {
+        forget(index.entries)
+        removals = []
+        undoBar = nil
+        covers = [:]
+        let storage = storage
+        index = await Task.detached(priority: .userInitiated) { storage.loadIndex() }.value
+        await sessions.load()
+    }
+
+    /// The account is gone: what's on the device stays, without the books that were only there.
+    func dropMissingBooks() {
+        index.prune(keeping: storage.hasFile)
+        sessions.apply(sessions.logs.filter { index.entry(id: $0.key) != nil })
+        storage.save(index)
+    }
+
+    /// Downloads the books that aren't on this device yet. False when one couldn't be.
+    @discardableResult
+    private func fetch(_ names: [String]) async -> Bool {
+        var all = true
+        for name in names where !storage.hasFile(name) {
+            let task = fetching[name] ?? Task { await download(name) }
+            fetching[name] = task
+            all = await task.value && all
+            fetching[name] = nil
+        }
+        return all
+    }
+
+    private func download(_ name: String) async -> Bool {
+        guard preparation.isAvailable, let id = BookFile.fingerprint(of: name), let data = try? await preparation.copy(id: id) else { return false }
+        let storage = storage
+        guard await Task.detached(priority: .userInitiated, operation: { storage.store(data, as: name) }).value else { return false }
+        if let cover = coversWanted.removeValue(forKey: name) { await loadCover(fileName: name, pixelWidth: cover.pixelWidth, scale: cover.scale) }
+        return true
     }
 
     // MARK: Viewers
@@ -161,7 +243,7 @@ final class LibraryModel {
     func recordLanguage(_ fileName: String, _ language: String) {
         review?.fillLanguage(fileName, language)
         guard index.fillLanguage(current(fileName), language) else { return }
-        storage.save(index)
+        saveIndex()
     }
 
     /// Books from before languages (or whose detection waited for OCR) ask the server once their game's page opens:
@@ -210,13 +292,13 @@ final class LibraryModel {
     /// The language picked on the game page for the next session.
     func setPlayLanguage(_ id: String, _ language: String) {
         index.setPlayLanguage(id, language)
-        storage.save(index)
+        saveIndex()
     }
 
     /// A book's language set by hand (its cover's menu); open viewers of sessions in that game pick up the change.
     func setBookLanguage(_ fileName: String, in id: String, to language: String?) {
         index.setLanguage(fileName, in: id, to: language)
-        storage.save(index)
+        saveIndex()
         restageViewers(of: id)
     }
 
@@ -321,6 +403,7 @@ final class LibraryModel {
             guard index.entry(id: id) != nil else { return false }
             markOpened(id)
             checkLanguages(id)
+            Task { await fetch(index.entry(id: id)?.books.map(\.fileName) ?? []) }
             opens = true
         case .session(let gameID, let id):
             opens = openSession(gameID: gameID, id: id)
@@ -330,7 +413,7 @@ final class LibraryModel {
     }
 
     /// Opens a session's viewer with its books. True when it is ready now (one book, or its viewer is still open);
-    /// several books not loaded yet are joined in the background and pushed when ready.
+    /// several books not loaded yet are joined (and those not on this device downloaded) in the background, and pushed when ready.
     private func openSession(gameID: String, id: UUID) -> Bool {
         let route = GameRoute.session(gameID: gameID, id: id)
         guard let game = index.entry(id: gameID), let session = sessions.session(gameID, id) else { return false }
@@ -343,7 +426,8 @@ final class LibraryModel {
             markOpened(gameID)
             return true
         }
-        guard playing.booksInPlay.count > 1 else {
+        let isHere = playing.booksInPlay.allSatisfy { storage.hasFile($0.fileName) }
+        guard playing.booksInPlay.count > 1 || !isHere else {
             guard let rb = storage.load(playing) else {
                 error = String(localized: "Couldn't open \(game.title) as a PDF.", comment: "Error: a file name or a game's name")
                 return false
@@ -360,6 +444,10 @@ final class LibraryModel {
         guard opening == nil else { return }
         opening = game.id
         defer { opening = nil }
+        guard await fetch(game.booksInPlay.map(\.fileName)) else {
+            error = String(localized: "Couldn't download the rulebooks of \(game.title). Check your connection and try again.", comment: "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name")
+            return
+        }
         let storage = storage
         let rb = await Task.detached(priority: .userInitiated) { storage.load(game) }.value
         guard let rb else {
@@ -395,7 +483,10 @@ final class LibraryModel {
         guard v.session.rulebook.signature != signature, v.stagedSignature != signature else { return }
         v.stagedSignature = signature
         let storage = storage
-        v.session.stage(Task.detached(priority: .userInitiated) { storage.load(game) })
+        v.session.stage(Task { [weak self] in
+            await self?.fetch(game.booksInPlay.map(\.fileName))
+            return await Task.detached(priority: .userInitiated) { storage.load(game) }.value
+        })
     }
 
     /// Every open viewer of `id`'s sessions picks up the game's current books.
@@ -409,7 +500,7 @@ final class LibraryModel {
 
     private func markOpened(_ id: String) {
         index.markOpened(id)
-        storage.save(index)
+        saveIndex()
     }
 
     // MARK: Sessions (S12)
@@ -423,7 +514,7 @@ final class LibraryModel {
         let game = saved.forNextSession(preferring: preferredLanguages)
         if game.playLanguage != saved.playLanguage {
             index.setPlayLanguage(gameID, game.playLanguage)
-            storage.save(index)
+            saveIndex()
         }
         let session = sessions.start(game)
         for v in viewers where v.route?.gameID == gameID { v.session.isReadOnly = true }
@@ -466,24 +557,24 @@ final class LibraryModel {
     func toggle(_ fileName: String, in id: String) {
         guard let b = index.entry(id: id)?.book(fileName) else { return }
         index.setTicked(fileName, in: id, !b.ticked)
-        storage.save(index)
+        saveIndex()
     }
 
     func setRole(_ fileName: String, in id: String, to role: BookRole) {
         index.setRole(fileName, in: id, to: role)
-        storage.save(index)
+        saveIndex()
         restageViewers(of: id)
     }
 
     func renameBook(_ fileName: String, in id: String, to title: String) {
         index.renameBook(fileName, in: id, to: title)
-        storage.save(index)
+        saveIndex()
         restageViewers(of: id)
     }
 
     func renameGame(_ id: String, to title: String) {
         index.renameGame(id, to: title)
-        storage.save(index)
+        saveIndex()
         restageViewers(of: id)
     }
 
@@ -492,7 +583,7 @@ final class LibraryModel {
     func removeBook(_ fileName: String, from id: String, undoManager: UndoManager? = nil) {
         guard let game = index.entry(id: id), let position = game.books.firstIndex(where: { $0.fileName == fileName }),
               index.removeBook(fileName, from: id) else { return }
-        storage.save(index)
+        saveIndex()
         var removal = Removal(kind: .book(game.books[position], gameID: id, position: position))
         retire(&removal)
         remember(removal, undoManager: undoManager)
@@ -712,7 +803,7 @@ final class LibraryModel {
         var files: [String: String] = [:]
         for b in batch.groups.flatMap(\.books) { files[b.fileName] = adopt(b.fileName) }
         let created = index.add(batch, files: files)
-        storage.save(index)
+        saveIndex()
         for id in batch.groups.compactMap({ if case .existing(let id) = $0.target { id } else { nil } }) { restageViewers(of: id) }
         let storage = storage
         for b in batch.skipped { Task { await storage.delete(fileName: b.fileName) } }
@@ -768,7 +859,7 @@ final class LibraryModel {
     func seedSample() {
         guard let url = try? storage.sampleRulebook() else { return }
         index.record(fileName: url.lastPathComponent, title: storage.title(of: url))
-        storage.save(index)
+        saveIndex()
     }
 
     /// The sample plus its made-up Solar Expansion as an add-on (`-seedSampleSet YES`, S13 screenshots).
@@ -777,7 +868,7 @@ final class LibraryModel {
         let id = url.lastPathComponent
         index.record(fileName: id, title: storage.title(of: url))
         index.addBook(LibraryBook(fileName: solar.lastPathComponent, title: "Solar Expansion", role: .addOn, ticked: true), to: id)
-        storage.save(index)
+        saveIndex()
     }
 
     /// Root in two languages (#102, previews and tests): the generated sample as the English "Law of Root" and a
@@ -793,7 +884,7 @@ final class LibraryModel {
             index.addBook(LibraryBook(fileName: french.lastPathComponent, title: "La Loi de Root", language: "fr"), to: id)
         }
         index.setPlayLanguage(id, "fr")
-        storage.save(index)
+        saveIndex()
     }
 
     /// Opens a file that stays out of the library (launch arguments): Back returns to the list.
@@ -810,7 +901,7 @@ final class LibraryModel {
     private func addNewGame(_ url: URL) {
         let name = url.lastPathComponent
         index.record(fileName: name, title: storage.title(of: url))
-        storage.save(index)
+        saveIndex()
         covers[name] = nil
         // A re-import of the same file replaces its contents: its open viewers reload from it.
         viewers.removeAll { $0.route?.gameID == name }
@@ -830,7 +921,8 @@ final class LibraryModel {
     func delete(_ entries: [LibraryEntry], undoManager: UndoManager? = nil) {
         let removed = index.remove(entries.map(\.id))
         guard !removed.isEmpty else { return }
-        storage.save(index)
+        onDelete(removed.map(\.id))
+        saveIndex()
         var removal = Removal(kind: .games(removed))
         retire(&removal)
         removal.sessions = sessions.remove(removed.map(\.id))
@@ -841,9 +933,10 @@ final class LibraryModel {
     /// Settings → Developer → Remove All Games (after its confirmation): at once, not undoable.
     func removeAllGames() {
         let games = index.removeAll()
+        onDelete(games.map(\.id))
         sessions.removeAll()
         forget(games)
-        storage.save(index)
+        saveIndex()
         let storage = storage
         for b in games.flatMap(\.books) {
             covers[b.fileName] = nil
@@ -905,7 +998,7 @@ final class LibraryModel {
             index = LibraryIndex(entries: index.entries.filter { $0.id != gameID } + [game])
             restageViewers(of: gameID)
         }
-        storage.save(index)
+        saveIndex()
         removals.remove(at: i)
         if undoBar?.id == id { undoBar = nil }
         covers.merge(removal.covers) { current, _ in current }
@@ -947,6 +1040,10 @@ final class LibraryModel {
     /// Any book's first page (the review's thumbnails, S14).
     func loadCover(fileName file: String, pixelWidth: Int, scale: CGFloat) async {
         if let c = covers[file], Int(c.size.width * c.scale) >= pixelWidth { return }
+        guard storage.hasFile(file) || BookFile.fingerprint(of: file) == nil else {
+            coversWanted[file] = (pixelWidth, scale)
+            return
+        }
         guard let img = await storage.cover(for: storage.url(for: file), pixelWidth: pixelWidth),
               let cg = img.cgImage else { return }
         covers[file] = UIImage(cgImage: cg, scale: scale, orientation: .up)

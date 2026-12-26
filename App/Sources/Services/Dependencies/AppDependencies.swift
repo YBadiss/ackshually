@@ -12,6 +12,8 @@ struct AppDependencies: Sendable {
     var requiresAccount: Bool
     var settings: any AppSettings
     var library: any LibraryStorage
+    /// The account's library on the server.
+    var remote: any LibraryRemote
     var providers: any AnswerProviderFactory
     /// Which game each picked rulebook belongs to (S14).
     var suggestions: any RulebookSuggestions
@@ -31,6 +33,7 @@ struct AppDependencies: Sendable {
         let accounts = Accounts(client: AuthClient(baseURL: ServerConfig.baseURL), storage: KeychainAccountStorage())
         let credentials = LiveCredentials(accounts: accounts, settings: settings)
         return AppDependencies(credentials: credentials, accounts: accounts, requiresAccount: ServerConfig.requiresAccount, settings: settings, library: FileLibraryStorage(),
+                               remote: LiveLibraryRemote(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),

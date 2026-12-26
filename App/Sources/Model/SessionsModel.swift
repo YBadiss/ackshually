@@ -10,6 +10,8 @@ import AckshuallyCore
 final class SessionsModel {
     private(set) var logs: [String: SessionLog] = [:]
     @ObservationIgnored private let storage: any LibraryStorage
+    /// Something changed on this device (`SyncModel` sends it).
+    @ObservationIgnored var onChange: () -> Void = {}
 
     /// `load: false` starts empty: `load()` reads the logs off the main thread (launch).
     init(storage: any LibraryStorage, load: Bool = true) {
@@ -94,5 +96,15 @@ final class SessionsModel {
         guard log != logs[gameID] else { return }
         logs[gameID] = log
         storage.save(log)
+        onChange()
+    }
+
+    // MARK: Sync
+
+    /// The logs as merged with the server's.
+    func apply(_ new: [String: SessionLog]) {
+        for (id, log) in new where logs[id] != log { storage.save(log) }
+        for id in logs.keys where new[id] == nil { storage.deleteSessions(gameID: id) }
+        logs = new
     }
 }

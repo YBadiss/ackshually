@@ -164,6 +164,12 @@ enum Library {
         try? data.write(to: u, options: .atomic)
     }
 
+    /// A synced book's PDF, downloaded.
+    static func store(_ data: Data, as fileName: String, in folder: URL = folder) -> Bool {
+        guard PDFDocument(data: data) != nil else { return false }
+        return (try? data.write(to: folder.appending(path: fileName), options: .atomic)) != nil
+    }
+
     static func deleteFile(named fileName: String) {
         try? FileManager.default.removeItem(at: url(for: fileName))
     }
@@ -300,19 +306,57 @@ enum Library {
         try? FileManager.default.removeItem(at: sessionsURL(gameID: gameID, in: folder))
     }
 
+    // MARK: Sync (#141)
+
+    static func syncURL(in folder: URL) -> URL { folder.appending(path: "sync.json") }
+
+    /// Unreadable: as if never synced, so everything is compared with the server again.
+    static func loadSync(in folder: URL = folder) -> LibrarySync? {
+        (try? Data(contentsOf: syncURL(in: folder))).flatMap { try? LibrarySync(data: $0) }
+    }
+
+    static func save(_ sync: LibrarySync?, in folder: URL = folder) {
+        guard let sync else { try? FileManager.default.removeItem(at: syncURL(in: folder)); return }
+        try? sync.data().write(to: syncURL(in: folder), options: .atomic)
+    }
+
+    /// Next to the library folder, one per account.
+    private static func asideFolder(_ account: String, of folder: URL) -> URL {
+        folder.deletingLastPathComponent().appending(path: "\(folder.lastPathComponent) Set Aside/\(account)", directoryHint: .isDirectory)
+    }
+
+    static func setAside(account: String, in folder: URL = folder) {
+        let fm = FileManager.default, aside = asideFolder(account, of: folder)
+        try? fm.createDirectory(at: aside.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: aside)
+        try? fm.moveItem(at: folder, to: aside)
+        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    /// The library on the device is empty, or given up by the caller.
+    static func bringBack(account: String, in folder: URL = folder) -> Bool {
+        let fm = FileManager.default, aside = asideFolder(account, of: folder)
+        guard fm.fileExists(atPath: aside.path) else { return false }
+        try? fm.removeItem(at: folder)
+        return (try? fm.moveItem(at: aside, to: folder)) != nil
+    }
+
     // MARK: Index
 
     /// The saved index (games from before several books load as one core book each), minus books whose
-    /// file is gone. On the first launch after M2 (no index yet, or an unreadable one) it is rebuilt from
+    /// file is gone, unless they may be in the account: those are downloaded when needed. On the first launch after M2 (no index yet, or an unreadable one) it is rebuilt from
     /// the PDFs already in the folder.
     static func loadIndex() -> LibraryIndex {
         var index: LibraryIndex
-        do {
-            index = try LibraryIndex.load(from: indexURL) ?? migratedIndex()
-        } catch {
+        if let saved = try? LibraryIndex.load(from: indexURL) {
+            index = saved
+        } else if FileManager.default.fileExists(atPath: syncURL(in: folder).path) {
+            // Lost or unreadable: the next sync brings the games back.
+            index = LibraryIndex()
+        } else {
             index = migratedIndex()
         }
-        index.prune { FileManager.default.fileExists(atPath: url(for: $0).path) }
+        index.prune { BookFile.fingerprint(of: $0) != nil || FileManager.default.fileExists(atPath: url(for: $0).path) }
         save(index)
         index = LibraryConverter(folder: folder).run(index)
         return index

@@ -63,10 +63,10 @@ final class AccountModelTests: XCTestCase {
         AuthRouteStub.state.withLock { $0.offline = true }
         let settings = InMemorySettings(lastSessionDeveloper: true, lastSessionAdmin: true)
         let m = model(AuthRouteStub.signedIn, settings: settings)
-        await m.signOut(everywhere: true)
+        await m.signOut(.everywhere)
         XCTAssertFalse(m.mustSignIn)
         XCTAssertNotNil(m.content.error)
-        await m.signOut(everywhere: false)
+        await m.signOut(.here)
         XCTAssertTrue(m.mustSignIn)
         XCTAssertFalse(settings.lastSessionAdmin, "the next person isn't an admin")
         XCTAssertFalse(settings.lastSessionDeveloper)

@@ -99,8 +99,8 @@ the env file still has it.)
 
 ## Accounts and the synced library
 
-Off unless `DATABASE_URL` is set (#141, [decision](../docs/decisions/2026-12-26-accounts-and-library.md)). No client uses
-them yet. Accounts and libraries are in Postgres ([`src/postgres.ts`](src/postgres.ts), migrations in
+Off unless `DATABASE_URL` is set (#141, [decision](../docs/decisions/2026-12-26-accounts-and-library.md)). The iPhone
+app uses them ([decision](../docs/decisions/2026-12-26-library-sync.md)). Accounts and libraries are in Postgres ([`src/postgres.ts`](src/postgres.ts), migrations in
 [`src/migrations/`](src/migrations), applied at start); usage, caps, device keys and sessions stay in SQLite. When Postgres
 is down these routes answer `503` (`library_unavailable`) and answers keep working.
 
