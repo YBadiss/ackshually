@@ -22,8 +22,6 @@ struct ViewerScreen: View {
                 // Dictation listens in the session's language for the game's words. The glossary arrives with the
                 // game's first answers, so it's asked again after each one until the server has it.
                 .task(id: "\(model.session.rulebook.signature) \(model.session.turns.count)") {
-                    voice.speech.engine = VoiceEngine.chosen(by: dependencies.settings)
-                    voice.speech.showsEngine = dependencies.settingsSections.contains(.voiceEngine)
                     guard let library else { return }
                     voice.speech.context = await library.speechContext(for: model)
                 }

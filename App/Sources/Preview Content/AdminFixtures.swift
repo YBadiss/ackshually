@@ -7,11 +7,11 @@ import AckshuallyCore
 
 extension Fixtures {
     nonisolated static let adminOwner = AdminUsage.Subject(
-        subject: "device:28321e727978", label: "Yacine's iPhone", platform: "ios",
+        subject: "user:6f1d2c3b-0000-4000-8000-000000000001", label: "Sam", email: "sam@example.com", platform: "ios",
         firstSeen: "2026-11-29T00:01:18.860Z", lastSeen: "2026-12-05T12:39:52.917Z",
         today: .init(usd: 5.01, requests: 63), week: .init(usd: 10.93, requests: 88), capUSD: 5)
     nonisolated static let adminFriend = AdminUsage.Subject(
-        subject: "device:7f3a90b1c2d4", label: "Friend", platform: "ios",
+        subject: "user:6f1d2c3b-0000-4000-8000-000000000002", email: "ann@example.com", platform: "ios",
         firstSeen: "2026-12-01T18:20:00.000Z", lastSeen: "2026-12-05T09:02:00.000Z",
         today: .init(usd: 0.42, requests: 6), week: .init(usd: 1.87, requests: 21), capUSD: 2, capOverride: true)
     nonisolated static let adminNew = AdminUsage.Subject(

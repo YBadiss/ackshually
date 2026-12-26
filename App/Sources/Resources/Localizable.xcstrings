@@ -4,23 +4,6 @@
     "": {
       "shouldTranslate": false
     },
-    "%@ (%@ unavailable)": {
-      "comment": "Voice engine label: the one listening, then the one that wasn't available",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@ (%2$@ unavailable)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (%2$@ indisponible)"
-          }
-        }
-      }
-    },
     "%@ of %@": {
       "comment": "Settings › Admin: today's spend of the daily cap",
       "localizations": {
@@ -588,16 +571,6 @@
         }
       }
     },
-    "Answer Engine": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moteur de réponse"
-          }
-        }
-      }
-    },
     "Answered by": {
       "localizations": {
         "fr": {
@@ -959,12 +932,12 @@
         }
       }
     },
-    "Default per Device": {
+    "Default per Person": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut, par appareil"
+            "value": "Par défaut, par personne"
           }
         }
       }
@@ -1083,16 +1056,6 @@
         }
       }
     },
-    "Demo Answers": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponses de démo"
-          }
-        }
-      }
-    },
     "Demo answer: scripted, no API call.": {
       "localizations": {
         "fr": {
@@ -1151,27 +1114,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeton développeur · %@"
-          }
-        }
-      }
-    },
-    "Devices": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appareils"
-          }
-        }
-      }
-    },
-    "Dictation + game terms": {
-      "comment": "Voice engine (developer setting)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictée + termes du jeu"
           }
         }
       }
@@ -1238,23 +1180,13 @@
         }
       }
     },
-    "Each device without its own cap.": {
+    "Each person without their own cap.": {
       "comment": "Settings › Admin: what the default cap does",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque appareil sans plafond propre."
-          }
-        }
-      }
-    },
-    "Effort": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effort"
+            "value": "Chaque personne sans plafond propre."
           }
         }
       }
@@ -1330,16 +1262,6 @@
         }
       }
     },
-    "Every rulebook PDF in My Games is removed from this device.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tous les PDF de règles de Mes jeux sont supprimés de cet appareil."
-          }
-        }
-      }
-    },
     "Everyone together. Past it, every request gets today's limit message.": {
       "comment": "Settings › Admin: what the total cap does",
       "localizations": {
@@ -1357,16 +1279,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout ce que contient votre compte est effacé définitivement. Les jeux de cet appareil y restent."
-          }
-        }
-      }
-    },
-    "Evidence": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Citations"
           }
         }
       }
@@ -1761,17 +1673,6 @@
         }
       }
     },
-    "Legacy recognizer": {
-      "comment": "Voice engine (developer setting)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancien moteur de reconnaissance"
-          }
-        }
-      }
-    },
     "Light": {
       "localizations": {
         "fr": {
@@ -1911,16 +1812,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Micro"
-          }
-        }
-      }
-    },
-    "Model": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modèle"
           }
         }
       }
@@ -2194,7 +2085,7 @@
       }
     },
     "Own cap": {
-      "comment": "Settings › Admin: the device has its own daily cap, not the default",
+      "comment": "Settings › Admin: the person has their own daily cap, not the default",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2275,6 +2166,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collez le lien d'un PDF de règles."
+          }
+        }
+      }
+    },
+    "People": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnes"
           }
         }
       }
@@ -2403,16 +2304,6 @@
         }
       }
     },
-    "Remove All Games": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer tous les jeux"
-          }
-        }
-      }
-    },
     "Remove Rulebook": {
       "comment": "Undo menu action name (“Undo Remove Rulebook”)",
       "localizations": {
@@ -2420,46 +2311,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer les règles"
-          }
-        }
-      }
-    },
-    "Remove all %lld games?": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Remove the game?"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Remove all %lld games?"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Supprimer le jeu ?"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Supprimer les %lld jeux ?"
-                }
-              }
-            }
           }
         }
       }
@@ -2546,7 +2397,7 @@
       }
     },
     "Revoked": {
-      "comment": "Settings › Admin: the device can't get a session any more",
+      "comment": "Settings › Admin: this person can't get a session any more",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2942,17 +2793,6 @@
         }
       }
     },
-    "Speech model + correction": {
-      "comment": "Voice engine (developer setting)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modèle vocal + correction"
-          }
-        }
-      }
-    },
     "Speech recognition isn't available right now.": {
       "comment": "Dictation error",
       "localizations": {
@@ -3190,16 +3030,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interrompue avant la fin"
-          }
-        }
-      }
-    },
-    "Streams a scripted answer for the sample rulebook, with no API calls.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiche une réponse écrite d’avance pour les règles d’exemple, sans appel à l’API."
           }
         }
       }
@@ -3463,7 +3293,7 @@
       }
     },
     "Today: %@ in %lld requests": {
-      "comment": "Settings › Admin: a device's spend today and its request count",
+      "comment": "Settings › Admin: a person's spend today and their request count",
       "localizations": {
         "en": {
           "variations": {
@@ -3746,16 +3576,6 @@
         }
       }
     },
-    "Voice Engine": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moteur vocal"
-          }
-        }
-      }
-    },
     "Waiting to read scanned pages": {
       "comment": "Viewer: the server OCRs another book first",
       "localizations": {
@@ -3783,16 +3603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nous vous enverrons un code à 6 chiffres par e-mail. Il faut une invitation : utilisez l’e-mail qui l’a reçue."
-          }
-        }
-      }
-    },
-    "Which recognizer the mic uses. When it isn't available for the language, the next one in the list is used. The one listening shows by the mic.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le moteur de reconnaissance utilisé par le micro. S’il n’est pas disponible pour la langue, le suivant dans la liste prend le relais. Celui qui écoute s’affiche près du micro."
           }
         }
       }
@@ -3976,13 +3786,13 @@
         }
       }
     },
-    "e.g. Sam’s iPhone": {
-      "comment": "Settings › Admin: an example label for a device",
+    "e.g. Sam": {
+      "comment": "Settings › Admin: an example label for a person",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "p. ex. iPhone de Sam"
+            "value": "p. ex. Sam"
           }
         }
       }

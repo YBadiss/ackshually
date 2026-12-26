@@ -1,28 +1,18 @@
 import Foundation
 import Observation
 
-/// Settings' state: the answer route and the demo toggle, read from and written to the injected credentials
-/// and settings (the Keychain and UserDefaults in the app).
+/// Settings' state: the answer route and its token override, read from and written to the injected credentials
+/// (the Keychain in the app).
 @MainActor
 @Observable
 final class SettingsModel {
     private(set) var status: RouteStatus
-    var demoAnswers: Bool {
-        didSet { settings.demoAnswers = demoAnswers }
-    }
-    var voiceEngine: VoiceEngine {
-        didSet { settings.voiceEngine = voiceEngine }
-    }
 
     @ObservationIgnored private let credentials: any CredentialAccess
-    @ObservationIgnored private let settings: any AppSettings
 
-    init(credentials: any CredentialAccess, settings: any AppSettings) {
+    init(credentials: any CredentialAccess) {
         self.credentials = credentials
-        self.settings = settings
         status = credentials.status
-        demoAnswers = settings.demoAnswers
-        voiceEngine = settings.voiceEngine
     }
 
     /// nil removes the item.

@@ -635,11 +635,6 @@ final class LibraryModel {
         }
     }
 
-    /// My Games shows the Settings button: this user has settings (`AppDependencies.settingsSections`).
-    var showsSettings: Bool {
-        SettingsSection.showsButton(SettingsSection.visible(for: settings))
-    }
-
     /// A PDF downloaded from a link (Search the Web, Paste a Link): the same review as picked files; the download goes
     /// once copied.
     func addDownloaded(_ file: URL, to gameID: String?) {
@@ -928,20 +923,6 @@ final class LibraryModel {
         removal.sessions = sessions.remove(removed.map(\.id))
         forget(removed)
         remember(removal, undoManager: undoManager)
-    }
-
-    /// Settings → Developer → Remove All Games (after its confirmation): at once, not undoable.
-    func removeAllGames() {
-        let games = index.removeAll()
-        onDelete(games.map(\.id))
-        sessions.removeAll()
-        forget(games)
-        saveIndex()
-        let storage = storage
-        for b in games.flatMap(\.books) {
-            covers[b.fileName] = nil
-            Task { await storage.delete(fileName: b.fileName) }
-        }
     }
 
     private func forget(_ games: [LibraryEntry]) {

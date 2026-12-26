@@ -42,10 +42,7 @@ final class AccountModel {
         guard account != content.account else { return }
         content = AccountContent(account: account)
         request = nil
-        if account == nil {
-            settings.lastSessionDeveloper = false
-            settings.lastSessionAdmin = false
-        }
+        if account == nil { settings.lastSessionAdmin = false }
     }
 
     func sendCode(to email: String) async {
@@ -62,7 +59,7 @@ final class AccountModel {
         await run {
             try await self.accounts.signIn(request: request, code: code)
             self.update(self.accounts.account)
-            // Who this is on the server (admin, developer): Settings' sections.
+            // Who this is on the server (an admin or not): Settings' sections.
             await self.credentials.refreshSession()
         }
     }

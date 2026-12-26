@@ -1,5 +1,7 @@
 # Settings: Appearance for everyone, the rest for developers
 
+**Superseded by** [simpler settings](2026-12-26-simpler-settings.md).
+
 **Decision:**
 - The server says who is a developer. `DEVELOPER_SUBJECTS` (env, comma-separated: exact subjects like
   `device:28321e727978`, or prefixes ending in `*` like `dev:*`; empty = nobody) sets `developer: true|false` on

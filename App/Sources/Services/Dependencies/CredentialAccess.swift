@@ -33,7 +33,7 @@ extension CredentialAccess {
 struct LiveCredentials: CredentialAccess {
     let sessions: ServerSessions
 
-    /// Each exchange's developer and admin flags are kept in `settings` (`lastSessionDeveloper`, `lastSessionAdmin`).
+    /// Each exchange's admin flag is kept in `settings` (`lastSessionAdmin`).
     init(accounts: Accounts, settings: any AppSettings) {
         sessions = ServerSessions(accounts: accounts, onSession: { settings.keep($0) })
     }

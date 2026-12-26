@@ -11,7 +11,7 @@ final class AdminModelTests: XCTestCase {
         XCTAssertNil(model.usage)
         await model.refresh()
         XCTAssertEqual(model.usage, Fixtures.adminUsage)
-        XCTAssertEqual(model.subjects.first?.subject, "device:28321e727978")
+        XCTAssertEqual(model.subjects.first?.subject, "user:6f1d2c3b-0000-4000-8000-000000000001")
         XCTAssertFalse(model.isLoading)
         XCTAssertNil(model.error)
     }
@@ -39,9 +39,9 @@ final class AdminModelTests: XCTestCase {
     func testUseDefaultAndAnEmptyLabelReset() async {
         let server = ScriptedAdministration()
         let model = AdminModel(admin: server)
-        await model.saveSubject("device:7f3a90b1c2d4", label: " ", capUSD: nil)
-        XCTAssertEqual(server.changes, [CapsChange(subjects: [.init(subject: "device:7f3a90b1c2d4", dailyCapUSD: .reset, label: .reset)])])
-        let row = model.subjects.first { $0.subject == "device:7f3a90b1c2d4" }
+        await model.saveSubject("user:6f1d2c3b-0000-4000-8000-000000000002", label: " ", capUSD: nil)
+        XCTAssertEqual(server.changes, [CapsChange(subjects: [.init(subject: "user:6f1d2c3b-0000-4000-8000-000000000002", dailyCapUSD: .reset, label: .reset)])])
+        let row = model.subjects.first { $0.subject == "user:6f1d2c3b-0000-4000-8000-000000000002" }
         XCTAssertNil(row?.label)
         XCTAssertEqual(row?.capUSD, 5, "back to the default")
         XCTAssertEqual(row?.capOverride, false)
@@ -54,8 +54,8 @@ final class AdminModelTests: XCTestCase {
         await model.setTotalCap(30)
         XCTAssertEqual(model.usage?.defaultCap.usd, 3)
         XCTAssertEqual(model.usage?.total.usd, 30)
-        XCTAssertEqual(model.subjects.first { $0.subject == "device:28321e727978" }?.capUSD, 3, "devices on the default follow it")
-        XCTAssertEqual(model.subjects.first { $0.subject == "device:7f3a90b1c2d4" }?.capUSD, 2, "a device's own cap stays")
+        XCTAssertEqual(model.subjects.first { $0.subject == "user:6f1d2c3b-0000-4000-8000-000000000001" }?.capUSD, 3, "devices on the default follow it")
+        XCTAssertEqual(model.subjects.first { $0.subject == "user:6f1d2c3b-0000-4000-8000-000000000002" }?.capUSD, 2, "a device's own cap stays")
         await model.setTotalCap(nil)
         XCTAssertEqual(server.changes, [CapsChange(defaultCapUSD: .set(3)), CapsChange(totalCapUSD: .set(30)), CapsChange(totalCapUSD: .reset)])
         XCTAssertEqual(model.usage?.total.usd, 20)

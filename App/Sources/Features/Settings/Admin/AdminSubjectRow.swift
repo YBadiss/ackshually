@@ -1,7 +1,7 @@
 import SwiftUI
 import AckshuallyCore
 
-/// One device (or developer token, or the server's own work) in Settings › Admin: its label or id, today's spend
+/// One person (or developer token, or the server's own work) in Settings › Admin: their label, email or id, today's spend
 /// against its cap with a bar, and the last 7 days.
 struct AdminSubjectRow: View {
     var subject: AdminUsage.Subject
@@ -33,11 +33,11 @@ struct AdminSubjectRow: View {
 
     private var title: some View {
         VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-            Text(subject.label ?? subject.subject)
+            Text(subject.name)
                 .font(theme.font.row)
                 .foregroundStyle(theme.colors.label)
             if subject.label != nil {
-                Text(subject.subject)
+                Text(subject.email ?? subject.subject)
                     .font(theme.font.footnote)
                     .foregroundStyle(theme.colors.secondaryLabel)
             }
@@ -57,8 +57,8 @@ struct AdminSubjectRow: View {
 
     private var detail: String {
         var parts = [String(localized: "7 days: \(subject.week.usd.dollars(locale))", comment: "Settings › Admin: spend over the last 7 days")]
-        if subject.capOverride { parts.append(String(localized: "Own cap", comment: "Settings › Admin: the device has its own daily cap, not the default")) }
-        if subject.revoked { parts.append(String(localized: "Revoked", comment: "Settings › Admin: the device can't get a session any more")) }
+        if subject.capOverride { parts.append(String(localized: "Own cap", comment: "Settings › Admin: the person has their own daily cap, not the default")) }
+        if subject.revoked { parts.append(String(localized: "Revoked", comment: "Settings › Admin: this person can't get a session any more")) }
         return parts.joined(separator: " · ")
     }
 }

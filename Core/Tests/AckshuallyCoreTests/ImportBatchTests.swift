@@ -228,7 +228,5 @@ final class ImportBatchTests: XCTestCase {
         XCTAssertEqual(removed.map(\.id).sorted(), ["a.pdf", "b.pdf"])
         XCTAssertEqual(removed.flatMap { $0.books.map(\.fileName) }.sorted(), ["a.pdf", "a2.pdf", "b.pdf"])
         XCTAssertEqual(idx.entries.map(\.id), ["c.pdf"])
-        XCTAssertEqual(idx.removeAll().map(\.id), ["c.pdf"])
-        XCTAssertTrue(idx.isEmpty)
     }
 }

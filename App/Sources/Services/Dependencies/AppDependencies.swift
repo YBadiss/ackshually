@@ -28,7 +28,7 @@ struct AppDependencies: Sendable {
     /// The policy's page.
     var privacyPolicy: URL
 
-    /// The Settings sections this user sees (all of them in Debug builds or for a developer session).
+    /// The Settings sections this user sees (more in Debug builds).
     var settingsSections: [SettingsSection] { SettingsSection.visible(for: settings) }
 
     static func live() -> AppDependencies {

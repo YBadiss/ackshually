@@ -4,8 +4,8 @@ import Speech
 import Observation
 
 /// Live transcription for push-to-talk (S3), on-device. Listens in `context`'s language (the session's, or the
-/// search's) for its terms (the game's title and glossary), with `engine` (Settings → Voice Engine for developers):
-/// `SpeechAnalyzer` + `DictationTranscriber` primed with the terms (the default), `SpeechAnalyzer` +
+/// search's) for its terms (the game's title and glossary), with the first `VoiceEngine` available:
+/// `SpeechAnalyzer` + `DictationTranscriber` primed with the terms, `SpeechAnalyzer` +
 /// `SpeechTranscriber` with the transcript snapped to the terms afterwards, or `SFSpeechRecognizer`. An engine
 /// unavailable on the device or for the language falls back to the next one (an analyzer model that can be
 /// downloaded is, for next time).
@@ -17,14 +17,8 @@ final class SpeechInput {
     /// 0…1, for the little waveform.
     private(set) var level: Float = 0
     var error: String?
-    /// The engine listening (and the one asked for if it fell back), for developers; nil otherwise.
-    private(set) var engineNote: String?
     /// What to listen for; set before `start()` (applies from the next one).
     @ObservationIgnored var context = SpeechContext()
-    /// The engine to try first (`VoiceEngine.chosen(by:)`).
-    @ObservationIgnored var engine = VoiceEngine.dictation
-    /// Developers see which engine is listening.
-    @ObservationIgnored var showsEngine = false
 
     // Created on first use, not at launch: building the engine at startup slowed the first frame and made the
     // system load speech/keyboard language assets before anyone asked.
@@ -48,13 +42,13 @@ final class SpeechInput {
             return
         }
         do {
-            var picked: (engine: VoiceEngine, start: () async throws -> Feed)?
-            for e in engine.tries {
+            var picked: (() async throws -> Feed)?
+            for e in VoiceEngine.allCases {
                 if e == .legacy {
-                    if let r = legacyRecognizer(), r.isAvailable { picked = (e, { self.startRecognizer(r) }) }
+                    if let r = legacyRecognizer(), r.isAvailable { picked = { self.startRecognizer(r) } }
                 } else if let l = await listener(e) {
-                    picked = (e, { try await self.startAnalyzer(l, primed: e == .dictation,
-                                                                corrector: e == .speechModel ? GlossaryCorrector(terms: self.context.terms) : nil) })
+                    picked = { try await self.startAnalyzer(l, primed: e == .dictation,
+                                                          corrector: e == .speechModel ? GlossaryCorrector(terms: self.context.terms) : nil) }
                 }
                 if picked != nil { break }
             }
@@ -62,12 +56,11 @@ final class SpeechInput {
                 error = String(localized: "Speech recognition isn't available right now.", comment: "Dictation error")
                 return
             }
-            engineNote = showsEngine ? VoiceEngine.note(active: picked.engine, wanted: engine) : nil
 
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .measurement, options: .duckOthers)
             try session.setActive(true, options: .notifyOthersOnDeactivation)
-            let feed = try await picked.start()
+            let feed = try await picked()
 
             let input = audio.inputNode
             let format = input.outputFormat(forBus: 0)

@@ -6,6 +6,7 @@ import { HttpError } from '../src/engine.ts'
 import { poolConfig, Postgres } from '../src/postgres.ts'
 import { createApp } from '../src/server.ts'
 import { Store } from '../src/store.ts'
+import { emptyUsage } from '../src/usage.ts'
 import { AccountServer, DEV_TOKEN, OWNER } from './support/account-server.ts'
 import { testPostgres } from './support/postgres.ts'
 
@@ -67,6 +68,9 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     assert.match((await s.email(FRIEND)).text, /example\.com\/app/)
     const friend = await s.signIn(FRIEND)
     assert.equal(friend.admin, false)
+    s.store.record({ client: friend.subject, status: 200, durationMs: 1, usage: emptyUsage(), costUSD: 1 })
+    const usage = (await s.call('GET', '/v1/admin/usage', undefined, owner.token)).body
+    assert.equal(usage.subjects.find((x: any) => x.subject === friend.subject).email, FRIEND, 'whose spend it is')
     assert.equal((await s.call('GET', '/v1/account', undefined, friend.token)).body.email, FRIEND)
     for (const [method, path] of [['GET', '/v1/admin/users'], ['POST', '/v1/admin/users'], ['PATCH', `/v1/admin/users/${owner.account.id}`], ['GET', '/v1/admin/usage']] as const) {
       assert.equal((await s.call(method, path, method === 'GET' ? undefined : {}, friend.token)).status, 403)

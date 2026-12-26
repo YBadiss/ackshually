@@ -2,7 +2,7 @@ import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
 import { ACCOUNT_AUTH_PATHS, AccountRoutes } from './account-routes.ts'
-import { Accounts, subjectUser } from './accounts.ts'
+import { Accounts, subjectUser, userSubject } from './accounts.ts'
 import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
@@ -277,8 +277,14 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(body))
     }
+    // Whose spend it is: an id says nothing. The caps still work when the accounts' database is down.
+    const usage = async (): Promise<object> => {
+      const u = caps.usage()
+      const emails = new Map((await accounts?.list().catch(() => []))?.map((a) => [userSubject(a.id), a.email]))
+      return { ...u, subjects: u.subjects.map((s) => ({ ...s, email: emails.get(s.subject) ?? null })) }
+    }
     try {
-      if (req.method === 'GET' && path === '/v1/admin/usage') return reply(caps.usage())
+      if (req.method === 'GET' && path === '/v1/admin/usage') return reply(await usage())
       if (req.method === 'PUT' && path === '/v1/admin/caps') {
         const wait = limiter.take(subject)
         if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
@@ -287,7 +293,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
           log(fields)
           store.event(fields)
         }
-        return reply(caps.usage())
+        return reply(await usage())
       }
       const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
       if (users) return reply(users)

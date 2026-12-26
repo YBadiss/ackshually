@@ -216,13 +216,6 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
         ids.compactMap { remove($0) }
     }
 
-    /// Settings → Developer → Remove All Games. Returns every game that was there.
-    @discardableResult
-    public mutating func removeAll() -> [LibraryEntry] {
-        defer { entries = [] }
-        return entries
-    }
-
     /// Add on the "Add N Rulebooks" sheet (S14): books for existing games go after their others (ticked), each
     /// new group becomes a game with an id of its own. Skipped files are not added. `files`: the names the picked files
     /// have in the library, by the names they had in the batch (`BookFile`). A book the game already has isn't added twice.

@@ -12,7 +12,6 @@ final class AuthRouteStub: URLProtocol {
         var signedOut = false
         var offline = false
         var admin: Bool?
-        var developer: Bool?
     }
     static let state = Mutex(State())
 
@@ -33,7 +32,7 @@ final class AuthRouteStub: URLProtocol {
             s.bodies.append(text)
             if s.offline { return (true, 0, "") }
             s.issued += 1
-            let flags = (s.developer.map { #","developer":\#($0)"# } ?? "") + (s.admin.map { #","admin":\#($0)"# } ?? "")
+            let flags = (s.admin.map { #","admin":\#($0)"# } ?? "")
             func session(_ subject: String, _ more: String = "") -> String {
                 #"{"token":"acks_\#(s.issued)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"\#(subject)"\#(flags)\#(more)}"#
             }
@@ -114,22 +113,20 @@ final class ServerSessionsTests: XCTestCase {
         XCTAssertEqual(seen, ["/v1/auth/dev"])
     }
 
-    /// The server's developer and admin flags are kept in the settings with each exchange (Settings' sections, decision
-    /// 2026-11-29-settings-for-developers); an exchange that fails leaves the last ones.
-    func testEachExchangeKeepsTheFlags() async throws {
+    /// The server's admin flag is kept in the settings with each exchange (Settings' sections); an exchange that fails
+    /// leaves the last one.
+    func testEachExchangeKeepsTheAdminFlag() async throws {
         let settings = InMemorySettings()
-        AuthRouteStub.state.withLock { $0.developer = true; $0.admin = true }
+        AuthRouteStub.state.withLock { $0.admin = true }
         await AuthRouteStub.credentials(AuthRouteStub.signedIn, settings: settings).refreshSession()
-        XCTAssertTrue(settings.lastSessionDeveloper)
         XCTAssertTrue(settings.lastSessionAdmin)
 
         AuthRouteStub.state.withLock { $0.offline = true }
         await AuthRouteStub.credentials(AuthRouteStub.signedIn, settings: settings).refreshSession()
-        XCTAssertTrue(settings.lastSessionDeveloper, "a failed exchange keeps the last flag")
+        XCTAssertTrue(settings.lastSessionAdmin, "a failed exchange keeps the last flag")
 
         AuthRouteStub.state.withLock { $0 = .init() }
         await AuthRouteStub.credentials(devToken: "fake-dev", settings: settings).refreshSession()
-        XCTAssertFalse(settings.lastSessionDeveloper, "no flag from the server: not a developer")
         XCTAssertFalse(settings.lastSessionAdmin, "no flag from the server: not an admin")
     }
 }
