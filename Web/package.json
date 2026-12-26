@@ -1,0 +1,22 @@
+{
+  "name": "ackshually-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "remix": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  },
+  "description": "Trial: rulebooks in the browser with Remix 3 and PDF.js",
+  "scripts": {
+    "dev": "NODE_ENV=development node --watch --import remix/node-tsx server.ts",
+    "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
+    "typecheck": "tsc --noEmit"
+  }
+}
