@@ -6,6 +6,7 @@ import type { FileStore } from '../../src/fileStore.ts'
 export function fileStoreContract(store: () => FileStore): void {
   const MB = 1024 * 1024
   const bytes = (n: number, seed: number): Uint8Array => Uint8Array.from({ length: n }, (_, i) => (i * 31 + (i >> 8) + seed) & 255)
+  const keys = async (prefix: string): Promise<string[]> => (await store().list(prefix)).map((f) => f.key)
   const same = (a: Uint8Array | undefined, b: Uint8Array): void => assert.ok(a && Buffer.compare(a, b) === 0, 'the same bytes')
 
   it('gives back what was saved, whatever the size', async () => {
@@ -45,13 +46,24 @@ export function fileStoreContract(store: () => FileStore): void {
     await writes
   })
 
+  it('says how big a file is and when it was last saved', async () => {
+    await store().put('when', bytes(5, 1))
+    const [a] = await store().list('when')
+    // A store may keep whole seconds only.
+    await new Promise((r) => setTimeout(r, 1100))
+    await store().put('when', bytes(7, 1))
+    const [b] = await store().list('when')
+    assert.deepEqual([a!.size, b!.size], [5, 7])
+    assert.ok(b!.updated > a!.updated)
+  })
+
   it('lists by prefix, taken literally, and deletes', async () => {
     for (const k of ['l/a', 'l/b', 'l_c', 'm/a']) await store().put(k, bytes(3, 5))
-    assert.deepEqual((await store().list('l/')).sort(), ['l/a', 'l/b'])
-    assert.deepEqual(await store().list('l_'), ['l_c'])
+    assert.deepEqual((await keys('l/')).sort(), ['l/a', 'l/b'])
+    assert.deepEqual(await keys('l_'), ['l_c'])
     await store().delete(['l/a', 'not there'])
     await store().delete([])
-    assert.deepEqual(await store().list('l/'), ['l/b'])
+    assert.deepEqual(await keys('l/'), ['l/b'])
     assert.equal(await store().get('l/a'), undefined)
   })
 }

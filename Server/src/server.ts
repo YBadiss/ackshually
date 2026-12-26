@@ -7,6 +7,7 @@ import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
 import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
+import { Backups } from './backup.ts'
 import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
@@ -142,6 +143,24 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
   catchUp.unref()
   const mailer = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
+  const backups =
+    postgres && files && config.backupDir
+      ? new Backups({
+          pg: postgres,
+          files,
+          dir: config.backupDir,
+          days: config.backupDays,
+          now,
+          log,
+          onStale: async (days) => {
+            for (const to of config.adminEmails) await mailer?.send({ to, subject: `Ackshually: no backup for ${days} days`, text: 'The daily backup of accounts and rulebooks keeps failing. Look for "backup_failed" in the server\'s log.\n' })
+          },
+        })
+      : null
+  // A backup a day, looked at every hour: a restart or a failure doesn't skip one.
+  void backups?.tick()
+  const backupTimer = setInterval(() => void backups?.tick(), 3_600_000)
+  backupTimer.unref()
   const accountRoutes =
     accounts &&
     new AccountRoutes({
@@ -438,6 +457,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   // OCR workers are threads: stop them with the server.
   server.on('close', () => {
     clearInterval(catchUp)
+    clearInterval(backupTimer)
     void ocr?.close()
     // Answers under way and what's being saved finish first.
     void idle().then(() => postgres?.close())

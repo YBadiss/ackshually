@@ -153,7 +153,7 @@ export class BookArchive {
   }
 
   private async collectNow(): Promise<void> {
-    const keys = await this.files.list(PREFIX)
+    const keys = (await this.files.list(PREFIX)).map((f) => f.key)
     const bookOf = (k: string): string => k.slice(PREFIX.length, PREFIX.length + 64)
     const books = [...new Set(keys.map(bookOf))]
     if (!books.length) return
@@ -169,7 +169,7 @@ export class BookArchive {
   async catchUp(): Promise<void> {
     // The store may have lost files since they were saved (a restored backup, another store): those are saved again.
     await this.run('check', async () => {
-      const there = new Set(await this.files.list(PREFIX))
+      const there = new Set((await this.files.list(PREFIX)).map((f) => f.key))
       for (const { key: k } of this.db.prepare('SELECT key FROM saved_files').all() as { key: string }[]) {
         if (!there.has(k)) this.db.prepare('DELETE FROM saved_files WHERE key = ?').run(k)
       }
