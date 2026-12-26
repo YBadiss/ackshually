@@ -57,6 +57,20 @@ export class BookClaims {
     return (this.db.prepare(`SELECT book FROM book_claims WHERE subject = ? AND released = 0`).all(subject) as { book: string }[]).map((r) => r.book)
   }
 
+  /** Every subject that has the book. */
+  subjects(book: string): Subject[] {
+    return (this.db.prepare(`SELECT subject FROM book_claims WHERE book = ? AND released = 0`).all(book) as { subject: string }[]).map((r) => r.subject)
+  }
+
+  has(book: string, subject: Subject): boolean {
+    return this.db.prepare(`SELECT 1 FROM book_claims WHERE book = ? AND subject = ? AND released = 0`).get(book, subject) !== undefined
+  }
+
+  /** Every book somebody has. */
+  books(): string[] {
+    return (this.db.prepare(`SELECT DISTINCT book FROM book_claims WHERE released = 0`).all() as { book: string }[]).map((r) => r.book)
+  }
+
   /** Somebody has the book. */
   claimed(book: string): boolean {
     return this.db.prepare(`SELECT 1 FROM book_claims WHERE book = ? AND released = 0 LIMIT 1`).get(book) !== undefined

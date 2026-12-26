@@ -61,6 +61,20 @@ export class BookDisk {
     this.touched.set(id, this.now())
   }
 
+  /** One of the book's files as it is, for the archive (bookArchive.ts). Doesn't count as a use. */
+  read(id: string, part: '.pdf' | '.json' | '.index.json'): Uint8Array | undefined {
+    try {
+      return new Uint8Array(readFileSync(this.path(id, part)))
+    } catch {
+      return undefined
+    }
+  }
+
+  /** The same file, back from the archive. */
+  writePart(id: string, part: '.pdf' | '.json' | '.index.json', bytes: Uint8Array): void {
+    this.write(this.path(id, part), bytes)
+  }
+
   /** Marks the book used (at most once an hour per book). */
   touch(id: string): void {
     const t = this.now()
@@ -119,8 +133,8 @@ export class BookDisk {
     this.touched.delete(id)
   }
 
-  /** Removes books unused for longer than `days`, and glossaries as old. Returns the ids removed. */
-  sweep(): string[] {
+  /** Removes books unused for longer than `days` that `mayExpire`, and glossaries as old. Returns the ids removed. */
+  sweep(mayExpire: (id: string) => boolean = () => true): string[] {
     const cutoff = this.now() - this.maxAgeMs
     const removed: string[] = []
     for (const f of readdirSync(this.dir)) {
@@ -134,6 +148,7 @@ export class BookDisk {
       if (mtime >= cutoff) continue
       const book = /^([0-9a-f]{64})\.pdf$/.exec(f)
       if (book) {
+        if (!mayExpire(book[1]!)) continue
         this.delete(book[1]!)
         removed.push(book[1]!)
       } else if (/^glossary-[0-9a-f]+\.json$/.test(f) || f.includes('.tmp-')) {
