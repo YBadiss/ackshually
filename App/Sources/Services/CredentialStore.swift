@@ -1,7 +1,8 @@
 import Foundation
+import AckshuallyCore
 
 /// Where answers' credentials come from, in order (`AnswerRoute.resolve`):
-/// 1. App Attest, on a device that supports it (not the simulator): nothing to enter, nothing bundled;
+/// 1. the account this device is signed in to (`Accounts`; its sign-in is in the Keychain);
 /// 2. Debug builds only: the developer token built in (`ServerConfig.devToken`), else one saved in Settings →
 ///    Developer (Keychain), exchanged for a session at `/v1/auth/dev`. Release builds read neither (#7). Answers always go through the server: there is no
 /// direct-to-Anthropic mode (run the server locally to test against it: `-serverURL`, `-devToken`).
@@ -21,18 +22,18 @@ enum CredentialStore {
         Keychain.set(value?.trimmingCharacters(in: .whitespacesAndNewlines), for: account(item))
     }
 
-    static func active(attestSupported: Bool) -> ActiveCredential {
+    static func active(account: Account?) -> ActiveCredential {
         if ignoresAll { return .none }
-        if attestSupported { return .appAttest }
+        if account != nil { return .account }
         if ServerConfig.devToken != nil { return .devToken }
         if savedOverride != nil { return .tokenOverride }
         return .none
     }
 
-    /// App Attest or a token → the server, else nil (Settings opens on a real rulebook).
-    static func route(attestSupported: Bool) -> AnswerRoute? {
+    /// The account or a token → the server, else nil (Settings opens on a real rulebook).
+    static func route(account: Account?) -> AnswerRoute? {
         if ignoresAll { return nil }
-        return AnswerRoute.resolve(attestSupported: attestSupported, devToken: ServerConfig.devToken,
+        return AnswerRoute.resolve(accountID: account?.id, devToken: ServerConfig.devToken,
                                    tokenOverride: savedOverride, serverURL: ServerConfig.baseURL)
     }
 
@@ -45,10 +46,10 @@ enum CredentialStore {
         #endif
     }
 
-    /// The App Attest key's state (`KeychainAttestKeyStore`), JSON.
-    static var attestKey: String? {
-        get { Keychain.get(account("app-attest-key")) }
-        set { Keychain.set(newValue, for: account("app-attest-key")) }
+    /// The device's sign-in (`KeychainAccountStorage`), JSON.
+    static var signedIn: String? {
+        get { ignoresAll ? nil : Keychain.get(account("signed-in")) }
+        set { Keychain.set(newValue, for: account("signed-in")) }
     }
 
     private static var ignoresAll: Bool { UserDefaults.standard.bool(forKey: "noKey") }
@@ -68,6 +69,6 @@ enum CredentialStore {
     static func resetIsolatedIfRequested() {
         guard isolated else { return }
         for item in Item.allCases { Keychain.set(nil, for: account(item)) }
-        Keychain.set(nil, for: account("app-attest-key"))
+        Keychain.set(nil, for: account("signed-in"))
     }
 }

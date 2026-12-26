@@ -16,14 +16,14 @@ import AckshuallyCore
 ///   -ask "question"            ask right away
 ///   -present YES               show the demo answer instantly (no streaming)
 ///   -detent collapsed|medium|expanded,  -card N (0-based step)
-///   -noKey YES                 ignore every credential (App Attest, developer token, token override)
+///   -noKey YES                 ignore every credential (the account, developer token, token override)
 ///   -shareSample YES           share the sample to the app as Mail would (a copy in Documents/Inbox → onOpenURL),
 ///                              over whatever the other arguments opened (#55)
 /// Debug builds only (UI tests; see `ServerConfig`, `CredentialStore`):
 ///   -serverURL http://127.0.0.1:N   a local stub instead of the ackshually server
 ///   -devToken fake-token            replaces the built-in developer token (never a real one)
-///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real developer token and App Attest
-///   -noAttest YES                   no App Attest on a device either (the developer or saved token answers)
+///   -isolatedCredentials YES        separate, emptied Keychain items; ignores the real developer token
+///   -requireAccount YES             ask to sign in at launch, as Release builds do
 @MainActor
 enum LaunchOptions {
     /// Debug builds, test runs: `CONSOLE_LOG_PATH=/abs/file` appends the app's stderr to that file. With
@@ -42,7 +42,6 @@ enum LaunchOptions {
 
     static func apply(to library: LibraryModel) {
         let d = UserDefaults.standard
-        CredentialStore.resetIsolatedIfRequested()
         if d.bool(forKey: "emptyLibrary") { library.reset() }
         if d.bool(forKey: "seedSample") { library.seedSample() }
         if d.bool(forKey: "seedSampleSet") { library.seedSampleSet() }

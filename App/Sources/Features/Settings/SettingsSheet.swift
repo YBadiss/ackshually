@@ -8,6 +8,7 @@ struct SettingsSheet: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(LibraryModel.self) private var library: LibraryModel?
     @Environment(AppearanceModel.self) private var appearance: AppearanceModel?
+    @Environment(AccountModel.self) private var account: AccountModel?
 
     // The models built here are only kept the first time (`@State` below); later ones are dropped. The sheet's
     // body rarely re-runs (environment changes), and building one only reads the credentials and settings.
@@ -15,7 +16,7 @@ struct SettingsSheet: View {
         SettingsSheetContent(model: SettingsModel(credentials: dependencies.credentials, settings: dependencies.settings),
                              admin: AdminModel(admin: dependencies.admin),
                              appearance: appearance ?? AppearanceModel(settings: dependencies.settings),
-                             sections: dependencies.settingsSections,
+                             account: account ?? AccountModel(dependencies: dependencies), sections: dependencies.settingsSections,
                              gameCount: library?.games.count ?? 0, onRemoveAllGames: { library?.removeAllGames() },
                              onDone: onDone)
     }
@@ -27,16 +28,19 @@ private struct SettingsSheetContent: View {
     @State private var admin: AdminModel
     /// The app's (from the environment), else one for this presentation (previews).
     @State private var appearance: AppearanceModel
+    /// Likewise.
+    @State private var account: AccountModel
     var sections: [SettingsSection]
     var gameCount: Int
     var onRemoveAllGames: () -> Void
     var onDone: () -> Void
 
-    init(model: SettingsModel, admin: AdminModel, appearance: AppearanceModel, sections: [SettingsSection], gameCount: Int,
+    init(model: SettingsModel, admin: AdminModel, appearance: AppearanceModel, account: AccountModel, sections: [SettingsSection], gameCount: Int,
          onRemoveAllGames: @escaping () -> Void, onDone: @escaping () -> Void) {
         _model = State(initialValue: model)
         _admin = State(initialValue: admin)
         _appearance = State(initialValue: appearance)
+        _account = State(initialValue: account)
         self.sections = sections
         self.gameCount = gameCount
         self.onRemoveAllGames = onRemoveAllGames
@@ -51,7 +55,7 @@ private struct SettingsSheetContent: View {
                      gameCount: gameCount, onRemoveAllGames: onRemoveAllGames, buildInfo: BuildInfo.current.text(),
                      sections: sections, appearance: $appearance.setting, voiceEngine: $model.voiceEngine,
                      admin: AdminContent(usage: admin.usage, isLoading: admin.isLoading, error: admin.error),
-                     adminActions: adminActions)
+                     adminActions: adminActions, account: account.content, accountActions: AccountActions(account))
             .task {
                 if sections.contains(.admin) { await admin.refresh() }
             }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings: Appearance for everyone; for developers (Debug builds, or a session the server marks `developer`)
+/// Settings: Appearance and Account for everyone; for developers (Debug builds, or a session the server marks `developer`)
 /// also which service answers, demo mode, a Developer disclosure with a token override, and the answer engine.
 /// For an admin, Admin: spend per device and the daily caps (pull to refresh). `sections` says which show
 /// (`SettingsSection.visible`). Keychain writes and server calls are the caller's.
@@ -22,6 +22,9 @@ struct SettingsView: View {
     /// Settings › Admin (shown when `sections` has `.admin`).
     var admin = AdminContent()
     var adminActions = AdminActions()
+    /// Settings › Account.
+    var account = AccountContent()
+    var accountActions = AccountActions()
     @State private var confirmingRemoveAll = false
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
     @State private var developerExpanded: Bool
@@ -32,10 +35,13 @@ struct SettingsView: View {
          gameCount: Int = 0, onRemoveAllGames: @escaping () -> Void = {}, buildInfo: String = "",
          sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system),
          voiceEngine: Binding<VoiceEngine> = .constant(.dictation), admin: AdminContent = AdminContent(),
-         adminActions: AdminActions = AdminActions()) {
+         adminActions: AdminActions = AdminActions(), account: AccountContent = AccountContent(),
+         accountActions: AccountActions = AccountActions()) {
         self.sections = sections
         self.admin = admin
         self.adminActions = adminActions
+        self.account = account
+        self.accountActions = accountActions
         _appearance = appearance
         _voiceEngine = voiceEngine
         self.gameCount = gameCount
@@ -61,6 +67,13 @@ struct SettingsView: View {
             .background(theme.colors.groupedBackground)
             .modifier(RefreshableWhen(isOn: sections.contains(.admin), action: adminActions.refresh))
             .navigationDestination(for: AdminEdit.self) { AdminEditor(edit: $0, usage: admin.usage, actions: adminActions) }
+            .navigationDestination(for: AccountPage.self) { _ in
+                if let signedIn = account.account {
+                    AccountView(account: signedIn, isWorking: account.isWorking, error: account.error, actions: accountActions)
+                } else {
+                    SignInView(content: account, actions: accountActions)
+                }
+            }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             // Settings saves as you go: ✕ closes (✓ is only for a sheet that commits, #34).
@@ -81,6 +94,8 @@ struct SettingsView: View {
                 AppearancePicker(selection: $appearance)
             }
             .listRowBackground(theme.colors.card)
+        case .account:
+            AccountSection(content: account)
         case .admin:
             AdminSection(content: admin)
         case .route:
@@ -125,7 +140,7 @@ struct SettingsView: View {
         Section {
             DisclosureGroup("Developer", isExpanded: $developerExpanded) {
                 #if DEBUG
-                // Debug builds only: Release builds answer with App Attest and read no token (#7).
+                // Debug builds only: Release builds answer through the account and read no token (#7).
                 CredentialField(title: "Access Token Override", prompt: "ack_…", isSaved: status.tokenOverrideSaved,
                                 fieldID: "tokenOverrideField", onSave: { onSave($0, .tokenOverride) },
                                 onRemove: { onRemove(.tokenOverride) })
@@ -143,7 +158,7 @@ struct SettingsView: View {
             .accessibilityIdentifier("developerSection")
         } footer: {
             if developerExpanded {
-                Text("For development. On a device the app uses App Attest; in the simulator, the developer token built into this Debug build comes first, then a token override, exchanged with the ackshually server and stored in this device's Keychain only.")
+                Text("For development. Without an account, this Debug build answers with its built-in developer token, else with a token override, kept in this device's Keychain only.")
             }
         }
         .listRowBackground(theme.colors.card)
@@ -166,7 +181,7 @@ private struct RefreshableWhen: ViewModifier {
 
 #Preview("Admin (the owner's phone)") {
     @Previewable @State var appearance = AppearanceSetting.system
-    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(),
                  sections: SettingsSection.visible(debugBuild: false, developer: true, admin: true),
                  appearance: $appearance, admin: AdminContent(usage: Fixtures.adminUsage))
@@ -174,14 +189,14 @@ private struct RefreshableWhen: ViewModifier {
 }
 #Preview("Everyone (not a developer)") {
     @Previewable @State var appearance = AppearanceSetting.system
-    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: false),
-                 appearance: $appearance)
+                 appearance: $appearance, account: AccountContent(account: Fixtures.account))
         .themed()
 }
 #Preview("Everyone, dark") {
     @Previewable @State var appearance = AppearanceSetting.dark
-    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: false),
                  appearance: $appearance)
         .themed()
@@ -189,7 +204,7 @@ private struct RefreshableWhen: ViewModifier {
 }
 #Preview("Developer, dark") {
     @Previewable @State var appearance = AppearanceSetting.dark
-    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, developer: true),
                  appearance: $appearance)
         .themed()
@@ -213,7 +228,7 @@ private struct RefreshableWhen: ViewModifier {
 }
 #Preview("French, AX5") {
     @Previewable @State var appearance = AppearanceSetting.system
-    SettingsView(status: Fixtures.routeAttested, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
+    SettingsView(status: Fixtures.routeAccount, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
                  buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: true, developer: true),
                  appearance: $appearance)
         .themed()

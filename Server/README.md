@@ -48,7 +48,7 @@ A client:
 Each exchange answers `{token, expiresAt, expiresIn, subject, developer}`; errors come in Anthropic's shape like every
 route. `GET /v1/me` (with the session token) answers `{subject, developer, expiresAt}` for the session.
 
-**Developers:** `developer` is `true` when the subject is listed in `DEVELOPER_SUBJECTS` (comma-separated: exact
+**Developers:** `developer` is `true` for an admin, or when the subject is listed in `DEVELOPER_SUBJECTS` (comma-separated: exact
 subjects such as `device:28321e727978`, or a prefix ending in `*` such as `dev:*`; empty by default, so nobody). The
 server decides it so every frontend agrees on who is a developer without carrying a list; the iPhone app shows its
 Settings' developer sections (route status, Demo Answers, Developer, Answer Engine) only to developers and in Debug

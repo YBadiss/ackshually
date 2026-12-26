@@ -4,8 +4,8 @@ import UIKit
 
 /// A local stand-in for the ackshually server's answer engine, so UI tests never reach the real one. It listens
 /// on 127.0.0.1 (the simulator shares the Mac's network), records each request's headers and answers
-/// `POST /v1/auth/dev {token}` with the session `acks_<token>` (the simulator can't attest, so the app exchanges
-/// its developer token), then `POST /v1/answer` according to the token the session came from:
+/// `POST /v1/auth/dev {token}` with the session `acks_<token>` (the app exchanges the Debug build's
+/// developer token), signs `sam@example.com` in with any code (`/v1/auth/email…`), then `POST /v1/answer` according to the token the session came from:
 ///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
 ///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
 ///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
@@ -82,6 +82,12 @@ final class StubServer: @unchecked Sendable {
         if req.method == "POST", req.path == "/v1/auth/dev" {
             let sent = (try? JSONSerialization.jsonObject(with: Data(req.body.utf8)) as? [String: String])?["token"] ?? ""
             let body = #"{"token":"acks_\#(sent)","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"dev:stub"}"#
+            response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
+            return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
+        }
+        if req.method == "POST", req.path.hasPrefix("/v1/auth/") {
+            let body = #"{"request":"r","token":"acks_account","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"user:u1","#
+                + #""refreshToken":"ackr_1","account":{"id":"u1","email":"sam@example.com","name":null}}"#
             response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
             return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
         }

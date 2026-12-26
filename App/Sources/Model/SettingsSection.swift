@@ -1,11 +1,13 @@
 import Foundation
 
 /// The sections Settings can show, and who sees which (decision 2026-11-29-settings-for-developers): Appearance
-/// for everyone; the rest only in Debug builds or when the server says the session is a developer's
+/// and Account for everyone; the rest only in Debug builds or when the server says the session is a developer's
 /// (`DEVELOPER_SUBJECTS`). Admin (spend per device, daily caps) only when the server says the session is an admin's
 /// (`ADMIN_SUBJECTS`, decision 2026-12-05-admin-usage-and-caps), Debug build or not: the server refuses anyone else.
 enum SettingsSection: CaseIterable, Identifiable, Sendable {
     case appearance
+    /// The signed-in email, signing out, deleting the account.
+    case account
     /// Spend per device and the daily caps (`AdminModel`).
     case admin
     /// Which service answers (RouteStatusRow).
@@ -19,7 +21,7 @@ enum SettingsSection: CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    var isDeveloperOnly: Bool { self != .appearance && self != .admin }
+    var isDeveloperOnly: Bool { self != .appearance && self != .account && self != .admin }
 
     /// What Settings shows: everything for a developer (or any Debug build), else the sections for everyone; Admin
     /// only for an admin.

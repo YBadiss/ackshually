@@ -15,7 +15,8 @@
         "LibraryUITests/testGamePageBackByButtonAndEdgeSwipe()",
         "LibraryUITests/testPoppingTheViewerTakesTheAnswerSheetWithIt()",
         "LibraryUITests/testTrySampleOpenGoBackAndResume()",
-        "ServerRouteUITests/testDevTokenAnswersThroughServer()"
+        "ServerRouteUITests/testDevTokenAnswersThroughServer()",
+        "SignInUITests/testSignInThenOut()"
       ],
       "target": {
         "containerPath": "container:Ackshually.xcodeproj",

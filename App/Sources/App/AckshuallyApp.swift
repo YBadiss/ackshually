@@ -6,6 +6,7 @@ struct AckshuallyApp: App {
     /// Claude / demo providers. Models get them by initialiser, Settings through the environment.
     private let dependencies: AppDependencies
     @State private var library: LibraryModel
+    @State private var account: AccountModel
     @State private var voice = AskController()
     /// Settings → Appearance, applied to the whole window (sheets and the PDF viewer follow it).
     @State private var appearance: AppearanceModel
@@ -16,12 +17,13 @@ struct AckshuallyApp: App {
         let d = AppDependencies.live()
         dependencies = d
         _library = State(initialValue: LibraryModel(dependencies: d, loadIndex: false))
+        _account = State(initialValue: AccountModel(dependencies: d))
         _appearance = State(initialValue: AppearanceModel(settings: d.settings))
     }
 
     var body: some Scene {
         WindowGroup {
-            LibraryScreen(library: library, voice: voice)
+            RootScreen(library: library, voice: voice, account: account)
                 .environment(\.dependencies, dependencies)
                 .environment(appearance)
                 .themed()
@@ -29,7 +31,7 @@ struct AckshuallyApp: App {
                 // PDFs shared from Files, Safari, Mail, Messages or AirDrop (#55): into "Add N Rulebooks" (S14),
                 // over whatever is showing. On a cold launch they wait for the library index.
                 .onOpenURL { library.receiveShared([$0]) }
-                .sharedRulebooksSheet(library)
+                .task { await account.follow() }
                 .task {
                     await library.load()
                     LaunchOptions.apply(to: library)

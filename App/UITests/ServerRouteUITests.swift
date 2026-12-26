@@ -32,7 +32,7 @@ final class ServerRouteUITests: UITestCase {
         try await super.tearDown()
     }
 
-    /// `token` stands in for the Debug build's developer token (the simulator can't attest); nil = none.
+    /// `token` stands in for the Debug build's developer token; nil = none.
     private func launch(token: String?, ask: String? = "Can I pass?") {
         var args = ["-pdfPath", pdfPath, "-isolatedCredentials", "YES", "-serverURL", stub.url]
         if let token { args += ["-devToken", token] }

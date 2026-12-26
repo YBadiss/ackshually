@@ -16,8 +16,9 @@ extension AppDependencies {
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
                          downloads: (any PDFDownloading)? = nil,
-                         admin: (any UsageAdministration)? = nil) -> AppDependencies {
-        AppDependencies(credentials: credentials, settings: settings, library: library,
+                         admin: (any UsageAdministration)? = nil,
+                         requiresAccount: Bool = false) -> AppDependencies {
+        AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),

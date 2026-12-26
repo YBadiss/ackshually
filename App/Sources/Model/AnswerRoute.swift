@@ -10,8 +10,8 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
 
     /// What the app shows the server to get a session.
     enum Proof: Hashable, Sendable {
-        /// App Attest (a real device): the only credential a Release build has.
-        case appAttest
+        /// The account this device is signed in to: the only credential a Release build has.
+        case account(id: String)
         /// A developer token (`/v1/auth/dev`), Debug builds only: the simulator, a token saved in Settings.
         case token(String)
     }
@@ -30,10 +30,10 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
         func label(serverHost: String) -> String { self == .server ? "\(title) · \(serverHost)" : title }
     }
 
-    /// App Attest where the device supports it; elsewhere the developer token, else a token override; otherwise
-    /// none (Settings opens).
-    static func resolve(attestSupported: Bool, devToken: String?, tokenOverride: String?, serverURL: URL) -> AnswerRoute? {
-        if attestSupported { return .server(proof: .appAttest, url: serverURL) }
+    /// The account when signed in; else the developer token, else a token override (Debug builds); otherwise none
+    /// (Settings opens).
+    static func resolve(accountID: String?, devToken: String?, tokenOverride: String?, serverURL: URL) -> AnswerRoute? {
+        if let accountID { return .server(proof: .account(id: accountID), url: serverURL) }
         guard let token = devToken.nonEmpty ?? tokenOverride.nonEmpty else { return nil }
         return .server(proof: .token(token), url: serverURL)
     }
@@ -59,7 +59,7 @@ enum AnswerRoute: Hashable, Sendable, CustomStringConvertible {
 
     var description: String {
         switch proof {
-        case .appAttest: "server \(url.absoluteString) (App Attest)"
+        case .account: "server \(url.absoluteString) (account)"
         case .token: "server \(url.absoluteString) (developer token)"
         }
     }

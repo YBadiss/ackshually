@@ -9,8 +9,8 @@ final class SettingsSectionTests: XCTestCase {
     /// Everything but Admin.
     private let developerSections = SettingsSection.allCases.filter { $0 != .admin }
 
-    func testEveryoneGetsAppearanceDevelopersAndDebugBuildsGetEverything() {
-        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false), [.appearance])
+    func testEveryoneGetsAppearanceAndAccountDevelopersAndDebugBuildsGetEverything() {
+        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false), [.appearance, .account])
         XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: true), developerSections)
         XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: false), developerSections)
         XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: true), developerSections)
@@ -18,9 +18,9 @@ final class SettingsSectionTests: XCTestCase {
     }
 
     /// Admin only when the server says so (decision 2026-12-05-admin-usage-and-caps), Debug build or not, right after
-    /// Appearance.
+    /// Appearance and Account.
     func testAdminOnlyForAnAdmin() {
-        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false, admin: true), [.appearance, .admin])
+        XCTAssertEqual(SettingsSection.visible(debugBuild: false, developer: false, admin: true), [.appearance, .account, .admin])
         XCTAssertEqual(SettingsSection.visible(debugBuild: true, developer: true, admin: true), SettingsSection.allCases)
         for debugBuild in [false, true] {
             XCTAssertFalse(SettingsSection.visible(debugBuild: debugBuild, developer: true).contains(.admin))
