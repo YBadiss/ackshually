@@ -58,7 +58,11 @@ final class LanguageLayoutTests: XCTestCase {
     func testTheFlagsAreReadAsLanguageNames() async throws {
         let h = await hosted { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
         let picker = try XCTUnwrap(h.frame("sessionLanguage"))
-        let labels = h.elements.filter { picker.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width > 0 }.map(\.label)
+        var labels: [String] {
+            h.elements.filter { picker.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width > 0 }.map(\.label)
+        }
+        // iOS 26 lays the segments out a little later than the control.
+        _ = await h.settle { labels.contains("French") }
         XCTAssertTrue(labels.contains("English") && labels.contains("French"), "\(labels)")
         XCTAssertFalse(labels.contains { $0.contains("🇫🇷") }, "VoiceOver reads the name, not the flag: \(labels)")
     }

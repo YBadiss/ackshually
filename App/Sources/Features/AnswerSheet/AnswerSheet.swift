@@ -22,6 +22,10 @@ struct AnswerSheet: View {
     var voice: AskController
     /// Window height, for capping the detents.
     var containerHeight: CGFloat
+    /// The window's bottom safe area (home indicator, without the keyboard). Content heights don't include it, so
+    /// the collapsed detent cut off the proof line without it. The window's and not the sheet's own: on iOS 26 the
+    /// sheet's changes while it moves, and as part of the detent heights it moved the sheet again, for ever (#134).
+    var bottomInset: CGFloat
     /// Height of the selected detent, from the window bottom: what the sheet covers once settled
     /// (nil until both detents are measured).
     var onCoveredChange: (CGFloat?) -> Void
@@ -31,9 +35,6 @@ struct AnswerSheet: View {
     /// Heights the detents use: frozen while streaming, fitted to the content otherwise.
     @State private var metrics = AnswerMetrics()
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Home-indicator inset at the bottom of the sheet: content heights don't include it, so the
-    /// collapsed detent cut off the proof line without it.
-    @State private var bottomInset: CGFloat = 0
     /// The selected detent from before its height last changed, kept for one transition.
     @State private var stale: PresentationDetent?
 
@@ -47,7 +48,6 @@ struct AnswerSheet: View {
         .onChange(of: model.session.isBusy) { resize() }
         .onChange(of: typeSize) { metrics = measured }
         .onChange(of: metrics.isSized ? coveredHeight : nil, initial: true) { _, h in onCoveredChange(h) }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .presentationDetents(detents, selection: selection)
         .presentationBackgroundInteraction(.enabled(upThrough: medium))
         // #69: popped, the viewer's sheet disappears at once; UIKit only dismisses it once the pop has finished.
@@ -133,7 +133,7 @@ private struct AnswerSheetPreview: View {
     var body: some View {
         Fixtures.pageBackdrop
             .sheet(isPresented: .constant(true)) {
-                AnswerSheet(model: model, voice: AskController(), containerHeight: 874) { _ in }.themed()
+                AnswerSheet(model: model, voice: AskController(), containerHeight: 874, bottomInset: 34) { _ in }.themed()
             }
     }
 }
