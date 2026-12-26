@@ -98,4 +98,9 @@ jobs:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
           ACKSHUALLY_ENV_FILE: ${{ vars.ACKSHUALLY_ENV_FILE }}
+          # Written to the droplet's env file by deploy.sh.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          EMAIL_FROM: Ackshually <hello@mail.badyass.xyz>
         run: npm run deploy
