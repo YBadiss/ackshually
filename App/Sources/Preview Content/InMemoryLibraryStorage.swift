@@ -6,6 +6,8 @@ import AckshuallyCore
 final class InMemoryLibraryStorage: LibraryStorage {
     private let index: Mutex<LibraryIndex>
     private let sessions = Mutex<[String: SessionLog]>([:])
+    private let sync = Mutex<LibrarySync?>(nil)
+    private let aside = Mutex<[String: (LibraryIndex, [String: SessionLog], LibrarySync?)]>([:])
     let folder: URL
 
     init(index: LibraryIndex = LibraryIndex(),
@@ -17,7 +19,11 @@ final class InMemoryLibraryStorage: LibraryStorage {
 
     func loadIndex() -> LibraryIndex { index.withLock { $0 } }
     func save(_ i: LibraryIndex) { index.withLock { $0 = i } }
-    func reset() -> LibraryIndex { index.withLock { $0 = LibraryIndex(); return $0 } }
+    func reset() -> LibraryIndex {
+        sessions.withLock { $0 = [:] }
+        save(nil)
+        return index.withLock { $0 = LibraryIndex(); return $0 }
+    }
     func url(for fileName: String) -> URL { folder.appending(path: fileName) }
     func title(of url: URL) -> String { LoadedRulebook.prettyTitle(from: url, pdfTitle: nil) }
     func replace(fileName: String, with data: Data) { Library.replaceFile(named: fileName, with: data, in: folder) }
@@ -29,6 +35,25 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func loadSessions() -> [SessionLog] { sessions.withLock { Array($0.values) } }
     func save(_ log: SessionLog) { sessions.withLock { $0[log.gameID] = log } }
     func deleteSessions(gameID: String) { _ = sessions.withLock { $0.removeValue(forKey: gameID) } }
+
+    func hasFile(_ fileName: String) -> Bool { FileManager.default.fileExists(atPath: url(for: fileName).path) }
+    func store(_ data: Data, as fileName: String) -> Bool { Library.store(data, as: fileName, in: folder) }
+    func loadSync() -> LibrarySync? { sync.withLock { $0 } }
+    func save(_ s: LibrarySync?) { sync.withLock { $0 = s } }
+
+    func setAside(account: String) {
+        let put = (index.withLock { $0 }, sessions.withLock { $0 }, sync.withLock { $0 })
+        aside.withLock { $0[account] = put }
+        _ = reset()
+    }
+
+    func bringBack(account: String) -> Bool {
+        guard let (i, s, y) = aside.withLock({ $0.removeValue(forKey: account) }) else { return false }
+        save(i)
+        sessions.withLock { $0 = s }
+        save(y)
+        return true
+    }
 
     func importPDF(from picked: URL) throws -> URL { try Library.importPDF(from: picked, into: folder) }
 

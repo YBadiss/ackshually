@@ -7,6 +7,7 @@ struct AckshuallyApp: App {
     private let dependencies: AppDependencies
     @State private var library: LibraryModel
     @State private var account: AccountModel
+    @State private var sync: SyncModel
     @State private var voice = AskController()
     /// Settings → Appearance, applied to the whole window (sheets and the PDF viewer follow it).
     @State private var appearance: AppearanceModel
@@ -16,8 +17,11 @@ struct AckshuallyApp: App {
         LaunchOptions.captureConsoleIfRequested()
         let d = AppDependencies.live()
         dependencies = d
-        _library = State(initialValue: LibraryModel(dependencies: d, loadIndex: false))
-        _account = State(initialValue: AccountModel(dependencies: d))
+        let library = LibraryModel(dependencies: d, loadIndex: false)
+        let sync = SyncModel(library: library, dependencies: d)
+        _library = State(initialValue: library)
+        _sync = State(initialValue: sync)
+        _account = State(initialValue: AccountModel(dependencies: d, sync: sync))
         _appearance = State(initialValue: AppearanceModel(settings: d.settings))
     }
 
@@ -26,6 +30,7 @@ struct AckshuallyApp: App {
             RootScreen(library: library, voice: voice, account: account)
                 .environment(\.dependencies, dependencies)
                 .environment(appearance)
+                .environment(sync)
                 .themed()
                 .preferredColorScheme(appearance.setting.colorScheme)
                 // PDFs shared from Files, Safari, Mail, Messages or AirDrop (#55): into "Add N Rulebooks" (S14),
@@ -35,6 +40,7 @@ struct AckshuallyApp: App {
                 .task {
                     await library.load()
                     LaunchOptions.apply(to: library)
+                    await sync.follow()
                 }
                 // Release builds: a session now, so the server's developer flag (which Settings sections show)
                 // is current. Debug builds show them all anyway.
@@ -45,6 +51,7 @@ struct AckshuallyApp: App {
         // Deleted games and removed books can be undone until the app goes to the background.
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Task { await library.purgeRemovals() } }
+            if phase != .inactive { Task { await sync.sync() } }
         }
     }
 }

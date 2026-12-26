@@ -14,6 +14,12 @@ public enum BookFile {
         return id.utf8.count == 64 && id.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) } ? String(id) : nil
     }
 
+    /// The id the server knows a library file by: its name says it, whatever copy the file holds now; a file just picked
+    /// has no such name yet, and its bytes are the original.
+    public static func serverID(fileName: String?, pdf: Data) -> String {
+        fileName.flatMap(fingerprint(of:)) ?? hex(SHA256.hash(data: pdf))
+    }
+
     public static func fingerprint(ofFileAt url: URL) throws -> String {
         hex(SHA256.hash(data: try Data(contentsOf: url, options: .mappedIfSafe)))
     }

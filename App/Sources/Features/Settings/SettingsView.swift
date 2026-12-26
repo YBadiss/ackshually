@@ -69,7 +69,7 @@ struct SettingsView: View {
             .navigationDestination(for: AdminEdit.self) { AdminEditor(edit: $0, usage: admin.usage, actions: adminActions) }
             .navigationDestination(for: AccountPage.self) { _ in
                 if let signedIn = account.account {
-                    AccountView(account: signedIn, isWorking: account.isWorking, error: account.error, actions: accountActions)
+                    AccountView(account: signedIn, content: account, actions: accountActions)
                 } else {
                     SignInView(content: account, actions: accountActions)
                 }

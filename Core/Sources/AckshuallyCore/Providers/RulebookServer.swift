@@ -105,7 +105,7 @@ public struct RulebookServer: Sendable {
         try await authorized(request(path, method: method)) { try await session.data(for: $0) }
     }
 
-    private static func check(_ data: Data, _ response: URLResponse, ok: Set<Int> = [200]) throws {
+    static func check(_ data: Data, _ response: URLResponse, ok: Set<Int> = [200]) throws {
         let http = response as? HTTPURLResponse
         let status = http?.statusCode ?? 0
         guard ok.contains(status) else {
@@ -114,12 +114,16 @@ public struct RulebookServer: Sendable {
         }
     }
 
-    /// Sends the book unless the server has it (checked by sha256 first, so an unchanged book is never resent).
+    /// `id`: the book's own, when `pdf` may be the server's OCR'd copy of it (the bytes' hash then isn't its id). A server
+    /// that doesn't know that copy answers 409.
+    ///
+    /// Sends the book unless the server has it (checked by id first, so an unchanged book is never resent).
     /// Callers sending the same book at once (a viewer's OCR progress and its first answer) share one upload.
     /// Returns the book's language as the server knows it (#102; nil for a scan not read yet).
     @discardableResult
-    public func upload(_ pdf: Data) async throws -> String? {
-        try await Self.uploads.once("\(baseURL.absoluteString) \(Self.id(of: pdf))") { try await send(pdf) }
+    public func upload(_ pdf: Data, id: String? = nil) async throws -> String? {
+        let id = id ?? Self.id(of: pdf)
+        return try await Self.uploads.once("\(baseURL.absoluteString) \(id)") { try await send(pdf, id: id) }
     }
 
     /// Uploads in flight in this process, by server and book.
@@ -137,12 +141,12 @@ public struct RulebookServer: Sendable {
         }
     }
 
-    private func send(_ pdf: Data) async throws -> String? {
-        let (_, head) = try await data("v1/rulebooks/\(Self.id(of: pdf))", method: "HEAD")
+    private func send(_ pdf: Data, id: String) async throws -> String? {
+        let (_, head) = try await data("v1/rulebooks/\(id)", method: "HEAD")
         if let head = head as? HTTPURLResponse, head.statusCode == 200 {
             return head.value(forHTTPHeaderField: "x-rulebook-language")
         }
-        var put = request("v1/rulebooks", method: "PUT")
+        var put = request(id == Self.id(of: pdf) ? "v1/rulebooks" : "v1/rulebooks/\(id)", method: "PUT")
         put.setValue("application/pdf", forHTTPHeaderField: "content-type")
         let (reply, resp) = try await authorized(put) { try await session.upload(for: $0, from: pdf) }
         try Self.check(reply, resp)

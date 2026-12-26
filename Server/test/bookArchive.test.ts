@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -140,6 +140,27 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     assert.equal((await s.call('DELETE', '/v1/account', undefined, me.token)).status, 200)
     await until('files gone', async () => (await stored()).length === 0)
     assert.equal(existsSync(join(dir, `${id}.pdf`)), false)
+  })
+
+  it('keeps its id when a device only has the copy with its text', async () => {
+    // What OCR leaves: other bytes under the same id.
+    const copy = textPDF(['The active player draws two cards, then plays one of them.', 'The game ends when the deck is empty.', 'Read by OCR.'])
+    await upload(me)
+    await allStored()
+    await s.stop()
+    writeFileSync(join(dir, `${id}.pdf`), copy)
+    s = await boot()
+    const friend = await s.join('friend@example.com')
+    const put = (who: { token: string }, bytes: Uint8Array) => http('PUT', `/${id}`, who.token, bytes)
+    assert.equal((await put(friend, textPDF(['Not this book.']))).status, 409)
+    assert.equal(await head(friend), 404)
+    const r = await put(friend, copy)
+    assert.equal(r.status, 200)
+    assert.equal(JSON.parse(r.bytes.toString()).id, id)
+    assert.equal(await head(friend), 200)
+    // Who has the book already can name it whatever copy it has, and the server keeps its own.
+    assert.equal((await put(me, textPDF(['An older copy.']))).status, 200)
+    assert.deepEqual((await http('GET', `/${id}/pdf`, me.token)).bytes, Buffer.from(copy))
   })
 
   it('stays after a removal: deleting only hides', async () => {

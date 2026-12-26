@@ -23,6 +23,17 @@ protocol LibraryStorage: Sendable {
     func sampleRulebook() throws -> URL
     /// The sample's made-up add-on, Solar Expansion (written on first use).
     func sampleExpansion() throws -> URL
+    /// The book's PDF is on this device (a synced game's books arrive when it's first opened).
+    func hasFile(_ fileName: String) -> Bool
+    /// A synced book's PDF, just downloaded. False when it isn't a readable PDF.
+    func store(_ data: Data, as fileName: String) -> Bool
+    /// What the account's library was at the last sync (nil: never synced).
+    func loadSync() -> LibrarySync?
+    func save(_ sync: LibrarySync?)
+    /// Another account signs in: the library of `account`, with changes it never sent, is put away, and comes back when it
+    /// signs in here again (`bringBack`; false: nothing was put away).
+    func setAside(account: String)
+    func bringBack(account: String) -> Bool
     /// A book's bytes replaced by its OCR'd copy (same pages, with a text layer: #56).
     func replace(fileName: String, with data: Data)
     /// Removes the imported copy and its cached covers.
@@ -59,6 +70,13 @@ struct FileLibraryStorage: LibraryStorage {
     func loadSessions() -> [SessionLog] { Library.loadSessions() }
     func save(_ sessions: SessionLog) { Library.save(sessions) }
     func deleteSessions(gameID: String) { Library.deleteSessions(gameID: gameID) }
+
+    func hasFile(_ fileName: String) -> Bool { FileManager.default.fileExists(atPath: Library.url(for: fileName).path) }
+    func store(_ data: Data, as fileName: String) -> Bool { Library.store(data, as: fileName) }
+    func loadSync() -> LibrarySync? { Library.loadSync() }
+    func save(_ sync: LibrarySync?) { Library.save(sync) }
+    func setAside(account: String) { Library.setAside(account: account) }
+    func bringBack(account: String) -> Bool { Library.bringBack(account: account) }
 
     func replace(fileName: String, with data: Data) { Library.replaceFile(named: fileName, with: data) }
 

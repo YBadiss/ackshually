@@ -59,7 +59,7 @@ struct LibraryConverter {
         let converted = plan.convert(index, only: Set(byID.keys))
         let data = try converted.data()
         guard try LibraryIndex(data: data) == converted, converted.entries.count == index.entries.count,
-              converted.fileNames.allSatisfy({ fm.fileExists(atPath: url($0).path) }) else { throw Failure.indexDiffers }
+              Set(plan.books.values).intersection(converted.fileNames).allSatisfy({ fm.fileExists(atPath: url($0).path) }) else { throw Failure.indexDiffers }
         try data.write(to: indexURL, options: .atomic)
         try done(.indexWritten)
         removeOldNames(plan, index: converted)

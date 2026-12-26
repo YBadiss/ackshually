@@ -13,19 +13,22 @@ final class AccountModel {
     @ObservationIgnored private let accounts: Accounts
     @ObservationIgnored private let credentials: any CredentialAccess
     @ObservationIgnored private let settings: any AppSettings
+    /// The library, sent before signing out and gone from the device after.
+    @ObservationIgnored private let sync: SyncModel?
     /// What the emailed code goes with.
     @ObservationIgnored private var request: String?
 
-    init(accounts: Accounts, credentials: any CredentialAccess, settings: any AppSettings, isRequired: Bool) {
+    init(accounts: Accounts, credentials: any CredentialAccess, settings: any AppSettings, isRequired: Bool, sync: SyncModel? = nil) {
         self.accounts = accounts
         self.credentials = credentials
         self.settings = settings
         self.isRequired = isRequired
+        self.sync = sync
         content = AccountContent(account: accounts.account)
     }
 
-    convenience init(dependencies d: AppDependencies) {
-        self.init(accounts: d.accounts, credentials: d.credentials, settings: d.settings, isRequired: d.requiresAccount)
+    convenience init(dependencies d: AppDependencies, sync: SyncModel? = nil) {
+        self.init(accounts: d.accounts, credentials: d.credentials, settings: d.settings, isRequired: d.requiresAccount, sync: sync)
     }
 
     var mustSignIn: Bool { isRequired && content.account == nil }
@@ -70,9 +73,16 @@ final class AccountModel {
         content.error = nil
     }
 
-    func signOut(everywhere: Bool) async {
+    /// The account's games leave the device, once everything is in the account. If something can't be sent, asks first.
+    func signOut(_ how: AccountContent.SignOut, losingChanges: Bool = false) async {
+        content.signOutLosesChanges = nil
         await run {
-            try await self.accounts.signOut(everywhere: everywhere)
+            if !losingChanges, let sync = self.sync, !(await sync.finish()) {
+                self.content.signOutLosesChanges = how
+                return
+            }
+            try await self.accounts.signOut(everywhere: how == .everywhere)
+            await self.sync?.signedOut()
             self.update(self.accounts.account)
         }
     }
@@ -80,9 +90,12 @@ final class AccountModel {
     func delete() async {
         await run {
             try await self.accounts.delete()
+            await self.sync?.accountDeleted()
             self.update(self.accounts.account)
         }
     }
+
+    func keepSignedIn() { content.signOutLosesChanges = nil }
 
     private func run(_ work: () async throws -> Void) async {
         guard !content.isWorking else { return }

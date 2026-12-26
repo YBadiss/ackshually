@@ -598,6 +598,13 @@ export class EngineRoutes {
     return true
   }
 
+  /** `sent` is the hash of the server's own copy of the book: whoever has those bytes got them as someone who has the book. */
+  private async isCopy(id: string, sent: string): Promise<boolean> {
+    if (!this.rulebooks.has(id)) await this.archive?.restore(id)
+    const kept = this.rulebooks.get(id)
+    return kept !== undefined && this.bytesHash(id, kept) === sent
+  }
+
   /** Gives up the client's claim on a book; its files here go with the last one. An account still has it (archive). */
   private release(id: string, client: string): void {
     if (!this.deps.claims.release(id, client, this.rulebooks.has(id))) return
@@ -644,12 +651,17 @@ export class EngineRoutes {
       res.end(pdf)
       return true
     }
-    if (req.method === 'PUT' && path === '/v1/rulebooks') {
+    if (req.method === 'PUT' && (head || path === '/v1/rulebooks')) {
       const started = Date.now()
       const pdf = new Uint8Array(await readBody(req, this.deps.config.maxPDFBytes))
       const receivedMs = Date.now() - started
-      // The app knows the book by the sha256 of what it sent, whatever the server keeps.
-      const id = sha256(pdf)
+      // The app knows the book by the sha256 of what it first sent, whatever the server keeps. A device that only has
+      // the server's copy (OCR'd) names the book (`PUT /v1/rulebooks/<id>`).
+      const sent = sha256(pdf)
+      const id = head?.[1] ?? sent
+      if (id !== sent && !(await this.open(id, client)) && !(await this.isCopy(id, sent))) {
+        throw new HttpError(409, 'invalid_request_error', "These bytes aren't this book's", { code: 'other_book' })
+      }
       // Kept from before: that copy is already shrunk and read (OCR). Without the database, it's processed again.
       if (this.archive && subjectUser(client) && !this.rulebooks.has(id) && (await this.archive.restore(id).catch(() => false))) this.deps.claims.add(id, client, false)
       let kept = this.rulebooks.get(id)

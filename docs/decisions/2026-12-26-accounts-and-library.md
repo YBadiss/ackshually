@@ -7,9 +7,9 @@
 - Deleting only hides, with no time limit. Deleting the account is the exception: it erases everything.
 - Order: accounts, then iPhone sync, then the web (Remix 3, after a trial).
 
-**Built so far, server only, off until `DATABASE_URL` is set:** sign-in, invites, account deletion and the library's
+**Built so far, on the server (off until `DATABASE_URL` is set):** sign-in, invites, account deletion and the library's
 sync routes, accounts' books, the server saving answers itself, and daily backups to the droplet. The iPhone app signs in
-([decision](2026-12-26-sign-in-first.md)) but doesn't sync yet.
+([decision](2026-12-26-sign-in-first.md)) and syncs ([decision](2026-12-26-library-sync.md)).
 
 **Choices made while building:**
 - A code is checked together with a random id that only the device asking for it has. Someone else asking for codes

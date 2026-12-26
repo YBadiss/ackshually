@@ -12,6 +12,7 @@ extension AppDependencies {
     static func inMemory(credentials: InMemoryCredentials = InMemoryCredentials(),
                          settings: InMemorySettings = InMemorySettings(),
                          library: InMemoryLibraryStorage = InMemoryLibraryStorage(),
+                         remote: (any LibraryRemote)? = nil,
                          providers: (any AnswerProviderFactory)? = nil,
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
@@ -19,6 +20,7 @@ extension AppDependencies {
                          admin: (any UsageAdministration)? = nil,
                          requiresAccount: Bool = false) -> AppDependencies {
         AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
+                        remote: remote ?? ScriptedLibraryRemote(),
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
@@ -37,7 +39,8 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     let uploadLanguage: String?
 
     init(available: Bool = false, statuses: [ServerOCRStatus?] = [], copy: Data = Data("%PDF-ocr".utf8),
-         uploadLanguage: String? = nil) {
+         uploadLanguage: String? = nil, books: ServerBooks? = nil) {
+        self.books = books
         isAvailable = available
         state = Mutex((statuses, 0, 0, []))
         copyData = copy
@@ -47,7 +50,14 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     var uploads: Int { state.withLock { $0.uploads } }
     var forgotten: [String] { state.withLock { $0.forgotten } }
 
-    func upload(_ pdf: Data) async throws -> String? { state.withLock { $0.uploads += 1 }; return uploadLanguage }
+    /// The account's books by id, when the test gives them.
+    let books: ServerBooks?
+
+    func upload(_ pdf: Data, id: String) async throws -> String? {
+        state.withLock { $0.uploads += 1 }
+        try books?.put(pdf, id: id)
+        return uploadLanguage
+    }
 
     func status(id: String) async throws -> ServerOCRStatus? {
         state.withLock { s in
@@ -58,9 +68,54 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
         }
     }
 
-    func copy(id: String) async throws -> Data { copyData }
+    func copy(id: String) async throws -> Data { try books?.get(id) ?? copyData }
 
     func forget(id: String) async { state.withLock { $0.forgotten.append(id) } }
+}
+
+/// The books of an account on the server, shared by the devices of a test.
+final class ServerBooks: Sendable {
+    private let state = Mutex<(books: [String: Data], offline: Bool)>(([:], false))
+
+    var ids: Set<String> { state.withLock { Set($0.books.keys) } }
+    var offline: Bool {
+        get { state.withLock { $0.offline } }
+        set { state.withLock { $0.offline = newValue } }
+    }
+
+    func put(_ pdf: Data, id: String) throws {
+        try state.withLock {
+            if $0.offline { throw URLError(.notConnectedToInternet) }
+            $0.books[id] = pdf
+        }
+    }
+
+    func get(_ id: String) throws -> Data {
+        try state.withLock {
+            guard !$0.offline, let pdf = $0.books[id] else { throw URLError(.notConnectedToInternet) }
+            return pdf
+        }
+    }
+}
+
+/// The account's library for previews and tests: `server`'s (nil: out of reach).
+final class ScriptedLibraryRemote: LibraryRemote {
+    private let state: Mutex<FakeLibraryServer?>
+
+    init(_ server: FakeLibraryServer? = nil) { state = Mutex(server) }
+
+    var server: FakeLibraryServer? {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
+    }
+
+    private func reach() throws -> FakeLibraryServer {
+        guard let server else { throw URLError(.notConnectedToInternet) }
+        return server
+    }
+
+    func changes(since revision: Int, account: String) async throws -> LibraryPage { try reach().changes(since: revision) }
+    func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
 }
 
 /// Suggestions for previews and tests: a fixed reply (or failure) after an optional delay; `nil` reply means

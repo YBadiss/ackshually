@@ -768,6 +768,17 @@
         }
       }
     },
+    "Couldn't download the rulebooks of %@. Check your connection and try again.": {
+      "comment": "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de télécharger les règles de %@. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Couldn't open %@ as a PDF.": {
       "comment": "Error: a file name or a game's name",
       "localizations": {
@@ -1419,6 +1430,16 @@
         }
       }
     },
+    "Games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeux"
+          }
+        }
+      }
+    },
     "Go to Book": {
       "localizations": {
         "fr": {
@@ -1979,6 +2000,16 @@
         }
       }
     },
+    "Not All Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas tout enregistré"
+          }
+        }
+      }
+    },
     "Not added. Long-press one to add it to a game.": {
       "localizations": {
         "fr": {
@@ -2446,6 +2477,26 @@
         }
       }
     },
+    "Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrés"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement…"
+          }
+        }
+      }
+    },
     "Scan %@": {
       "comment": "Title of a scanned rulebook; the day it was scanned",
       "localizations": {
@@ -2630,6 +2681,16 @@
         }
       }
     },
+    "Sign Out and Lose Them": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se déconnecter et les perdre"
+          }
+        }
+      }
+    },
     "Sign Out on This Device": {
       "localizations": {
         "fr": {
@@ -2686,6 +2747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Glissez pour annuler"
+          }
+        }
+      }
+    },
+    "Some changes aren't in your account yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des modifications ne sont pas encore dans votre compte"
           }
         }
       }
@@ -3171,6 +3242,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le site a répondu %lld. Essayez un autre lien."
+          }
+        }
+      }
+    },
+    "This device couldn't send them. Check your connection and try again, or they will be lost.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n'a pas pu les envoyer. Vérifiez votre connexion et réessayez, sinon elles seront perdues."
           }
         }
       }
@@ -3699,12 +3780,12 @@
         }
       }
     },
-    "Your games stay on this device. You need a new code to sign in again.": {
+    "Your games stay in your account and leave this device. Sign in again to get them back.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos jeux restent sur cet appareil. Il faudra un nouveau code pour vous reconnecter."
+            "value": "Vos jeux restent dans votre compte et quittent cet appareil. Reconnectez-vous pour les retrouver."
           }
         }
       }
