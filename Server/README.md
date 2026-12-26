@@ -166,8 +166,8 @@ The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi`
 
 **Find Online (#57) was removed on 2026-12-05** ([decision](../docs/decisions/2026-12-05-remove-find-online.md)):
 `/v1/rulebooks/search`, `/fetch` and `/import`, `src/find/` and the `SEARCH_*`/`FETCH_MAX_MB` settings are gone (an
-env file that still names them is harmless). Older builds that call those routes get a 404 (nginx's catch-all, or
-the server's `not_found_error`), which their Find Online sheet shows as "The search failed. Try again." The app now
+env file that still names them is harmless). Older builds that call those routes get the server's 404
+(`not_found_error`), which their Find Online sheet shows as "The search failed. Try again." The app now
 downloads a rulebook from a link on the device (Search the Web, Paste a Link) and uploads it like any other.
 
 Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
@@ -210,6 +210,9 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   links the env file, restarts `ackshually-server` under PM2 on port 3002, health-checks it and keeps 3 deploys.
 - Pushing `Server/nginx/**` runs [`deploy-server-nginx.yml`](../.github/workflows/deploy-server-nginx.yml): uploads
   [`nginx/nginx-config`](nginx/nginx-config), tests it (rolling back on failure) and reloads nginx.
+  It forwards everything under `/v1/`, so a new route needs nothing there unless its limits differ;
+  [`test/nginx.test.ts`](test/nginx.test.ts) runs the file in a real nginx on every PR (locally only if nginx is
+  installed).
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
