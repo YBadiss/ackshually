@@ -250,7 +250,8 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 ### First deploy (once, by hand)
 
 1. DNS: an `A` record `ackshually.badyass.xyz` → the droplet.
-2. GitHub repo settings: secrets `SSH_DEPLOY_KEY` and `SSH_KNOWN_HOSTS`, variables `DEPLOY_HOST` and `DEPLOY_USER`
+2. GitHub settings: secrets `SSH_DEPLOY_KEY` and `SSH_KNOWN_HOSTS` in the `production` environment, which only `main`
+   can use (#143), and repository variables `DEPLOY_HOST` and `DEPLOY_USER`
    (`deploy`), same values as recip.it.
 3. On the droplet, as `admin`:
    ```sh
