@@ -11,7 +11,7 @@ import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
 import { resendMailer, type Mailer } from './email.ts'
-import { EngineRoutes, HttpError } from './engine.ts'
+import { type AnswerSave, EngineRoutes, HttpError } from './engine.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
 import { PostgresFiles } from './postgresFiles.ts'
@@ -91,7 +91,14 @@ async function readJSON(req: IncomingMessage, max: number): Promise<Record<strin
   return parsed as Record<string, unknown>
 }
 
-export function createApp(config: Config, store: Store, options: AppOptions = {}): Server {
+const saveAnswer =
+  (library: Library) =>
+  async (client: string, changes: AnswerSave): Promise<void> => {
+    const { rejected } = await library.apply(subjectUser(client)!, changes)
+    if (rejected.length) throw new Error(rejected.map((r) => `${r.kind}: ${r.message}`).join('; '))
+  }
+
+export function createApp(config: Config, store: Store, options: AppOptions = {}): Server & { idle(): Promise<void> } {
   const limiter = options.limiter ?? new RateLimiter(config.requestsPerMinute)
   const now = options.now ?? Date.now
   const sessions = new Sessions(store.db, now)
@@ -130,7 +137,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   // Where accounts' books are kept: another FileStore (Spaces/S3) goes here.
   const files = postgres && new PostgresFiles(postgres)
   const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
-  const engine = new EngineRoutes({ config, claims, archive, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  const engine = new EngineRoutes({ config, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
   void engine.archive?.catchUp()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
   catchUp.unref()
@@ -404,7 +411,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (path === '/v1/answer' || path.startsWith('/v1/rulebooks')) {
+    if (path === '/v1/answer' || path === '/v1/answer/stop' || path.startsWith('/v1/rulebooks')) {
       engineRoute(req, res, path).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')
@@ -427,12 +434,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
     sendError(res, 404, 'not_found_error', 'Not found')
   })
+  const idle = (): Promise<void> => engine.settled()
   // OCR workers are threads: stop them with the server.
   server.on('close', () => {
     clearInterval(catchUp)
     void ocr?.close()
-    // What's being saved finishes first.
-    void Promise.resolve(engine.archive?.settled()).then(() => postgres?.close())
+    // Answers under way and what's being saved finish first.
+    void idle().then(() => postgres?.close())
   })
-  return server
+  return Object.assign(server, { idle })
 }

@@ -256,6 +256,33 @@ async function readJSON(req: IncomingMessage): Promise<Record<string, unknown>> 
   }
 }
 
+/** Library changes (library.ts): the answer, after the session and game it belongs to. */
+export type AnswerSave = Record<'games' | 'sessions' | 'turns', Record<string, unknown>[]>
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+/** The client read what was sent, or is gone. */
+const drained = (res: ServerResponse): Promise<void> =>
+  new Promise((resolve) => {
+    const done = (): void => {
+      res.off('drain', done).off('close', done)
+      resolve()
+    }
+    if (res.destroyed) return resolve()
+    res.on('drain', done).on('close', done)
+  })
+
+/** `save` in a question: where its answer goes in the asker's library. Checked before the answer is paid for. */
+function saveTarget(v: unknown): { id: string; asked: string; session: Record<string, unknown>; game: Record<string, unknown> | null } | null {
+  if (v === undefined || v === null) return null
+  const item = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && UUID.test(String((x as { id?: unknown }).id))
+  const s = v as Record<string, unknown>
+  if (!item(s) || typeof s.asked !== 'string' || Number.isNaN(Date.parse(s.asked)) || !item(s.session) || (s.game != null && !item(s.game))) {
+    throw new HttpError(400, 'invalid_request_error', 'save: {id, asked, session: {id, …}, game?: {id, …}}')
+  }
+  return { id: String(s.id).toLowerCase(), asked: s.asked, session: s.session, game: (s.game as Record<string, unknown> | undefined) ?? null }
+}
+
 export interface EngineDeps {
   config: Config
   /** Who has each book: it is kept until the last one removes it, or until it expires. */
@@ -267,6 +294,8 @@ export interface EngineDeps {
   ocr?: OcrEngine | null
   /** Makes the archive that keeps accounts' books for good, on this disk; absent: no accounts. */
   archive?: (disk: BookDisk) => BookArchive
+  /** Saves an answer to the account's library; absent: no accounts. */
+  saveAnswer?: (client: string, changes: AnswerSave) => Promise<void>
   /** Shrinks big rulebooks on arrival (shrink.ts); null or absent: kept as they come. */
   shrinker?: Shrinker | null
 }
@@ -282,6 +311,9 @@ export class EngineRoutes {
   readonly disk: BookDisk | null
   /** Accounts' books, for good; null without accounts or without a disk. */
   readonly archive: BookArchive | null
+  /** Answers being written that will be saved, by client and id: they finish even when the client is gone. */
+  private readonly saving = new Map<string, { stopped: boolean }>()
+  private readonly answering = new Set<Promise<void>>()
   /** Rule indexes by book id (loaded from disk or built), and the books waiting to be indexed, one at a time. */
   private readonly indexes = new Map<string, { bytes: string; index: BookIndex }>()
   private indexChain: Promise<void> = Promise.resolve()
@@ -540,6 +572,12 @@ export class EngineRoutes {
     return d
   }
 
+  /** Resolves when the answers under way and what's being saved are done. */
+  async settled(): Promise<void> {
+    await Promise.allSettled(this.answering)
+    await this.archive?.settled()
+  }
+
   /**
    * Whether the client can use the book, which is then in memory or on disk. For an account, only a book it has (it
    * uploaded it once), back from the archive when the disk has forgotten it: to anyone else, the server doesn't say it
@@ -656,7 +694,22 @@ export class EngineRoutes {
       return true
     }
     if (req.method === 'POST' && path === '/v1/answer') {
-      await this.answer(req, res, client)
+      const done = this.answer(req, res, client)
+      this.answering.add(done)
+      try {
+        await done
+      } finally {
+        this.answering.delete(done)
+      }
+      return true
+    }
+    // The person stopped it: unlike a lost connection, it ends here and isn't saved.
+    if (req.method === 'POST' && path === '/v1/answer/stop') {
+      const { id } = await readJSON(req)
+      const run = this.saving.get(`${client} ${String(id).toLowerCase()}`)
+      if (run) run.stopped = true
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ stopped: run !== undefined }))
       return true
     }
     return false
@@ -667,6 +720,7 @@ export class EngineRoutes {
     const b = await readJSON(req)
     const c = this.deps.config
     if (typeof b.question !== 'string' || !b.question.trim() || b.question.length > 2000) throw new HttpError(400, 'invalid_request_error', 'question: 1 to 2000 characters')
+    const save = this.deps.saveAnswer && subjectUser(client) ? saveTarget(b.save) : null
     const model = typeof b.model === 'string' ? b.model : 'claude-sonnet-5-5'
     const answerLanguage = b.language === undefined || b.language === null ? null : languageCode(b.language)
     if (b.language != null && !answerLanguage) throw new HttpError(400, 'invalid_request_error', 'language: an ISO 639-1 code ("fr")')
@@ -706,6 +760,10 @@ export class EngineRoutes {
     })
     let closed = false
     res.on('close', () => (closed = true))
+    const run = { stopped: false }
+    const runKey = save && `${client} ${save.id}`
+    if (runKey) this.saving.set(runKey, run)
+    let result: { answer: unknown; rawText: string; usage: unknown; model: string } | null = null
     let usage: Usage | null = null
     let status = 200
     let opened = false
@@ -747,13 +805,17 @@ export class EngineRoutes {
             routeUsage = ri.route ? engineUsage(ri.route.usage, ri.route.model) : null
           }
         }
-        if (!opened) {
+        if (!opened && !closed) {
           res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' })
           opened = true
         }
-        if (e.type === 'completed') usage = engineUsage(e.result.usage, e.result.model)
-        if (closed) break
-        if (!res.write(JSON.stringify(e) + '\n')) await new Promise((r) => res.once('drain', r))
+        if (e.type === 'completed') {
+          usage = engineUsage(e.result.usage, e.result.model)
+          result = e.result
+        }
+        // Nobody's there: stop paying for it, unless it's to be saved.
+        if (run.stopped || (closed && !save)) break
+        if (!closed && !res.write(JSON.stringify(e) + '\n')) await drained(res)
       }
     } catch (e) {
       // Before the first event: Anthropic's error (status, message) in its own shape, as the proxy route does.
@@ -799,6 +861,14 @@ export class EngineRoutes {
         pagesSent: d.rulebook.pageCount,
         ...retrieval,
       })
+      // After the reply: a slow or missing database never delays an answer. The device has it too, and sends it if this fails.
+      if (save && result?.answer && !run.stopped) {
+        const turn = { id: save.id, session: save.session.id, asked: save.asked, question: b.question, answer: result.answer, rawText: result.rawText, books: refs.map((r) => r.id), model: result.model, usage: result.usage }
+        await this.deps.saveAnswer!(client, { games: save.game ? [save.game] : [], sessions: [save.session], turns: [turn] }).catch((e: unknown) =>
+          this.deps.log({ event: 'answer_save_failed', client, error: String((e as Error).message ?? e).slice(0, 300) }),
+        )
+      }
+      if (runKey && this.saving.get(runKey) === run) this.saving.delete(runKey)
     }
   }
 }
