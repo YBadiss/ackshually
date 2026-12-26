@@ -36,6 +36,12 @@ Decomposition of '(bounds|position)' was requested on layer \(delegate UIViewInP
 CVPixelBufferCreate returned err -6680\. width [0-9]+, height [0-9]+, pixel format RGBA   # see the note above
 glassEffect\(\) tried to update multiple times per frame   # SwiftUI's toolbar glass on an interactive pop (edge swipe back) when the two screens' trailing bar items differ; a bare SwiftUI app with a NavigationStack, toolbar buttons and an edge swipe logs it too (2026-11-28)
 
+# --- iOS 26 only (2026-12-26, iOS 26.0 simulator; none of these on iOS 27.2) ---
+nw_protocol_socket_set_no_wake_from_sleep .*SO_NOWAKEFROMSLEEP failed   # Network framework, on each connection; a bare SwiftUI app with one URLSession request logs it too
+Result accumulator timeout: [0-9.]+, exceeded   # the keyboard's suggestions (TextInputUI) while typing; a bare SwiftUI app with a TextField logs it too
+updateVisibleMenuWithBlock:\] while no context menu is visible   # UIKit, when a toolbar Menu closes as its screen updates; a bare SwiftUI app with a toolbar Menu logs it too
+UIColor created with component values far outside the expected range   # UIKit's own animation thread overshooting a colour: the stack (UIColorBreakForOutOfRangeColorComponents) is all UIKit and QuartzCore; our colours are made on the main thread
+
 # --- Xcode's Thread Performance Checker (only when the app runs from Xcode; hidden from Xcode's console) ---
 # Main-thread I/O from our own code (NSFileManager calls in the import path) is NOT listed: it is a bug to fix.
 "antipattern trigger":"dlopen"   # frameworks loading at launch, not a call of ours
