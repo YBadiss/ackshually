@@ -6,11 +6,14 @@ public struct RulebookSource: Sendable {
     public var title: String
     public var role: BookRole
     public var pdf: Data
+    /// The book's id (`BookFile.fingerprint`), when these bytes may be the server's OCR'd copy. nil: the bytes' own hash.
+    public var id: String?
 
-    public init(title: String, role: BookRole, pdf: Data) {
+    public init(title: String, role: BookRole, pdf: Data, id: String? = nil) {
         self.title = title
         self.role = role
         self.pdf = pdf
+        self.id = id
     }
 }
 

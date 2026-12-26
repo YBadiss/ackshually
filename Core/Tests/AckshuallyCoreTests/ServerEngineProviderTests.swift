@@ -9,6 +9,8 @@ final class EngineStubAPI: URLProtocol {
     nonisolated(unsafe) static var ndjson = ""
     /// `GET /v1/rulebooks/<id>`'s "ocr" object (JSON), nil for an older server that doesn't send one.
     nonisolated(unsafe) static var ocr: String? = #"{"state":"reading","pages":8,"done":3}"#
+    /// The books the server has under this id, with `copy` as their text (another account's).
+    nonisolated(unsafe) static var knowsCopyOf = Set<String>()
     nonisolated(unsafe) static var copy = Data("%PDF-copy".utf8)
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -36,6 +38,11 @@ final class EngineStubAPI: URLProtocol {
             reply(Self.uploaded.contains(String(p.dropFirst("/v1/rulebooks/".count))) ? 200 : 404, "")
         case ("PUT", "/v1/rulebooks"):
             let id = ServerEngineProvider.books(for: AnswerRequest(pdf: body, documentTitle: "", question: "")).first!.id
+            Self.uploaded.insert(id)
+            reply(200, #"{"id":"\#(id)","pages":4}"#)
+        case ("PUT", let p) where p.hasPrefix("/v1/rulebooks/"):
+            let id = String(p.dropFirst("/v1/rulebooks/".count))
+            guard body == Self.copy, Self.knowsCopyOf.contains(id) else { return reply(409, #"{"type":"error","error":{"type":"invalid_request_error","message":"x","code":"other_book"}}"#) }
             Self.uploaded.insert(id)
             reply(200, #"{"id":"\#(id)","pages":4}"#)
         case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/pdf"):
@@ -127,6 +134,28 @@ final class ServerEngineProviderTests: XCTestCase {
         EngineStubAPI.seen = []
         for try await _ in provider.answer(request) {}
         XCTAssertEqual(EngineStubAPI.seen.map(\.method), ["POST"])
+    }
+
+    /// The device has the server's OCR'd copy of a book: it stays the same book. A server that has lost the original
+    /// takes the copy as a book of its own, and the question still gets its answer.
+    func testAnOCRdCopyIsSentUnderItsBooksID() async throws {
+        let id = String(repeating: "a", count: 64)
+        let own = RulebookServer.id(of: EngineStubAPI.copy)
+        let c = URLSessionConfiguration.ephemeral
+        c.protocolClasses = [EngineStubAPI.self]
+        let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://server.test")!, token: "ack_test"),
+                                            session: URLSession(configuration: c))
+        var request = AnswerRequest(pdf: EngineStubAPI.copy, documentTitle: "Root", question: "Draw?")
+        request.sources = [RulebookSource(title: "Root", role: .core, pdf: EngineStubAPI.copy, id: id)]
+        EngineStubAPI.ndjson = Self.lines.joined(separator: "\n") + "\n"
+        for (known, uploaded) in [(Set([id]), Set([id])), ([], [own])] {
+            EngineStubAPI.uploaded = []
+            EngineStubAPI.seen = []
+            EngineStubAPI.knowsCopyOf = known
+            for try await _ in provider.answer(request) {}
+            XCTAssertEqual(EngineStubAPI.uploaded, uploaded)
+            XCTAssertEqual(EngineStubAPI.seen.last?.path, "/v1/answer")
+        }
     }
 
     /// A viewer opening a book uploads it for its OCR progress while its first answer may be uploading it too: one

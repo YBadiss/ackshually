@@ -47,7 +47,7 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     var uploads: Int { state.withLock { $0.uploads } }
     var forgotten: [String] { state.withLock { $0.forgotten } }
 
-    func upload(_ pdf: Data) async throws -> String? { state.withLock { $0.uploads += 1 }; return uploadLanguage }
+    func upload(_ pdf: Data, id: String) async throws -> String? { state.withLock { $0.uploads += 1 }; return uploadLanguage }
 
     func status(id: String) async throws -> ServerOCRStatus? {
         state.withLock { s in

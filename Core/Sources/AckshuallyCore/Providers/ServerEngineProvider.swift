@@ -37,7 +37,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
         self.session = session
     }
 
-    /// A book as the server knows it: sha256 of its bytes, title and role.
+    /// A book as the server knows it: its id, title and role.
     struct Book {
         var id: String
         var source: RulebookSource
@@ -45,20 +45,22 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
 
     static func books(for r: AnswerRequest) -> [Book] {
         let sources = r.sources ?? [RulebookSource(title: r.contents?.parts.first?.title ?? r.documentTitle, role: .core, pdf: r.pdf)]
-        return sources.map { Book(id: RulebookServer.id(of: $0.pdf), source: $0) }
+        return sources.map { Book(id: $0.id ?? RulebookServer.id(of: $0.pdf), source: $0) }
     }
 
     // MARK: Request
 
     /// The books by id and the game: how the server knows the set (its joined document, index and glossary).
-    static func setFields(for r: AnswerRequest) -> [String: Any] {
-        ["books": books(for: r).map { ["id": $0.id, "title": $0.source.title, "role": $0.source.role.rawValue] },
+    static func setFields(for r: AnswerRequest, books: [Book]? = nil) -> [String: Any] {
+        ["books": (books ?? Self.books(for: r)).map { ["id": $0.id, "title": $0.source.title, "role": $0.source.role.rawValue] },
          "gameTitle": r.contents?.gameTitle ?? r.documentTitle]
     }
 
     /// The `/v1/answer` body: the books by id, the game, the question and the conversation so far.
-    public func requestBody(for r: AnswerRequest) -> Data {
-        var body: [String: Any] = Self.setFields(for: r).merging([
+    public func requestBody(for r: AnswerRequest) -> Data { requestBody(for: r, books: Self.books(for: r)) }
+
+    func requestBody(for r: AnswerRequest, books: [Book]) -> Data {
+        var body: [String: Any] = Self.setFields(for: r, books: books).merging([
             "notInPlay": r.contents?.notInPlay ?? [],
             "question": r.question,
             "model": config.model,
@@ -133,14 +135,24 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             // The server doesn't have (or no longer has) a book: send what's missing, then ask again, once.
             guard status == 404, error.errorType == "not_found_error", attempt == 0 else { throw error }
             attempt += 1
-            try await upload(Self.books(for: r))
+            req.httpBody = requestBody(for: r, books: try await upload(Self.books(for: r)))
         }
     }
 
-    /// Sends the books the server doesn't have (it checks by sha256 first, so an unchanged book is never resent).
-    func upload(_ books: [Book]) async throws {
+    /// Sends the books the server doesn't have (it checks by id first, so an unchanged book is never resent). Returns them
+    /// as the server knows them now: a copy whose original it has lost is a book of its own for this question.
+    func upload(_ books: [Book]) async throws -> [Book] {
         let server = RulebookServer(baseURL: config.baseURL, auth: config.auth, timeout: config.requestTimeout, session: session)
-        for b in books { try await server.upload(b.source.pdf) }
+        var known = books
+        for (i, b) in books.enumerated() {
+            do {
+                try await server.upload(b.source.pdf, id: b.id)
+            } catch let e as ClaudeAPIError where e.status == 409 {
+                known[i].id = RulebookServer.id(of: b.source.pdf)
+                try await server.upload(b.source.pdf)
+            }
+        }
+        return known
     }
 }
 

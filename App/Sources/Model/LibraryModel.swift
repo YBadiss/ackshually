@@ -148,7 +148,7 @@ final class LibraryModel {
         guard !rb.isSample else { return }
         let inLibrary: Bool = if case .session? = v.route { true } else { false }
         let books = zip(rb.fileNames, rb.sources).map { BookPreparationModel.Book(fileName: inLibrary ? $0 : nil, pdf: $1.pdf) }
-        for b in books { if let name = b.fileName { serverIDs[name] = RulebookServer.id(of: b.pdf) } }
+        for b in books { if let name = b.fileName { serverIDs[name] = BookFile.serverID(fileName: name, pdf: b.pdf) } }
         v.preparation.start(books, onLanguage: { [weak self] in self?.recordLanguage($0, $1) }) { [weak self] name, data in
             self?.keepCopy(name, data)
         }
@@ -176,12 +176,12 @@ final class LibraryModel {
                 // Read and hashed off the main thread: a rulebook can be tens of MB.
                 guard let (data, id) = await Task.detached(priority: .utility, operation: { () -> (Data, String)? in
                     guard let data = try? Data(contentsOf: storage.url(for: name)) else { return nil }
-                    return (data, RulebookServer.id(of: data))
+                    return (data, BookFile.serverID(fileName: name, pdf: data))
                 }).value else { continue }
                 self?.serverIDs[name] = id
                 var status = try? await preparation.status(id: id)
                 if status == nil {
-                    try? await preparation.upload(data)
+                    try? await preparation.upload(data, id: id)
                     status = try? await preparation.status(id: id)
                 }
                 if let language = status?.language { self?.recordLanguage(name, language) }
@@ -224,7 +224,7 @@ final class LibraryModel {
     private func keepCopy(_ name: String, _ data: Data) {
         guard index.game(containing: name) != nil else { return }
         storage.replace(fileName: name, with: data)
-        serverIDs[name] = RulebookServer.id(of: data)
+        serverIDs[name] = BookFile.serverID(fileName: name, pdf: data)
     }
 
     /// Picked, shared or scanned PDFs go to the server as soon as they're copied in (#56): it checks their pages and
@@ -238,10 +238,11 @@ final class LibraryModel {
                 guard self?.isImported(name) == true, let file = self?.current(name),
                       let data = await Task.detached(priority: .utility, operation: { try? Data(contentsOf: storage.url(for: file)) }).value
                 else { continue }
-                self?.noteServerID(RulebookServer.id(of: data), name)
+                let id = BookFile.serverID(fileName: file, pdf: data)
+                self?.noteServerID(id, name)
                 // Its language, for the review's rows (a scan's comes later, once OCR has read it). From the upload's
                 // reply, not a status check: asking for the status would count as opening the book.
-                if let language = try? await preparation.upload(data) { self?.recordLanguage(name, language) }
+                if let language = try? await preparation.upload(data, id: id) { self?.recordLanguage(name, language) }
                 // Cancelled or skipped while it was going up: forgotten again.
                 if self?.isImported(name) == false { self?.forgetOnServer([self?.current(name) ?? name]) }
             }
@@ -664,7 +665,7 @@ final class LibraryModel {
         let storage = storage, preparation = preparation
         let ids: [String: String] = await Task.detached(priority: .userInitiated) {
             Dictionary(uniqueKeysWithValues: scans.compactMap { name in
-                (try? Data(contentsOf: storage.url(for: name))).map { (name, RulebookServer.id(of: $0)) }
+                (try? Data(contentsOf: storage.url(for: name))).map { (name, BookFile.serverID(fileName: name, pdf: $0)) }
             })
         }.value
         var waiting = Set(ids.keys)

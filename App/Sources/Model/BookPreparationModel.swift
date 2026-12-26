@@ -47,9 +47,9 @@ final class BookPreparationModel {
         let preparation = preparation
         let interval = interval
         task = Task { [weak self] in
-            var pending = books.map { (book: $0, id: RulebookServer.id(of: $0.pdf)) }
+            var pending = books.map { (book: $0, id: BookFile.serverID(fileName: $0.fileName, pdf: $0.pdf)) }
             for b in pending {
-                do { try await preparation.upload(b.book.pdf) } catch { await MainActor.run { onFinish?() }; return }
+                do { try await preparation.upload(b.book.pdf, id: b.id) } catch { await MainActor.run { onFinish?() }; return }
             }
             while !pending.isEmpty, !Task.isCancelled {
                 var done = 0, total = 0, waiting = true

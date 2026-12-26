@@ -168,6 +168,7 @@ These routes use the same session token, per-minute limit and daily spend cap as
 |---|---|
 | `HEAD /v1/rulebooks/<sha256>` | 200 if the server has that PDF, else 404: upload only what's missing; `x-rulebook-language` when the book's language is known |
 | `PUT /v1/rulebooks` | body: the PDF (≤ `MAX_PDF_MB`, 150) → `{"id": sha256, "pages": n, "ocr", "language"}`; a big one is kept shrunk under the same id (below) |
+| `PUT /v1/rulebooks/<sha256>` | the same, for a device that only has the server's copy of a book (after OCR): kept under the book's own id when the bytes are that copy or the caller has the book already, else `409` (`other_book`) |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |

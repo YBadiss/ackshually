@@ -223,7 +223,7 @@ enum Library {
         var sources: [RulebookSource] = []
         for b in books {
             guard let d = try? Data(contentsOf: url(b.fileName)) else { return nil }
-            sources.append(RulebookSource(title: b.title, role: b.role, pdf: d))
+            sources.append(RulebookSource(title: b.title, role: b.role, pdf: d, id: BookFile.fingerprint(of: b.fileName)))
         }
         guard sources.count > 1 else {
             guard let doc = PDFDocument(data: sources[0].pdf) else { return nil }
