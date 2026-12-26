@@ -1,5 +1,8 @@
 # Follow-ups append their pages: the prompt-cache prefix stays put
 
+Superseded in part by [2026-12-06-whole-books-cached](2026-12-06-whole-books-cached.md): sets of books up to 90,000
+tokens go whole; the not-covered retry no longer starts with the whole PDF.
+
 **Decision:** A conversation sent as excerpts is laid out append-only. Each turn's question comes after the pages
 that turn added; a page goes with the first turn that needed it and is never sent again. A follow-up repeats the
 previous request byte for byte and only appends the previous answer, then its question with its new pages. The

@@ -1,5 +1,8 @@
 # Answers through a rulebook index; books kept on disk
 
+Superseded in part by [2026-12-06-whole-books-cached](2026-12-06-whole-books-cached.md): sets of books up to 90,000
+tokens no longer go through the router.
+
 **Decision:** Each book gets a rule index once, after upload and OCR: Haiku reads the PDF (page images included) and
 writes each page's topics and what its pictures show. Each set of books gets a table-talk glossary written by Sonnet
 from its own knowledge of the game. When several books are in play, a Haiku router reads the index and glossary and

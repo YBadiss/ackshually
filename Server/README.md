@@ -124,9 +124,11 @@ a call) and writes, for each page, its topics and what its pictures show that th
 on a set of books starts a table-talk glossary for that set (Sonnet, from what it knows of the game: "rats" → Lord of
 the Hundreds), kept on disk. When every book in play has an index, `/v1/answer` goes through it: one book that fits whole still
 goes as the PDF (`INDEX_WHOLE_TEXT=1` sends its text instead: faster, but see the report's accuracy section);
-several books send the pages a Haiku router picks from the index and glossary, plus BM25's best two, as text with
-the figure notes; a `not_covered` answer is asked again with the PDF
-(the whole book, or a 12-page excerpt when the set is too big to send). Until then, answers go as before. Index,
+several books whose text is at most `INDEX_WHOLE_TOKENS` (90,000; 0 turns it off) go whole, as one cached block of text
+with the figure notes, and a `not_covered` answer is asked again with 6 pages as PDF (their pictures); larger sets send
+the pages a Haiku router picks from the index and glossary, plus BM25's best two, as text, and a `not_covered` answer is
+asked again with up to 28 pages of text, then the PDF (the whole book, or a 12-page excerpt when the set is too big to
+send). See [the decision](../docs/decisions/2026-12-06-whole-books-cached.md). Until then, answers go as before. Index,
 glossary and router calls count against the daily caps (`server:index` for the builds; the router on the client's
 own row).
 

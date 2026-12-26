@@ -3,12 +3,12 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, write
 import { join, relative, resolve } from 'node:path'
 import type { Answer, Turn } from './answer/contract.ts'
 import { costUSD, flatCostUSD, parsePrice } from './answer/pricing.ts'
-import { type AnswerRequest, ClaudeProvider, defaultConfig } from './answer/provider.ts'
+import { type AnswerRequest, ClaudeProvider, defaultConfig, type EscalationTrigger } from './answer/provider.ts'
 import type { AnswerEvent, AnswerResult, TokenUsage } from './answer/stream.ts'
 import { type BookRole, joinRulebooks, type JoinedRulebook } from './books/contents.ts'
 import { matcherHighlighter, withHighlights } from './highlights.ts'
 import { type BookIndex, bookIndexVersion, buildBookIndex } from './index/bookIndex.ts'
-import { claudeJSON } from './index/claudeJSON.ts'
+import { judgeTurns } from './convJudge.ts'
 import { buildGlossary, GameIndex, glossaryVersion } from './index/gameIndex.ts'
 import { defaultIndexOptions, type IndexAnswerOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
 import { RulebookIndex } from './retrieval/rulebook.ts'
@@ -51,6 +51,9 @@ export interface AnswererOptions {
   /** `--base-url`, `--price IN,CACHED,OUT` (an OpenAI-compatible provider). */
   baseURL?: string
   price?: string
+  /** `--escalate-to M [--escalate-on not_covered,quote]`: `model` answers first, M takes over. */
+  escalateTo?: string
+  escalateOn?: string
 }
 
 /** Index options an answerer needs (the OpenAI-compatible path reads text only: no PDF, no PDF retry). */
@@ -62,8 +65,9 @@ export const answererIndexOptions: Record<string, Partial<IndexAnswerOptions>> =
  *  pages it picks from `r.index`) to its API and stream back `AnswerEvent`s (see `answer/stream.ts`). */
 export const answerers: Record<string, (o: AnswererOptions) => Answerer> = {
   anthropic: (o) => {
-    const p = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: o.key }, { model: o.model, effort: o.effort, requestTimeout: 120 }))
-    return { name: `anthropic ${o.model} (${o.effort})`, answer: (r) => p.answer(r) }
+    const escalation = o.escalateTo ? { model: o.escalateTo, on: (o.escalateOn ?? 'not_covered,quote').split(',') as EscalationTrigger[] } : null
+    const p = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: o.key }, { model: o.model, effort: o.effort, requestTimeout: 120, escalation }))
+    return { name: `anthropic ${o.model} (${o.effort})${escalation ? ` → ${escalation.model} on ${escalation.on.join('/')}` : ''}`, answer: (r) => p.answer(r) }
   },
   // An OpenAI-compatible endpoint (docs/open-weights-report.md): OPENAI_COMPAT_API_KEY, --base-url, --price. The
   // page router stays Claude Haiku (ANTHROPIC_API_KEY), as in `engine run --provider openai`.
@@ -117,7 +121,7 @@ export interface ConvQuestion {
   lang?: string
   tags?: string[]
 }
-interface Game {
+export interface Game {
   id: string
   name: string
   books: BookSpec[]
@@ -155,7 +159,7 @@ interface Doc {
 
 const sha = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex')
 
-async function loadDoc(root: string, key: string | null, g: Game): Promise<Doc> {
+export async function loadDoc(root: string, key: string | null, g: Game): Promise<Doc> {
   const pdfs = g.books.map((b) => new Uint8Array(readFileSync(join(root, b.pdf))))
   const joined = (await joinRulebooks(g.books.map((b, i) => ({ title: b.title, role: b.role, pdf: pdfs[i]! })), g.name))!
   const rulebook = await RulebookIndex.open(joined.pdf)
@@ -184,6 +188,8 @@ async function loadDoc(root: string, key: string | null, g: Game): Promise<Doc> 
   const gfile = join(cache, `game-glossary-v${glossaryVersion}-${gkey.slice(0, 16)}.json`)
   let entries
   if (existsSync(gfile)) entries = JSON.parse(readFileSync(gfile, 'utf8')).entries
+  // One book goes whole: no router, nothing to expand.
+  else if (g.books.length === 1) entries = []
   else {
     if (!c) throw new Error(`${g.name}: no glossary cached (${gfile}) and no API key to build one`)
     const gl = await buildGlossary(c, g.name, bare.outline())
@@ -239,13 +245,18 @@ export interface TurnRecord {
   recallTurn?: boolean
   recallRequest?: boolean
   fellBack?: boolean
+  /** The retry reached the whole PDF (the expensive one). */
+  wholePDF?: boolean
   fallbackAfter?: number
   /** Escalations to another model (the tier), with why. */
   escalations?: { from: string; to: string; reason: string; afterSeconds: number }[]
+  /** The retries taken (wider_text, whole_pdf, escalate…), and each request's model and cost. */
+  fallbacks?: string[]
+  attempts?: { model: string; kind: string; dropped: string | null; costUSD: number | null }[]
   highlights: { page: number; quote: string | null; outcome: string }[]
   quotesMatched: number
   quotesTotal: number
-  judge?: { label: string; reason: string; model: string; costUSD: number | null }
+  judge?: { label: string; reason: string; model: string }
   hand?: { label: string; note: string }
 }
 
@@ -275,7 +286,7 @@ async function askTurn(a: Answerer, d: Doc, q: ConvQuestion, conv: string, turn:
   const highlighter = matcherHighlighter(d.rulebook.matcher)
   const t0 = performance.now()
   const t = (): number => (performance.now() - t0) / 1000
-  let result: (AnswerResult & { costUSD?: number; escalations?: TurnRecord['escalations'] }) | null = null
+  let result: (AnswerResult & { costUSD?: number }) | null = null
   try {
     const events = a.answer({ pdf: d.joined.pdf, documentTitle: c.gameTitle, question: q.question, history, pageSelection, rulebook: d.rulebook, contents: c.needsPromptNote ? c : null, index: d.index, answerLanguage })
     for await (const e of withHighlights(events, highlighter)) {
@@ -291,7 +302,7 @@ async function askTurn(a: Answerer, d: Doc, q: ConvQuestion, conv: string, turn:
     rec.status = 'api_error'
     rec.error = String(e).slice(0, 500)
   }
-  const r = result as (AnswerResult & { costUSD?: number; escalations?: TurnRecord['escalations'] }) | null
+  const r = result as (AnswerResult & { costUSD?: number }) | null
   if (r) {
     rec.model = r.model
     rec.usage = r.usage
@@ -301,14 +312,18 @@ async function askTurn(a: Answerer, d: Doc, q: ConvQuestion, conv: string, turn:
       rec.status = 'invalid_output'
       rec.error = r.parseError ?? 'no answer'
     }
-    rec.answerCostUSD = r.costUSD ?? costUSD(r.model, r.usage) ?? undefined
-    if (r.escalations?.length) rec.escalations = r.escalations
     const ri = r.retrieval
+    // Several requests (an escalation, a retry): each priced at its own model.
+    rec.answerCostUSD = r.costUSD ?? (ri?.attempts?.length ? ri.attempts.reduce((n, a) => n + (costUSD(a.model, a.usage) ?? 0), 0) : costUSD(r.model, r.usage)) ?? undefined
+    if (ri?.escalations?.length) rec.escalations = ri.escalations
+    if (ri?.fallbacks?.length) rec.fallbacks = ri.fallbacks
+    if (ri?.attempts?.length) rec.attempts = ri.attempts.map((a) => ({ model: a.model, kind: a.kind, dropped: a.dropped, costUSD: costUSD(a.model, a.usage) }))
     if (ri) {
       rec.strategy = ri.strategy
       rec.pages = ri.selection.pages
       rec.seen = ri.seenPages ?? ri.selection.pages
       rec.fellBack = ri.fallbackAfterSeconds !== null
+      rec.wholePDF = ri.fallbacks?.includes('whole_pdf') ?? false
       rec.fallbackAfter = ri.fallbackAfterSeconds ?? undefined
       if (ri.route) {
         rec.routed = ri.route.pages
@@ -349,7 +364,14 @@ export async function convEval(root: string, args: string[]): Promise<void> {
   }
   const cmd = args[0]
   const questionsFile = resolve(root, 'evals', option('--questions') ?? 'questions/root-followups.json')
-  const set = JSON.parse(readFileSync(questionsFile, 'utf8')) as { games: Game[] }
+  const set = JSON.parse(readFileSync(questionsFile, 'utf8')) as { games: (Game & { pdf?: string })[] }
+  // A one-PDF game (m1.json) is one core book.
+  for (const g of set.games) {
+    g.books ??= [{ id: g.id, title: g.name, role: 'core', pdf: g.pdf! }]
+    for (const q of g.questions as (ConvQuestion & { expected_pages?: number[] })[]) {
+      q.expected_book_pages ??= q.expected_pages?.map((page) => ({ book: g.books[0]!.id, page }))
+    }
+  }
 
   if (cmd === 'check') {
     let bad = 0
@@ -413,7 +435,7 @@ export async function convEval(root: string, args: string[]): Promise<void> {
   const answererName = option('--answerer') ?? 'anthropic'
   const make = answerers[answererName]
   if (!make) throw new Error(`unknown answerer ${answererName} (${Object.keys(answerers).join(', ')})`)
-  const answerer = make({ key, model, effort, baseURL: option('--base-url'), price: option('--price') })
+  const answerer = make({ key, model, effort, baseURL: option('--base-url'), price: option('--price'), escalateTo: option('--escalate-to'), escalateOn: option('--escalate-on') })
   // The owner's app is in French: answers in French, as production writes them. `--answer-language none`: no rule.
   const lang = option('--answer-language') ?? 'fr'
   const answerLanguage = lang === 'none' ? null : lang
@@ -429,8 +451,11 @@ export async function convEval(root: string, args: string[]): Promise<void> {
     `engine: TypeScript (Engine/, conv-eval)\nanswerer: ${answerer.name}\nmodel: ${model}\neffort: ${effort}\nanswer language: ${answerLanguage ?? '(none)'}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: index ${JSON.stringify(indexOptions)}\nhistory: keptHistory (10, step 5)\n`,
   )
   const jsonl = join(outDir, 'turns.jsonl')
-  const done = new Set(existsSync(jsonl) ? readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map((l) => (JSON.parse(l) as TurnRecord).id) : [])
-  const prior = existsSync(jsonl) ? readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as TurnRecord) : []
+  // A resumed run keeps its answered turns and asks the failed ones again (and what followed them).
+  const recorded = existsSync(jsonl) ? readFileSync(jsonl, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as TurnRecord) : []
+  const prior = recorded.filter((r) => r.status !== 'api_error' && !recorded.some((x) => x.conversation === r.conversation && x.status === 'api_error' && x.turn < r.turn))
+  if (prior.length < recorded.length) writeFileSync(jsonl, prior.map((r) => JSON.stringify(r) + '\n').join(''))
+  const done = new Set(prior.map((r) => r.id))
   let spent = prior.reduce((n, r) => n + (r.costUSD ?? 0), 0)
   const docs = new Map<string, Doc>()
   for (const conv of conversations(set)) {
@@ -459,80 +484,33 @@ export async function convEval(root: string, args: string[]): Promise<void> {
       history.push({ question: q.question, answer: rec.answer ?? null, rawAssistantText: rec.rawText ?? '' })
       const u = rec.usage
       console.error(
-        `${q.id} [${rec.historyTurns}h] ${rec.status} ${rec.answer?.confidence ?? ''} step1 ${f(rec.tFirstStep)} total ${f(rec.tTotal)} pages ${JSON.stringify(rec.pages ?? [])} recall ${rec.recallRequest ?? '-'}${rec.fellBack ? ' FELL BACK' : ''}${rec.escalations?.length ? ` ESCALATED(${rec.escalations.map((e) => e.reason).join(',')})` : ''} quotes ${rec.quotesMatched}/${rec.quotesTotal} read ${u?.cacheReadInputTokens ?? 0} write ${u?.cacheCreationInputTokens ?? 0} in ${u?.inputTokens ?? 0} $${(rec.costUSD ?? 0).toFixed(4)} (run $${spent.toFixed(3)})${rec.error ? ` err=${rec.error.slice(0, 200)}` : ''}`,
+        `${q.id} [${rec.historyTurns}h] ${rec.status} ${rec.answer?.confidence ?? ''} step1 ${f(rec.tFirstStep)} total ${f(rec.tTotal)} pages ${rec.strategy === 'whole_text' ? 'all' : JSON.stringify(rec.pages ?? [])} recall ${rec.recallRequest ?? '-'}${rec.fellBack ? ` FELL BACK(${(rec.fallbacks ?? []).join('→')})` : ''}${rec.escalations?.length ? ` ESCALATED(${rec.escalations.map((e) => e.reason).join(',')})` : ''} quotes ${rec.quotesMatched}/${rec.quotesTotal} read ${u?.cacheReadInputTokens ?? 0} write ${u?.cacheCreationInputTokens ?? 0} in ${u?.inputTokens ?? 0} $${(rec.costUSD ?? 0).toFixed(4)} (run $${spent.toFixed(3)})${rec.error ? ` err=${rec.error.slice(0, 200)}` : ''}`,
       )
+      // An API failure (credit, outage) would be asked of every later turn, with a hole in its history: stop here.
+      if (rec.status === 'api_error') {
+        console.error('⛔ API error: stopping (run again with the same --out to resume)')
+        process.exitCode = 1
+        console.log(outDir)
+        return
+      }
     }
   }
   console.error(`run total $${spent.toFixed(3)}`)
   console.log(outDir)
 }
 
-// MARK: Judge (with the conversation)
-
-const judgeSchema = {
-  type: 'object',
-  properties: { label: { type: 'string', enum: ['correct', 'partially_correct', 'incorrect'] }, reason: { type: 'string' } },
-  required: ['label', 'reason'],
-  additionalProperties: false,
-}
+// MARK: Judge (convJudge.ts)
 
 async function judgeRun(root: string, dir: string, model: string, set: { games: Game[] }): Promise<void> {
   const key = process.env.ANTHROPIC_API_KEY
   if (!key) throw new Error('ANTHROPIC_API_KEY is not set')
   const file = join(dir, 'turns.jsonl')
   const recs = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as TurnRecord)
-  const convs = conversations(set)
-  const docs = new Map<string, Doc>()
-  let cost = 0
-  for (const rec of recs) {
-    if (rec.judge || !rec.answer) continue
-    const conv = convs.find((c) => c.turns.some((t) => t.id === rec.id))
-    if (!conv) continue
-    let d = docs.get(conv.game.id)
-    if (!d) docs.set(conv.game.id, (d = await loadDoc(root, key, conv.game)))
-    const c = d.joined.contents
-    const a = rec.answer
-    const earlier = recs.filter((r) => r.conversation === rec.conversation && r.turn < rec.turn).sort((x, y) => x.turn - y.turn)
-    const cited = [...new Set([...a.steps.flatMap((s) => s.evidence.map((e) => e.page)), ...rec.expectedPages])].filter((p) => p >= 1 && p <= d.rulebook.pageCount).sort((x, y) => x - y)
-    const pages = cited.map((p) => {
-      const ref = c.reference(p)
-      return `--- page ${p} (${ref.book ?? ''} p.${ref.page}) ---\n${d.rulebook.pageTexts[p - 1]!.slice(0, 6000)}`
-    })
-    const branches = a.branches.map((b) => `- if ${b.condition}: ${b.verdict}`).join('\n')
-    const prompt =
-      'You grade a board-game rules assistant. Compare its ruling with the expected ruling.\n' +
-      '"correct": same outcome for the situation asked (wording may differ; extra correct detail is fine).\n' +
-      '"partially_correct": right direction but misses or gets wrong an important condition/exception, or only gives the right answer as a branch.\n' +
-      '"incorrect": different outcome, or claims the rulebook says something it does not.\n' +
-      'Use the RULEBOOK PAGES below to check any extra claims (branches, examples, exceptions). A claim supported by those pages is fine even if the expected ruling does not mention it. Only treat a claim as invented if it is absent from or contradicts the pages (PDF text may be scrambled by layout; read generously).\n' +
-      'If the expected ruling says the rulebook does not cover it, a response that clearly says so (confidence not_covered or inferred, flagged as not stated) is correct.\n' +
-      'The question is a turn of a conversation at the table: read it with the earlier turns (who "I", "they", "it" are).\n' +
-      'The rulebooks and the answer may be in French; judge the meaning.\n\n' +
-      `Rulebooks in play: ${c.parts.map((p) => p.title).join(', ')}.\n` +
-      (earlier.length ? `Earlier in the conversation:\n${earlier.map((e) => `- Q: ${e.question}\n  A: ${e.answer?.verdict ?? '(no answer)'}`).join('\n')}\n` : '') +
-      `Question: ${rec.question}\nExpected ruling: ${rec.expectedVerdict}${rec.expectedConfidence ? ` (expected confidence: ${rec.expectedConfidence})` : ''}\n\n` +
-      `Assistant verdict: ${a.verdict}\nAssistant confidence: ${a.confidence}\n` +
-      (branches ? `Assistant branches:\n${branches}\n` : '') +
-      (a.assumptions.length ? `Assistant assumptions:\n${a.assumptions.map((x) => `- ${x}`).join('\n')}\n` : '') +
-      `Assistant reasoning steps:\n${a.steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')}\n\n` +
-      `RULEBOOK PAGES (text layer):\n${pages.join('\n') || '(none)'}`
-    try {
-      const r = await claudeJSON<{ label: string; reason: string }>(
-        { apiKey: key, baseURL: 'https://api.anthropic.com', anthropicVersion: '2026-10-21', timeoutMs: 120_000 },
-        { model, max_tokens: 4000, output_config: { effort: 'low', format: { type: 'json_schema', schema: judgeSchema } }, messages: [{ role: 'user', content: prompt }] },
-      )
-      const jc = costUSD(r.model, r.usage)
-      cost += jc ?? 0
-      rec.judge = { label: r.value.label, reason: r.value.reason, model: r.model, costUSD: jc }
-      console.error(`  ${rec.id}: ${rec.judge.label}`)
-    } catch (e) {
-      console.error(`  ${rec.id}: judge failed ${String(e).slice(0, 200)}`)
-    }
-  }
+  const cost = await judgeTurns(root, key, recs, set.games, model)
   writeFileSync(file, recs.map((r) => JSON.stringify(r)).join('\n') + '\n')
   writeFileSync(join(dir, 'report.md'), runReport(dir))
   console.error(`judge cost $${cost.toFixed(3)}`)
-  console.log(join(dir, 'report.md'))
+  for (const r of recs) if (r.judge && r.judge.label !== 'correct') console.log(`${r.id} ${r.judge.label}: "${r.answer?.verdict}": ${r.judge.reason}`)
 }
 
 // MARK: Report
@@ -577,6 +555,7 @@ export interface RunSummary {
   followCostMedian: number | null
   totalCost: number
   fallbacks: number
+  wholePDF: number
   escalated: number
   recall: number
   recallOf: number
@@ -607,6 +586,7 @@ export function summarize(recs: TurnRecord[]): RunSummary {
     followCostMedian: quantile(follow.map((r) => r.costUSD ?? 0), 0.5),
     totalCost: recs.reduce((n, r) => n + (r.costUSD ?? 0), 0),
     fallbacks: recs.filter((r) => r.fellBack).length,
+    wholePDF: recs.filter((r) => r.wholePDF).length,
     escalated: recs.filter((r) => r.escalations?.length).length,
     recall: recs.filter((r) => r.recallRequest).length,
     recallOf: recs.filter((r) => r.recallRequest !== undefined).length,
@@ -629,13 +609,13 @@ export function runReport(dir: string): string {
   md += `| Step 1 median / p90 | ${sec(s.step1Median)} / ${sec(s.step1P90)} |\n`
   md += `| Cost: first turn (mean) / follow-up (mean, median) | ${usd(s.firstCost)} / ${usd(s.followCost)}, ${usd(s.followCostMedian)} |\n`
   md += `| Total answer cost (router included, judge not) | ${usd(s.totalCost, 3)} |\n`
-  md += `| Fallbacks (not_covered retry) | ${s.fallbacks}/${s.turns} (${pct(s.fallbacks, s.turns)}) |\n`
+  md += `| Fallbacks (not_covered retry) / reaching the whole PDF | ${s.fallbacks}/${s.turns} (${pct(s.fallbacks, s.turns)}) / ${s.wholePDF} |\n`
   if (s.escalated) md += `| Escalated to the stronger model | ${s.escalated}/${s.turns} (${pct(s.escalated, s.turns)}) |\n`
   md += `| Quoted page in the request | ${s.recall}/${s.recallOf} |\n`
   md += `| Tokens: cache read / cache write / uncached input | ${s.cacheRead} / ${s.cacheWrite} / ${s.input} |\n\n`
   md += '| Turn | Hist | Judge | Hand | Conf | Pages (turn) | Quoted p. in request | Fell back | Esc. | Quotes | Step 1 | Read | Write | Cost |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
   for (const r of recs) {
-    md += `| ${r.id} | ${r.historyTurns} | ${r.judge?.label ?? '–'} | ${r.hand?.label ?? ''} | ${r.answer?.confidence ?? r.status} | ${(r.pages ?? []).join(',')} | ${r.recallRequest === undefined ? '–' : r.recallRequest ? '✓' : `✗ (${r.quotedPages.join(',')})`} | ${r.fellBack ? `yes @${f(r.fallbackAfter)}` : ''} | ${r.escalations?.map((e) => e.reason).join(', ') ?? ''} | ${r.quotesMatched}/${r.quotesTotal} | ${sec(r.tFirstStep)} | ${r.usage?.cacheReadInputTokens ?? 0} | ${r.usage?.cacheCreationInputTokens ?? 0} | ${usd(r.costUSD)} |\n`
+    md += `| ${r.id} | ${r.historyTurns} | ${r.judge?.label ?? '–'} | ${r.hand?.label ?? ''} | ${r.answer?.confidence ?? r.status} | ${(r.pages ?? []).join(',')} | ${r.recallRequest === undefined ? '–' : r.recallRequest ? '✓' : `✗ (${r.quotedPages.join(',')})`} | ${r.fellBack ? `${(r.fallbacks ?? []).filter((x) => x !== 'escalate').join('→')} @${f(r.fallbackAfter)}` : ''} | ${r.escalations?.map((e) => e.reason).join(', ') ?? ''} | ${r.quotesMatched}/${r.quotesTotal} | ${sec(r.tFirstStep)} | ${r.usage?.cacheReadInputTokens ?? 0} | ${r.usage?.cacheCreationInputTokens ?? 0} | ${usd(r.costUSD)} |\n`
   }
   const notes = recs.filter((r) => (r.judge && r.judge.label !== 'correct') || r.hand || r.error)
   if (notes.length) {
@@ -656,7 +636,7 @@ export function compareRuns(dirs: string[]): string {
     const recs = loadRun(d)
     const s = summarize(recs)
     const name = d.split('/').filter(Boolean).pop()
-    md += `| ${name} | ${s.correct}/${s.turns} +${s.partial} partial (${s.incorrect} wrong) | ${recs.some((r) => r.hand) ? `${s.handCorrect}/${s.turns} +${s.handPartial} (${s.handIncorrect} wrong)` : '–'} | ${s.allQuotesMatched}/${s.turns} | ${sec(s.step1Median)} / ${sec(s.step1P90)} | ${usd(s.firstCost)} | ${usd(s.followCost)} / ${usd(s.followCostMedian)} | ${s.fallbacks}/${s.turns} | ${s.escalated}/${s.turns} | ${usd(s.totalCost, 2)} |\n`
+    md += `| ${name} | ${s.correct}/${s.turns} +${s.partial} partial (${s.incorrect} wrong) | ${recs.some((r) => r.hand) ? `${s.handCorrect}/${s.turns} +${s.handPartial} (${s.handIncorrect} wrong)` : '–'} | ${s.allQuotesMatched}/${s.turns} | ${sec(s.step1Median)} / ${sec(s.step1P90)} | ${usd(s.firstCost)} | ${usd(s.followCost)} / ${usd(s.followCostMedian)} | ${s.fallbacks}/${s.turns} (${s.wholePDF} whole PDF) | ${s.escalated}/${s.turns} | ${usd(s.totalCost, 2)} |\n`
   }
   return md
 }
