@@ -23,6 +23,7 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
   let upstream: Server
   /** Paid calls to index a book. */
   let indexCalls = 0
+  let glossaryCalls = 0
   let dir: string
   let cable: Cable
   let direct: string
@@ -74,15 +75,19 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     upstream = createServer(async (req, res) => {
       let raw = ''
       for await (const c of req) raw += c
-      indexCalls++
-      const value = { pages: [1, 2].map((page) => ({ page, topics: [`topic ${page}`], figures: [] })) }
+      const body = JSON.parse(raw)
+      const glossary = 'glossary' in body.output_config.format.schema.properties
+      if (glossary) glossaryCalls++
+      else indexCalls++
+      const value = glossary ? { glossary: [{ says: ['stack'], means: 'deck' }] } : { pages: [1, 2].map((page) => ({ page, topics: [`topic ${page}`], figures: [] })) }
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ model: JSON.parse(raw).model, content: [{ type: 'text', text: JSON.stringify(value) }], usage: { input_tokens: 1, output_tokens: 1 } }))
+      res.end(JSON.stringify({ model: body.model, content: [{ type: 'text', text: JSON.stringify(value) }], usage: { input_tokens: 1, output_tokens: 1 } }))
     })
     await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
   })
   beforeEach(async () => {
     indexCalls = 0
+    glossaryCalls = 0
     dir = mkdtempSync(join(tmpdir(), 'ackshually-archive-'))
     direct = await db!.create()
     cable = await new Cable(direct).plug(direct)
@@ -100,16 +105,20 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
     await db!.stop()
   })
 
-  it('comes back when the disk loses it, without a second upload or index', async () => {
+  it('comes back when the disk loses it, without a second upload, index or glossary', async () => {
     assert.equal((await upload(me)).status, 200)
     assert.ok((await stored()).includes('.pdf'), 'saved before the reply')
     await allStored()
+    await until('the glossary stored', async () => {
+      const kept = (await query("SELECT bytes FROM file_chunks WHERE key LIKE '%.index.json'"))[0] as { bytes: Buffer } | undefined
+      return !!kept && 'glossary' in JSON.parse(kept.bytes.toString())
+    })
     await newDisk()
     assert.equal(await head(me), 200)
     assert.deepEqual((await http('GET', `/${id}/pdf`, me.token)).bytes, Buffer.from(pdf))
     assert.deepEqual(readdirSync(dir).filter((f) => f.startsWith(id)).sort(), ALL.map((x) => id + x))
     await new Promise((r) => setTimeout(r, 100))
-    assert.equal(indexCalls, 1)
+    assert.deepEqual([indexCalls, glossaryCalls], [1, 1])
   })
 
   it('is one copy for everyone, seen only by who uploaded it', async () => {
