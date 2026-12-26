@@ -29,6 +29,8 @@ const flatten = (content: unknown): string => {
     .join('\n\n')
 }
 
+const flattenThinking = (t: unknown): string => (typeof t === 'string' ? t : Array.isArray(t) ? (t as Block[]).map((b) => b.text ?? '').join('') : '')
+
 /** The Anthropic Messages body ClaudeProvider built → a chat-completions body. Prompt caching is automatic on
  *  these providers (prefix match), so `cache_control` is dropped; so are effort and Claude's fallbacks. */
 export function toChatCompletions(anthropicBody: string, model: string, extra: Record<string, unknown> = {}): string {
@@ -85,13 +87,14 @@ export class ChatCompletionsAnswerParser {
     const d = choice.delta as Record<string, unknown> | undefined
     const r = d?.reasoning_content ?? d?.reasoning
     if (typeof r === 'string') this.reasoningChars += r.length
-    if (typeof d?.content !== 'string' || d.content === '') return []
+    const content = this.visibleText(d?.content)
+    if (content === '') return []
     const events: AnswerEvent[] = []
     if (!this.sawText) {
       this.sawText = true
       events.push({ type: 'first_token' })
     }
-    return events.concat(this.json.feed(d.content))
+    return events.concat(this.json.feed(content))
   }
 
   finish(): AnswerEvent[] {
@@ -114,6 +117,18 @@ export class ChatCompletionsAnswerParser {
         },
       },
     ]
+  }
+
+  /** Mistral's reasoning models stream content as an array of `thinking` and `text` parts; everyone else a string. */
+  private visibleText(content: unknown): string {
+    if (typeof content === 'string') return content
+    if (!Array.isArray(content)) return ''
+    let text = ''
+    for (const part of content as Block[]) {
+      if (part.type === 'text') text += part.text ?? ''
+      else if (part.type === 'thinking') this.reasoningChars += flattenThinking(part.thinking).length
+    }
+    return text
   }
 
   private mergeUsage(u: Record<string, unknown>): void {

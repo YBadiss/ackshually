@@ -86,3 +86,15 @@ test('a truncated reply is a contract failure', () => {
   const [done] = p.finish()
   assert.ok(done?.type === 'completed' && done.result.answer === null && /finish_reason=length/.test(done.result.parseError ?? ''))
 })
+
+test('Mistral streams thinking and text as content parts: only the text is the answer', () => {
+  const p = new ChatCompletionsAnswerParser('mistral-5-nano')
+  const feed = (content: unknown) => p.consume(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}`)
+  assert.deepEqual(feed([{ type: 'thinking', thinking: [{ type: 'text', text: '{"verdict":"No"}' }] }]), [])
+  assert.equal(p.reasoningChars, 16)
+  const events = [...feed([{ type: 'text', text: '{"restated_question":"Q",' }]), ...feed('"verdict":"Yes."')]
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['first_token', 'restated_question', 'verdict'],
+  )
+})

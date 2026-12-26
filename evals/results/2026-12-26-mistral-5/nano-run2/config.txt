@@ -1,0 +1,10 @@
+engine: TypeScript (Engine/, PDFium)
+provider: OpenAI-compatible https://api.mistral.ai/v1
+price: {"input":0.105,"cachedInput":0.0125,"output":0.3}
+reasoning effort: low
+model: mistral-5-nano
+mode: json
+effort: low
+questions: questions/m1.json
+pages: whole book as text
+judge: (bench judge)
