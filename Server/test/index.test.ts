@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -95,6 +95,8 @@ describe('books on disk and the rule index', () => {
     return { app, base, auth, store, ask }
   }
 
+  const keptIndex = (): Record<string, unknown> => JSON.parse(readFileSync(join(dir, `${id}.index.json`), 'utf8'))
+
   const until = async (cond: () => boolean): Promise<void> => {
     for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 25))
     assert.ok(cond(), 'timed out')
@@ -106,7 +108,10 @@ describe('books on disk and the rule index', () => {
     await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: fixture })
     assert.ok(existsSync(join(dir, `${id}.pdf`)), 'kept on disk')
     await until(() => existsSync(join(dir, `${id}.index.json`)))
-    assert.equal(bodies.filter((b) => !b.stream).length, 1, 'one index call')
+    // The glossary comes right after the index, from the book alone, and is kept with it.
+    await until(() => 'glossary' in keptIndex())
+    assert.equal(bodies.length, 2, 'one index call, one glossary call')
+    assert.ok(bodies[1]!.messages[0].content.includes('p1: topic 1'))
 
     const first = await s.ask()
     assert.equal(first.status, 200)
@@ -115,8 +120,6 @@ describe('books on disk and the rule index', () => {
     assert.ok(answer.messages[0].content.some((c: { type: string }) => c.type === 'document'), 'one book: the PDF')
     const row = s.store.db.prepare(`SELECT detail FROM engine_events WHERE event = 'answer'`).get() as { detail: string }
     assert.equal(JSON.parse(row.detail).strategy, 'whole_pdf')
-    // The glossary is built once for the set, in the background, and kept.
-    await until(() => bodies.some((b) => !b.stream && 'glossary' in b.output_config.format.schema.properties))
     s.app.close()
   })
 
@@ -130,7 +133,20 @@ describe('books on disk and the rule index', () => {
     s.app.close()
   })
 
-  it("gives the set's glossary terms for voice input, without a model call", async () => {
+  it('a book indexed before glossaries were kept with it gets one, and keeps its index', async () => {
+    const { glossary, ...before } = keptIndex()
+    assert.ok(glossary)
+    writeFileSync(join(dir, `${id}.index.json`), JSON.stringify(before))
+    const s = await start()
+    bodies = []
+    assert.equal((await s.ask()).status, 200)
+    await until(() => 'glossary' in keptIndex())
+    assert.equal(bodies.filter((b) => !b.stream).length, 1, 'the glossary only')
+    assert.deepEqual(keptIndex().index, before.index)
+    s.app.close()
+  })
+
+  it("gives the books' glossary terms for voice input, without a model call", async () => {
     const s = await start()
     bodies = []
     const terms = async (gameTitle: string) => {
@@ -139,7 +155,7 @@ describe('books on disk and the rule index', () => {
       return ((await r.json()) as { terms: string[] }).terms
     }
     assert.deepEqual(await terms('Power Plant Rush'), ['power plants', 'gens'])
-    assert.deepEqual(await terms('Another Game'), [], 'no glossary built for that set yet')
+    assert.deepEqual(await terms('Another Game'), ['power plants', 'gens'], 'the glossary is the book\'s, whatever the game is called')
     assert.equal(bodies.length, 0, 'no model call')
     s.app.close()
   })

@@ -4,11 +4,10 @@ import { join } from 'node:path'
 // Rulebooks on disk (docs/index-report.md): what the server keeps of a book between restarts and after it leaves
 // the in-memory store, so the app doesn't upload it again every evening and its index is built once. Per book id
 // (the sha256 of the bytes the app sent): `<id>.pdf` (the bytes the engine reads: shrunk, then OCR'd), `<id>.json`
-// (its OCR outcome and language) and `<id>.index.json` (its rule index); per set of books, `glossary-<key>.json`. A book unused
+// (its OCR outcome and language) and `<id>.index.json` (its rule index and glossary). A book unused
 // for `days` days is removed (its PDF's modification time is its last use).
 
 const isID = (id: string): boolean => /^[0-9a-f]{64}$/.test(id)
-const isKey = (k: string): boolean => /^[0-9a-f]{16,64}$/.test(k)
 
 export class BookDisk {
   readonly dir: string
@@ -108,32 +107,13 @@ export class BookDisk {
     if (this.has(id)) this.write(this.path(id, '.index.json'), JSON.stringify(index))
   }
 
-  readGlossary<T>(key: string): T | undefined {
-    if (!isKey(key)) return undefined
-    const path = join(this.dir, `glossary-${key}.json`)
-    const g = this.readJSON<T>(path)
-    if (g !== undefined) {
-      const t = new Date(this.now())
-      try {
-        utimesSync(path, t, t)
-      } catch {
-        // gone meanwhile
-      }
-    }
-    return g
-  }
-
-  writeGlossary(key: string, glossary: unknown): void {
-    if (isKey(key)) this.write(join(this.dir, `glossary-${key}.json`), JSON.stringify(glossary))
-  }
-
   /** Nobody has the book any more: forget everything about it. */
   delete(id: string): void {
     for (const ext of ['.pdf', '.json', '.index.json']) rmSync(this.path(id, ext), { force: true })
     this.touched.delete(id)
   }
 
-  /** Removes books unused for longer than `days` that `mayExpire`, and glossaries as old. Returns the ids removed. */
+  /** Removes books unused for longer than `days` that `mayExpire`. Returns the ids removed. */
   sweep(mayExpire: (id: string) => boolean = () => true): string[] {
     const cutoff = this.now() - this.maxAgeMs
     const removed: string[] = []
@@ -151,7 +131,7 @@ export class BookDisk {
         if (!mayExpire(book[1]!)) continue
         this.delete(book[1]!)
         removed.push(book[1]!)
-      } else if (/^glossary-[0-9a-f]+\.json$/.test(f) || f.includes('.tmp-')) {
+      } else if (/^glossary-[0-9a-f]+\.json$/.test(f) /* one per set of books, until December 2026 */ || f.includes('.tmp-')) {
         rmSync(full, { force: true })
       }
     }

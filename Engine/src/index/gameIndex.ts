@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import type { TokenUsage } from '../answer/stream.ts'
 import type { BookRole, RulebookContents } from '../books/contents.ts'
 import { PageIndex, words } from '../retrieval/pageIndex.ts'
@@ -7,10 +6,10 @@ import type { BookIndex } from './bookIndex.ts'
 import { type ClaudeJSONConfig, claudeJSON } from './claudeJSON.ts'
 
 // The books in play, indexed (docs/index-report.md): each book's index placed at its pages in the joined
-// document, the game's table-talk glossary, and what is built from them per question: the page router's view of
+// document, their table-talk glossaries merged, and what is built from them per question: the page router's view of
 // the game, BM25 with the index's topics and the glossary, and the text excerpt sent to the answer model.
 
-export const glossaryVersion = 2
+export const glossaryVersion = 3
 export const glossaryModel = 'claude-sonnet-5-5'
 export const routerModel = 'claude-haiku-5-5'
 
@@ -31,6 +30,8 @@ export interface IndexedBook {
   title: string
   role: BookRole
   index: BookIndex
+  /** Once built (null or missing until then). */
+  glossary?: GlossaryEntry[] | null
 }
 
 export class GameIndex {
@@ -43,11 +44,11 @@ export class GameIndex {
   private readonly figures: string[][]
   readonly bm25: PageIndex
 
-  constructor(rulebook: RulebookIndex, contents: RulebookContents, books: IndexedBook[], glossary: GlossaryEntry[] | null) {
+  constructor(rulebook: RulebookIndex, contents: RulebookContents, books: IndexedBook[]) {
     this.rulebook = rulebook
     this.contents = contents
     this.books = books
-    this.glossary = glossary ?? []
+    this.glossary = mergeGlossaries(books)
     this.topics = rulebook.pageTexts.map(() => [])
     this.figures = rulebook.pageTexts.map(() => [])
     books.forEach((b, i) => {
@@ -136,16 +137,34 @@ export class GameIndex {
     }
     return out
   }
-
-  /** Same books, same index and glossary → same key (the glossary's cache key). */
-  static key(gameTitle: string, books: { title: string; role: BookRole; id: string }[]): string {
-    return createHash('sha256')
-      .update(JSON.stringify([glossaryVersion, gameTitle, books.map((b) => [b.id, b.title, b.role])]))
-      .digest('hex')
-  }
 }
 
-// MARK: Glossary (once per set of books)
+// MARK: Glossary (once per book, with its index)
+
+/** The books' glossaries as one. A word means one thing: the first book that has it decides, core books
+ *  before add-ons, and the same rulebook term from several books is one entry. */
+export function mergeGlossaries(books: { role: BookRole; glossary?: GlossaryEntry[] | null }[]): GlossaryEntry[] {
+  const key = (s: string): string => words(s).join(' ')
+  const said = new Set<string>()
+  const byTerm = new Map<string, GlossaryEntry>()
+  const coreFirst = [...books.filter((b) => b.role === 'core'), ...books.filter((b) => b.role !== 'core')]
+  for (const b of coreFirst) {
+    for (const e of b.glossary ?? []) {
+      const says: string[] = []
+      for (const s of e.says) {
+        const k = key(s)
+        if (!k || said.has(k)) continue
+        said.add(k)
+        says.push(s)
+      }
+      if (!says.length) continue
+      const known = byTerm.get(key(e.means))
+      if (known) known.says.push(...says)
+      else byTerm.set(key(e.means), { says, means: e.means })
+    }
+  }
+  return [...byTerm.values()]
+}
 
 const glossarySchema = {
   type: 'object',
@@ -164,23 +183,29 @@ const glossarySchema = {
   additionalProperties: false,
 }
 
-/** The game's table-talk glossary, from the model's own knowledge of the game, spelled as the index has it.
- *  (Built from per-book drafts it copied their mistakes: a book alone doesn't know what players call things.) */
-export async function buildGlossary(c: ClaudeJSONConfig, gameTitle: string, outline: string, model = glossaryModel): Promise<Glossary> {
+/** A book's table-talk glossary, from the model's own knowledge of the game, spelled as the book's index has it. The
+ *  game's name isn't known: the book says it. (Written from the book alone it's wrong: no Root book says the Lord of
+ *  the Hundreds are rats.) */
+export async function buildGlossary(c: ClaudeJSONConfig, pageTexts: string[], index: BookIndex, model = glossaryModel): Promise<Glossary> {
+  const opening = pageTexts.slice(0, 3).join('\n').trim().slice(0, 1500)
+  const outline = index.pages.map((p) => `p${p.page}: ${p.topics.join('; ')}`).join('\n')
   const r = await claudeJSON<{ glossary: GlossaryEntry[] }>(c, {
     model,
     max_tokens: 16000,
     system:
-      `You write the table-talk glossary for the board game "${gameTitle}": the words players actually say at the ` +
-      'table, mapped to the terms of its rulebooks. Start from what YOU know about this game and how its players ' +
+      "You write the table-talk glossary for a board game's rulebook: the words players actually say at the table, " +
+      "mapped to the rulebook's terms. You get the book's first words and its index (page → topics). First recognise " +
+      'the game, and the expansion if the book is for one. Start from what YOU know about this game and how its players ' +
       'talk: what each faction or player role is drawn as on the box, board and pieces (the animal, colour or ' +
       'theme players name it by), nicknames for pieces, actions and places, common slang and abbreviations, and ' +
       'the everyday words players use for the game\'s key terms (e.g. "own" or "control" for a rule term, "walk" or ' +
       '"go" for movement, "spot" or "space" for a location, "guys" for pieces). Then ' +
-      'use the rulebook index below to cover every faction, piece and action it names and to spell the rulebook ' +
-      'terms exactly. Each table-talk word maps to ONE term. Lower-case "says".',
+      'use the index to cover every faction, piece and action it names and to spell the rulebook ' +
+      'terms exactly. Each table-talk word maps to ONE term. The book may be played with other books of the game: when a ' +
+      "word means something this book doesn't cover, leave it out rather than map it to the nearest thing here. " +
+      'Lower-case "says".',
     output_config: { effort: 'low', format: { type: 'json_schema', schema: glossarySchema } },
-    messages: [{ role: 'user', content: outline }],
+    messages: [{ role: 'user', content: `The book begins:\n${opening}\n\nIts index:\n${outline}` }],
   })
   return { version: glossaryVersion, entries: r.value.glossary, model, usage: r.usage, ms: Math.round(r.ms) }
 }

@@ -8,7 +8,7 @@ import { matcherHighlighter, withHighlights } from '../../Engine/src/highlights.
 import { defaultIndexOptions, defaultSelectionOptions, type PageSelectionMode } from '../../Engine/src/retrieval/pageIndex.ts'
 import { RulebookIndex } from '../../Engine/src/retrieval/rulebook.ts'
 import { type BookIndex, bookIndexVersion, buildBookIndex } from '../../Engine/src/index/bookIndex.ts'
-import { GameIndex, type Glossary, buildGlossary, glossaryVersion } from '../../Engine/src/index/gameIndex.ts'
+import { GameIndex, type Glossary, buildGlossary, glossaryVersion, mergeGlossaries } from '../../Engine/src/index/gameIndex.ts'
 import type { ClaudeJSONConfig } from '../../Engine/src/index/claudeJSON.ts'
 import { subjectUser } from './accounts.ts'
 import type { BookArchive } from './bookArchive.ts'
@@ -47,8 +47,8 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
 //                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
-//   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the set's glossary terms (rulebook terms, then
-//                                 table talk) for the app's voice input; [] until the first answers built it (no model call)
+//   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
+//                                 table talk) for the app's voice input; [] until they are built (no model call)
 
 export class HttpError extends Error {
   readonly status: number
@@ -300,6 +300,13 @@ export interface EngineDeps {
   shrinker?: Shrinker | null
 }
 
+/** A book's `.index.json`: its index for these bytes, and its glossary once built. */
+interface KeptIndex {
+  bytes: string
+  index: BookIndex
+  glossary?: Glossary
+}
+
 export class EngineRoutes {
   readonly rulebooks: RulebookStore
   readonly ocr: OcrQueue
@@ -315,13 +322,14 @@ export class EngineRoutes {
   private readonly saving = new Map<string, { stopped: boolean }>()
   private readonly answering = new Set<Promise<void>>()
   /** Rule indexes by book id (loaded from disk or built), and the books waiting to be indexed, one at a time. */
-  private readonly indexes = new Map<string, { bytes: string; index: BookIndex }>()
+  private readonly indexes = new Map<string, KeptIndex>()
   private indexChain: Promise<void> = Promise.resolve()
   private readonly indexWanted = new Set<string>()
-  /** Glossaries by set of books (GameIndex.key), being built or built. */
-  private readonly glossaries = new Map<string, Promise<Glossary | null>>()
+  /** The indexed books waiting for their glossary, one at a time; the indexes don't wait for it. */
+  private glossaryChain: Promise<void> = Promise.resolve()
+  private readonly glossaryWanted = new Set<string>()
   private readonly hashes = new Map<string, { version: number; length: number; sha: string }>()
-  private readonly gameIndexes = new WeakMap<RulebookIndex, { index: GameIndex; glossary: boolean }>()
+  private readonly gameIndexes = new WeakMap<RulebookIndex, { index: GameIndex; glossaries: number }>()
   /** Each book's detected language, once known (also on disk, in its meta). */
   private readonly languages = new Map<string, BookLanguage>()
   /** Books uploaded since the start (ids only), to tell a re-upload after expiry from a new book in the logs. */
@@ -401,17 +409,17 @@ export class EngineRoutes {
     return { apiKey: c.anthropicApiKey, baseURL: c.anthropicBaseURL, anthropicVersion: c.anthropicVersion, timeoutMs: 180_000 }
   }
 
-  /** The book's index for its current bytes, if built. */
-  private bookIndex(id: string): BookIndex | null {
+  /** The book's index for its current bytes, if built, and its glossary if that is too. */
+  private bookIndex(id: string): { index: BookIndex; glossary: Glossary | null } | null {
     const pdf = this.rulebooks.get(id)
     if (!pdf) return null
     let e = this.indexes.get(id)
     if (!e) {
-      e = this.disk?.readIndex<{ bytes: string; index: BookIndex }>(id)
+      e = this.disk?.readIndex<KeptIndex>(id)
       if (e) this.indexes.set(id, e)
     }
     if (!e || e.index.version !== bookIndexVersion || e.bytes !== this.bytesHash(id, pdf)) return null
-    return e.index
+    return { index: e.index, glossary: e.glossary?.version === glossaryVersion ? e.glossary : null }
   }
 
   /** sha256 of the book's current bytes, hashed once per version (an OCR'd copy is a new version). */
@@ -424,13 +432,15 @@ export class EngineRoutes {
     return sha
   }
 
-  /** Index the book (its current bytes) when it has no index yet; one book at a time. */
+  /** Index the book (its current bytes) when it has no index yet, then write its glossary; one book at a time. */
   private wantIndex(id: string): void {
-    if (!this.deps.config.indexBooks || this.indexWanted.has(id) || this.bookIndex(id)) return
+    if (!this.deps.config.indexBooks || this.indexWanted.has(id)) return
+    if (this.bookIndex(id)) return this.wantGlossary(id)
     this.indexWanted.add(id)
     this.indexChain = this.indexChain.then(async () => {
       try {
         await this.buildIndex(id)
+        this.wantGlossary(id)
       } catch (e) {
         this.deps.log({ event: 'book_index_failed', id: id.slice(0, 12), error: String(e).slice(0, 300) })
       } finally {
@@ -446,7 +456,7 @@ export class EngineRoutes {
     const rb = await this.parsed.get(pdf)
     const index = await buildBookIndex(this.jsonConfig, pdf, rb.pageTexts, rb.pageTexts[0]?.trim().split('\n')[0]?.slice(0, 80) || 'rulebook')
     // The bytes may have changed meanwhile (OCR'd copy): then this index is stale and the next one follows.
-    const entry = { bytes: this.bytesHash(id, pdf), index }
+    const entry: KeptIndex = { bytes: this.bytesHash(id, pdf), index }
     this.indexes.set(id, entry)
     this.disk?.writeIndex(id, entry)
     void this.archive?.save(id)
@@ -456,68 +466,63 @@ export class EngineRoutes {
     this.deps.log({ event: 'book_index', id: id.slice(0, 12), pages: index.pageCount, figures: index.pages.reduce((n, p) => n + p.figures.length, 0), durationMs: index.ms, costUSD: cost })
   }
 
-  /** Resolves when every book asked for is indexed (tests). */
-  indexed(): Promise<void> {
-    return this.indexChain
+  /** Resolves when every book asked for is indexed and has its glossary (tests). */
+  async indexed(): Promise<void> {
+    await this.indexChain
+    await this.glossaryChain
   }
 
-  /** The set's glossary: from disk, or built once in the background (null until then, and if it fails). */
-  private glossary(key: string, gameTitle: string, outline: string): Promise<Glossary | null> | Glossary | null {
-    const known = this.glossaries.get(key)
-    if (known) return known
-    const onDisk = this.disk?.readGlossary<Glossary>(key)
-    if (onDisk && onDisk.version === glossaryVersion) {
-      const p = Promise.resolve(onDisk)
-      this.glossaries.set(key, p)
-      return onDisk
-    }
-    const p = (async () => {
+  private wantGlossary(id: string): void {
+    if (this.glossaryWanted.has(id) || this.bookIndex(id)?.glossary !== null) return
+    this.glossaryWanted.add(id)
+    this.glossaryChain = this.glossaryChain.then(async () => {
       try {
-        const g = await buildGlossary(this.jsonConfig, gameTitle, outline)
-        this.disk?.writeGlossary(key, g)
-        const u = engineUsage(g.usage, g.model)
-        this.deps.record({ client: 'server:index', status: 200, durationMs: g.ms, usage: u, costUSD: costUSD(u) })
-        this.deps.log({ event: 'glossary', key: key.slice(0, 12), entries: g.entries.length, durationMs: g.ms, costUSD: costUSD(u) })
-        return g
+        await this.buildGlossary(id)
       } catch (e) {
-        this.deps.log({ event: 'glossary_failed', key: key.slice(0, 12), error: String(e).slice(0, 300) })
-        this.glossaries.delete(key)
-        return null
+        this.deps.log({ event: 'glossary_failed', id: id.slice(0, 12), error: String(e).slice(0, 300) })
+      } finally {
+        this.glossaryWanted.delete(id)
       }
-    })()
-    this.glossaries.set(key, p)
-    return null
+    })
   }
 
-  /** The set's glossary if it is already built (memory or disk); never builds one. */
-  private async builtGlossary(key: string): Promise<Glossary | null> {
-    const known = this.glossaries.get(key)
-    if (known) return Promise.race([known, Promise.resolve(null)])
-    const onDisk = this.disk?.readGlossary<Glossary>(key)
-    return onDisk && onDisk.version === glossaryVersion ? onDisk : null
+  private async buildGlossary(id: string): Promise<void> {
+    const pdf = this.rulebooks.get(id)
+    const book = this.bookIndex(id)
+    if (!pdf || !book || book.glossary) return
+    const entry = this.indexes.get(id)!
+    const glossary = await buildGlossary(this.jsonConfig, (await this.parsed.get(pdf)).pageTexts, book.index)
+    const u = engineUsage(glossary.usage, glossary.model)
+    const cost = costUSD(u)
+    this.deps.record({ client: 'server:index', status: 200, durationMs: glossary.ms, usage: u, costUSD: cost })
+    this.deps.log({ event: 'glossary', id: id.slice(0, 12), entries: glossary.entries.length, durationMs: glossary.ms, costUSD: cost })
+    // Indexed again meanwhile (OCR'd copy): that index gets its own.
+    if (this.indexes.get(id) !== entry) return
+    const kept: KeptIndex = { ...entry, glossary }
+    this.indexes.set(id, kept)
+    this.disk?.writeIndex(id, kept)
+    void this.archive?.save(id)
   }
 
-  /** The books' game index, when every book is indexed; its glossary once built (the first answers go without). */
-  private async gameIndex(refs: BookRef[], gameTitle: string, d: { contents: RulebookContents; rulebook: RulebookIndex }): Promise<GameIndex | null> {
+  /** The books' game index, when every book is indexed; with the glossaries built so far. */
+  private async gameIndex(refs: BookRef[], d: { contents: RulebookContents; rulebook: RulebookIndex }): Promise<GameIndex | null> {
     if (!this.deps.config.indexBooks) return null
     const books = []
     for (const [i, r] of refs.entries()) {
-      const index = this.bookIndex(r.id)
-      if (!index || index.pageCount !== d.contents.parts[i]?.pageCount) {
+      const book = this.bookIndex(r.id)
+      if (!book || book.index.pageCount !== d.contents.parts[i]?.pageCount) {
         this.wantIndex(r.id)
         return null
       }
-      books.push({ title: r.title, role: r.role, index })
+      if (!book.glossary) this.wantGlossary(r.id)
+      books.push({ title: r.title, role: r.role, index: book.index, glossary: book.glossary?.entries ?? null })
     }
-    const key = GameIndex.key(gameTitle, refs).slice(0, 32)
+    const glossaries = books.filter((b) => b.glossary).length
     const cached = this.gameIndexes.get(d.rulebook)
-    if (cached?.glossary) return cached.index
-    const bare = cached?.index ?? new GameIndex(d.rulebook, d.contents, books, null)
-    const g = this.glossary(key, gameTitle || refs[0]!.title, bare.outline())
-    const ready = g instanceof Promise ? await Promise.race([g, Promise.resolve(null)]) : g
-    const index = ready ? new GameIndex(d.rulebook, d.contents, books, ready.entries) : bare
-    // Per joined document (a new one when a book's bytes change): built once with its glossary.
-    this.gameIndexes.set(d.rulebook, { index, glossary: !!ready })
+    if (cached?.glossaries === glossaries) return cached.index
+    // Per joined document (a new one when a book's bytes change): built again as its glossaries arrive.
+    const index = new GameIndex(d.rulebook, d.contents, books)
+    this.gameIndexes.set(d.rulebook, { index, glossaries })
     return index
   }
 
@@ -684,12 +689,10 @@ export class EngineRoutes {
     }
     if (req.method === 'POST' && path === '/v1/rulebooks/glossary') {
       const b = await readJSON(req)
-      const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
       const refs = books(b.books)
       const open = await Promise.all(refs.map((r) => this.open(r.id, client)))
       const known = !subjectUser(client) || open.every(Boolean)
-      const g = known ? await this.builtGlossary(GameIndex.key(gameTitle, refs).slice(0, 32)) : null
-      const entries = g?.entries ?? []
+      const entries = known ? mergeGlossaries(refs.map((r) => ({ role: r.role, glossary: this.bookIndex(r.id)?.glossary?.entries }))) : []
       const terms = [...new Set([...entries.map((e) => e.means), ...entries.flatMap((e) => e.says)])]
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify({ terms }))
@@ -741,7 +744,7 @@ export class EngineRoutes {
     const timing: Record<string, number> = { documentMs: Date.now() - t0, readMs: t0 - started }
     let highlightMs = 0
     const ocrPending = refs.map((r) => this.ocrStatus(r.id).state).filter((s) => s === 'checking' || s === 'queued' || s === 'reading').length
-    const index = b.pages === 'auto' ? null : await this.gameIndex(refs, gameTitle, d)
+    const index = b.pages === 'auto' ? null : await this.gameIndex(refs, d)
     const pages: PageSelectionMode =
       b.pages === 'auto'
         ? { kind: 'automatic', options: defaultSelectionOptions() }

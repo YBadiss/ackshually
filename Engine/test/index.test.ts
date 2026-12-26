@@ -8,7 +8,7 @@ import { ClaudeProvider, defaultConfig } from '../src/answer/provider.ts'
 import type { AnswerEvent, AnswerResult } from '../src/answer/stream.ts'
 import { RulebookContents } from '../src/books/contents.ts'
 import { buildBookIndex } from '../src/index/bookIndex.ts'
-import { GameIndex } from '../src/index/gameIndex.ts'
+import { GameIndex, mergeGlossaries } from '../src/index/gameIndex.ts'
 import { defaultIndexOptions } from '../src/retrieval/pageIndex.ts'
 import { RulebookIndex } from '../src/retrieval/rulebook.ts'
 
@@ -80,7 +80,7 @@ async function setup() {
   const rb = await RulebookIndex.open(pdf)
   const index = await buildBookIndex({ apiKey: 'k', baseURL, anthropicVersion: 'v' }, pdf, rb.pageTexts, 'Power Plant Rush')
   const contents = new RulebookContents('Power Plant Rush', [{ title: 'Rules', role: 'core', pageCount: rb.pageCount }])
-  const gi = new GameIndex(rb, contents, [{ title: 'Rules', role: 'core', index }], [{ says: ['juice'], means: 'energy' }])
+  const gi = new GameIndex(rb, contents, [{ title: 'Rules', role: 'core', index, glossary: [{ says: ['juice'], means: 'energy' }] }])
   const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'k' }, { baseURL }))
   return { rb, gi, provider, contents }
 }
@@ -109,6 +109,17 @@ test('book index: one call per part, every page numbered, figure notes kept', as
   assert.match(gi.routerText(), /juice → energy/)
   assert.match(gi.excerptText([3], 'X'), /What this page's pictures show: The track shows 2 cubes kept\./)
   assert.match(gi.expand('my juice'), /\(energy\)/)
+})
+
+test("several books' glossaries: a word means what the core book says, and a term is one entry", () => {
+  assert.deepEqual(
+    mergeGlossaries([
+      { role: 'add_on', glossary: [{ says: ['Rats'], means: 'Knaves' }, { says: ['place', 'spot'], means: 'Clearing' }, { says: ['otters'], means: 'Riverfolk' }] },
+      { role: 'core', glossary: [{ says: ['rats', 'own'], means: 'Lord of the Hundreds' }, { says: ['spot'], means: 'clearing' }] },
+      { role: 'add_on' },
+    ]),
+    [{ says: ['rats', 'own'], means: 'Lord of the Hundreds' }, { says: ['spot', 'place'], means: 'clearing' }, { says: ['otters'], means: 'Riverfolk' }],
+  )
 })
 
 test('routed: the router picks pages, the excerpt goes as text with figure notes, pages come back as the book\'s', async () => {

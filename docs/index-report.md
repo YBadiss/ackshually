@@ -75,7 +75,7 @@ What decided it:
 | When | What | Model | Cost, time | Kept |
 |---|---|---|---|---|
 | A book arrives (after OCR) | Page index: topics + figure notes per page, from the PDF (20 pages a call) | Haiku 5.5 | $0.002–0.08 a book (Law of Root: $0.08, 41 s); in the background | disk, `<id>.index.json` |
-| First answer on a set of books | Table-talk glossary ("rats" → Lord of the Hundreds, "own" → rule, "spot" → clearing) | Sonnet 5.5 | ~$0.04–0.10, 15 s; in the background (that answer goes without) | disk, `glossary-<key>.json` |
+| Right after its page index (since 26 December 2026; before, at the first answer on a set of books) | The book's table-talk glossary ("rats" → Lord of the Hundreds, "own" → rule, "spot" → clearing) | Sonnet 5.5 | in the background (answers go without until then); books in play together have theirs merged ([decision](decisions/2026-12-26-glossary-per-book.md)) | disk, in `<id>.index.json` |
 | Every book | The PDF (shrunk, OCR'd) and its OCR outcome | – | – | disk, 90 days after last use |
 | Each question (several books) | Router picks ≤ 5 pages; + BM25's best 2 + pages already cited; sent as text with figure notes | Haiku 5.5, then Sonnet | ~1 s + the answer | – |
 | Each question (one book) | The whole PDF, as before | Sonnet | – | – |

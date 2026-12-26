@@ -8,8 +8,9 @@ import type { AnswerEvent, AnswerResult, TokenUsage } from './answer/stream.ts'
 import { type BookRole, joinRulebooks, type JoinedRulebook } from './books/contents.ts'
 import { matcherHighlighter, withHighlights } from './highlights.ts'
 import { type BookIndex, bookIndexVersion, buildBookIndex } from './index/bookIndex.ts'
+import { cachedGlossary } from './index/evalCache.ts'
 import { judgeTurns } from './convJudge.ts'
-import { buildGlossary, GameIndex, glossaryVersion } from './index/gameIndex.ts'
+import { GameIndex } from './index/gameIndex.ts'
 import { defaultIndexOptions, type IndexAnswerOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
 import { RulebookIndex } from './retrieval/rulebook.ts'
 import { normalizeString } from './text/normalize.ts'
@@ -181,23 +182,11 @@ export async function loadDoc(root: string, key: string | null, g: Game): Promis
       writeFileSync(file, JSON.stringify(idx))
       console.error(`  🗂  ${b.title}: book index built, $${costUSD(idx.model, idx.usage)?.toFixed(4)}`)
     }
-    books.push({ title: b.title, role: b.role, index: idx })
+    // One book goes whole: no router, nothing to expand.
+    const glossary = g.books.length === 1 ? null : await cachedGlossary(cache, c, id, b.title, rulebook.pageTexts.slice(joined.contents.parts[i]!.firstPage - 1), idx)
+    books.push({ title: b.title, role: b.role, index: idx, glossary })
   }
-  const bare = new GameIndex(rulebook, joined.contents, books, null)
-  const gkey = GameIndex.key(g.name, g.books.map((b, i) => ({ id: sha(pdfs[i]!), title: b.title, role: b.role })))
-  const gfile = join(cache, `game-glossary-v${glossaryVersion}-${gkey.slice(0, 16)}.json`)
-  let entries
-  if (existsSync(gfile)) entries = JSON.parse(readFileSync(gfile, 'utf8')).entries
-  // One book goes whole: no router, nothing to expand.
-  else if (g.books.length === 1) entries = []
-  else {
-    if (!c) throw new Error(`${g.name}: no glossary cached (${gfile}) and no API key to build one`)
-    const gl = await buildGlossary(c, g.name, bare.outline())
-    writeFileSync(gfile, JSON.stringify(gl))
-    entries = gl.entries
-    console.error(`  📖 ${g.name}: glossary built (${entries.length} entries), $${costUSD(gl.model, gl.usage)?.toFixed(4)}`)
-  }
-  return { joined, rulebook, books: g.books, index: new GameIndex(rulebook, joined.contents, books, entries) }
+  return { joined, rulebook, books: g.books, index: new GameIndex(rulebook, joined.contents, books) }
 }
 
 const docPages = (d: Doc, ps: { book: string; page: number }[] | undefined): number[] =>

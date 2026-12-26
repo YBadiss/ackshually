@@ -10,7 +10,8 @@ import { matcherHighlighter, withHighlights } from './highlights.ts'
 import { PageIndex, type PageSelectionMode, words } from './retrieval/pageIndex.ts'
 import { RulebookIndex } from './retrieval/rulebook.ts'
 import { type BookIndex as EngineBookIndex, bookIndexVersion, buildBookIndex as buildEngineBookIndex } from './index/bookIndex.ts'
-import { GameIndex, type GlossaryEntry, buildGlossary, glossaryVersion } from './index/gameIndex.ts'
+import { cachedGlossary } from './index/evalCache.ts'
+import { GameIndex } from './index/gameIndex.ts'
 import { defaultIndexOptions } from './retrieval/pageIndex.ts'
 
 // `engine index-eval`: the rulebook-index experiment (docs/index-report.md). Builds a rule index per book with a
@@ -392,7 +393,7 @@ async function engineGameIndex(root: string, key: string, g: Game, doc: Doc): Pr
   return p
 }
 
-/** The engine's index for a set of books (each book's index and the game's glossary), cached under
+/** The engine's index for a set of books (each book's index and glossary), cached under
  *  evals/out/index-cache/. Also used by `engine run --pages index`. */
 export async function buildEngineGameIndex(
   root: string,
@@ -407,7 +408,8 @@ export async function buildEngineGameIndex(
     const books = []
     for (const [i, b] of doc.books.entries()) {
       const pdf = new Uint8Array(readFileSync(join(root, b.pdf)))
-      const file = join(dir, `book-v${bookIndexVersion}-${createHash('sha256').update(pdf).digest('hex').slice(0, 16)}.json`)
+      const id = createHash('sha256').update(pdf).digest('hex')
+      const file = join(dir, `book-v${bookIndexVersion}-${id.slice(0, 16)}.json`)
       let idx: EngineBookIndex
       if (existsSync(file)) idx = JSON.parse(readFileSync(file, 'utf8'))
       else {
@@ -417,20 +419,10 @@ export async function buildEngineGameIndex(
         writeFileSync(file, JSON.stringify(idx))
         console.error(`  🗂  ${b.title}: book index v${bookIndexVersion} (${idx.pages.length} pages, ${idx.pages.reduce((n, x) => n + x.figures.length, 0)} figure notes) in ${(idx.ms / 1000).toFixed(1)} s, $${costUSD(idx.model, idx.usage)?.toFixed(4)}`)
       }
-      books.push({ title: b.title, role: b.role, index: idx })
+      const glossary = await cachedGlossary(dir, c, id, b.title, doc.rulebook.pageTexts.slice(doc.joined.contents.parts[i]!.firstPage - 1), idx)
+      books.push({ title: b.title, role: b.role, index: idx, glossary })
     }
-    const bare = new GameIndex(doc.rulebook, doc.joined.contents, books, null)
-    const gkey = GameIndex.key(g.name, doc.books.map((b) => ({ ...b, id: createHash('sha256').update(readFileSync(join(root, b.pdf))).digest('hex') })))
-    const gfile = join(dir, `game-glossary-v${glossaryVersion}-${gkey.slice(0, 16)}.json`)
-    let entries: GlossaryEntry[]
-    if (existsSync(gfile)) entries = JSON.parse(readFileSync(gfile, 'utf8')).entries
-    else {
-      const gl = await buildGlossary(c, g.name, bare.outline())
-      writeFileSync(gfile, JSON.stringify(gl))
-      entries = gl.entries
-      console.error(`  📖 ${g.name}: glossary (${entries.length} entries) in ${(gl.ms / 1000).toFixed(1)} s, $${costUSD(gl.model, gl.usage)?.toFixed(4)}`)
-    }
-    return new GameIndex(doc.rulebook, doc.joined.contents, books, entries)
+    return new GameIndex(doc.rulebook, doc.joined.contents, books)
   }
 }
 
