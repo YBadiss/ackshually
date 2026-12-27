@@ -1,0 +1,101 @@
+/* Generated from design/tokens.json by design/generate.mjs. Don't edit. */
+:root {
+  --radius-card: 18px;
+  --radius-field: 20px;
+  --radius-group: 22px;
+  --radius-cover: 4px;
+  --radius-large-cover: 6px;
+  --radius-note: 16px;
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-s: 6px;
+  --space-m: 8px;
+  --space-l: 12px;
+  --space-xl: 16px;
+  --space-xxl: 24px;
+  --space-sheet-margin: 20px;
+  --space-sheet-top: 28px;
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --tint: #a2412b;
+  --navigation-bar: #e2d3bd;
+  --chrome-separator: #c9b79e;
+  --canvas: #f3ece1;
+  --sheet: #f6efe4;
+  --glass-scrim: #f6efe4f0;
+  --grouped-background: #f3ece1;
+  --card: #fffdf9;
+  --field-fill: #ede3d4;
+  --warning: #a2412b;
+  --spotlight-dim: #1a141057;
+  --highlight-outline: #a2412b;
+  --hero-fallback: #8e3825;
+  --unticked-fill: #ffffffeb;
+  --unticked-outline: #00000073;
+  --cover-shadow: #00000059;
+  --cover-tag: #00000099;
+  --label: #1f1a16;
+  --secondary-label: #6d6258;
+  --separator: #1f1a161f;
+  --stated: #2c7a43;
+  --inferred: #a05f0c;
+  --destructive: #b3261e;
+  --on-tint: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --tint: #e2775c;
+    --navigation-bar: #0e0c0a;
+    --chrome-separator: #3a332c;
+    --canvas: #1c1916;
+    --sheet: #221e1a;
+    --glass-scrim: #221e1af0;
+    --grouped-background: #14110f;
+    --card: #2f2a25;
+    --field-fill: #3a342d;
+    --warning: #e2775c;
+    --spotlight-dim: #00000057;
+    --highlight-outline: #e2775c;
+    --hero-fallback: #8e3825;
+    --unticked-fill: #ffffffeb;
+    --unticked-outline: #00000073;
+    --cover-shadow: #00000059;
+    --cover-tag: #00000099;
+    --label: #f3ede6;
+    --secondary-label: #a99d91;
+    --separator: #ffffff1f;
+    --stated: #5fc47d;
+    --inferred: #f0b63f;
+    --destructive: #ff8a80;
+    --on-tint: #1c1210;
+  }
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --tint: #e2775c;
+  --navigation-bar: #0e0c0a;
+  --chrome-separator: #3a332c;
+  --canvas: #1c1916;
+  --sheet: #221e1a;
+  --glass-scrim: #221e1af0;
+  --grouped-background: #14110f;
+  --card: #2f2a25;
+  --field-fill: #3a342d;
+  --warning: #e2775c;
+  --spotlight-dim: #00000057;
+  --highlight-outline: #e2775c;
+  --hero-fallback: #8e3825;
+  --unticked-fill: #ffffffeb;
+  --unticked-outline: #00000073;
+  --cover-shadow: #00000059;
+  --cover-tag: #00000099;
+  --label: #f3ede6;
+  --secondary-label: #a99d91;
+  --separator: #ffffff1f;
+  --stated: #5fc47d;
+  --inferred: #f0b63f;
+  --destructive: #ff8a80;
+  --on-tint: #1c1210;
+}

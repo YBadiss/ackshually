@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ackshually on the web</title>
+<link rel="stylesheet" href="kit.css"></head><body class="embed"><div id="r"></div>
+<!-- One screen, for the spec's pages: screen.html?s1 (names: WEB in screens.js). -->
+<script src="kit.js"></script><script src="screens.js"></script><script>
+mount((WEB[location.search.slice(1)]||[]).map(([w,p,n])=>w&&p?pair(w,0,n,p,n+'-phone'):F(w?1280:390,w||p,n)).join(''));
+</script></body></html>
