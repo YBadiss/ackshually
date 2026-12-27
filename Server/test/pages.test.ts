@@ -107,6 +107,16 @@ describe("an account's rulebook on the web", { skip: !db && 'no Postgres here' }
     assert.equal(r.body.outcomes[1].kind, 'not_matched')
   })
 
+  it('draws only the small cover for a list of games, and keeps what it made when the book leaves the memory', async () => {
+    assert.equal(await (await get(`${id}/pages/0`)).text(), 'picture 0')
+    assert.deepEqual(readdirSync(join(dir, `${id}.pages`)).filter((f) => f.endsWith('.jpg')), ['0.jpg'])
+    await (await get(`${id}/pages`)).json()
+    assert.ok(existsSync(join(dir, `${id}.pages`, 'sizes.json')))
+    rmSync(join(dir, `${id}.pdf`))
+    assert.equal((await get(`${id}/pages/0`)).status, 200)
+    assert.equal((await get(`${id}/pages`)).status, 200)
+  })
+
   it('finds a quote in the second of two books, counting pages through both', async () => {
     const { pages } = (await (await get(`${id}/pages`)).json()) as { pages: unknown[] }
     const book = { id, title: 'Power Plant Rush', role: 'core' }

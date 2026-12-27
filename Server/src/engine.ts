@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { type Answer, decodeAnswer, type Turn } from '../../Engine/src/answer/contract.ts'
 import { ClaudeProvider, defaultConfig, RulebookCache } from '../../Engine/src/answer/provider.ts'
@@ -45,7 +47,7 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection). Takes a
 //                                 Range, so the web version loads only the parts it shows
 //   GET  /v1/rulebooks/<sha256>/pages     {pages: [{w, h}]}: the pages' sizes in points
-//   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made on first use
+//   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made on first use; 0: a small one of the first
 //   POST /v1/rulebooks/highlights {books, quotes: [{page, quote}]} → {outcomes}: where quotes of an answer given before
 //                                 are, as in the answer's own "highlight" events (pages count through the books)
 //   DELETE /v1/rulebooks/<sha256> the user removed the book: gives up the caller's claim (bookClaims.ts); the files, and
@@ -640,6 +642,44 @@ export class EngineRoutes {
     return true
   }
 
+  /** The caller has the book, without bringing it here. */
+  private async mayRead(id: string, client: string): Promise<boolean> {
+    return this.archive && subjectUser(client) ? this.archive.has(id, client) : this.rulebooks.has(id)
+  }
+
+  private async opened(id: string, client: string): Promise<Uint8Array> {
+    const pdf = (await this.open(id, client)) ? this.rulebooks.get(id) : undefined
+    if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${id}: upload it first`)
+    return pdf
+  }
+
+  /** `{pages: [{w, h}]}`, kept with the pictures: a book opens in the browser without being read here again. */
+  private async pageSizes(id: string, client: string): Promise<string> {
+    const kept = this.disk && join(this.disk.picturesDir(id), 'sizes.json')
+    if (kept && existsSync(kept)) return readFile(kept, 'utf8')
+    const { pages } = await this.parsed.get(await this.opened(id, client))
+    const sizes = JSON.stringify({ pages: pages.map((p) => ({ w: p.width, h: p.height })) })
+    if (kept && this.disk!.has(id)) {
+      await mkdir(this.disk!.picturesDir(id), { recursive: true })
+      await writeFile(kept, sizes)
+    }
+    return sizes
+  }
+
+  private async sendPicture(res: ServerResponse, id: string, page: number, client: string): Promise<void> {
+    const dir = this.disk?.picturesDir(id)
+    let file = dir && this.pictures?.drawn(dir, page)
+    if (!file && dir && this.pictures) {
+      await this.opened(id, client)
+      const book = { id, pdf: this.disk!.file(id), dir }
+      file = page === 0 ? await this.pictures.cover(book) : await this.pictures.get({ ...book, pageCount: (JSON.parse(await this.pageSizes(id, client)) as { pages: unknown[] }).pages.length }, page)
+    }
+    if (!file) throw new HttpError(404, 'not_found_error', 'No picture of this page')
+    const jpeg = await readFile(file)
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': String(jpeg.length), 'cache-control': 'private, max-age=31536000, immutable' })
+    res.end(jpeg)
+  }
+
   /** `sent` is the hash of the server's own copy of the book: whoever has those bytes got them as someone who has the book. */
   private async isCopy(id: string, sent: string): Promise<boolean> {
     if (!this.rulebooks.has(id)) await this.archive?.restore(id)
@@ -705,19 +745,12 @@ export class EngineRoutes {
     const page = /^\/v1\/rulebooks\/([0-9a-f]{64})\/pages(?:\/(\d{1,4}))?$/.exec(path)
     if (req.method === 'GET' && page) {
       const id = page[1]!
-      const pdf = (await this.open(id, client)) ? this.rulebooks.get(id) : undefined
-      if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${id}: upload it first`)
-      const rulebook = await this.parsed.get(pdf)
-      if (!page[2]) {
+      if (!(await this.mayRead(id, client))) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${id}: upload it first`)
+      if (page[2]) await this.sendPicture(res, id, Number(page[2]), client)
+      else {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-        res.end(JSON.stringify({ pages: rulebook.pages.map((p) => ({ w: p.width, h: p.height })) }))
-        return true
+        res.end(await this.pageSizes(id, client))
       }
-      const picture = this.disk && this.disk.has(id) ? await this.pictures?.get({ id, pdf: this.disk.file(id), dir: this.disk.picturesDir(id), pageCount: rulebook.pageCount }, Number(page[2])) : undefined
-      if (!picture) throw new HttpError(404, 'not_found_error', 'No picture of this page')
-      const jpeg = await readFile(picture)
-      res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': String(jpeg.length), 'cache-control': 'private, max-age=31536000, immutable' })
-      res.end(jpeg)
       return true
     }
     if (req.method === 'POST' && path === '/v1/rulebooks/highlights') {
