@@ -47,13 +47,14 @@ describe('page pictures', () => {
     })
     const first = get(8)
     const later = get(20)
+    const last = get(2)
     assert.equal(readFileSync((await later)!, 'utf8'), '20')
     assert.equal(readFileSync((await first)!, 'utf8'), '8')
-    await get(1)
-    while (runs.length < 4) await new Promise((r) => setTimeout(r, 5))
+    await last
+    while (runs.length < 11) await new Promise((r) => setTimeout(r, 5))
     await new Promise((r) => setTimeout(r, 20))
-    assert.deepEqual(runs.flat().sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1))
-    assert.deepEqual(runs.slice(0, 3).map((r) => r[0]).includes(19), true, 'page 20 went ahead of the pages nobody waits for')
+    assert.deepEqual(runs.flat().sort((a, b) => a - b), Array.from({ length: 21 }, (_, i) => i))
+    assert.deepEqual(runs.slice(0, 3), [[7, 8], [19, 20], [1, 2]], 'as they were asked for, ahead of the pages nobody waits for')
     assert.equal(await get(21), undefined)
     assert.deepEqual(readdirSync(join(dir, 'b.pages')).filter((f) => f.startsWith('tmp')), [])
   })
@@ -67,9 +68,9 @@ describe('page pictures', () => {
     })
     assert.equal(await get(1), undefined)
     assert.equal(await get(1), undefined)
-    while (runs < 4) await new Promise((r) => setTimeout(r, 5))
+    while (runs < 11) await new Promise((r) => setTimeout(r, 5))
     await get(2)
-    assert.equal(runs, 4)
+    assert.equal(runs, 11)
   })
 })
 
@@ -77,9 +78,9 @@ describe("an account's rulebook on the web", { skip: !db && 'no Postgres here' }
   let s: AccountServer
   let dir: string
   let owner: string
+  const drawer: PageDrawer = async (_, pages, to) => (pages.forEach((p) => writeFileSync(join(to, `${p}.jpg`), `picture ${p}`)), true)
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'ackshually-pages-'))
-    const drawer: PageDrawer = async (_, pages, to) => (pages.forEach((p) => writeFileSync(join(to, `${p}.jpg`), `picture ${p}`)), true)
     s = await new AccountServer(await db!.create(), { RULEBOOK_DIR: dir, INDEX_BOOKS: '0' }, new Store(':memory:'), { drawer }).start()
     owner = (await s.signIn(OWNER)).token
     const put = await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: { authorization: `Bearer ${owner}` }, body: fixture })
@@ -107,9 +108,29 @@ describe("an account's rulebook on the web", { skip: !db && 'no Postgres here' }
     assert.equal(r.body.outcomes[1].kind, 'not_matched')
   })
 
-  it('draws only the small cover for a list of games, and keeps what it made when the book leaves the memory', async () => {
+  const drawn = () => (existsSync(join(dir, `${id}.pages`)) ? readdirSync(join(dir, `${id}.pages`)).filter((f) => f.endsWith('.jpg')).length : 0)
+  const allDrawn = async () => {
+    const { pages } = (await (await get(`${id}/pages`)).json()) as { pages: unknown[] }
+    for (let i = 0; drawn() < pages.length + 1; i++) {
+      assert.ok(i < 200, `${drawn()} pictures`)
+      await new Promise((r) => setTimeout(r, 5))
+    }
+  }
+
+  it('draws every page before anyone opens the book, and at the start those of books from before', async () => {
+    await allDrawn()
+    rmSync(join(dir, `${id}.pages`), { recursive: true })
+    const again = await new AccountServer(await db!.create(), { RULEBOOK_DIR: dir, INDEX_BOOKS: '0' }, new Store(':memory:'), { drawer }).start()
+    try {
+      await allDrawn()
+    } finally {
+      await again.stop()
+    }
+  })
+
+  it('keeps what it made when the book leaves the memory', async () => {
     assert.equal(await (await get(`${id}/pages/0`)).text(), 'picture 0')
-    assert.deepEqual(readdirSync(join(dir, `${id}.pages`)).filter((f) => f.endsWith('.jpg')), ['0.jpg'])
+    await allDrawn()
     await (await get(`${id}/pages`)).json()
     assert.ok(existsSync(join(dir, `${id}.pages`, 'sizes.json')))
     rmSync(join(dir, `${id}.pdf`))

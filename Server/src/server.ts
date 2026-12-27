@@ -148,6 +148,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
   const engine = new EngineRoutes({ config, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
   void engine.archive?.catchUp()
+  void engine.drawAllAhead()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
   catchUp.unref()
   const mailer = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
