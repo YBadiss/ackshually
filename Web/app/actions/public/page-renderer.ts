@@ -227,6 +227,8 @@ export class PageRenderer {
         if (job.kind === 'preview') page.holder.prepend(canvas)
         else page.holder.insertBefore(canvas, page.detail?.canvas ?? null)
       }
+      // PDF.js keeps a drawn page's decoded pictures (tens of MB each): only worth it for a page being zoomed.
+      if (job.kind !== 'detail' && this.zoom <= 1.05) proxy.cleanup()
     } catch (e) {
       if (!(e instanceof Error && e.name === 'RenderingCancelledException') && !this.signal.aborted) {
         this.onError(e instanceof Error ? e.message : String(e))
