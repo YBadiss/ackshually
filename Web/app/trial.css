@@ -20,7 +20,7 @@ p, h2, h3 { margin: 0; }
 
 /* Rulebook. Needed: the viewer never scrolls or resizes itself; only the scroller does. */
 [data-viewer] { position: fixed; inset: 0; overflow: clip; background: #55585c; touch-action: none; -webkit-tap-highlight-color: transparent; }
-[data-scroller] { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; outline: none; }
+[data-scroller] { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; overflow-anchor: none; outline: none; }
 [data-content] { width: 100%; transform-origin: 0 0; box-sizing: content-box; }
 [data-page] { position: relative; background: #fff; margin-bottom: 2%; overflow: hidden; }
 [data-page] > img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -74,7 +74,7 @@ p, h2, h3 { margin: 0; }
 [data-ask-row] { display: flex; align-items: flex-end; gap: 6px; min-height: 52px; padding: 4px; border-radius: 26px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 6px #0003; }
 [data-ask-row] textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; line-height: 22px; padding: 10px 12px; border: 0; background: none; color: inherit; resize: none; field-sizing: content; max-height: 108px; outline: none; touch-action: pan-y; }
 [data-ask-row]:focus-within { border-color: var(--tint); }
-[data-mode='holding'] textarea, [data-mode='finishing'] textarea { width: 0; flex: 0; padding: 0; opacity: 0; }
+[data-mode='holding'] textarea, [data-mode='finishing'] textarea { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
 [data-hint] { flex: 1; align-self: center; padding-left: 14px; }
 [data-hint][data-armed] { color: var(--tint); font-weight: 600; }
 [data-ask-row] button { min-width: 44px; border-radius: 22px; padding: 0 12px; }

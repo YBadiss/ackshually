@@ -149,7 +149,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       const sheet = await r.sheetTop()
       const swipe = async (by: number) => {
         const b = await c.box('[data-shelf]')
-        await c.drag({ x: b.x + b.w * (by < 0 ? 0.85 : 0.15), y: b.y + b.h / 2 }, { x: by * b.w * 0.6, y: 14 }, 160)
+        await c.drag({ x: b.x + b.w * (by < 0 ? 0.85 : 0.15), y: b.y + b.h / 2 }, { x: by * b.w * 0.75, y: 14 }, 200, 60)
         await sleep(700)
       }
       assert.equal(await pageOf(), 4)
@@ -271,6 +271,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await sleep(1300)
       assert.match(await c.eval(`document.querySelector('[data-transcript]').textContent`), /What happens/)
       const still = await c.middle('[data-mic]')
+      near((await c.box('[data-ask-row]')).h, 54, 4, 'the field keeps its height while talking')
       near(still.x, mic.x, 1, 'the microphone stays under the finger')
       near(still.y, mic.y, 1, 'the microphone stays under the finger')
       await c.touch('touchMove', [{ x: mic.x - s.width * 0.3, y: mic.y }])
@@ -312,6 +313,20 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await sleep(900)
       assert.equal(await r.card(), 1)
       await r.quoteCentred('upright again')
+      // Moved by hand: the same lines are still at the top.
+      await c.drag({ x: s.width / 2, y: 200 }, { x: 0, y: -60 }, 300, 100)
+      await sleep(500)
+      const share = async () => {
+        const p = await r.page()
+        return p.top / p.width
+      }
+      const before = await share()
+      await c.resize(wide)
+      await sleep(900)
+      near(await share(), before, 0.01, 'the place, sideways')
+      await c.resize(s)
+      await sleep(900)
+      near(await share(), before, 0.01, 'the place, upright again')
     },
   },
   back: {

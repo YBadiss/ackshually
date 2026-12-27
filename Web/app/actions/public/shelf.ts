@@ -27,6 +27,8 @@ export class Shelf {
   }
 
   show(index: number, animated: boolean): void {
+    // A swiped card is already on its way: scrolling there too would fight the browser's own snap.
+    if (animated && index === this.index) return
     this.index = index
     if (!this.node.offsetWidth || this.touching) return
     const left = this.left(index)

@@ -163,6 +163,7 @@ export class PageRenderer {
     if (clientWidth && clientWidth !== width) {
       const scale = clientWidth / width
       this.stopMove()
+      this.last.width = clientWidth
       this.setZoom(this.zoom, left * scale, top * scale)
       this.onResize()
     }
@@ -241,7 +242,8 @@ export class PageRenderer {
     const top = this.scroller.scrollTop
     if (now > this.lastMove.time) this.flicking = Math.abs(top - this.lastMove.top) / (now - this.lastMove.time) > FLICK
     this.lastMove = { top, time: now }
-    this.last = { left: this.scroller.scrollLeft, top, width: this.scroller.clientWidth }
+    // A scroll that comes with a new width isn't the reader's: `resized` puts the old place back first.
+    if (this.scroller.clientWidth === this.last.width) Object.assign(this.last, { left: this.scroller.scrollLeft, top })
     this.settled = false
     clearTimeout(this.settleTimer)
     this.settleTimer = window.setTimeout(() => {
@@ -444,15 +446,16 @@ export class PageRenderer {
     scroller.addEventListener('touchend', (e) => {
       const tap = down && e.timeStamp - down.t < 250 ? down : null
       down = null
-      const double = tap && tapped && tap.t - tapped.t < 350 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 40
+      const double = tap && tapped && tap.t - tapped.t < 400 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 40
       tapped = double ? null : tap
       if (!double) return
       e.preventDefault()
+      doubled = e.timeStamp
       this.onDoubleTap()
     }, { signal })
-    let mouse = false
-    scroller.addEventListener('pointerdown', (e) => (mouse = e.pointerType === 'mouse'), { signal })
-    scroller.addEventListener('dblclick', () => mouse && this.onDoubleTap(), { signal })
+    // A mouse, or a browser that kept the second tap to itself.
+    let doubled = -Infinity
+    scroller.addEventListener('dblclick', (e) => e.timeStamp - doubled > 500 && this.onDoubleTap(), { signal })
   }
 
   private setZoom(zoom: number, left: number, top: number): void {
