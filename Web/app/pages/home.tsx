@@ -24,7 +24,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
     }
     return (
       <Document title={t('My Games')} language={clock.language}>
-        <Bar language={clock.language} email={email} home add={games.length > 0} />
+        <Bar language={clock.language} email={email} home />
         {games.length === 0 ? (
           <main class="empty">
             <img src={logo.href} alt="" width="150" height="150" />
@@ -52,7 +52,13 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                 </a>
               </section>
             )}
-            <h1>{t('My Games')}</h1>
+            <div class="heading">
+              <h1>{t('My Games')}</h1>
+              <button type="button" class="button" data-add-books>
+                <Icon name="plus" />
+                {t('Add Rulebooks')}
+              </button>
+            </div>
             <ul class="games">
               {games.map((g) => (
                 <li key={g.id}>

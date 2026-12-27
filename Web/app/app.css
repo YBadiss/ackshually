@@ -60,6 +60,9 @@ dialog p + .button { margin-bottom: 10px }
 /* My Games */
 .page { max-width: 1120px; margin: 0 auto; padding: 26px max(18px, env(safe-area-inset-right)) 90px max(18px, env(safe-area-inset-left)) }
 .page h1 { font-size: 20px; margin-bottom: 14px }
+.page .heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px }
+.page .heading h1 { margin: 0 }
+.page .heading .button { padding: 7px 15px 7px 11px; font-size: 15px }
 .now, .hero { position: relative; overflow: hidden; color: #fff; background: #3a2a22 }
 /* The cover's own colours, blurred and darkened until white text reads on them. */
 .now::before, .hero::before { content: ''; position: absolute; inset: -60px; background: linear-gradient(#8e382566 0 0), var(--cover) center / cover; filter: blur(38px) saturate(1.4) brightness(.42) }
@@ -176,14 +179,8 @@ dialog p + .button { margin-bottom: 10px }
 .settings .rows .tinted { color: var(--tint) }
 .settings .rows .danger { color: var(--destructive) }
 .settings .hint { margin-top: 18px }
-.bar .actions { display: flex; align-items: center; gap: 10px }
-.bar .actions .button { padding: 7px 15px; min-height: 40px }
 .me { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--field-fill); color: var(--label); font-weight: 600 }
 .me:hover { text-decoration: none }
-@media (max-width: 640px) {
-  .bar .actions .button { width: 40px; padding: 0; border-radius: 50% }
-  .bar .actions .button span { display: none }
-}
 
 /* Adding rulebooks */
 .empty .button { margin-top: 12px }

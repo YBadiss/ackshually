@@ -29,7 +29,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
     const count = ongoing ? library.turns(ongoing.id).length : 0
     return (
       <Document title={game.title} language={clock.language}>
-        <Bar language={clock.language} email={email} add />
+        <Bar language={clock.language} email={email} />
         <GameDialog game={game} clock={clock} from="game" />
         <div class="game">
           <section class="hero" style={{ '--cover': `url("${coverHref((ongoing?.books ?? game.books).at(-1)!.id)}")` }}>

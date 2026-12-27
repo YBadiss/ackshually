@@ -20,11 +20,11 @@ export function Cover(handle: Handle<{ book?: string; title: string; eager?: boo
   }
 }
 
-/** The bar at the top, the same on every page: the name, a way to add rulebooks, the account. Away from My Games, the
+/** The bar at the top, the same on every page: the name and the account. Away from My Games, the
  *  name goes back there. A session has its own (`rulebook-viewer.tsx`), with its tools. */
-export function Bar(handle: Handle<{ language: Language; email: string; home?: boolean; add?: boolean }>) {
+export function Bar(handle: Handle<{ language: Language; email: string; home?: boolean }>) {
   return () => {
-    const { language, email, home, add } = handle.props
+    const { language, email, home } = handle.props
     const t = words(language)
     const name = (
       <>
@@ -42,17 +42,9 @@ export function Bar(handle: Handle<{ language: Language; email: string; home?: b
             {name}
           </a>
         )}
-        <span class="actions">
-          {add && (
-            <button type="button" class="button" data-add-books aria-label={t('Add Rulebooks')}>
-              <Icon name="plus" />
-              <span>{t('Add Rulebooks')}</span>
-            </button>
-          )}
-          <a class="me" href={routes.settings.href()} aria-label={t('Settings')} title={email} data-rmx-document>
-            {email[0]!.toUpperCase()}
-          </a>
-        </span>
+        <a class="me" href={routes.settings.href()} aria-label={t('Settings')} title={email} data-rmx-document>
+          {email[0]!.toUpperCase()}
+        </a>
       </header>
     )
   }

@@ -129,7 +129,7 @@ const click = (c: Chrome, selector: string) => c.eval(`document.querySelector(${
 const fits = async (c: Chrome, what: string) => assert.ok(await c.eval('document.documentElement.scrollWidth <= innerWidth'), `${what} scrolls sideways`)
 /** The bar stays on screen, above everything, while a long page scrolls under it. */
 const barStays = async (c: Chrome, shotName: string) => {
-  assert.deepEqual(await c.eval(`['img', '[data-add-books]', '.me'].map((x) => !!document.querySelector('.bar ' + x)?.checkVisibility())`), [true, true, true], 'the same bar on every page')
+  assert.deepEqual(await c.eval(`['img', '.me'].map((x) => !!document.querySelector('.bar ' + x)?.checkVisibility())`), [true, true], 'the same bar on every page')
   await c.eval(`document.querySelector('main').style.minHeight = '3000px'; scrollTo(0, 220)`)
   await sleep(150)
   await shot(c, shotName)
