@@ -16,7 +16,11 @@ covers with the ongoing session on top, and the logo on My Games, sign in and th
 
 **No microphone on the web for now.** Questions are typed. The iPhone keeps its own.
 
-**The iPhone's My Games gets covers too**, in its own change. Until then S1 describes the list.
+**The first web version is small:** sign in, My Games, adding a PDF from files, asking, past sessions. Web search, adding by
+link, invites and admin stay on the iPhone until someone misses them.
+
+**The iPhone's My Games stays a list for now.** Covers wait until the web version is out: a grid has no rows to swipe, so
+Delete would move to the long-press menu.
 
 **Why:** two clients built by hand drift apart: a colour here, a word there. Sharing the code isn't possible (SwiftUI and
 HTML), so they share the values, the words and the page that describes them.
