@@ -76,6 +76,12 @@ export function AskBar(handle: Handle<Props>) {
             mix={[
               ref((node, signal) => focusInPlace(node as HTMLElement, signal)),
               on('input', (e) => actions.type(e.currentTarget.value)),
+              // The phone's Send key arrives as a line break, not always as a key press.
+              on('beforeinput', (e) => {
+                if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return
+                e.preventDefault()
+                actions.send(e.currentTarget.value)
+              }),
               on('keydown', (e) => {
                 if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return
                 e.preventDefault()
@@ -108,7 +114,11 @@ export function AskBar(handle: Handle<Props>) {
                   voice?.press()
                 }),
                 on('pointermove', (e) => voice?.slide(e.clientX - startX, innerWidth)),
-                on('pointerup', () => void voice?.release()),
+                // A finger's release is taken from touchend: Safari counts that one as something the reader did.
+                on('touchend', () => void voice?.release()),
+                on('pointerup', (e) => {
+                  if (e.pointerType !== 'touch') void voice?.release()
+                }),
                 on('pointercancel', () => voice?.cancel()),
                 on('click', (e) => {
                   if (e.detail === 0) void voice?.toggle()

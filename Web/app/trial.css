@@ -94,6 +94,8 @@ p, h2, h3 { margin: 0; }
   [data-handle] { visibility: hidden; height: 8px; min-height: 8px; }
   [data-sheet] [data-scroll] { overflow: hidden auto; touch-action: pan-y; }
   [data-sheet] [data-shelf] { touch-action: pan-x pan-y; }
-  [data-answer] [data-dock] { left: auto; width: var(--column); padding-right: max(12px, env(safe-area-inset-right)); }
+  /* Needed: a narrow column can take three lines for the verdict, so they are kept from the start. */
+  [data-sheet][data-sheet] [data-verdict] { min-height: 3lh; -webkit-line-clamp: 3; }
+  [data-answer] [data-dock] { left: auto; width: var(--column); padding-left: 12px; padding-right: max(12px, env(safe-area-inset-right)); }
   [data-viewer]:not([data-answer]) [data-sheet] { visibility: hidden; }
 }

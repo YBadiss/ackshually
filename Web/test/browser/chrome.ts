@@ -16,6 +16,7 @@ export class Chrome {
   private id = 0
   private readonly replies = new Map<number, (r: Reply) => void>()
   private session = ''
+  private context = ''
   readonly errors: string[] = []
   private onFrame: ((data: string, time: number) => void) | null = null
 
@@ -74,7 +75,10 @@ export class Chrome {
 
   /** A fresh tab (no history, no storage) of this size. */
   async tab(screen: Screen, url: string): Promise<void> {
+    if (this.context) await this.send('Target.disposeBrowserContext', { browserContextId: this.context }, '')
+    this.errors.length = 0
     const { browserContextId } = await this.send('Target.createBrowserContext', {}, '')
+    this.context = browserContextId as string
     const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId }, '')
     this.session = (await this.send('Target.attachToTarget', { targetId, flatten: true }, '')).sessionId as string
     for (const domain of ['Page', 'Runtime', 'Network']) await this.send(`${domain}.enable`)
@@ -130,15 +134,17 @@ export class Chrome {
 
   /** One finger from `from` by `by`, in `ms`. `hold` rests before lifting, so it isn't a flick. */
   async drag(from: Point, by: Point, ms = 300, hold = 0, during?: () => Promise<void>): Promise<void> {
-    await this.touch('touchStart', [from])
+    void this.touch('touchStart', [from])
     // Where the finger is depends on the clock, so the speed is right even when a busy Mac answers slowly.
     const start = Date.now()
     for (let share = 0; share < 1; ) {
       await sleep(8)
       share = Math.min(1, (Date.now() - start) / ms)
-      await this.touch('touchMove', [{ x: from.x + by.x * share, y: from.y + by.y * share }])
+      const moved = this.touch('touchMove', [{ x: from.x + by.x * share, y: from.y + by.y * share }])
+      // Lifting without a rest is what makes a flick, so it doesn't wait for the page to have drawn the last move.
+      if (share < 1 || hold || during) await moved
     }
-    await sleep(hold)
+    if (hold) await sleep(hold)
     await during?.()
     await this.touch('touchEnd', [])
   }

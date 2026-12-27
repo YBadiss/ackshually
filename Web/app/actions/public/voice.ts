@@ -92,9 +92,10 @@ export class Voice {
     const listener = this.current
     const text = ((await listener?.finish()) ?? '').trim()
     if (this.current !== listener) return
-    this.reset()
-    if (text) this.on.send(text)
-    else this.fail('Didn’t catch that. Hold the microphone while you talk.')
+    if (text) {
+      this.clear()
+      this.on.send(text)
+    } else this.fail('Didn’t catch that. Hold the microphone while you talk.')
   }
 
   /** Keyboard and screen readers: a plain click is a tap. */
@@ -116,10 +117,14 @@ export class Voice {
     listener?.abort()
   }
 
-  private reset(): void {
+  private clear(): void {
     this.current = null
     this.mode = 'idle'
     this.cancelArmed = false
+  }
+
+  private reset(): void {
+    this.clear()
     this.on.change()
   }
 

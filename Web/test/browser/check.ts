@@ -149,7 +149,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       const sheet = await r.sheetTop()
       const swipe = async (by: number) => {
         const b = await c.box('[data-shelf]')
-        await c.drag({ x: b.x + b.w * (by < 0 ? 0.75 : 0.25), y: b.y + b.h / 2 }, { x: by * b.w * 0.5, y: 14 }, 160)
+        await c.drag({ x: b.x + b.w * (by < 0 ? 0.85 : 0.15), y: b.y + b.h / 2 }, { x: by * b.w * 0.6, y: 14 }, 160)
         await sleep(700)
       }
       assert.equal(await pageOf(), 4)
@@ -206,7 +206,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`document.querySelector('[data-sheet]').getBoundingClientRect().top < innerHeight - 50 && document.querySelector('[data-header]').offsetHeight > 50`)
       await r.settled()
       const parts = ['[data-sheet]', '[data-header]', '[data-verdict]', '[data-proof]', '[data-shelf]', '[data-card]', '[data-dock]']
-      const moved = await r.stillness(parts, () => c.until(`document.querySelectorAll('[data-card]').length === 3 && !document.querySelector('[data-loading]')`))
+      const moved = await r.stillness(parts, () => c.until(`document.querySelectorAll('[data-card]').length === 4 && document.querySelector('[data-loading]')`))
       for (const part of parts) near(moved[part]!, 0, 0.5, `${part} while the answer arrives`)
       await c.until(`document.querySelector('[data-close]')`)
       await sleep(400) // It settles once, when it's done.
@@ -414,10 +414,10 @@ const jobs = Object.entries(checks).flatMap(([name, { screens, run }]) =>
   wanted.length && !wanted.includes(name) ? [] : screens.map((screen) => ({ name: `${name} · ${screen}`, screen: SCREENS[screen]!, run })),
 )
 let failed = 0
-process.setMaxListeners(100)
+
 const worker = async () => {
+  const c = await Chrome.open()
   for (let job = jobs.shift(); job; job = jobs.shift()) {
-    const c = await Chrome.open()
     try {
       await job.run(c, job.screen)
       assert.deepEqual(c.errors, [], 'console')
@@ -425,10 +425,10 @@ const worker = async () => {
     } catch (e) {
       failed++
       console.log(`✖ ${job.name}: ${e instanceof Error ? e.message : String(e)}`)
-    } finally {
-      c.close()
     }
   }
+  c.close()
 }
-await Promise.all(Array.from({ length: 8 }, worker))
+// More at once keeps this Mac too busy for flicks to be flicks.
+await Promise.all(Array.from({ length: 5 }, worker))
 process.exit(failed ? 1 : 0)

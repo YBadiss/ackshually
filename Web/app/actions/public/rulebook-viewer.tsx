@@ -67,13 +67,19 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
 
   /** Renders, then puts the sheet, the shelf and the rulebook where the state says. */
   const show = async (animated = true) => {
+    updateLayers()
     await handle.update()
     sheet.place(shownAnswer() ? height : null, column, animated)
     shelf?.show(card, animated)
     markLongCards()
     follow(animated)
-    layers.set(waiting || shownAnswer() ? (shownAnswer() && height === 'full' && !column ? 2 : 1) : 0)
     save()
+  }
+
+  /** Straight from the tap or the release: Safari's Back skips entries a page adds by itself later on. */
+  const updateLayers = () => {
+    const asking = waiting || voice?.mode === 'finishing'
+    layers.set(shownAnswer() ? (height === 'full' && !column ? 2 : 1) : asking ? 1 : 0)
   }
 
   const follow = (animated: boolean) => {
@@ -286,6 +292,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     voice = new Voice(browserListener, {
       change() {
         if (voice!.mode === 'pressed') typed = draft
+        updateLayers()
         void handle.update()
       },
       dictated: (text) => (draft = `${typed} ${text}`.trim()),

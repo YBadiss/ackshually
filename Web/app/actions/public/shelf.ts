@@ -19,6 +19,7 @@ export class Shelf {
     }
     node.addEventListener('wheel', () => (this.going = false), { passive: true, signal })
     node.addEventListener('scroll', () => this.scrolled(), { passive: true, signal })
+    node.addEventListener('scrollend', () => (this.going = false), { signal })
     // Turned phone, or shown again after the full sheet's list: same card, no animation.
     const resize = new ResizeObserver(() => this.show(this.index, false))
     resize.observe(node)
@@ -40,9 +41,10 @@ export class Shelf {
     return card ? card.offsetLeft - (this.node.clientWidth - card.offsetWidth) / 2 : 0
   }
 
+  /** For browsers without `scrollend`, and scrolls that turn out not to move. */
   private rest(): void {
     clearTimeout(this.timer)
-    this.timer = window.setTimeout(() => (this.going = false), 150)
+    this.timer = window.setTimeout(() => (this.going = false), 400)
   }
 
   private scrolled(): void {
