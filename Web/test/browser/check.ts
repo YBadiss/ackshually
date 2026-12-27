@@ -156,7 +156,9 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await shot(chrome, `code-${s.name}`)
       const code = /\d{6}/.exec((await api.email(who, n)).subject)![0]
       await sleep(300)
-      await fill(chrome, '#code', code)
+      // As autofill on the iPhone does: the whole code, and the field changes twice.
+      if (s.touch) await chrome.eval(`(() => { const f = document.querySelector('#code'); for (let i = 0; i < 2; i++) { f.value = '${code}'; f.dispatchEvent(new Event('input', { bubbles: true })) } })()`)
+      else await fill(chrome, '#code', code)
       await chrome.until(`location.pathname === '/'`)
       await shot(chrome, `home-${s.name}`)
       await says(chrome, 'No Games Yet')
