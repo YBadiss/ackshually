@@ -37,7 +37,7 @@ ssh "$SERVER" "ln -s $ENV_FILE $DIR/Server/.env && ln -sfn $DIR/Server $BASE/ser
 
 # The secrets GitHub holds (the workflow's `env`) go into the env file; one that's empty or absent (a deploy by hand)
 # leaves the file's own. They travel on stdin, never on a command line, and only their names are printed.
-for v in DATABASE_URL RESEND_API_KEY EMAIL_FROM ADMIN_EMAILS APP_INSTALL_URL RESEND_WEBHOOK_SECRET REVIEW_EMAIL REVIEW_CODE; do
+for v in DATABASE_URL RESEND_API_KEY EMAIL_FROM ADMIN_EMAILS SITE_URL APP_INSTALL_URL RESEND_WEBHOOK_SECRET REVIEW_EMAIL REVIEW_CODE; do
   if [ -n "${!v:-}" ]; then printf '%s=%s\n' "$v" "${!v}"; fi
 done | ssh "$SERVER" "bash $DIR/Server/scripts/set-env.sh $ENV_FILE"
 

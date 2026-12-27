@@ -25,7 +25,7 @@ const freePort = async (): Promise<number> => {
 }
 
 /** The deployed file on a local port: no TLS, no port-80 redirect, logs in `dir`, limits out of the way. */
-const localConfig = (dir: string, port: number, upstream: number): string => {
+const localConfig = (dir: string, port: number, upstream: number, web: number): string => {
   const site = readFileSync(new URL('../nginx/nginx-config', import.meta.url), 'utf8')
     .replace(/\nserver \{\s*listen 80;[^}]*\}/, '')
     .replace('listen 443 ssl;', `listen 127.0.0.1:${port};`)
@@ -33,6 +33,7 @@ const localConfig = (dir: string, port: number, upstream: number): string => {
     .replace(/rate=\d+r\/[sm]/g, 'rate=1000r/s')
     .replaceAll('/var/log/nginx', dir)
     .replaceAll('127.0.0.1:3002', `127.0.0.1:${upstream}`)
+    .replaceAll('127.0.0.1:3003', `127.0.0.1:${web}`)
   const temp = ['client_body', 'proxy', 'fastcgi', 'uwsgi', 'scgi'].map((t) => `${t}_temp_path ${join(dir, t)};`).join('\n')
   return `daemon off;\npid ${join(dir, 'nginx.pid')};\nerror_log stderr;\nevents {}\nhttp {\n${temp}\n${site}\n}\n`
 }
@@ -41,21 +42,25 @@ describe('nginx', { skip }, () => {
   let dir: string
   let base: string
   let upstream: Server
+  let web: Server
   let nginx: ChildProcess
   let output = ''
 
   before(async () => {
     dir = mkdtempSync(join(tmpdir(), 'ackshually-nginx-'))
-    upstream = createServer((req, res) => {
-      let bytes = 0
-      req.on('data', (c: Buffer) => (bytes += c.length))
-      req.on('end', () => {
-        res.setHeader('x-reached', `${req.method} ${req.url} ${bytes}`)
-        res.end()
+    const stub = (name: string): Server =>
+      createServer((req, res) => {
+        let bytes = 0
+        req.on('data', (c: Buffer) => (bytes += c.length))
+        req.on('end', () => {
+          res.setHeader('x-reached', `${name}${req.method} ${req.url} ${bytes}`)
+          res.end()
+        })
       })
-    })
+    upstream = stub('')
+    web = stub('web: ')
     const port = await freePort()
-    writeFileSync(join(dir, 'nginx.conf'), localConfig(dir, port, await listen(upstream)))
+    writeFileSync(join(dir, 'nginx.conf'), localConfig(dir, port, await listen(upstream), await listen(web)))
     base = `http://127.0.0.1:${port}`
     nginx = spawn('nginx', ['-p', dir, '-c', join(dir, 'nginx.conf')])
     nginx.on('error', (e) => (output += String(e)))
@@ -70,6 +75,7 @@ describe('nginx', { skip }, () => {
   after(() => {
     nginx?.kill()
     upstream?.close()
+    web?.close()
     if (dir) rmSync(dir, { recursive: true, force: true })
   })
 
@@ -99,8 +105,10 @@ describe('nginx', { skip }, () => {
     for (const [method, path] of routes) assert.deepEqual(await call(method, path), { status: 200, reached: `${method} ${path} 0` })
   })
 
-  it('keeps everything outside /v1/ from the server', async () => {
-    for (const path of ['/', '/admin', '/v2/answer']) assert.deepEqual(await call('GET', path), { status: 404, reached: null })
+  it('gives everything outside /v1/ to the web version', async () => {
+    for (const path of ['/', '/admin', '/v2/answer']) assert.deepEqual(await call('GET', path), { status: 200, reached: `web: GET ${path} 0` })
+    for (const path of ['/health', '/privacy']) assert.deepEqual(await call('GET', path), { status: 200, reached: `GET ${path} 0` })
+    assert.equal((await call('POST', '/books', 40 * 1024 * 1024)).status, 200)
   })
 
   it('takes big bodies only where the app sends them', async () => {

@@ -169,6 +169,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       accounts,
       mailer,
       installURL: config.appInstallURL,
+      siteURL: config.siteURL,
+      adminEmails: config.adminEmails,
       invitesPerPerson: config.invitesPerPerson,
       review: config.review,
       now,

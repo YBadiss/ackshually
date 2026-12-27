@@ -31,6 +31,8 @@ export interface Config {
   emailFrom: string
   /** Always invited, and admins once signed in. */
   adminEmails: Set<string>
+  /** The web version's address, for the emails ('' = none: nobody can ask for an invitation). */
+  siteURL: string
   /** The link in an invite ('' = none, and people can't invite from the app). */
   appInstallURL: string
   /** How many people someone who isn't an admin can invite. */
@@ -178,6 +180,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     resendApiKey,
     emailFrom,
     adminEmails,
+    siteURL: (env.SITE_URL?.trim() ?? '').replace(/\/+$/, ''),
     appInstallURL: env.APP_INSTALL_URL?.trim() ?? '',
     invitesPerPerson: number('INVITES_PER_PERSON', 5),
     review: reviewEmail ? { email: reviewEmail, code: reviewCode } : null,
