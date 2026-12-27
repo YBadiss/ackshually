@@ -127,6 +127,15 @@ const ALL = Object.keys(SCREENS)
 const shot = async (c: Chrome, name: string) => void (shots && writeFileSync(`${shots}/${name}.png`, await c.screenshot()))
 const click = (c: Chrome, selector: string) => c.eval(`document.querySelector(${JSON.stringify(selector)}).click()`)
 const fits = async (c: Chrome, what: string) => assert.ok(await c.eval('document.documentElement.scrollWidth <= innerWidth'), `${what} scrolls sideways`)
+/** The bar stays on screen, above everything, while a long page scrolls under it. */
+const barStays = async (c: Chrome, shotName: string) => {
+  await c.eval(`document.querySelector('main').style.minHeight = '3000px'; scrollTo(0, 220)`)
+  await sleep(150)
+  await shot(c, shotName)
+  const on = await c.eval<boolean[]>(`[20, innerWidth / 2, innerWidth - 30].map((x) => scrollY > 200 && !!document.elementFromPoint(x, 27)?.closest('.bar'))`)
+  assert.deepEqual(on, [true, true, true], 'the bar is on top')
+  await c.eval(`document.querySelector('main').style.minHeight = ''; scrollTo(0, 0)`)
+}
 const fill = async (c: Chrome, selector: string, text: string) => {
   await c.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`)
   await c.type(text)
@@ -193,6 +202,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`[...document.images].filter((i) => i.getBoundingClientRect().top < innerHeight).every((i) => i.complete && i.naturalWidth)`)
       await fits(c, 'My Games')
       await shot(c, `games-${s.name}`)
+      await barStays(c, `games-scrolled-${s.name}`)
       await click(c, `[commandfor="edit-${RUSH}"]`)
       await c.until(`document.querySelector('dialog[open]')`)
       await shot(c, `games-edit-${s.name}`)
@@ -203,6 +213,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
       await fits(c, 'The game')
       await shot(c, `game-${s.name}`)
+      await barStays(c, `game-scrolled-${s.name}`)
       await click(c, `a[href="?language=fr"], a[href$="language=fr"]`)
       await says(c, 'Règles en français')
       assert.ok(!(await c.eval<string>('document.body.innerText')).includes('Always included\nNight'), 'only the French books')
