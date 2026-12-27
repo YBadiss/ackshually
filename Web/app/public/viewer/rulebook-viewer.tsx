@@ -530,7 +530,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
           <h2>{listTitle}</h2>
           <QuestionList asked={asked} current={current} t={t} open={(i) => void open(i)} />
         </aside>
-        <AnswerSheet answer={shown} branch={branch} card={card} height={height} column={column} rating={asked.find((a) => a.id === id)?.rating} label={label} t={t} actions={answerActions} />
+        <AnswerSheet answer={shown} branch={branch} card={card} height={height} column={column} rating={asked.find((a) => a.id === id)?.rating} label={label} game={handle.props.back} t={t} actions={answerActions} />
         <AskBar
           draft={draft}
           waiting={waiting?.answer.question ?? null}

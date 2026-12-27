@@ -1,58 +1,29 @@
 import path from 'node:path'
 
-import type { RemixNode } from 'remix/component'
 import { openLazyFile } from 'remix/fs'
 import { redirect } from 'remix/response/redirect'
 import { createFileResponse } from 'remix/response/file'
 
 import { ApiError, apiError } from './api.ts'
 import { changeGame, removedBook } from './change-game.ts'
-import { type Clock, conversation, dayText, type Library, notInPlay, type Session, type Turn } from './library.ts'
+import { conversation, dayText, type Game, type Library, notInPlay, type Session, type Turn } from './library.ts'
+import { clockOf, type Ctx, person } from './context.ts'
 import { libraryOf, saveChanges } from './my-library.ts'
 import { GamePage } from './pages/game.tsx'
 import { HomePage } from './pages/home.tsx'
 import { SessionPage } from './pages/session.tsx'
-import { CurrentPerson, type Person, SignedOut } from './person.ts'
+import { CurrentPerson, type Person } from './person.ts'
 import { evidenceOf, fromSaved, quoteFrom } from './public/viewer/answer-state.ts'
 import type { Book } from './public/viewer/book.ts'
-import { languageFrom, words } from './public/words.ts'
+import { words } from './public/words.ts'
 import { routes } from './routes.ts'
 
 // The pages of someone's games, and what the reader in the browser asks for.
 
-export interface Ctx {
-  headers: Headers
-  url: URL
-  request: Request
-  formData: FormData
-  get(key: typeof CurrentPerson): Person | null
-  render(node: RemixNode, init?: ResponseInit): Response | Promise<Response>
-}
 type Params<K extends string> = { params: Record<K, string> }
 
 const notFound = () => new Response('Not Found', { status: 404 })
 const fresh = { headers: { 'cache-control': 'no-store' } }
-
-const person = (c: Ctx): Person => {
-  const p = c.get(CurrentPerson)
-  if (!p) throw new SignedOut()
-  return p
-}
-
-/** The reader's language and time zone (a cookie the page's script sets: `public/entry.ts`). */
-function clockOf(c: Ctx): Clock {
-  const zone = decodeURIComponent(/(?:^|;\s*)tz=([^;]+)/.exec(c.headers.get('cookie') ?? '')?.[1] ?? 'UTC')
-  const timeZone = isZone(zone) ? zone : 'UTC'
-  return { language: languageFrom(c.headers.get('accept-language')), timeZone, now: new Date() }
-}
-function isZone(z: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: z })
-    return true
-  } catch {
-    return false
-  }
-}
 
 export async function home(c: Ctx): Promise<Response> {
   const p = c.get(CurrentPerson)
@@ -67,7 +38,22 @@ export async function game(c: Ctx & Params<'game'>): Promise<Response> {
   const g = library.game(c.params.game)
   if (!g) return redirect(routes.home.href(), 303)
   const q = c.url.searchParams
+  void findLanguages(person(c), g).catch((e: unknown) => console.error(`Languages: ${String(e)}`))
   return c.render(<GamePage library={library} game={g} clock={clockOf(c)} language={q.get('language') ?? undefined} removed={q.has('removed') ? removedBook(g.id) : undefined} />, fresh)
+}
+
+/** A scan's language is known once the server has read it, after it was added: for the next time the page opens. */
+async function findLanguages(p: Person, g: Game): Promise<void> {
+  if (g.books.every((b) => b.language)) return
+  const found = new Map<string, string>()
+  for (const b of g.books.filter((x) => !x.language)) {
+    const r = await p.fetch(`/v1/rulebooks/${b.id}`)
+    const { language } = (await r.json()) as { language?: string | null }
+    if (language) found.set(b.id, language)
+  }
+  if (!found.size) return
+  const now = (await libraryOf(p)).game(g.id)
+  if (now) await saveChanges(p, { games: [{ id: g.id, books: now.books.map((b) => ({ ...b, language: b.language ?? found.get(b.id) ?? null })) }] })
 }
 
 export async function change(c: Ctx & Params<'game'>): Promise<Response> {

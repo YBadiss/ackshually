@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { AccountServer, OWNER } from '../../../Server/test/support/account-server.ts'
+import { RateLimiter } from '../../../Server/src/store.ts'
 import { testPostgres } from '../../../Server/test/support/postgres.ts'
 import type { Model } from './model.ts'
 
@@ -23,7 +24,7 @@ const drawer = async (_: string, pages: number[], to: string) => (pages.forEach(
 export async function startApi(model?: Model): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
   const env = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
-  const server = new AccountServer(await postgres.create(), env, undefined, hasTool ? {} : { drawer })
+  const server = new AccountServer(await postgres.create(), env, undefined, { libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
   if (env) process.on('exit', () => rmSync(env.RULEBOOK_DIR, { recursive: true, force: true }))
   return server.start()
 }

@@ -1,6 +1,7 @@
 import type { Handle } from 'remix/component'
 
 import { type Clock, coverBook, dayText, type Game, type Library, questionsText, startedText, withText } from '../library.ts'
+import { AddBooks } from '../public/add/add-books.tsx'
 import { Icon } from '../public/icon.tsx'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
@@ -24,17 +25,26 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
     return (
       <Document title={t('My Games')} language={clock.language}>
         <Bar>
-          <form method="post" action={routes.signOut.href()} data-rmx-document>
-            <button class="link" title={email}>
-              {t('Sign Out')}
-            </button>
-          </form>
+          <span class="actions">
+            {games.length > 0 && (
+              <button type="button" class="button" data-add-books aria-label={t('Add Rulebooks')}>
+                <Icon name="plus" />
+                <span>{t('Add Rulebooks')}</span>
+              </button>
+            )}
+            <a class="me" href={routes.settings.href()} aria-label={t('Settings')} title={email} data-rmx-document>
+              {email[0]!.toUpperCase()}
+            </a>
+          </span>
         </Bar>
         {games.length === 0 ? (
           <main class="empty">
             <img src={logo.href} alt="" width="150" height="150" />
             <h1>{t('No Games Yet')}</h1>
-            <p>{t('Add your rulebooks in the iPhone app for now: they show here too.')}</p>
+            <p>{t('Add the PDF of a game’s rules, then ask. On a computer, you can also drop it on this page.')}</p>
+            <button type="button" class="button" data-add-books>
+              {t('Choose a PDF')}
+            </button>
           </main>
         ) : (
           <main class="page">
@@ -72,6 +82,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
             </ul>
           </main>
         )}
+        <AddBooks language={clock.language} games={games.map(({ id, title }) => ({ id, title }))} />
         {removed && <UndoBar text={t('Deleted %@', removed.title)} undo={t('Undo')} action={routes.changeGame.href({ game: removed.id })} fields={{ do: 'restore' }} />}
       </Document>
     )

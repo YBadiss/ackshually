@@ -173,7 +173,7 @@ export class Chrome {
   }
 
   async key(key: string): Promise<void> {
-    for (const type of ['rawKeyDown', 'keyUp']) await this.send('Input.dispatchKeyEvent', { type, key, code: key })
+    for (const type of ['rawKeyDown', 'keyUp']) await this.send('Input.dispatchKeyEvent', { type, key, code: key, ...(key === 'Escape' ? { windowsVirtualKeyCode: 27 } : {}) })
   }
 
   type(text: string): Promise<unknown> {

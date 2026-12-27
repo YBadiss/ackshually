@@ -2,6 +2,7 @@ import { createCookie } from 'remix/cookie'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
+import * as adding from './add-books.ts'
 import { api, ApiError } from './api.ts'
 import { assets } from './assets.ts'
 import { serveFile } from './files.ts'
@@ -10,6 +11,7 @@ import { CodePage, LetInPage, SignInPage } from './pages/sign-in.tsx'
 import { clearSignedIn, CurrentPerson, setSignedIn, visitorIP, withCookie } from './person.ts'
 import { languageFrom, type Language, words } from './public/words.ts'
 import { routes } from './routes.ts'
+import * as settings from './settings.tsx'
 
 /** A code asked for and not typed yet: its request goes back with it, so only this browser can use the code. */
 interface Pending {
@@ -68,6 +70,13 @@ export default createController(routes, {
     rate: games.rate,
     ask: games.ask,
     stopAnswer: games.stopAnswer,
+    addBook: adding.addBook,
+    sortBooks: adding.sortBooks,
+    forgetBooks: adding.forgetBooks,
+    addBooks: adding.addBooks,
+    settings: settings.settings,
+    setLook: settings.setLook,
+    deleteAccount: settings.deleteAccount,
     picture: games.picture,
     pdf: games.pdf,
     pdfjs: games.pdfjs,

@@ -23,6 +23,7 @@ import type { Config } from './config.ts'
 import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
+import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sort.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 
@@ -50,6 +51,8 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made on first use; 0: a small one of the first
 //   POST /v1/rulebooks/highlights {books, quotes: [{page, quote}]} → {outcomes}: where quotes of an answer given before
 //                                 are, as in the answer's own "highlight" events (pages count through the books)
+//   POST /v1/rulebooks/sort   {books: [{id, name}], games: [{id, title, books: [titles]}], game?} → {suggestions,
+//                                 languages}: which game each new book belongs to (sort.ts). Waits for a scan's first pages
 //   DELETE /v1/rulebooks/<sha256> the user removed the book: gives up the caller's claim (bookClaims.ts); the files, and
 //                                 any OCR still running, go with the last claim
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
@@ -306,6 +309,20 @@ function saveTarget(v: unknown): { id: string; asked: string; session: Record<st
     throw new HttpError(400, 'invalid_request_error', 'save: {id, asked, session: {id, …}, game?: {id, …}}')
   }
   return { id: String(s.id).toLowerCase(), asked: s.asked, session: s.session, game: (s.game as Record<string, unknown> | undefined) ?? null }
+}
+
+/** How long a suggestion waits for scans to be read. */
+const SORT_WAIT_MS = 45_000
+
+function sortRequest(b: Record<string, unknown>): { files: { id: string; name: string }[]; games: SortGame[] } {
+  const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max
+  const isFile = (f: unknown): f is { id: string; name: string } => isObj(f) && text(f.id, 64) && /^[0-9a-f]{64}$/.test(f.id) && text(f.name, 300)
+  const isGame = (g: unknown): g is SortGame => isObj(g) && text(g.id, 64) && text(g.title, 300) && Array.isArray(g.books) && g.books.length <= 50 && g.books.every((t) => text(t, 300))
+  const { books: files, games } = b
+  if (!Array.isArray(files) || files.length < 1 || files.length > 30 || !files.every(isFile) || !Array.isArray(games) || games.length > 1000 || !games.every(isGame)) {
+    throw new HttpError(400, 'invalid_request_error', 'books: 1 to 30 of {id, name}; games: [{id, title, books}]')
+  }
+  return { files, games }
 }
 
 export interface EngineDeps {
@@ -814,6 +831,12 @@ export class EngineRoutes {
       res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id), language }))
       return true
     }
+    if (req.method === 'POST' && path === '/v1/rulebooks/sort') {
+      const reply = await this.sort(await readJSON(req), client)
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(reply))
+      return true
+    }
     if (req.method === 'POST' && path === '/v1/rulebooks/glossary') {
       const b = await readJSON(req)
       const refs = books(b.books)
@@ -845,6 +868,36 @@ export class EngineRoutes {
       return true
     }
     return false
+  }
+
+  /** Suggests the game of each new book, on its name and first pages. */
+  private async sort(b: Record<string, unknown>, client: string): Promise<{ suggestions: unknown[]; languages: Record<string, BookLanguage | null> }> {
+    const { files: asked, games } = sortRequest(b)
+    const until = Date.now() + SORT_WAIT_MS
+    const files = await Promise.all(
+      asked.map(async ({ id, name }): Promise<SortFile> => {
+        await this.opened(id, client)
+        this.ocr.want(id)
+        // A scan has no words until the server has read them; one it can't read in time goes by its name.
+        const unread = (): boolean => {
+          const s = this.ocrStatus(id)
+          return s.firstPages === undefined && (s.state === 'checking' || s.state === 'queued' || s.state === 'reading')
+        }
+        while (unread() && Date.now() < until) await new Promise((r) => setTimeout(r, 200))
+        const { pageCount, pageTexts } = await this.parsed.get(await this.opened(id, client))
+        return { id, name, pageCount, text: clip(this.ocrStatus(id).firstPages || pageTexts.slice(0, SORT_PAGES).join('\n')) }
+      }),
+    )
+    const c = this.deps.config
+    const r = await sortBooks({ ...this.jsonConfig, timeoutMs: 30_000 }, [...c.sortModels][0]!, c.sortMaxTokens, files, games, typeof b.game === 'string' ? b.game : undefined).catch((e: unknown) => {
+      this.deps.log({ event: 'sort_failed', client, error: String(e).slice(0, 300) })
+      throw new HttpError(502, 'api_error', 'No suggestion', { code: 'no_suggestion' })
+    })
+    const u = engineUsage(r.usage, r.model)
+    const cost = costUSD(u)
+    this.deps.record({ client, status: 200, durationMs: r.ms, usage: u, costUSD: cost })
+    this.deps.log({ event: 'sort', client, books: files.length, durationMs: r.ms, costUSD: cost })
+    return { suggestions: r.value, languages: Object.fromEntries(await Promise.all(files.map(async (f) => [f.id, await this.language(f.id)] as const))) }
   }
 
   private async answer(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {

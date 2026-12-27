@@ -46,10 +46,21 @@ export function answerOf(turn: ScriptedTurn) {
   }
 }
 
+/** Sorts new books by their file names: "rush-…" is Power Plant Rush, "…score…" isn't a rulebook. */
+function sorted(prompt: string) {
+  const rush = /id "([^"]+)": "Power Plant Rush"/.exec(prompt)?.[1] ?? ''
+  return [...prompt.matchAll(/^name: (.*)\.pdf$/gm)].map(([, name], i) => {
+    const ours = name!.startsWith('rush')
+    return { index: i + 1, existing_game_id: ours ? rush : '', game_name: ours ? 'Power Plant Rush' : 'Garden Party', role: /night|score/.test(name!) ? 'add_on' : 'core', title: name!.replace(/^rush-/, ''), reason: /score/.test(name!) ? 'A score sheet' : 'Same title', not_a_rulebook: /score/.test(name!) }
+  })
+}
+
 export interface Model {
   base: string
   /** What the server sent, latest last. */
   readonly asked: { question: string; messages: number }[]
+  /** Times it was asked to sort new books. */
+  sorts: number
   /** 1: as slow as a real answer; 0: at once. */
   pace: number
   /** Refuses with this status instead. */
@@ -58,12 +69,18 @@ export interface Model {
 }
 
 export async function startModel(pace = 0): Promise<Model> {
-  const model: Model = { base: '', asked: [], pace, fail: 0, stop: () => server.close() }
+  const model: Model = { base: '', asked: [], sorts: 0, pace, fail: 0, stop: () => server.close() }
   const server = http.createServer(async (req, res) => {
     let body = ''
     for await (const c of req) body += c
     if (model.fail) return void res.writeHead(model.fail, { 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
-    const { messages } = JSON.parse(body) as { messages: { content: string | { type: string; text?: string }[] }[] }
+    const { messages, stream } = JSON.parse(body) as { stream: boolean; messages: { content: string | { type: string; text?: string }[] }[] }
+    if (!stream) {
+      model.sorts++
+      await sleep(3000 * model.pace)
+      const text = JSON.stringify({ files: sorted(String(messages[0]!.content)) })
+      return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 900, output_tokens: 60 } }))
+    }
     const last = messages.at(-1)!.content
     const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
     model.asked.push({ question, messages: messages.length })

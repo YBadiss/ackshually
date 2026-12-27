@@ -66,6 +66,8 @@ const keptEvents = new Set(['answer', 'rulebook', 'rulebook_missing', 'shrink', 
 
 export interface AppOptions {
   limiter?: RateLimiter
+  /** The library's own, per person. */
+  libraryLimiter?: RateLimiter
   /** App Attest's root CA (tests pass their own) and the clock (sessions, challenges, certificate dates). */
   rootCA?: X509Certificate
   now?: () => number
@@ -201,7 +203,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   }
 
   // A sync sends several requests in a row, and none of them costs money.
-  const libraryLimiter = new RateLimiter(120, now)
+  const libraryLimiter = options.libraryLimiter ?? new RateLimiter(120, now)
 
   /**
    * The one check every API route makes: a live session token → its session, else a 401 is sent. An expired
@@ -338,7 +340,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }
-    if (path === '/v1/answer' && overDailyCap(client)) {
+    if ((path === '/v1/answer' || path === '/v1/rulebooks/sort') && overDailyCap(client)) {
       log({ event: 'daily_limit', client })
       return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
     }

@@ -1,4 +1,4 @@
-import { form, get, post, route } from 'remix/routes'
+import { form, get, post, put, route } from 'remix/routes'
 
 export const routes = route({
   health: get('/up'),
@@ -14,6 +14,15 @@ export const routes = route({
   rate: post('/games/:game/sessions/:session/answers/:answer/rating'),
   ask: post('/games/:game/sessions/:session/ask'),
   stopAnswer: post('/stop-answer'),
+  /** A PDF, as the request's body. */
+  addBook: put('/books'),
+  sortBooks: post('/books/sort'),
+  forgetBooks: post('/books/forget'),
+  /** The books as sorted, into their games. */
+  addBooks: post('/books/add'),
+  settings: get('/settings'),
+  setLook: post('/settings/look'),
+  deleteAccount: post('/settings/delete-account'),
   picture: get('/books/:book/pages/:page'),
   pdf: get('/books/:book/pdf'),
   pdfjs: get('/pdfjs/*path'),

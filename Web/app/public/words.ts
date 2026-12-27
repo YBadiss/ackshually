@@ -32,7 +32,6 @@ const french: Record<string, string> = {
   'Page not found': 'Page introuvable',
   'My Games': 'Mes jeux',
   'No Games Yet': 'Aucun jeu',
-  'Add your rulebooks in the iPhone app for now: they show here too.': 'Ajoutez vos règles dans l’app iPhone pour l’instant : elles s’affichent ici aussi.',
   'Session in progress': 'Partie en cours',
   'Continue Session': 'Reprendre la partie',
   Continue: 'Reprendre',
@@ -130,6 +129,46 @@ const french: Record<string, string> = {
   'This session has ended. Go back to the game to start another.': 'Cette partie est terminée. Retournez au jeu pour en commencer une autre.',
   'Today’s question limit is reached. Try again tomorrow.': 'La limite de questions du jour est atteinte. Réessayez demain.',
   'Too many questions at once. Try again in a moment.': 'Trop de questions à la fois. Réessayez dans un instant.',
+  'Add Rulebooks': 'Ajouter des règles',
+  'Add a Rulebook': 'Ajouter un livret de règles',
+  'Add %@ Rulebooks': 'Ajouter %@ livrets de règles',
+  Add: 'Ajouter',
+  'Add a book': 'Ajouter un livret',
+  'Choose a PDF': 'Choisir un PDF',
+  'Add the PDF of a game’s rules, then ask. On a computer, you can also drop it on this page.': 'Ajoutez le PDF des règles d’un jeu, puis posez vos questions. Sur un ordinateur, vous pouvez aussi le déposer sur cette page.',
+  'Drop the PDFs here': 'Déposez les PDF ici',
+  'This isn’t a PDF.': 'Ce n’est pas un PDF.',
+  'The PDF is too big (over %@ MB).': 'Le PDF est trop volumineux (plus de %@ Mo).',
+  'This PDF can’t be read.': 'Impossible de lire ce PDF.',
+  'You’re signed out. Reload the page.': 'Vous êtes déconnecté(e). Rechargez la page.',
+  'It didn’t arrive. Check your connection and pick it again.': 'Il n’est pas arrivé. Vérifiez votre connexion et choisissez-le de nouveau.',
+  'Discard these rulebooks?': 'Abandonner ces règles ?',
+  'The rulebooks weren’t added. Check your connection and try again.': 'Les règles n’ont pas été ajoutées. Vérifiez votre connexion et réessayez.',
+  'Waiting…': 'En attente…',
+  'Reading the PDF…': 'Lecture du PDF…',
+  'Reading scanned pages…': 'Lecture des pages scannées…',
+  'Sorting…': 'Classement…',
+  'Remove %@': 'Retirer %@',
+  Core: 'Base',
+  Game: 'Jeu',
+  'New game': 'Nouveau jeu',
+  'In My Games': 'Dans Mes jeux',
+  'Name of the game': 'Nom du jeu',
+  'Not added': 'Non ajouté',
+  'Don’t add it': 'Ne pas l’ajouter',
+  'Grouped by title and first pages. Tap a book to change its game.': 'Regroupés d’après les titres et les premières pages. Touchez un livret pour changer son jeu.',
+  'Sort these yourself: tap a book to change its game.': 'Classez-les vous-même : touchez un livret pour changer son jeu.',
+  'Missing a book? An FAQ or an expansion may cover it.': 'Il manque un livret ? Une FAQ ou une extension en parle peut-être.',
+  Settings: 'Réglages',
+  Appearance: 'Apparence',
+  System: 'Système',
+  Light: 'Clair',
+  Dark: 'Sombre',
+  Account: 'Compte',
+  'Your games are saved to this account.': 'Vos jeux sont enregistrés dans ce compte.',
+  'Delete Account': 'Supprimer le compte',
+  'Delete your account?': 'Supprimer votre compte ?',
+  'Your games, sessions, answers and rulebooks are deleted, here and on the iPhone app. This can’t be undone.': 'Vos jeux, parties, réponses et règles sont supprimés, ici et dans l’app iPhone. C’est définitif.',
   'Couldn’t open the rulebooks of %@.': 'Impossible d’ouvrir les règles de %@.',
 }
 
@@ -144,6 +183,16 @@ export const words =
   }
 
 export const hasFrench = (text: string): boolean => text in french
+
+/** "French"; '' for a book in several languages (`multi`). */
+export const languageName = (code: string, language: Language): string => {
+  const name = code === 'multi' ? '' : (new Intl.DisplayNames([language], { type: 'language' }).of(code) ?? code)
+  return name && name[0]!.toUpperCase() + name.slice(1)
+}
+
+const LANGUAGES = ['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'multi']
+/** What a book's language can be set to, its own included. */
+export const languageChoices = (own: string | null): string[] => (own && !LANGUAGES.includes(own) ? [own, ...LANGUAGES] : LANGUAGES)
 
 /** The browser's first choice between the two. */
 export function languageFrom(acceptLanguage: string | null): Language {

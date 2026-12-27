@@ -78,6 +78,11 @@ export class Library {
     return g?.deleted ? undefined : g
   }
 
+  /** In any game, deleted ones too. */
+  hasBook(id: string): boolean {
+    return [...this.allGames.values()].some((g) => g.books.some((b) => b.id === id))
+  }
+
   /** Latest first. */
   sessions(game: string): Session[] {
     return [...this.allSessions.values()].filter((s) => s.game === game && !s.deleted).sort((a, b) => Date.parse(b.started) - Date.parse(a.started))
@@ -199,9 +204,4 @@ export function withText(s: Session, language: Language, t: Words): string {
   if (!a.length) return t('Base game only')
   if (a.length > 2) return t('With %@, %@ and %@ more', a[0]!, a[1]!, a.length - 2)
   return t('With %@', new Intl.ListFormat(language, { type: 'conjunction' }).format(a))
-}
-
-export const languageName = (code: string, language: Language): string => {
-  const name = code === 'multi' ? '' : (new Intl.DisplayNames([language], { type: 'language' }).of(code) ?? code)
-  return name && name[0]!.toUpperCase() + name.slice(1)
 }
