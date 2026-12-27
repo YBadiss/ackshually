@@ -167,4 +167,14 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal((await new Visitor(() => web.base).json(`${page}/sessions/${randomUUID()}/ask`, { id: randomUUID(), question: 'Q' })).status, 401)
     assert.equal((await v.go('/pdfjs/../../package.json')).status, 404)
   })
+
+  it('opens a session with its scripts as they are in production (`npm test`): minified', async () => {
+    assert.equal(process.env.NODE_ENV, 'production')
+    const r = await v.go(await begin())
+    assert.equal(r.status, 200)
+    // The files themselves have a fingerprint (`name.@abc.js`); the import map's other names don't.
+    const scripts = new Set(r.html.match(/\/assets\/[^"'\\\s<>&]+\.@[\w-]+\.[jt]sx?\b/g))
+    assert.ok([...scripts].some((x) => x.includes('rulebook-viewer')), 'the viewer is on the page')
+    for (const x of scripts) assert.equal((await v.go(x)).status, 200, x)
+  })
 })

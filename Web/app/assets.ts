@@ -2,6 +2,8 @@ import { createAssetServer, type ScriptEntry } from 'remix/assets'
 import { getContext } from 'remix/middleware/async-context'
 import { createContextKey, type Middleware } from 'remix/router'
 
+import { PDFJS_URL } from './public/viewer/pdfjs-url.ts'
+
 const production = process.env.NODE_ENV === 'production'
 
 export const assets = createAssetServer({
@@ -10,6 +12,8 @@ export const assets = createAssetServer({
   allowFiles: ['app/**/public/**'],
   allowPackages: ['remix'],
   minify: production,
+  // PDF.js is served as it is (`/pdfjs/`). Minified, its address ends up inside the import, where it's looked up as a file.
+  scripts: { external: [PDFJS_URL] },
   fingerprint: production,
   watch: process.env.WATCH === '1',
 })
