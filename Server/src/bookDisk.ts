@@ -51,6 +51,10 @@ export class BookDisk {
     return this.path(id, '.pages')
   }
 
+  ids(): string[] {
+    return readdirSync(this.dir).flatMap((f) => /^([0-9a-f]{64})\.pdf$/.exec(f)?.[1] ?? [])
+  }
+
   has(id: string): boolean {
     return existsSync(this.path(id, '.pdf'))
   }

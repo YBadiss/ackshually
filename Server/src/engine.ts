@@ -48,7 +48,7 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 invisible text layer (the app keeps it, for PDFKit search and selection). Takes a
 //                                 Range, so the web version loads only the parts it shows
 //   GET  /v1/rulebooks/<sha256>/pages     {pages: [{w, h}]}: the pages' sizes in points
-//   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made on first use; 0: a small one of the first
+//   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made ahead (pagePictures.ts); 0: a small one of the first
 //   POST /v1/rulebooks/highlights {books, quotes: [{page, quote}]} → {outcomes}: where quotes of an answer given before
 //                                 are, as in the answer's own "highlight" events (pages count through the books)
 //   POST /v1/rulebooks/sort   {books: [{id, name}], games: [{id, title, books: [titles]}], game?} → {suggestions,
@@ -671,16 +671,37 @@ export class EngineRoutes {
   }
 
   /** `{pages: [{w, h}]}`, kept with the pictures: a book opens in the browser without being read here again. */
-  private async pageSizes(id: string, client: string): Promise<string> {
+  private pageSizes(id: string, client: string): Promise<string> {
+    return this.sizes(id, () => this.opened(id, client))
+  }
+
+  private async sizes(id: string, read: () => Promise<Uint8Array> | Uint8Array): Promise<string> {
     const kept = this.disk && join(this.disk.picturesDir(id), 'sizes.json')
     if (kept && existsSync(kept)) return readFile(kept, 'utf8')
-    const { pages } = await this.parsed.get(await this.opened(id, client))
+    const { pages } = await this.parsed.get(await read())
     const sizes = JSON.stringify({ pages: pages.map((p) => ({ w: p.width, h: p.height })) })
     if (kept && this.disk!.has(id)) {
       await mkdir(this.disk!.picturesDir(id), { recursive: true })
       await writeFile(kept, sizes)
     }
     return sizes
+  }
+
+  /** The pictures of a book that's here, before anyone opens it. Doesn't count as a use of the book. */
+  private async drawAhead(id: string): Promise<void> {
+    const disk = this.disk
+    if (!disk?.has(id) || !this.pictures) return
+    try {
+      const { pages } = JSON.parse(await this.sizes(id, () => disk.read(id, '.pdf')!)) as { pages: unknown[] }
+      await this.pictures.ahead({ id, pdf: disk.file(id), dir: disk.picturesDir(id), pageCount: pages.length })
+    } catch (e) {
+      this.deps.log({ event: 'pages_failed', id: id.slice(0, 12), error: String(e).slice(0, 300) })
+    }
+  }
+
+  /** At the start: the books that came before their pictures were made ahead, one at a time. */
+  async drawAllAhead(): Promise<void> {
+    if (this.pictures) for (const id of this.disk?.ids() ?? []) await this.drawAhead(id)
   }
 
   private async sendPicture(res: ServerResponse, id: string, page: number, client: string): Promise<void> {
@@ -820,6 +841,7 @@ export class EngineRoutes {
       if (this.rulebooks.has(id)) {
         this.ocr.add(id, kept)
         if (!this.ocr.enabled) this.wantIndex(id)
+        void this.drawAhead(id)
       }
       const language = await this.language(id)
       // The reply says the book is safe, unless the database is down: then it's saved later (`catchUp`).

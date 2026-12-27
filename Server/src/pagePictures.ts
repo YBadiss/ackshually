@@ -5,16 +5,16 @@ import { join } from 'node:path'
 import { mutoolCommand } from './shrink.ts'
 
 // A picture of every page of a rulebook, for the web version: a book opens on them while PDF.js is still loading, and
-// the first one is its cover. Made the first time someone opens the book, by MuPDF, a few pages at a time and one group
-// at a time (one processor), the pages someone is waiting for first. Kept next to the book, and removed with it.
+// the first one is its cover. Made by MuPDF once the book is here, before anyone opens it: two pages at a time and one
+// run at a time (one processor), the pages someone is waiting for first. Kept next to the book, and removed with it.
 
 /** Draws these pages (1-based; 0: a small picture of the first) of the PDF as `<dir>/<page>.jpg`; false when it couldn't. */
 export type PageDrawer = (pdf: string, pages: number[], dir: string) => Promise<boolean>
 
 const WIDTH = 1000
 const QUALITY = 68
-/** Pages drawn by one run of the tool. */
-const GROUP = 6
+/** Pages drawn by one run of the tool: few, as whoever waits for one gets it when the run ends. */
+const GROUP = 2
 
 const SCRIPT = new URL('./pagePictures.mutool.js', import.meta.url).pathname
 
@@ -32,8 +32,17 @@ interface Group {
   pdf: string
   dir: string
   pages: number[]
+  /** Someone is waiting for it. */
+  now: boolean
   done: Promise<void>
   finish: () => void
+}
+
+interface Book {
+  id: string
+  pdf: string
+  dir: string
+  pageCount: number
 }
 
 export class PagePictures {
@@ -51,15 +60,21 @@ export class PagePictures {
   }
 
   /** The picture's file once it's there; undefined when it can't be made. The book's other pages follow. */
-  async get(book: { id: string; pdf: string; dir: string; pageCount: number }, page: number): Promise<string | undefined> {
+  async get(book: Book, page: number): Promise<string | undefined> {
     if (page < 1 || page > book.pageCount) return undefined
     const drawn = this.drawn(book.dir, page)
     if (drawn) return drawn
     const file = join(book.dir, `${page}.jpg`)
     const first = Math.floor((page - 1) / GROUP) * GROUP + 1
-    for (let p = 1; p <= book.pageCount; p += GROUP) if (p !== first) this.want(book, p, false)
-    await this.want(book, first, true)
+    const asked = this.want(book, first, true)
+    void this.ahead(book)
+    await asked
     return existsSync(file) ? file : undefined
+  }
+
+  /** Draws what's missing of the book while nobody waits for anything else; resolves at its end. */
+  async ahead(book: Book): Promise<void> {
+    await Promise.all([this.want(book, 0, false), ...Array.from({ length: Math.ceil(book.pageCount / GROUP) }, (_, i) => this.want(book, i * GROUP + 1, false))])
   }
 
   /** The picture if it's there already; the book itself isn't needed. */
@@ -69,12 +84,12 @@ export class PagePictures {
   }
 
   /** The small picture for lists of games. Only that: a shelf of covers doesn't draw whole books. */
-  async cover(book: { id: string; pdf: string; dir: string }): Promise<string | undefined> {
+  async cover(book: Omit<Book, 'pageCount'>): Promise<string | undefined> {
     await this.want({ ...book, pageCount: 0 }, 0, true)
     return this.drawn(book.dir, 0)
   }
 
-  private want(book: { id: string; pdf: string; dir: string; pageCount: number }, first: number, now: boolean): Promise<void> {
+  private want(book: Book, first: number, now: boolean): Promise<void> {
     const key = `${book.id} ${first}`
     if (this.failed.has(key)) return Promise.resolve()
     let g = this.groups.get(key)
@@ -83,13 +98,15 @@ export class PagePictures {
       if (!pages.length) return Promise.resolve()
       let finish = (): void => {}
       const done = new Promise<void>((r) => (finish = r))
-      g = { key, id: book.id, pdf: book.pdf, dir: book.dir, pages, done, finish }
+      g = { key, id: book.id, pdf: book.pdf, dir: book.dir, pages, now: false, done, finish }
       this.groups.set(key, g)
       void done.then(() => this.groups.delete(key))
       this.waiting.push(g)
     }
     const at = this.waiting.indexOf(g)
-    if (now && at > 0) this.waiting.unshift(...this.waiting.splice(at, 1))
+    // After those already waited for: a browser asks for the page on screen, then for the ones below it.
+    if (now && !g.now && at >= 0) this.waiting.splice(this.waiting.filter((x) => x.now).length, 0, ...this.waiting.splice(at, 1))
+    g.now ||= now
     void this.next()
     return g.done
   }
