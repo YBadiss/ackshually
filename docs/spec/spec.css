@@ -48,3 +48,8 @@ th{color:var(--d-muted);font-weight:600}
 .item ul{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--d-muted)}
 .item li{margin:2px 0}.item li b{color:var(--d-fg);font-weight:600}
 .item .phone{margin:0;line-height:1.38}
+/* the web side of a screen (docs/design/web/screen.html) */
+.onweb{padding:20px 0}.onweb h3{margin-top:0}
+.onweb iframe{display:block;width:100%;border:0;margin:14px 0;aspect-ratio:1690/808}
+.onweb iframe.wide{aspect-ratio:1284/808}.onweb iframe.one{width:260px;aspect-ratio:394/808}
+.kb{font-size:12px;border:1px solid var(--d-line);border-radius:5px;padding:0 5px;background:var(--d-card)}

@@ -5,6 +5,7 @@ import UIKit
 /// `@Environment(\.theme)`. Views use only these semantic tokens. Every color is a dynamic
 /// light/dark pair, so the same token also works inside UIKit (PDFKit) and follows the
 /// appearance by itself. Spacing and sizes are scaled with Dynamic Type by `ThemeProvider`.
+/// Values shared with the web come from `design/tokens.json` (`DesignTokens`, generated).
 /// Equatable so the environment can tell an unchanged theme from a new one: `ThemeProvider` rebuilds
 /// it on every pass, and as a non-Equatable value every rebuild invalidated every view reading it,
 /// whose UIKit trait updates re-ran the provider (on a cold launch the viewer never settled).
@@ -71,34 +72,34 @@ struct Theme: Sendable, Equatable {
 
     struct Radius: Sendable, Equatable {
         /// Step cards (App Store / Music shelf cards).
-        var card: CGFloat = 18
+        var card: CGFloat = DesignTokens.Radius.card
         /// Inline field on the sheet.
-        var field: CGFloat = 20
+        var field: CGFloat = DesignTokens.Radius.field
         /// Grouped sections (inset-grouped rows, like Settings).
-        var group: CGFloat = 22
+        var group: CGFloat = DesignTokens.Radius.group
         /// Rulebook covers in My Games (a printed page, barely rounded).
-        var cover: CGFloat = 4
+        var cover: CGFloat = DesignTokens.Radius.cover
         /// The bigger covers on the game page (S13: the pile and the New Session row).
-        var largeCover: CGFloat = 6
+        var largeCover: CGFloat = DesignTokens.Radius.largeCover
         /// Glass note over the PDF ("Passage not found…"); a capsule when one line, a rounded
         /// rectangle when large text wraps it.
-        var note: CGFloat = 16
+        var note: CGFloat = DesignTokens.Radius.note
     }
 
     struct Spacing: Sendable, Equatable {
-        var xxs: CGFloat = 2
-        var xs: CGFloat = 4
-        var s: CGFloat = 6
-        var m: CGFloat = 8
-        var l: CGFloat = 12
-        var xl: CGFloat = 16
-        var xxl: CGFloat = 24
+        var xxs: CGFloat = DesignTokens.Spacing.xxs
+        var xs: CGFloat = DesignTokens.Spacing.xs
+        var s: CGFloat = DesignTokens.Spacing.s
+        var m: CGFloat = DesignTokens.Spacing.m
+        var l: CGFloat = DesignTokens.Spacing.l
+        var xl: CGFloat = DesignTokens.Spacing.xl
+        var xxl: CGFloat = DesignTokens.Spacing.xxl
         /// Side margin of the answer sheet / column content (the system's sheet and inset-grouped
         /// margin). Grows a little with text; never so much that AX sizes lose their line length.
-        var sheetMargin: CGFloat = 20
+        var sheetMargin: CGFloat = DesignTokens.Spacing.sheetMargin
         /// Space above the first line of the sheet: clears the grabber and keeps the close button
         /// out of the sheet's rounded corner.
-        var sheetTop: CGFloat = 28
+        var sheetTop: CGFloat = DesignTokens.Spacing.sheetTop
 
         func scaled(_ f: CGFloat) -> Spacing {
             Spacing(xxs: xxs * f, xs: xs * f, s: s * f, m: m * f, l: l * f, xl: xl * f, xxl: xxl * f,
@@ -114,10 +115,10 @@ struct Theme: Sendable, Equatable {
         var waveHeight: CGFloat = 18
         var waveBar: CGFloat = 2.5
         /// Outline widths in PDF page points (they zoom with the page).
-        var wordOutline: CGFloat = 1.6
-        var figureOutline: CGFloat = 2.4
+        var wordOutline: CGFloat = DesignTokens.Evidence.wordOutline
+        var figureOutline: CGFloat = DesignTokens.Evidence.figureOutline
         /// Space between the cited text and its outline, in PDF page points.
-        var highlightPadding: CGFloat = 2.5
+        var highlightPadding: CGFloat = DesignTokens.Evidence.highlightPadding
         /// Cover width in My Games rows (grows with Dynamic Type; height follows the page).
         var coverWidth: CGFloat = 44
         /// Game page (S13): a cover in the session pile, at most (it also shrinks with the page width).
@@ -174,7 +175,7 @@ struct Theme: Sendable, Equatable {
     /// Relative layout rules (fractions, thresholds), never absolute frames.
     struct Layout: Sendable, Equatable {
         /// Each neighbour card peeks this fraction of the carousel width.
-        var cardPeekFraction: CGFloat = 0.08
+        var cardPeekFraction: CGFloat = DesignTokens.Evidence.cardPeekFraction
         /// Medium detent: content-sized, capped at this fraction of the window height.
         var sheetMediumMaxFraction: CGFloat = 0.7
         /// Collapsed detent never taller than this fraction (AX sizes).
@@ -188,7 +189,7 @@ struct Theme: Sendable, Equatable {
         var askFieldMaxWidth: CGFloat = 640
         var holdToTalkDelay: Duration = .milliseconds(280)
         var slideToCancelFraction: CGFloat = 0.18
-        var pdfMoveDuration: TimeInterval = 0.35
+        var pdfMoveDuration: TimeInterval = DesignTokens.Evidence.pdfMoveDuration
         /// Verdict in the header: at most this many lines (the full text is in the expanded view).
         var verdictMaxLines = 3
         /// Step card text: at most this many lines; all cards take the height of the tallest one
@@ -197,7 +198,7 @@ struct Theme: Sendable, Equatable {
         /// Largest text size for the answer header: past this it would push the cards off the sheet.
         var maxHeaderTypeSize: DynamicTypeSize = .accessibility2
         /// Evidence zoom: never more than this × the page-width scale.
-        var maxEvidenceZoom: CGFloat = 3.2
+        var maxEvidenceZoom: CGFloat = DesignTokens.Evidence.maxEvidenceZoom
         /// Wait this long after the sheet stops moving before re-centering the PDF.
         var sheetSettleDelay: Duration = .milliseconds(160)
         /// The "Deleted Root · Undo" bar stays this long (shake undoes until the app goes to the background).
@@ -217,15 +218,15 @@ extension Theme {
     /// separators are the system's own so hierarchy reads as iOS.
     static let warm = Theme(
         colors: Colors(
-            tint: Color(light: 0xA2412B, dark: 0xE2775C),
-            navigationBar: Color(light: 0xE2D3BD, dark: 0x0E0C0A),
-            chromeSeparator: Color(light: 0xC9B79E, dark: 0x3A332C),
-            canvas: Color(light: 0xF3ECE1, dark: 0x1C1916),
-            sheet: Color(light: 0xF6EFE4, dark: 0x221E1A),
-            glassScrim: Color(light: 0xF6EFE4, dark: 0x221E1A, alpha: 0.94),
-            groupedBackground: Color(light: 0xF3ECE1, dark: 0x14110F),
-            card: Color(light: 0xFFFDF9, dark: 0x2F2A25),
-            fieldFill: Color(light: 0xEDE3D4, dark: 0x3A342D),
+            tint: DesignTokens.Colors.tint,
+            navigationBar: DesignTokens.Colors.navigationBar,
+            chromeSeparator: DesignTokens.Colors.chromeSeparator,
+            canvas: DesignTokens.Colors.canvas,
+            sheet: DesignTokens.Colors.sheet,
+            glassScrim: DesignTokens.Colors.glassScrim,
+            groupedBackground: DesignTokens.Colors.groupedBackground,
+            card: DesignTokens.Colors.card,
+            fieldFill: DesignTokens.Colors.fieldFill,
             label: Color(uiColor: .label),
             secondaryLabel: Color(uiColor: .secondaryLabel),
             tertiaryLabel: Color(uiColor: .tertiaryLabel),
@@ -233,18 +234,18 @@ extension Theme {
             stated: Color(uiColor: .systemGreen),
             inferred: Color(uiColor: .systemOrange),
             notCovered: Color(uiColor: .secondaryLabel),
-            warning: Color(light: 0xA2412B, dark: 0xE2775C),
+            warning: DesignTokens.Colors.warning,
             destructive: Color(uiColor: .systemRed),
             dot: Color(uiColor: .tertiaryLabel),
             dotActive: Color(uiColor: .label),
-            spotlightDim: Color(light: 0x1A1410, dark: 0x000000, alpha: 0.34),
-            highlightOutline: Color(light: 0xA2412B, dark: 0xE2775C),
-            heroFallback: Color(light: 0x8E3825, dark: 0x8E3825),
+            spotlightDim: DesignTokens.Colors.spotlightDim,
+            highlightOutline: DesignTokens.Colors.highlightOutline,
+            heroFallback: DesignTokens.Colors.heroFallback,
             onCover: .white,
-            untickedFill: Color(light: 0xFFFFFF, dark: 0xFFFFFF, alpha: 0.92),
-            untickedOutline: Color(light: 0x000000, dark: 0x000000, alpha: 0.45),
-            coverShadow: Color(light: 0x000000, dark: 0x000000, alpha: 0.35),
-            coverTag: Color(light: 0x000000, dark: 0x000000, alpha: 0.6)),
+            untickedFill: DesignTokens.Colors.untickedFill,
+            untickedOutline: DesignTokens.Colors.untickedOutline,
+            coverShadow: DesignTokens.Colors.coverShadow,
+            coverTag: DesignTokens.Colors.coverTag),
         radius: Radius(), spacing: Spacing(), size: Sizes(), font: Fonts(), layout: Layout())
 
     /// Spacing and control sizes grow with text (clamped so AX sizes stay usable).

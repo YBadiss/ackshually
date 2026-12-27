@@ -1,0 +1,37 @@
+name: Design
+
+# The look shared by the iPhone app and the web (design/tokens.json): the generated files match, and every screen's spec
+# page says how it is on the web. Seconds, no dependencies.
+on:
+  push:
+    branches-ignore: [main]
+    paths: &paths
+      - .github/workflows/design.yml
+      - design/**
+      - docs/spec/style.html
+      - docs/spec/screens/**
+      - App/Sources/DesignSystem/**
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Shared look
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check
+        run: node design/generate.mjs --check

@@ -24,6 +24,11 @@
   <li><b>Size:</b> a set over ~22 MB of PDF (the API takes 32 MB per request, base64 adds a third) is sent as an excerpt of the best-matching pages, never whole, and with no full-document retry. Joined PDFs are kept on the device, so the 1-hour prompt cache keeps hitting across launches (PDFKit writes different bytes on every join).</li>
   <li>A change of the document (a book removed or added mid-session) starts the conversation again: earlier turns cite pages of the old document. ＋ never replaces a file another book uses (a taken name gets a number): a file belongs to one game.</li></ul>
 </div><div class="shot" data-screen="s13"></div></section>
+<section class="onweb"><h3>On the web</h3>
+  <p>Same parts.</p>
+  <ul><li><b>Computer:</b> the hero stays on the left; the books, good answers and past sessions are on the right.</li></ul>
+  <iframe class="web" src="../../design/web/screen.html?s13" title="Web: s13" loading="lazy"></iframe>
+</section>
 
 </main>
 <script src="../../design/screens/base.js"></script>
