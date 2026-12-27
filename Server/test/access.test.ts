@@ -19,6 +19,12 @@ describe('asking for an invitation', { skip: !db && 'no Postgres here' }, () => 
   const answer = (token: string, approve?: boolean) => s.call('POST', '/v1/auth/access/answer', { token, approve })
   const link = async (n = 0): Promise<string> => /example\.com\/let-in\/(\S+)/.exec((await s.email(OWNER, n)).text)![1]!
   const settled = () => new Promise((r) => setTimeout(r, 100))
+  /** So many emails in the end, however slow the machine, and no more after them. */
+  const emails = async (n: number) => {
+    for (let i = 0; i < 500 && s.emails.length < n; i++) await new Promise((r) => setTimeout(r, 10))
+    await settled()
+    assert.equal(s.emails.length, n)
+  }
 
   it('emails the admin, who lets the person in once', async () => {
     assert.deepEqual(await ask(' Ann@Example.com', 'fr'), { status: 200, body: {} })
@@ -43,15 +49,12 @@ describe('asking for an invitation', { skip: !db && 'no Postgres here' }, () => 
 
   it('writes once a week about the same person, and 20 times a day at most', async () => {
     await Promise.all([ask(ANN), ask(ANN)])
-    await settled()
-    assert.equal(s.emails.length, 1)
+    await emails(1)
     s.clock += 8 * DAY
     await ask(ANN)
-    await settled()
-    assert.equal(s.emails.length, 2)
+    await emails(2)
     for (let i = 0; i < 25; i++) await ask(`p${i}@example.com`)
-    await settled()
-    assert.equal(s.emails.length, 21)
+    await emails(21)
   })
 
   it('can be asked again when the email to the admin failed', async () => {
