@@ -2,6 +2,9 @@ import type * as PDFJS from 'pdfjs-dist'
 
 import type { Rect } from './book.ts'
 
+/** Where the reader is, in page widths, so it means the same on another screen size. */
+export type View = { zoom: number; left: number; top: number }
+
 type Layer = { canvas: HTMLCanvasElement; width: number }
 type Page = { box: HTMLElement; holder: HTMLElement; sharp?: Layer; detail?: { canvas: HTMLCanvasElement; key: string } }
 type Job = { page: number; kind: 'sharp' | 'detail'; key: string }
@@ -24,6 +27,11 @@ const MOVE_MS = 350
  */
 export class PageRenderer {
   onError: (message: string) => void = () => {}
+  /** The reader scrolled or pinched the rulebook themselves. */
+  onUserMove: () => void = () => {}
+  onDoubleTap: () => void = () => {}
+  /** After a turn of the phone; the same place is already back on screen. */
+  onResize: () => void = () => {}
 
   private readonly pages: Page[]
   private readonly content: HTMLElement
@@ -31,6 +39,10 @@ export class PageRenderer {
   private pdf: PDFJS.PDFDocumentProxy | null = null
   private running: { job: Job; task: PDFJS.RenderTask | null } | null = null
   private zoom = 1
+  /** What covers the page's top and bottom, in pixels. */
+  private covered = { top: 0, bottom: 0 }
+  /** The last scroll position and width: a resize is put back from them. */
+  private last = { left: 0, top: 0, width: 0 }
   private move: Animation | null = null
   private settled = true
   private settleTimer = 0
@@ -48,38 +60,75 @@ export class PageRenderer {
     this.ratios = sizes.map((s) => s.h / s.w)
     this.pages = [...scroller.querySelectorAll<HTMLElement>('[data-page]')].map((box) => ({ box, holder: box.querySelector<HTMLElement>('[data-canvases]')! }))
     scroller.addEventListener('scroll', () => this.moved(), { passive: true, signal })
-    const resize = new ResizeObserver(() => this.moved())
+    this.last.width = scroller.clientWidth
+    const resize = new ResizeObserver(() => this.resized())
     resize.observe(scroller)
     signal.addEventListener('abort', () => resize.disconnect())
     this.listenForPinch()
+    this.listenForTaps()
     this.open(href).catch((e: unknown) => this.onError(e instanceof Error ? e.message : String(e)))
   }
 
-  /** Zooms to the cited lines with some context, in the part of the screen above `covered` (PDFViewer.apply). */
-  reveal(page: number, rects: Rect[], covered: number): void {
-    this.move?.finish()
+  /** What the answer covers. Room for it is added under the last page, so its lines can still be brought into view. */
+  setCovered(top: number, bottom: number): void {
+    this.covered = { top, bottom }
+    this.makeRoom()
+  }
+
+  /** Zooms to the cited lines with some context, in the middle of the page left uncovered (PDFViewer.apply). No lines: the page at full width. */
+  reveal(page: number, rects: Rect[], animated = true): void {
+    this.stopMove()
+    if (!rects.length) return this.go(page, { x: 0, y: 0, w: 1, h: 1 }, 1, animated)
     const { clientWidth, clientHeight } = this.scroller
-    const ratio = this.ratios[page - 1]!
     const x = Math.min(...rects.map((r) => r.x))
     const y = Math.min(...rects.map((r) => r.y))
     const w = Math.max(...rects.map((r) => r.x + r.w)) - x
     const h = Math.max(...rects.map((r) => r.y + r.h)) - y
-    const visible = Math.max(clientHeight - covered, clientHeight * 0.2)
+    const visible = this.visibleHeight(clientHeight)
     // In shares of the page: at zoom 1 the page is as wide as the screen.
     const padded = { w: w + 2 * Math.max(0.04, w * 0.12), h: h + 2 * Math.max(0.045, h * 0.6) }
-    const zoom = Math.min(MAX_QUOTE_ZOOM, Math.max(1, Math.min(1 / padded.w, visible / (padded.h * ratio * clientWidth))))
+    const zoom = Math.min(MAX_QUOTE_ZOOM, Math.max(1, Math.min(1 / padded.w, visible / (padded.h * this.ratios[page - 1]! * clientWidth))))
+    this.go(page, { x, y, w, h }, zoom, animated)
+  }
 
+  /** Double-tap with a quote: the page at full width, with the quote still in the middle. */
+  showPage(page: number, rects: Rect[]): void {
+    this.stopMove()
+    const y = rects.length ? Math.min(...rects.map((r) => r.y)) : 0
+    const bottom = rects.length ? Math.max(...rects.map((r) => r.y + r.h)) : 1
+    this.go(page, { x: 0, y, w: 1, h: bottom - y }, 1, true)
+  }
+
+  get view(): View {
+    const { scrollLeft, scrollTop, clientWidth } = this.scroller
+    return { zoom: this.zoom, left: scrollLeft / clientWidth, top: scrollTop / clientWidth }
+  }
+
+  set view(v: View) {
+    const { clientWidth } = this.scroller
+    this.setZoom(v.zoom, v.left * clientWidth, v.top * clientWidth)
+  }
+
+  private visibleHeight(clientHeight: number): number {
+    return Math.max(clientHeight - this.covered.top - this.covered.bottom, clientHeight * 0.2)
+  }
+
+  private go(page: number, box: Rect, zoom: number, animated: boolean): void {
+    const { clientWidth, clientHeight } = this.scroller
     const [first, last] = this.visible()
     const grow = zoom / this.zoom
     const width = clientWidth * zoom
     const clamp = (v: number, max: number) => Math.min(Math.max(0, v), Math.max(0, max))
-    const left = clamp((x + w / 2) * width - clientWidth / 2, width - clientWidth)
-    const top = clamp(this.top(page) * grow + (y + h / 2) * ratio * width - visible / 2, this.top(this.pages.length + 1) * grow - clientHeight)
+    const left = clamp((box.x + box.w / 2) * width - clientWidth / 2, width - clientWidth)
+    const middle = this.top(page) * grow + (box.y + box.h / 2) * this.ratios[page - 1]! * width
+    const top = clamp(middle - this.covered.top - this.visibleHeight(clientHeight) / 2, this.top(this.pages.length + 1) * grow + this.covered.bottom - clientHeight)
     const commit = () => this.setZoom(zoom, left, top)
     // Another page, or Reduce Motion: jump, as the app does.
-    if (page < first || page > last || matchMedia('(prefers-reduced-motion: reduce)').matches) return commit()
+    if (!animated || page < first || page > last || matchMedia('(prefers-reduced-motion: reduce)').matches) return commit()
+    const { scrollLeft, scrollTop } = this.scroller
+    if (Math.abs(left - scrollLeft) < 1 && Math.abs(top - scrollTop) < 1 && Math.abs(grow - 1) < 0.001) return
     const move = this.content.animate(
-      [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${this.scroller.scrollLeft - left}px, ${this.scroller.scrollTop - top}px) scale(${grow})` }],
+      [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${scrollLeft - left}px, ${scrollTop - top}px) scale(${grow})` }],
       { duration: MOVE_MS, easing: 'ease-in-out' },
     )
     this.move = move
@@ -87,6 +136,37 @@ export class PageRenderer {
       this.move = null
       commit()
     }
+  }
+
+  /** Stops a move where it is, for a finger on the page or another move. */
+  private stopMove(): void {
+    if (!this.move) return
+    const at = new DOMMatrix(getComputedStyle(this.content).transform)
+    const { scrollLeft, scrollTop } = this.scroller
+    this.move.onfinish = null
+    this.move.cancel()
+    this.move = null
+    this.setZoom(this.zoom * at.a, scrollLeft - at.e, scrollTop - at.f)
+  }
+
+  /** The room under the last page. It shrinks only as far as the reader isn't using it, or the page would jump. */
+  private makeRoom(top = this.scroller.scrollTop): void {
+    const room = parseFloat(this.content.style.paddingBottom) || 0
+    const used = Math.min(room, top + this.scroller.clientHeight - this.top(this.pages.length + 1))
+    this.content.style.paddingBottom = `${Math.max(this.covered.bottom, used)}px`
+  }
+
+  /** Everything scales with the width, so the same place is at the same share of it. */
+  private resized(): void {
+    const { clientWidth } = this.scroller
+    const { left, top, width } = this.last
+    if (clientWidth && clientWidth !== width) {
+      const scale = clientWidth / width
+      this.stopMove()
+      this.setZoom(this.zoom, left * scale, top * scale)
+      this.onResize()
+    }
+    this.moved()
   }
 
   // Layout, computed instead of measured: reading element positions while scrolling forces a layout.
@@ -161,6 +241,7 @@ export class PageRenderer {
     const top = this.scroller.scrollTop
     if (now > this.lastMove.time) this.flicking = Math.abs(top - this.lastMove.top) / (now - this.lastMove.time) > FLICK
     this.lastMove = { top, time: now }
+    this.last = { left: this.scroller.scrollLeft, top, width: this.scroller.clientWidth }
     this.settled = false
     clearTimeout(this.settleTimer)
     this.settleTimer = window.setTimeout(() => {
@@ -302,7 +383,7 @@ export class PageRenderer {
     const { signal } = this
 
     this.scroller.addEventListener('touchstart', (e) => {
-      this.move?.finish()
+      this.stopMove()
       if (e.touches.length !== 2) return
       e.preventDefault()
       mid = middle(e.touches)
@@ -320,6 +401,19 @@ export class PageRenderer {
       this.content.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
     }, { passive: false, signal })
 
+    // On a computer, a pinch on the trackpad arrives as a wheel with ctrl.
+    this.scroller.addEventListener('wheel', (e) => {
+      this.onUserMove()
+      this.stopMove()
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      const box = this.scroller.getBoundingClientRect()
+      const at = { x: e.clientX - box.left, y: e.clientY - box.top }
+      const zoom = Math.min(MAX_ZOOM, Math.max(1, this.zoom * Math.exp(-e.deltaY / 100)))
+      const grow = zoom / this.zoom
+      this.setZoom(zoom, (this.scroller.scrollLeft + at.x) * grow - at.x, (this.scroller.scrollTop + at.y) * grow - at.y)
+    }, { passive: false, signal })
+
     const end = () => {
       if (!start) return
       const { x, y, zoom } = start
@@ -330,10 +424,42 @@ export class PageRenderer {
     this.scroller.addEventListener('touchcancel', end, { signal })
   }
 
+  private listenForTaps(): void {
+    const { scroller, signal } = this
+    let down: { x: number; y: number; t: number } | null = null
+    let tapped: { x: number; y: number; t: number } | null = null
+    let moved = false
+    scroller.addEventListener('touchstart', (e) => {
+      const t = e.touches[0]!
+      down = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: e.timeStamp } : null
+      moved = false
+    }, { passive: true, signal })
+    scroller.addEventListener('touchmove', (e) => {
+      const t = e.touches[0]!
+      if (moved || (down && Math.hypot(t.clientX - down.x, t.clientY - down.y) < 8)) return
+      moved = true
+      down = null
+      this.onUserMove()
+    }, { passive: true, signal })
+    scroller.addEventListener('touchend', (e) => {
+      const tap = down && e.timeStamp - down.t < 250 ? down : null
+      down = null
+      const double = tap && tapped && tap.t - tapped.t < 350 && Math.hypot(tap.x - tapped.x, tap.y - tapped.y) < 40
+      tapped = double ? null : tap
+      if (!double) return
+      e.preventDefault()
+      this.onDoubleTap()
+    }, { signal })
+    let mouse = false
+    scroller.addEventListener('pointerdown', (e) => (mouse = e.pointerType === 'mouse'), { signal })
+    scroller.addEventListener('dblclick', () => mouse && this.onDoubleTap(), { signal })
+  }
+
   private setZoom(zoom: number, left: number, top: number): void {
     this.zoom = zoom
     this.content.style.transform = ''
     this.content.style.width = `${zoom * 100}%`
+    this.makeRoom(top)
     this.scroller.scrollTo({ left, top, behavior: 'instant' })
     for (const p of this.pages) {
       free(p.detail?.canvas)

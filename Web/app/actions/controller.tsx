@@ -1,15 +1,17 @@
 import path from 'node:path'
 
-import { css } from 'remix/component'
 import { openLazyFile } from 'remix/fs'
 import { createFileResponse } from 'remix/response/file'
 import { createController } from 'remix/router'
 
+import { NotAdded, addBook } from '../added.ts'
 import { assets } from '../assets.ts'
-import { bookIds, bookPath, loadBook } from '../books.ts'
+import { bookIds, bookPath, openBook } from '../books.ts'
 import { previewPath } from '../previews.ts'
 import { routes } from '../routes.ts'
+import { askScripted } from '../scripted/ask.ts'
 import { Document } from './document.tsx'
+import { AddBooks } from './public/add-books.tsx'
 import { RulebookViewer } from './public/rulebook-viewer.tsx'
 
 const notFound = () => new Response('Not Found', { status: 404 })
@@ -29,29 +31,56 @@ export default createController(routes, {
         return notFound()
       }
     },
+    async styles({ request }) {
+      return createFileResponse(openLazyFile(path.resolve('app/trial.css')), request, { cacheControl: 'no-cache' })
+    },
     async home({ render }) {
       const ids = await bookIds()
       return render(
         <Document title="Rulebooks">
-          <main mix={css({ padding: '24px', maxWidth: '40rem', margin: '0 auto' })}>
+          <main class="books">
             <h1>Rulebooks</h1>
-            {ids.map((id) => (
-              <p key={id}>
-                <a href={routes.book.href({ id })}>{id}</a>
-              </p>
-            ))}
+            <ul>
+              {ids.map((id) => (
+                <li key={id}>
+                  <a href={routes.book.href({ id })} data-rmx-document>
+                    {id}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <AddBooks addHref={routes.add.href()} />
           </main>
         </Document>,
       )
     },
+    async add({ request }) {
+      const name = decodeURIComponent(request.headers.get('x-file-name') ?? 'rulebook.pdf')
+      try {
+        const id = await addBook(name, request.body)
+        return Response.json({ id, href: routes.book.href({ id }) })
+      } catch (e) {
+        if (e instanceof NotAdded) return Response.json({ error: e.message }, { status: 422 })
+        throw e
+      }
+    },
     async book({ render, params }) {
-      const book = await loadBook(params.id)
-      if (!book) return notFound()
+      const open = await openBook(params.id)
+      if (!open) return notFound()
+      const { book } = open
+      const id = book.id
       return render(
-        <Document title={book.id}>
-          <RulebookViewer book={book} fileHref={routes.file.href({ id: book.id })} pagesHref={`${routes.book.href({ id: book.id })}/pages/`} />
+        <Document title={id}>
+          <RulebookViewer book={book} fileHref={routes.file.href({ id })} pagesHref={`${routes.book.href({ id })}/pages/`} askHref={routes.ask.href({ id })} />
         </Document>,
       )
+    },
+    async ask({ request, params }) {
+      const open = await openBook(params.id)
+      if (!open) return notFound()
+      const { question, asked, pace } = (await request.json()) as { question?: unknown; asked?: unknown; pace?: unknown }
+      if (typeof question !== 'string' || !question.trim()) return Response.json({ error: 'No question.' }, { status: 400 })
+      return askScripted(open, question, Number.isInteger(asked) ? Math.abs(asked as number) : 0, typeof pace === 'number' ? Math.min(Math.max(pace, 0), 1) : 1)
     },
     async preview({ request, params }) {
       const page = Number(params.page)

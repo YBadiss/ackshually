@@ -17,6 +17,8 @@
   "scripts": {
     "dev": "NODE_ENV=development node --watch --import remix/node-tsx server.ts",
     "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import remix/node-tsx --test 'test/**/*.test.ts'",
+    "check:browser": "node --import remix/node-tsx test/browser/check.ts"
   }
 }

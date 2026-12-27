@@ -1,0 +1,99 @@
+/* The trial's whole look, on purpose plain: the screen designs are being done elsewhere. What the interactions need
+   (positions, touch-action, fixed heights that keep things still) is marked "needed". */
+
+:root { color-scheme: light dark; --line: light-dark(#0002, #fff3); --surface: light-dark(#fff, #1d1f22); --soft: light-dark(#0000000d, #ffffff14); --tint: #c8372d; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.4 system-ui, sans-serif; }
+button { font: inherit; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: var(--soft); color: inherit; touch-action: manipulation; }
+p, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }
+
+/* Books */
+.books { padding: 24px max(16px, env(safe-area-inset-left)); max-width: 40rem; margin: 0 auto; }
+.books ul { list-style: none; padding: 0; }
+.books li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
+.books li > :first-child { flex: 1 1 60%; overflow-wrap: anywhere; }
+[data-add] { padding: 16px; border: 2px dashed var(--line); border-radius: 16px; }
+[data-add][data-over] { border-color: var(--tint); background: var(--soft); }
+[data-add] progress { flex: 1 0 100%; }
+[data-state='failed'] small { color: var(--tint); }
+
+/* Rulebook. Needed: the viewer never scrolls or resizes itself; only the scroller does. */
+[data-viewer] { position: fixed; inset: 0; overflow: clip; background: #55585c; touch-action: none; -webkit-tap-highlight-color: transparent; }
+[data-scroller] { position: absolute; inset: 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; outline: none; }
+[data-content] { width: 100%; transform-origin: 0 0; box-sizing: content-box; }
+[data-page] { position: relative; background: #fff; margin-bottom: 2%; overflow: hidden; }
+[data-page] > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+[data-top] { position: absolute; top: env(safe-area-inset-top); left: 0; right: 0; padding: 6px max(12px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; font-size: 14px; pointer-events: none; }
+[data-top] > * { pointer-events: auto; background: var(--surface); border-radius: 12px; padding: 8px 12px; min-height: 40px; box-shadow: 0 1px 4px #0004; }
+[data-top] > a { color: inherit; text-decoration: none; margin-right: auto; white-space: nowrap; }
+
+/* Answer. Needed: full height at all times, moved by transform; scroll-margin carries the safe areas to `sheet.ts`. */
+[data-sheet] {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--full, 80%); max-width: 640px; margin: 0 auto; display: flex; flex-direction: column;
+  background: var(--surface); border-radius: 20px 20px 0 0; box-shadow: 0 0 16px #0005; transform: translateY(110%); will-change: transform;
+  scroll-margin-top: env(safe-area-inset-top); scroll-margin-bottom: env(safe-area-inset-bottom);
+  touch-action: none;
+}
+[data-header] { padding: 0 16px 8px; user-select: none; -webkit-user-select: none; touch-action: none; }
+[data-handle] { display: block; width: 100%; min-height: 24px; height: 24px; padding: 0; background: none; }
+[data-handle]::after { content: ''; display: block; width: 40px; height: 5px; margin: 0 auto; border-radius: 3px; background: light-dark(#0004, #fff6); }
+[data-header-row] { display: flex; gap: 12px; align-items: flex-start; }
+/* Needed: Stop turns into ✕ without the verdict wrapping again. */
+[data-header-row] > button { width: 64px; padding: 8px 0; flex: none; }
+[data-header-text] { flex: 1; min-width: 0; }
+/* Needed: each line has its room before its text arrives. */
+[data-question] { font-size: 14px; opacity: 0.7; min-height: 1lh; }
+[data-verdict] { font-size: 20px; line-height: 1.25; min-height: 2lh; }
+[data-proof] { font-size: 13px; opacity: 0.7; min-height: 1lh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-verdict][data-empty] { background: var(--soft); border-radius: 8px; }
+[data-sheet]:not([data-height='full']) [data-question] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-sheet]:not([data-height='full']) [data-verdict] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Needed: below full height only the cards scroll (sideways); up and down belongs to the sheet. */
+[data-scroll] { flex: 1; min-height: 0; overflow: clip; overscroll-behavior: contain; padding-bottom: calc(var(--dock, 0px) + var(--keyboard, 0px)); touch-action: pan-x; }
+[data-height='full'] [data-scroll] { overflow: hidden auto; touch-action: pan-y; }
+[data-shelf] { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 8% 0; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+[data-card] { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; height: 9.6rem; padding: 12px 14px; border-radius: 16px; background: var(--soft); position: relative; user-select: none; -webkit-user-select: none; }
+[data-card][aria-current] { outline: 2px solid var(--tint); outline-offset: -2px; }
+[data-card] h3 { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-card] p { font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+[data-more] { display: none; position: absolute; right: 6px; bottom: 4px; min-height: 32px; padding: 4px 10px; background: var(--surface); font-size: 14px; }
+[data-long] [data-more] { display: block; }
+[data-loading] { opacity: 0.6; }
+[data-dots] { text-align: center; font-size: 10px; min-height: 20px; line-height: 20px; }
+[data-list] { list-style: none; margin: 0; padding: 0 16px; }
+[data-list] button, [data-branches] button { width: 100%; text-align: left; margin-bottom: 8px; display: grid; gap: 2px; }
+[data-list] [aria-current] { outline: 2px solid var(--tint); }
+[data-branches] { padding: 0 16px 4px; }
+
+/* Ask field. Needed: 16px text, or Safari zooms the page into the field. */
+[data-dock] { position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto; padding: 8px max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-bottom)); touch-action: none; will-change: transform; }
+[data-answer] [data-dock] { background: var(--surface); }
+[data-ask-row] { display: flex; align-items: flex-end; gap: 6px; min-height: 52px; padding: 4px; border-radius: 26px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 6px #0003; }
+[data-ask-row] textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; line-height: 22px; padding: 10px 12px; border: 0; background: none; color: inherit; resize: none; field-sizing: content; max-height: 108px; outline: none; touch-action: pan-y; }
+[data-ask-row]:focus-within { border-color: var(--tint); }
+[data-mode='holding'] textarea, [data-mode='finishing'] textarea { width: 0; flex: 0; padding: 0; opacity: 0; }
+[data-hint] { flex: 1; align-self: center; padding-left: 14px; }
+[data-hint][data-armed] { color: var(--tint); font-weight: 600; }
+[data-ask-row] button { min-width: 44px; border-radius: 22px; padding: 0 12px; }
+[data-mic] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[data-mode='holding'] [data-mic], [data-mode='dictating'] [data-mic], [data-send] { background: var(--tint); color: #fff; }
+[data-waiting] { flex: 1; min-width: 0; padding: 4px 12px; }
+[data-waiting] small { display: block; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-suggestion], [data-message], [data-transcript] { display: block; width: 100%; margin-bottom: 8px; padding: 10px 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 6px #0003; text-align: left; }
+[data-transcript] { font-size: 18px; }
+[data-announce] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Wide and lower than it is wide: the answer is a column beside the rulebook. */
+@media (min-width: 640px) and (orientation: landscape) {
+  [data-viewer] { --column: clamp(320px, 38vw, 460px); }
+  [data-viewer][data-answer] [data-scroller], [data-viewer][data-answer] [data-top] { right: var(--column); }
+  [data-sheet] { transform: none; left: auto; top: 0; height: auto; width: var(--column); border-radius: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 0; }
+  [data-handle] { visibility: hidden; height: 8px; min-height: 8px; }
+  [data-sheet] [data-scroll] { overflow: hidden auto; touch-action: pan-y; }
+  [data-sheet] [data-shelf] { touch-action: pan-x pan-y; }
+  [data-answer] [data-dock] { left: auto; width: var(--column); padding-right: max(12px, env(safe-area-inset-right)); }
+  [data-viewer]:not([data-answer]) [data-sheet] { visibility: hidden; }
+}
