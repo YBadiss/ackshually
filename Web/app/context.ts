@@ -20,6 +20,9 @@ export const person = (c: Ctx): Person => {
   return p
 }
 
+/** For the account button in the bar. */
+export const emailOf = async (p: Person): Promise<string> => (await p.api<{ email: string }>('/v1/account')).email
+
 /** The reader's language and time zone (a cookie the page's script sets: `public/entry.ts`). */
 export function clockOf(c: Ctx): Clock {
   const zone = decodeURIComponent(/(?:^|;\s*)tz=([^;]+)/.exec(c.headers.get('cookie') ?? '')?.[1] ?? 'UTC')

@@ -13,9 +13,9 @@ import { Bar, Cover, coverHref, Dialog, UndoBar } from './parts.tsx'
 const PILE = 4
 
 /** A game: the session under way, the books of the next one, good answers and past sessions. */
-export function GamePage(handle: Handle<{ library: Library; game: Game; clock: Clock; language?: string; removed?: Book }>) {
+export function GamePage(handle: Handle<{ library: Library; game: Game; clock: Clock; email: string; language?: string; removed?: Book }>) {
   return () => {
-    const { library, game, clock, removed } = handle.props
+    const { library, game, clock, email, removed } = handle.props
     const t = words(clock.language)
     const languages = languagesOf(game.books)
     const asked = handle.props.language
@@ -29,14 +29,13 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
     const count = ongoing ? library.turns(ongoing.id).length : 0
     return (
       <Document title={game.title} language={clock.language}>
-        <Bar back={{ href: routes.home.href(), text: t('My Games') }}>
-          <button type="button" class="dots" aria-label={t('Rename or delete %@', game.title)} commandfor={`edit-${game.id}`} command="show-modal">
-            <Icon name="more" />
-          </button>
-        </Bar>
+        <Bar language={clock.language} email={email} add />
         <GameDialog game={game} clock={clock} from="game" />
         <div class="game">
           <section class="hero" style={{ '--cover': `url("${coverHref((ongoing?.books ?? game.books).at(-1)!.id)}")` }}>
+            <button type="button" class="dots" aria-label={t('Rename or delete %@', game.title)} commandfor={`edit-${game.id}`} command="show-modal">
+              <Icon name="more" />
+            </button>
             <Pile books={ongoing?.books ?? game.books.slice(0, 1)} />
             <h1>{game.title}</h1>
             {ongoing && (

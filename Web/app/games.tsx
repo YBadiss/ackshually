@@ -7,7 +7,7 @@ import { createFileResponse } from 'remix/response/file'
 import { ApiError, apiError } from './api.ts'
 import { changeGame, removedBook } from './change-game.ts'
 import { conversation, dayText, type Game, type Library, notInPlay, type Session, type Turn } from './library.ts'
-import { clockOf, type Ctx, person } from './context.ts'
+import { clockOf, type Ctx, emailOf, person } from './context.ts'
 import { libraryOf, saveChanges } from './my-library.ts'
 import { GamePage } from './pages/game.tsx'
 import { HomePage } from './pages/home.tsx'
@@ -28,18 +28,18 @@ const fresh = { headers: { 'cache-control': 'no-store' } }
 export async function home(c: Ctx): Promise<Response> {
   const p = c.get(CurrentPerson)
   if (!p) return redirect(routes.signIn.index.href(), 303)
-  const [library, { email }] = await Promise.all([libraryOf(p), p.api<{ email: string }>('/v1/account')])
+  const [library, email] = await Promise.all([libraryOf(p), emailOf(p)])
   const removed = library.anyGame(c.url.searchParams.get('removed') ?? '')
   return c.render(<HomePage library={library} clock={clockOf(c)} email={email} removed={removed?.deleted ? removed : undefined} />, fresh)
 }
 
 export async function game(c: Ctx & Params<'game'>): Promise<Response> {
-  const library = await libraryOf(person(c))
+  const [library, email] = await Promise.all([libraryOf(person(c)), emailOf(person(c))])
   const g = library.game(c.params.game)
   if (!g) return redirect(routes.home.href(), 303)
   const q = c.url.searchParams
   void findLanguages(person(c), g).catch((e: unknown) => console.error(`Languages: ${String(e)}`))
-  return c.render(<GamePage library={library} game={g} clock={clockOf(c)} language={q.get('language') ?? undefined} removed={q.has('removed') ? removedBook(g.id) : undefined} />, fresh)
+  return c.render(<GamePage library={library} game={g} clock={clockOf(c)} email={email} language={q.get('language') ?? undefined} removed={q.has('removed') ? removedBook(g.id) : undefined} />, fresh)
 }
 
 /** A scan's language is known once the server has read it, after it was added: for the next time the page opens. */
@@ -89,7 +89,7 @@ export async function session(c: Ctx & Params<'game' | 'session'>): Promise<Resp
   const g = library.game(s.game)!
   const clock = clockOf(c)
   const t = words(clock.language)
-  const sizes = await sizesOf(p, s.books)
+  const [sizes, email] = await Promise.all([sizesOf(p, s.books), emailOf(p)])
   const books = s.books.flatMap((b, i) => (sizes[i] ? [{ id: b.id, title: b.title, sizes: sizes[i], pdf: routes.pdf.href({ book: b.id }), pictures: `/books/${b.id}/pages` }] : []))
   const turns = library.turns(s.id)
   const asked = turns.map((x) => ({ id: x.id, question: x.answer.restated_question || x.question, verdict: x.answer.verdict, rating: x.rating }))
@@ -98,7 +98,7 @@ export async function session(c: Ctx & Params<'game' | 'session'>): Promise<Resp
   const first = turns.some((x) => x.id === wanted) ? wanted : s.ended ? (turns[0]?.id ?? null) : null
   const missing = s.books.filter((_, i) => !sizes[i]).map((b) => b.title)
   return c.render(
-    <SessionPage language={clock.language} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} />,
+    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} />,
     fresh,
   )
 }

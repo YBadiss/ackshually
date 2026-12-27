@@ -24,19 +24,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
     }
     return (
       <Document title={t('My Games')} language={clock.language}>
-        <Bar>
-          <span class="actions">
-            {games.length > 0 && (
-              <button type="button" class="button" data-add-books aria-label={t('Add Rulebooks')}>
-                <Icon name="plus" />
-                <span>{t('Add Rulebooks')}</span>
-              </button>
-            )}
-            <a class="me" href={routes.settings.href()} aria-label={t('Settings')} title={email} data-rmx-document>
-              {email[0]!.toUpperCase()}
-            </a>
-          </span>
-        </Bar>
+        <Bar language={clock.language} email={email} home add={games.length > 0} />
         {games.length === 0 ? (
           <main class="empty">
             <img src={logo.href} alt="" width="150" height="150" />

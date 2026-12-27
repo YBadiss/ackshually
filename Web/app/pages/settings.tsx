@@ -1,19 +1,21 @@
 import type { Handle } from 'remix/component'
 
 import { chosenLook } from '../look.ts'
+import { AddBooks } from '../public/add/add-books.tsx'
+import type { GameName } from '../public/add/batch.ts'
 import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { Bar, Dialog } from './parts.tsx'
 
-export function SettingsPage(handle: Handle<{ language: Language; email: string }>) {
+export function SettingsPage(handle: Handle<{ language: Language; email: string; games: GameName[] }>) {
   return () => {
-    const { language, email } = handle.props
+    const { language, email, games } = handle.props
     const t = words(language)
     const look = chosenLook() ?? 'system'
     return (
       <Document title={t('Settings')} language={language}>
-        <Bar back={{ href: routes.home.href(), text: t('My Games') }} />
+        <Bar language={language} email={email} add={games.length > 0} />
         <main class="page settings">
           <h1>{t('Settings')}</h1>
           <h2>{t('Appearance')}</h2>
@@ -51,6 +53,7 @@ export function SettingsPage(handle: Handle<{ language: Language; email: string 
             </form>
           </Dialog>
         </main>
+        <AddBooks language={language} games={games} />
       </Document>
     )
   }
