@@ -18,7 +18,7 @@
     "dev": "WATCH=1 node --import remix/node-tsx test/support/dev.ts",
     "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import remix/node-tsx --test 'test/**/*.test.ts'",
-    "check:browser": "node --import remix/node-tsx test/browser/check.ts"
+    "test": "NODE_ENV=production node --import remix/node-tsx --test 'test/**/*.test.ts'",
+    "check:browser": "NODE_ENV=production node --import remix/node-tsx test/browser/check.ts"
   }
 }

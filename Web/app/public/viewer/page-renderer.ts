@@ -1,6 +1,7 @@
 import type * as PDFJS from 'pdfjs-dist'
 
 import { type Book, locate, type Rect } from './book.ts'
+import { PDFJS_URL } from './pdfjs-url.ts'
 
 /** Where the reader is, in page widths, so it means the same on another screen size. */
 export type View = { zoom: number; left: number; top: number }
@@ -9,7 +10,6 @@ type Layer = { canvas: HTMLCanvasElement; width: number }
 type Page = { box: HTMLElement; holder: HTMLElement; sharp?: Layer; detail?: { canvas: HTMLCanvasElement; key: string } }
 type Job = { page: number; kind: 'sharp' | 'detail'; key: string }
 
-const PDFJS_URL = '/pdfjs/legacy/build/pdf.min.mjs'
 /** Books PDF.js has open at once: each keeps its fonts and pictures in memory. */
 const OPEN_BOOKS = 2
 const MAX_PIXELS = 6_000_000
