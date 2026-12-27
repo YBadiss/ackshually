@@ -32,6 +32,7 @@ export class AccountServer {
       ANTHROPIC_API_KEY: 'k',
       DATABASE_URL: databaseURL,
       ADMIN_EMAILS: OWNER,
+      SITE_URL: 'https://example.com',
       APP_INSTALL_URL: 'https://example.com/app',
       AUTH_REQUESTS_PER_MINUTE: '1000',
       OCR_WORKERS: '0',

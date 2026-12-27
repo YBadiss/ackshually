@@ -144,6 +144,8 @@ emails, no password.
 | `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. A code works once, for 10 minutes, with its own `request`, and 5 wrong tries end it (`wrong_code`) |
 | `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
+| `POST /v1/auth/access` | `{email, language?}` → `{}`: someone without an invitation asks for one. The answer is the same for everyone. Each of `ADMIN_EMAILS` gets an email with a link to `SITE_URL/let-in/<token>`: once a week per person, 20 a day in all |
+| `POST /v1/auth/access/answer` | `{token, approve?}` → `{email}`: what that page calls. With `approve`, the person is invited and gets the usual email; the link then stops working (`access_gone`). It lasts 30 days |
 | `GET`, `DELETE /v1/account` | the account; deleting erases it, its library and its claims on books |
 | `GET`, `POST /v1/invites` | who the caller invited and how many invites are left; `{email, language?}` invites someone (`INVITES_PER_PERSON`, 5; no limit for admins). `invites_closed` without `APP_INSTALL_URL` |
 | `GET`, `POST /v1/admin/users`, `PATCH /v1/admin/users/<id>` | list, invite `{email, name?, language?}`, change `{email?, name?, disabled?}`. A new email or `disabled` signs the person out |

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { CODE_MINUTES, normalizeEmail, subjectUser, userSubject, type Accounts, type User } from './accounts.ts'
-import { codeEmail, emailLanguage, inviteEmail, type Mailer } from './email.ts'
+import { accessEmail, codeEmail, emailLanguage, inviteEmail, type Mailer } from './email.ts'
 import { HttpError } from './engine.ts'
 import { PLATFORMS, type Platform } from './sessions.ts'
 import { RateLimiter } from './store.ts'
@@ -12,6 +12,8 @@ import { RateLimiter } from './store.ts'
 //   POST   /v1/auth/email/verify   {request, code, platform} → a session, plus {refreshToken, account}
 //   POST   /v1/auth/refresh        {refreshToken} → a session
 //   POST   /v1/auth/signout        {refreshToken, everywhere?} → {}
+//   POST   /v1/auth/access         {email, language?} → {}: asks the admins for an invitation. The same answer for everyone
+//   POST   /v1/auth/access/answer  {token, approve?} → {email}: the admins' link; with `approve`, invites the person
 //   GET    /v1/account             → {id, email, name, created}
 //   DELETE /v1/account             erases the account and its library → {}
 //   GET    /v1/invites             → {invites: [{email, joined}], left}; left is null for an admin (no limit)
@@ -20,12 +22,14 @@ import { RateLimiter } from './store.ts'
 //   POST   /v1/admin/users         {email, name?, language?} → {users}: invites someone, by email
 //   PATCH  /v1/admin/users/<id>    {email?, name?, disabled?} → {users}
 
-export const ACCOUNT_AUTH_PATHS = new Set(['/v1/auth/email', '/v1/auth/email/verify', '/v1/auth/refresh', '/v1/auth/signout'])
+export const ACCOUNT_AUTH_PATHS = new Set(['/v1/auth/email', '/v1/auth/email/verify', '/v1/auth/refresh', '/v1/auth/signout', '/v1/auth/access', '/v1/auth/access/answer'])
 
 const CODES_PER_HOUR = 5
 const HOUR = 3_600_000
 /** Tries of one person, so invites can't be used to look up who has an account or to flood an address. */
 const INVITES_PER_DAY = 20
+/** Emails to the admins about people asking to join, all together. */
+const ACCESS_PER_DAY = 20
 
 type Json = Record<string, unknown>
 type Log = (fields: Json) => void
@@ -34,6 +38,8 @@ export interface AccountDeps<Session> {
   accounts: Accounts
   mailer: Mailer | null
   installURL: string
+  siteURL: string
+  adminEmails: ReadonlySet<string>
   invitesPerPerson: number
   /** Apple's reviewers can't read our emails: this account's code is always the same. */
   review: { email: string; code: string } | null
@@ -65,12 +71,14 @@ export class AccountRoutes<Session extends object> {
   private readonly d: AccountDeps<Session>
   private readonly perEmail: RateLimiter
   private readonly perInviter: RateLimiter
+  private readonly access: RateLimiter
   private sending: Promise<unknown> = Promise.resolve()
 
   constructor(d: AccountDeps<Session>) {
     this.d = d
     this.perEmail = new RateLimiter(CODES_PER_HOUR, d.now, HOUR)
     this.perInviter = new RateLimiter(INVITES_PER_DAY, d.now, 24 * HOUR)
+    this.access = new RateLimiter(ACCESS_PER_DAY, d.now, 24 * HOUR)
   }
 
   /** Resolves when every email under way is sent or has failed (tests). */
@@ -92,6 +100,8 @@ export class AccountRoutes<Session extends object> {
   async auth(path: string, body: Json, ip: string): Promise<object | undefined> {
     if (path === '/v1/auth/email') return this.requestCode(body)
     if (path === '/v1/auth/email/verify') return this.verify(body, ip)
+    if (path === '/v1/auth/access') return this.askAccess(body)
+    if (path === '/v1/auth/access/answer') return this.answerAccess(body)
     if (path === '/v1/auth/refresh') {
       const r = await this.d.accounts.refresh(token(body.refreshToken, 'refreshToken'))
       if (!r) throw signedOut()
@@ -124,6 +134,43 @@ export class AccountRoutes<Session extends object> {
       })
     }
     return { request }
+  }
+
+  private async askAccess(body: Json): Promise<object> {
+    const email = normalizeEmail(body.email)
+    if (!email) throw bad('email must be an email address', 'invalid_email')
+    const mailer = this.mailer()
+    if (!this.d.siteURL) throw new HttpError(403, 'permission_error', "This server doesn't take requests", { code: 'access_closed' })
+    // The rest after the reply, whatever it is: nobody learns who has an account.
+    this.later('access', async () => {
+      if (email === this.d.review?.email || this.d.adminEmails.has(email)) return
+      const token = await this.d.accounts.askAccess(email, emailLanguage(body.language), () => this.access.take('') === 0)
+      if (!token) return
+      try {
+        for (const to of this.d.adminEmails) await mailer.send(accessEmail(to, email, `${this.d.siteURL}/let-in/${token}`))
+        this.d.log({ event: 'access_asked' })
+      } catch (e) {
+        // Nobody was told: they can ask again.
+        await this.d.accounts.forgetAccess(token)
+        throw e
+      }
+    })
+    return {}
+  }
+
+  private async answerAccess(body: Json): Promise<{ email: string }> {
+    const r = await this.d.accounts.access(token(body.token, 'token'), body.approve === true)
+    if (!r) throw new HttpError(404, 'not_found_error', 'This request was answered or is too old', { code: 'access_gone' })
+    if (r.invited) {
+      const mailer = this.mailer()
+      this.d.log({ event: 'invited', subject: userSubject(r.invited.id) })
+      this.later('invite', () => mailer.send(inviteEmail(r.email, emailLanguage(r.language), this.links())))
+    }
+    return { email: r.email }
+  }
+
+  private links(): { site: string; install: string } {
+    return { site: this.d.siteURL, install: this.d.installURL }
   }
 
   private async verify(body: Json, ip: string): Promise<object> {
@@ -178,7 +225,7 @@ export class AccountRoutes<Session extends object> {
       const u = await this.d.accounts.inviteFrom(userID, email, limit)
       const mailer = this.mailer()
       this.d.log({ event: 'invited', client: userSubject(userID), subject: userSubject(u.id) })
-      this.later('invite', () => mailer.send(inviteEmail(email, emailLanguage(body.language), this.d.installURL, me.email)))
+      this.later('invite', () => mailer.send(inviteEmail(email, emailLanguage(body.language), this.links(), me.email)))
     }
     const all = await this.d.accounts.invitees(userID)
     return { invites: all.map((u) => ({ email: u.email, joined: u.firstSignIn !== null })), left: limit === Infinity ? null : Math.max(0, limit - all.length) }
@@ -195,7 +242,7 @@ export class AccountRoutes<Session extends object> {
       const mailer = this.mailer()
       const u = await this.d.accounts.invite(email, nameField(body.name), subjectUser(admin))
       this.d.log({ event: 'invited', client: admin, subject: userSubject(u.id) })
-      this.later('invite', () => mailer.send(inviteEmail(email, emailLanguage(body.language), this.d.installURL)))
+      this.later('invite', () => mailer.send(inviteEmail(email, emailLanguage(body.language), this.links())))
       return users()
     }
     const id = /^\/v1\/admin\/users\/([0-9a-f-]{36})$/.exec(path)?.[1]

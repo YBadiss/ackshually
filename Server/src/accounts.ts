@@ -10,6 +10,9 @@ export const CODE_MINUTES = 10
 const CODE_ATTEMPTS = 5
 /** A device stays signed in this long after it last asked for a session. */
 const REFRESH_DAYS = 365
+/** How long someone's request for an invitation, and the admins' link to it, are kept. */
+const ACCESS_DAYS = 30
+const DAY = 86_400_000
 
 export interface User {
   id: string
@@ -199,6 +202,44 @@ export class Accounts {
     return this.pg
       .tx(async (db) => this.user((await db.query<UserRow>(`INSERT INTO users (id, email, name, invited_by) VALUES ($1, $2, $3, $4) RETURNING ${COLUMNS}`, [randomUUID(), email, name, by ?? null])).rows[0]!))
       .catch(emailTaken)
+  }
+
+  // MARK: Asking for an invitation
+
+  /** The token for the admins' link; undefined when there's nothing to tell them: the person has an account, they asked
+   *  in the last week, or `allowed` says no. */
+  async askAccess(email: string, language: string, allowed: () => boolean): Promise<string | undefined> {
+    const token = randomBytes(24).toString('base64url')
+    return this.pg.tx(async (db) => {
+      await db.query('DELETE FROM access_requests WHERE created <= $1', [this.at(-ACCESS_DAYS * DAY)])
+      if ((await db.query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount) return undefined
+      if ((await db.query('SELECT 1 FROM access_requests WHERE email = $1 AND created > $2', [email, this.at(-7 * DAY)])).rowCount) return undefined
+      if (!allowed()) return undefined
+      const r = await db.query(
+        `INSERT INTO access_requests (email, hash, language, created) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (email) DO UPDATE SET hash = EXCLUDED.hash, language = EXCLUDED.language, created = EXCLUDED.created WHERE access_requests.created <= $5`,
+        [email, hash(token), language, this.at(), this.at(-7 * DAY)],
+      )
+      return r.rowCount ? token : undefined
+    })
+  }
+
+  async forgetAccess(token: string): Promise<void> {
+    await this.pg.tx((db) => db.query('DELETE FROM access_requests WHERE hash = $1', [hash(token)]))
+  }
+
+  /** Who asked; with `approve`, they're invited (`invited`, unless someone did it meanwhile) and the link is used up. */
+  async access(token: string, approve: boolean): Promise<{ email: string; language: string; invited?: User } | undefined> {
+    return this.pg.tx(async (db) => {
+      const r = await db.query<{ email: string; language: string }>(
+        `${approve ? 'DELETE FROM access_requests' : 'SELECT email, language FROM access_requests'} WHERE hash = $1 AND created > $2 ${approve ? 'RETURNING email, language' : ''}`,
+        [hash(token), this.at(-ACCESS_DAYS * DAY)],
+      )
+      const asked = r.rows[0]
+      if (!asked || !approve) return asked
+      const made = await db.query<UserRow>(`INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING ${COLUMNS}`, [randomUUID(), asked.email])
+      return { ...asked, invited: made.rows[0] && this.user(made.rows[0]) }
+    })
   }
 
   // MARK: Invites from the app
