@@ -7,7 +7,7 @@ import path from 'node:path'
 const design = path.resolve(process.env.DESIGN_DIR ?? '../design')
 const file = (name: string, type: string, body: Buffer) => ({ name, type, body, href: `/files/${name}?v=${createHash('sha256').update(body).digest('hex').slice(0, 10)}` })
 
-const css = Buffer.concat([readFileSync(path.join(design, 'tokens.css')), readFileSync(path.resolve('app/app.css'))])
+const css = Buffer.concat([readFileSync(path.join(design, 'tokens.css')), readFileSync(path.resolve('app/app.css')), readFileSync(path.resolve('app/viewer.css'))])
 export const stylesheet = file('app.css', 'text/css; charset=utf-8', css)
 export const logo = file('logo.png', 'image/png', readFileSync(path.resolve('app/logo.png')))
 

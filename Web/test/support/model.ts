@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+import { conversations, type ScriptedStep, type ScriptedTurn } from './conversations.ts'
+
+// Stands in for Anthropic: the real server asks it, and gets a scripted answer at the pace of a real one. The quotes
+// are ids in `evals/questions/m1.json`, so no rulebook text is repeated here.
+
+type Question = { id: string; expected_quote?: string; expected_pages: number[] }
+const set = JSON.parse(readFileSync(path.resolve('../evals/questions/m1.json'), 'utf8')) as { games: { questions: Question[] }[] }
+const quotes = new Map(set.games.flatMap((g) => g.questions).flatMap((q) => (q.expected_quote ? [[q.id, { page: q.expected_pages[0]!, quote: q.expected_quote }] as const] : [])))
+/** From the made-up rulebook in `evals/fixtures`; its page is the second. */
+quotes.set('three-plants', { page: 2, quote: 'You may never own more than three plants.' })
+
+export const PLANTS: ScriptedTurn = {
+  question: 'Can I own a fourth plant?',
+  restated: 'Can I own a fourth plant?',
+  verdict: 'No, three plants at most.',
+  confidence: 'stated',
+  steps: [{ title: 'Plant limit', text: 'You may own three plants.', quotes: ['three-plants'] }],
+  assumptions: ['Nobody plays with a house rule.'],
+}
+
+const all = [PLANTS, ...Object.values(conversations).flat()]
+const wordsOf = (s: string) => new Set(s.toLowerCase().match(/[a-z]{4,}/g))
+
+function pick(question: string): ScriptedTurn {
+  const said = wordsOf(question)
+  const score = (t: ScriptedTurn) => [...wordsOf(t.question)].filter((w) => said.has(w)).length
+  return all.reduce((best, t) => (score(t) > score(best) ? t : best))
+}
+
+export function answerOf(turn: ScriptedTurn) {
+  const step = (s: ScriptedStep) => ({ title: s.title, text: s.text, evidence: s.quotes.map((id) => ({ ...quotes.get(id)!, box: null })) })
+  return {
+    restated_question: turn.restated,
+    verdict: turn.verdict,
+    confidence: turn.confidence,
+    steps: turn.steps.map(step),
+    branches: (turn.branches ?? []).map((b) => ({ condition: b.condition, verdict: b.verdict, steps: b.steps.map(step) })),
+    assumptions: turn.assumptions ?? [],
+    needs_web: false,
+  }
+}
+
+export interface Model {
+  base: string
+  /** What the server sent, latest last. */
+  readonly asked: { question: string; messages: number }[]
+  /** 1: as slow as a real answer; 0: at once. */
+  pace: number
+  /** Refuses with this status instead. */
+  fail: number
+  stop(): void
+}
+
+export async function startModel(pace = 0): Promise<Model> {
+  const model: Model = { base: '', asked: [], pace, fail: 0, stop: () => server.close() }
+  const server = http.createServer(async (req, res) => {
+    let body = ''
+    for await (const c of req) body += c
+    if (model.fail) return void res.writeHead(model.fail, { 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
+    const { messages } = JSON.parse(body) as { messages: { content: string | { type: string; text?: string }[] }[] }
+    const last = messages.at(-1)!.content
+    const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
+    model.asked.push({ question, messages: messages.length })
+    const text = JSON.stringify(answerOf(pick(question)))
+    const send = (e: { type: string } & Record<string, unknown>) => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    send({ type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 1000 } } })
+    await sleep(1500 * model.pace)
+    send({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })
+    for (let i = 0; i < text.length && !res.destroyed; i += 24) {
+      send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } })
+      if (model.pace) await sleep(110 * model.pace)
+    }
+    send({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 150 } })
+    send({ type: 'message_stop' })
+    res.end()
+  })
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  model.base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  return model
+}

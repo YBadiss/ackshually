@@ -1,31 +1,101 @@
 import type { Handle } from 'remix/component'
 
-import { logo } from '../files.ts'
-import { type Language, words } from '../public/words.ts'
+import { type Clock, coverBook, dayText, type Game, type Library, questionsText, startedText, withText } from '../library.ts'
+import { Icon } from '../public/icon.tsx'
+import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
+import { Bar, Cover, Dialog, UndoBar } from './parts.tsx'
+import { logo } from '../files.ts'
 
-export function HomePage(handle: Handle<{ language: Language; email: string }>) {
+/** My Games: covers, with the session under way on top. */
+export function HomePage(handle: Handle<{ library: Library; clock: Clock; email: string; removed?: Game }>) {
   return () => {
-    const { language, email } = handle.props
-    const t = words(language)
+    const { library, clock, email, removed } = handle.props
+    const t = words(clock.language)
+    const { games } = library
+    const playing = games.find((g) => library.ongoing(g.id))
+    const session = playing && library.ongoing(playing.id)!
+    const detail = (g: Game): string => {
+      const last = library.sessions(g.id)[0]
+      if (last) return last.ended ? dayText(last.started, clock, t) : t('Session in progress')
+      return g.books.length > 1 ? t('%@ rulebooks', g.books.length) : t('1 rulebook')
+    }
     return (
-      <Document language={language}>
-        <header class="bar">
-          <span class="name">
-            <img src={logo.href} alt="" width="40" height="40" />
-            ackshually
-          </span>
+      <Document title={t('My Games')} language={clock.language}>
+        <Bar>
           <form method="post" action={routes.signOut.href()} data-rmx-document>
-            <button class="link">{t('Sign Out')}</button>
+            <button class="link" title={email}>
+              {t('Sign Out')}
+            </button>
           </form>
-        </header>
-        <main class="empty">
-          <h1>{t('You’re signed in')}</h1>
-          <p>{email}</p>
-          <p>{t('Your games will be here soon. For now, they’re in the iPhone app.')}</p>
-        </main>
+        </Bar>
+        {games.length === 0 ? (
+          <main class="empty">
+            <img src={logo.href} alt="" width="150" height="150" />
+            <h1>{t('No Games Yet')}</h1>
+            <p>{t('Add your rulebooks in the iPhone app for now: they show here too.')}</p>
+          </main>
+        ) : (
+          <main class="page">
+            {playing && session && (
+              <section class="now" style={{ '--cover': `url("${routes.picture.href({ book: coverBook(playing)!, page: '0' })}")` }} aria-label={t('Session in progress')}>
+                <Cover book={coverBook(playing)} title={playing.title} eager />
+                <div>
+                  <h2>{playing.title}</h2>
+                  <p>
+                    {startedText(session.started, clock, t)} · {questionsText(library.turns(session.id).length, t)}
+                    <span class="more"> · {withText(session, clock.language, t)}</span>
+                  </p>
+                </div>
+                <a class="button on-cover" href={routes.session.href({ game: playing.id, session: session.id })} aria-label={t('Continue Session')} data-rmx-document>
+                  <Icon name="play" />
+                  <span>{t('Continue')}</span>
+                </a>
+              </section>
+            )}
+            <h1>{t('My Games')}</h1>
+            <ul class="games">
+              {games.map((g) => (
+                <li key={g.id}>
+                  <a href={routes.game.href({ game: g.id })} data-rmx-document>
+                    <Cover book={coverBook(g)} title={g.title} />
+                    <strong>{g.title}</strong>
+                    <small>{detail(g)}</small>
+                  </a>
+                  <button type="button" class="dots" aria-label={t('Rename or delete %@', g.title)} commandfor={`edit-${g.id}`} command="show-modal">
+                    <Icon name="more" />
+                  </button>
+                  <GameDialog game={g} clock={clock} from="home" />
+                </li>
+              ))}
+            </ul>
+          </main>
+        )}
+        {removed && <UndoBar text={t('Deleted %@', removed.title)} undo={t('Undo')} action={routes.changeGame.href({ game: removed.id })} fields={{ do: 'restore' }} />}
       </Document>
+    )
+  }
+}
+
+export function GameDialog(handle: Handle<{ game: Game; clock: Clock; from: 'home' | 'game' }>) {
+  return () => {
+    const { game, clock, from } = handle.props
+    const t = words(clock.language)
+    return (
+      <Dialog id={`edit-${game.id}`} title={game.title} cancel={t('Cancel')}>
+        <form method="post" action={routes.changeGame.href({ game: game.id })} data-rmx-document>
+          <input type="hidden" name="from" value={from} />
+          <label for={`name-${game.id}`}>{t('Name')}</label>
+          <input id={`name-${game.id}`} class="input" name="title" defaultValue={game.title} maxLength={300} autoComplete="off" />
+          <button class="button wide" name="do" value="rename">
+            {t('Save')}
+          </button>
+          <button class="button quiet danger wide" name="do" value="delete">
+            {t('Delete Game')}
+          </button>
+        </form>
+      </Dialog>
     )
   }
 }

@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { hashToken } from '../../src/auth.ts'
 import { loadConfig } from '../../src/config.ts'
 import type { Email } from '../../src/email.ts'
-import { createApp } from '../../src/server.ts'
+import { type AppOptions, createApp } from '../../src/server.ts'
 import { RateLimiter, Store } from '../../src/store.ts'
 
 export const OWNER = 'owner@example.com'
@@ -26,7 +26,7 @@ export class AccountServer {
   private readonly app: Server
   base = ''
 
-  constructor(databaseURL: string, env: Record<string, string> = {}, store = new Store(':memory:')) {
+  constructor(databaseURL: string, env: Record<string, string> = {}, store = new Store(':memory:'), options: AppOptions = {}) {
     this.store = store
     const config = loadConfig({
       ANTHROPIC_API_KEY: 'k',
@@ -48,6 +48,7 @@ export class AccountServer {
           this.emails.push(e)
         },
       },
+      ...options,
     })
   }
 

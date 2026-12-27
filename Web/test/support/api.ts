@@ -1,8 +1,13 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import { AccountServer, OWNER } from '../../../Server/test/support/account-server.ts'
 import { testPostgres } from '../../../Server/test/support/postgres.ts'
+import type { Model } from './model.ts'
 
 // The real server (Server/) on a throwaway database, emails kept instead of sent: the tests and `npm run dev` use the
 // contract as it is, not a copy of it.
@@ -10,9 +15,33 @@ import { testPostgres } from '../../../Server/test/support/postgres.ts'
 export { OWNER }
 export const postgres = await testPostgres()
 
-export async function startApi(env: Record<string, string> = {}): Promise<AccountServer> {
+const hasTool = spawnSync('mutool', ['-v']).error === undefined
+/** Without MuPDF (CI), pages are empty pictures. */
+const drawer = async (_: string, pages: number[], to: string) => (pages.forEach((n) => writeFileSync(path.join(to, `${n}.jpg`), '')), true)
+
+/** With a `model`: also keeps rulebooks, in a folder of its own, and asks it (support/model.ts) for the answers. */
+export async function startApi(model?: Model): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
-  return new AccountServer(await postgres.create(), env).start()
+  const env = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
+  const server = new AccountServer(await postgres.create(), env, undefined, hasTool ? {} : { drawer })
+  if (env) process.on('exit', () => rmSync(env.RULEBOOK_DIR, { recursive: true, force: true }))
+  return server.start()
+}
+
+/** Uploads rulebooks as the phone does; their ids. */
+export function upload(api: AccountServer, token: string, pdfs: Uint8Array[]): Promise<string[]> {
+  return Promise.all(
+    pdfs.map(async (body) => {
+      const r = await fetch(`${api.base}/v1/rulebooks`, { method: 'PUT', headers: { authorization: `Bearer ${token}` }, body: body as BodyInit })
+      if (!r.ok) throw new Error(`upload: ${r.status} ${await r.text()}`)
+      return ((await r.json()) as { id: string }).id
+    }),
+  )
+}
+
+export async function save(api: AccountServer, token: string, changes: object): Promise<void> {
+  const r = await api.call('POST', '/v1/library/changes', changes, token)
+  if (r.status !== 200 || r.body.rejected.length) throw new Error(JSON.stringify(r.body))
 }
 
 /** The web program, in this process, calling `api`. */

@@ -4,8 +4,8 @@ import { join } from 'node:path'
 // Rulebooks on disk (docs/index-report.md): what the server keeps of a book between restarts and after it leaves
 // the in-memory store, so the app doesn't upload it again every evening and its index is built once. Per book id
 // (the sha256 of the bytes the app sent): `<id>.pdf` (the bytes the engine reads: shrunk, then OCR'd), `<id>.json`
-// (its OCR outcome and language) and `<id>.index.json` (its rule index and glossary). A book unused
-// for `days` days is removed (its PDF's modification time is its last use).
+// (its OCR outcome and language), `<id>.index.json` (its rule index and glossary) and `<id>.pages/` (pictures of its
+// pages). A book unused for `days` days is removed (its PDF's modification time is its last use).
 
 const isID = (id: string): boolean => /^[0-9a-f]{64}$/.test(id)
 
@@ -39,6 +39,16 @@ export class BookDisk {
     } catch {
       return undefined
     }
+  }
+
+  /** The book's file, for tools that read it themselves. */
+  file(id: string): string {
+    return this.path(id, '.pdf')
+  }
+
+  /** Where the pictures of its pages go (pagePictures.ts). */
+  picturesDir(id: string): string {
+    return this.path(id, '.pages')
   }
 
   has(id: string): boolean {
@@ -110,6 +120,7 @@ export class BookDisk {
   /** Nobody has the book any more: forget everything about it. */
   delete(id: string): void {
     for (const ext of ['.pdf', '.json', '.index.json']) rmSync(this.path(id, ext), { force: true })
+    rmSync(this.picturesDir(id), { recursive: true, force: true })
     this.touched.delete(id)
   }
 

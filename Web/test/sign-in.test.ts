@@ -2,28 +2,9 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { OWNER, postgres, startApi, startWeb } from './support/api.ts'
+import { Visitor } from './support/visitor.ts'
 
 type Api = Awaited<ReturnType<typeof startApi>>
-
-/** A browser without scripts: keeps cookies, doesn't follow redirects. */
-class Visitor {
-  readonly cookies = new Map<string, string>()
-  constructor(private readonly base: () => string, private readonly language = 'en') {}
-  async go(path: string, form?: Record<string, string>, headers: Record<string, string> = {}) {
-    const r = await fetch(this.base() + path, {
-      method: form ? 'POST' : 'GET',
-      body: form && new URLSearchParams(form),
-      redirect: 'manual',
-      headers: { accept: 'text/html', 'accept-language': this.language, cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; '), ...headers },
-    })
-    for (const c of r.headers.getSetCookie()) {
-      const [, name, value] = /^([^=]+)=([^;]*)/.exec(c)!
-      if (/max-age=0/i.test(c)) this.cookies.delete(name!)
-      else this.cookies.set(name!, value!)
-    }
-    return { status: r.status, to: r.headers.get('location'), html: await r.text(), headers: r.headers }
-  }
-}
 
 describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () => {
   let api: Api
@@ -80,7 +61,7 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     assert.match(set, /Max-Age=31536000/i)
     const home = await v.go('/')
     assert.equal(home.status, 200)
-    assert.match(home.html, /owner@example\.com/)
+    assert.match(home.html, /No Games Yet/)
     assert.doesNotMatch(home.html, /ackr_|acks_/, 'no token in the page')
     assert.equal(home.headers.get('cache-control'), 'no-store')
     assert.equal((await v.go('/sign-in')).to, '/')

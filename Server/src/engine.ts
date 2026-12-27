@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { type Answer, decodeAnswer, type Turn } from '../../Engine/src/answer/contract.ts'
 import { ClaudeProvider, defaultConfig, RulebookCache } from '../../Engine/src/answer/provider.ts'
@@ -14,10 +17,12 @@ import { subjectUser } from './accounts.ts'
 import type { BookArchive } from './bookArchive.ts'
 import type { BookClaims } from './bookClaims.ts'
 import { BookDisk } from './bookDisk.ts'
+import { type MatchOutcome, QuoteMatcher } from '../../Engine/src/match/quoteMatcher.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
 import { OcrQueue, type OcrStatus } from './ocr.ts'
 import { costUSD, type Usage } from './usage.ts'
+import { type PageDrawer, PagePictures } from './pagePictures.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 
@@ -39,7 +44,12 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 (S2) and language (#102); asking puts the book first in the OCR queue (it's the one on
 //                                 screen)
 //   GET  /v1/rulebooks/<sha256>/pdf  the book as the engine reads it: once OCR is done, the copy with the
-//                                 invisible text layer (the app keeps it, for PDFKit search and selection)
+//                                 invisible text layer (the app keeps it, for PDFKit search and selection). Takes a
+//                                 Range, so the web version loads only the parts it shows
+//   GET  /v1/rulebooks/<sha256>/pages     {pages: [{w, h}]}: the pages' sizes in points
+//   GET  /v1/rulebooks/<sha256>/pages/<n> a picture of the page (JPEG), made on first use; 0: a small one of the first
+//   POST /v1/rulebooks/highlights {books, quotes: [{page, quote}]} → {outcomes}: where quotes of an answer given before
+//                                 are, as in the answer's own "highlight" events (pages count through the books)
 //   DELETE /v1/rulebooks/<sha256> the user removed the book: gives up the caller's claim (bookClaims.ts); the files, and
 //                                 any OCR still running, go with the last claim
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
@@ -186,6 +196,21 @@ function books(v: unknown): BookRef[] {
   })
 }
 
+function quoteList(v: unknown): { page: number; quote: string | null }[] {
+  const ok = (q: unknown): q is { page: number; quote: string | null } => isObj(q) && Number.isInteger(q.page) && (q.quote === null || (typeof q.quote === 'string' && q.quote.length <= 4000))
+  if (!Array.isArray(v) || v.length > 200 || !v.every(ok)) throw new HttpError(400, 'invalid_request_error', 'quotes: up to 200 of {page, quote}')
+  return v
+}
+
+/** One range of `Range: bytes=…`, its end excluded; null for anything else (the whole file is then the right reply). */
+export function byteRange(header: string | undefined, size: number): { start: number; end: number } | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? '')
+  if (!m || (!m[1] && !m[2])) return null
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]))
+  const end = m[1] && m[2] ? Math.min(size, Number(m[2]) + 1) : size
+  return start < end ? { start, end } : null
+}
+
 const strings = (v: unknown, name: string): string[] => {
   if (v === undefined) return []
   if (!Array.isArray(v) || v.length > 20 || v.some((s) => typeof s !== 'string' || s.length > 200)) throw new HttpError(400, 'invalid_request_error', `${name}: up to 20 short strings`)
@@ -298,6 +323,8 @@ export interface EngineDeps {
   saveAnswer?: (client: string, changes: AnswerSave) => Promise<void>
   /** Shrinks big rulebooks on arrival (shrink.ts); null or absent: kept as they come. */
   shrinker?: Shrinker | null
+  /** Draws pages for the web version (pagePictures.ts); null or absent: no pictures. */
+  drawer?: PageDrawer | null
 }
 
 /** A book's `.index.json`: its index for these bytes, and its glossary once built. */
@@ -314,6 +341,8 @@ export class EngineRoutes {
   private readonly providers = new Map<string, ClaudeProvider>()
   private readonly documents = new Map<string, Promise<{ pdf: Uint8Array; contents: RulebookContents; rulebook: RulebookIndex }>>()
   private readonly deps: EngineDeps
+  private readonly pictures: PagePictures | null
+  private readonly matchers = new Map<string, QuoteMatcher>()
   /** Books on disk; null when the server keeps them in memory only. */
   readonly disk: BookDisk | null
   /** Accounts' books, for good; null without accounts or without a disk. */
@@ -337,6 +366,7 @@ export class EngineRoutes {
 
   constructor(deps: EngineDeps, now: () => number = Date.now) {
     this.deps = deps
+    this.pictures = deps.drawer ? new PagePictures(deps.drawer, deps.log) : null
     this.rulebooks = new RulebookStore(deps.config.rulebookCacheBytes, deps.config.rulebookTTLMinutes * 60_000, now)
     this.ocr = new OcrQueue({
       engine: deps.ocr ?? null,
@@ -577,6 +607,20 @@ export class EngineRoutes {
     return d
   }
 
+  /** Finds quotes in the books' pages, end to end: the pages an answer's evidence counts in. */
+  private async matcher(refs: BookRef[]): Promise<QuoteMatcher> {
+    const pdfs = refs.map((r) => this.rulebooks.get(r.id))
+    const key = refs.map((r) => `${r.id} ${this.rulebooks.version(r.id)}`).join()
+    let m = this.matchers.get(key)
+    if (!m) {
+      const parts = await Promise.all(pdfs.map((p) => this.parsed.get(p!)))
+      m = new QuoteMatcher(parts.flatMap((r) => r.pages))
+      this.matchers.set(key, m)
+      if (this.matchers.size > 8) this.matchers.delete(this.matchers.keys().next().value!)
+    }
+    return m
+  }
+
   /** Resolves when the answers under way and what's being saved are done. */
   async settled(): Promise<void> {
     await Promise.allSettled(this.answering)
@@ -596,6 +640,44 @@ export class EngineRoutes {
     // Back from the archive: it's this account's, not a book from before claims.
     this.deps.claims.add(id, client, here)
     return true
+  }
+
+  /** The caller has the book, without bringing it here. */
+  private async mayRead(id: string, client: string): Promise<boolean> {
+    return this.archive && subjectUser(client) ? this.archive.has(id, client) : this.rulebooks.has(id)
+  }
+
+  private async opened(id: string, client: string): Promise<Uint8Array> {
+    const pdf = (await this.open(id, client)) ? this.rulebooks.get(id) : undefined
+    if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${id}: upload it first`)
+    return pdf
+  }
+
+  /** `{pages: [{w, h}]}`, kept with the pictures: a book opens in the browser without being read here again. */
+  private async pageSizes(id: string, client: string): Promise<string> {
+    const kept = this.disk && join(this.disk.picturesDir(id), 'sizes.json')
+    if (kept && existsSync(kept)) return readFile(kept, 'utf8')
+    const { pages } = await this.parsed.get(await this.opened(id, client))
+    const sizes = JSON.stringify({ pages: pages.map((p) => ({ w: p.width, h: p.height })) })
+    if (kept && this.disk!.has(id)) {
+      await mkdir(this.disk!.picturesDir(id), { recursive: true })
+      await writeFile(kept, sizes)
+    }
+    return sizes
+  }
+
+  private async sendPicture(res: ServerResponse, id: string, page: number, client: string): Promise<void> {
+    const dir = this.disk?.picturesDir(id)
+    let file = dir && this.pictures?.drawn(dir, page)
+    if (!file && dir && this.pictures) {
+      await this.opened(id, client)
+      const book = { id, pdf: this.disk!.file(id), dir }
+      file = page === 0 ? await this.pictures.cover(book) : await this.pictures.get({ ...book, pageCount: (JSON.parse(await this.pageSizes(id, client)) as { pages: unknown[] }).pages.length }, page)
+    }
+    if (!file) throw new HttpError(404, 'not_found_error', 'No picture of this page')
+    const jpeg = await readFile(file)
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': String(jpeg.length), 'cache-control': 'private, max-age=31536000, immutable' })
+    res.end(jpeg)
   }
 
   /** `sent` is the hash of the server's own copy of the book: whoever has those bytes got them as someone who has the book. */
@@ -647,8 +729,41 @@ export class EngineRoutes {
       const pdf = (await this.open(file[1]!, client)) ? this.rulebooks.get(file[1]!) : undefined
       if (!pdf) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${file[1]}: upload it first`)
       this.deps.claims.keep(file[1]!, client)
-      res.writeHead(200, { 'content-type': 'application/pdf', 'content-length': String(pdf.length), 'x-ocr-state': this.ocrStatus(file[1]!).state })
+      // Its bytes change when it's OCR'd: the web version's parts must all be of the same file.
+      const etag = `"${this.bytesHash(file[1]!, pdf).slice(0, 32)}"`
+      const headers = { 'content-type': 'application/pdf', 'accept-ranges': 'bytes', etag, 'x-ocr-state': this.ocrStatus(file[1]!).state }
+      const part = !req.headers['if-range'] || req.headers['if-range'] === etag ? byteRange(req.headers.range, pdf.length) : null
+      if (part) {
+        res.writeHead(206, { ...headers, 'content-length': String(part.end - part.start), 'content-range': `bytes ${part.start}-${part.end - 1}/${pdf.length}` })
+        res.end(pdf.subarray(part.start, part.end))
+        return true
+      }
+      res.writeHead(200, { ...headers, 'content-length': String(pdf.length) })
       res.end(pdf)
+      return true
+    }
+    const page = /^\/v1\/rulebooks\/([0-9a-f]{64})\/pages(?:\/(\d{1,4}))?$/.exec(path)
+    if (req.method === 'GET' && page) {
+      const id = page[1]!
+      if (!(await this.mayRead(id, client))) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${id}: upload it first`)
+      if (page[2]) await this.sendPicture(res, id, Number(page[2]), client)
+      else {
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+        res.end(await this.pageSizes(id, client))
+      }
+      return true
+    }
+    if (req.method === 'POST' && path === '/v1/rulebooks/highlights') {
+      const b = await readJSON(req)
+      const refs = books(b.books)
+      const quotes = quoteList(b.quotes)
+      const open = await Promise.all(refs.map((r) => this.open(r.id, client)))
+      const missing = refs[open.indexOf(false)]
+      if (missing) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${missing.id}: upload it first`)
+      const matcher = await this.matcher(refs)
+      const outcomes: (MatchOutcome | null)[] = quotes.map((q) => (q.quote ? matcher.match(q.quote, q.page) : null))
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ outcomes }))
       return true
     }
     if (req.method === 'PUT' && (head || path === '/v1/rulebooks')) {

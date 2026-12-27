@@ -1,0 +1,75 @@
+import type { Handle, RemixNode } from 'remix/component'
+
+import { logo } from '../files.ts'
+import { Icon } from '../public/icon.tsx'
+import { routes } from '../routes.ts'
+
+export const coverHref = (book: string): string => routes.picture.href({ book, page: '0' })
+
+/** A book's first page. Its title takes the picture's place when there's none. */
+export function Cover(handle: Handle<{ book?: string; title: string; eager?: boolean }>) {
+  return () => {
+    const { book, title, eager } = handle.props
+    return (
+      <span class="cover">
+        <span aria-hidden="true">{title}</span>
+        {book && <img src={coverHref(book)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />}
+      </span>
+    )
+  }
+}
+
+/** The bar at the top: the name on My Games, else a way back. */
+export function Bar(handle: Handle<{ back?: { href: string; text: string }; children?: RemixNode }>) {
+  return () => {
+    const { back, children } = handle.props
+    return (
+      <header class="bar">
+        {back ? (
+          <a class="back" href={back.href} data-rmx-document>
+            <Icon name="back" />
+            {back.text}
+          </a>
+        ) : (
+          <span class="name">
+            <img src={logo.href} alt="" width="40" height="40" />
+            ackshually
+          </span>
+        )}
+        {children}
+      </header>
+    )
+  }
+}
+
+/** A dialog a button opens with `command="show-modal"`: no script of ours. The first button of its form is the default one. */
+export function Dialog(handle: Handle<{ id: string; title: string; cancel: string; children?: RemixNode }>) {
+  return () => {
+    const { id, title, cancel, children } = handle.props
+    return (
+      <dialog id={id} aria-labelledby={`${id}-title`} closedby="any">
+        <h2 id={`${id}-title`}>{title}</h2>
+        {children}
+        <button type="button" class="button quiet wide" commandfor={id} command="close">
+          {cancel}
+        </button>
+      </dialog>
+    )
+  }
+}
+
+/** What was just removed, with a way back. */
+export function UndoBar(handle: Handle<{ text: string; undo: string; action: string; fields: Record<string, string> }>) {
+  return () => {
+    const { text, undo, action, fields } = handle.props
+    return (
+      <form method="post" action={action} class="undo" data-rmx-document>
+        {Object.entries(fields).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
+        <span role="status">{text}</span>
+        <button class="link">{undo}</button>
+      </form>
+    )
+  }
+}

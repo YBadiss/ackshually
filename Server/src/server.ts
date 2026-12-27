@@ -18,6 +18,7 @@ import { type AnswerSave, EngineRoutes, HttpError } from './engine.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
 import { PostgresFiles } from './postgresFiles.ts'
+import { mutoolDrawer, type PageDrawer } from './pagePictures.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
@@ -72,6 +73,8 @@ export interface AppOptions {
   newChallenge?: () => string
   /** Shrinks big rulebooks on arrival; default: `mutool` per the config (tests pass a stand-in). */
   shrinker?: Shrinker | null
+  /** Draws pages for the web version; default: `mutool` too. */
+  drawer?: PageDrawer | null
   /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
   mailer?: Mailer | null
 }
@@ -135,12 +138,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     log(fields)
     if (typeof fields.event === 'string' && keptEvents.has(fields.event)) store.event(fields)
   }
+  const drawer = options.drawer !== undefined ? options.drawer : config.shrinkTool ? mutoolDrawer({ bin: config.shrinkTool, memoryBytes: config.shrinkMemoryBytes }) : null
   const caps = new Caps(store.db, config)
   const claims = new BookClaims(store.db)
   // Where accounts' books are kept: another FileStore (Spaces/S3) goes here.
   const files = postgres && new PostgresFiles(postgres)
   const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
-  const engine = new EngineRoutes({ config, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker })
+  const engine = new EngineRoutes({ config, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
   void engine.archive?.catchUp()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
   catchUp.unref()
@@ -330,7 +334,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const client = session.subject
     // Checking for a rulebook (and its OCR progress), its glossary, and forgetting one are free; uploads and answers
     // count against the per-minute limit.
-    if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE' && path !== '/v1/rulebooks/glossary') {
+    if (req.method !== 'HEAD' && req.method !== 'GET' && req.method !== 'DELETE' && path !== '/v1/rulebooks/glossary' && path !== '/v1/rulebooks/highlights') {
       const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }

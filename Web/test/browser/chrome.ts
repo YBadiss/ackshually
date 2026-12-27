@@ -76,6 +76,9 @@ export class Chrome {
     return r.result!
   }
 
+  /** The cookies the next tabs start with. */
+  cookies: { name: string; value: string; url: string }[] = []
+
   /** A fresh tab (no history, no storage) of this size. */
   async tab(screen: Screen, url: string): Promise<void> {
     if (this.context) await this.send('Target.disposeBrowserContext', { browserContextId: this.context }, '')
@@ -85,6 +88,7 @@ export class Chrome {
     const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId }, '')
     this.session = (await this.send('Target.attachToTarget', { targetId, flatten: true }, '')).sessionId as string
     for (const domain of ['Page', 'Runtime', 'Network']) await this.send(`${domain}.enable`)
+    if (this.cookies.length) await this.send('Network.setCookies', { cookies: this.cookies })
     await this.resize(screen)
     await this.send('Emulation.setTouchEmulationEnabled', { enabled: screen.touch, maxTouchPoints: 5 })
     await this.go(url)

@@ -10,16 +10,21 @@ npm test               # the same server, in-process
 npm run check:browser  # the pages in a headless Chrome, with real touches; SHOTS=<folder> saves pictures
 ```
 
-Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a model or sends an email.
+Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a model or sends an email: a scripted one
+(`test/support/model.ts`) answers. The browser checks also need Chrome, `mutool` and the three rulebooks they quote, in
+`RULEBOOKS_DIR` (default `../assets/rulebooks`). They measure positions frame by frame; name some to run only those.
 
 | | |
 |---|---|
 | `app/routes.ts`, `app/controller.tsx` | every address, and what it does |
 | `app/person.ts` | staying signed in: the cookie, and the server's one-hour sessions |
 | `app/api.ts` | calls to the server |
+| `app/library.ts`, `app/my-library.ts` | games, sessions and answers: the iPhone app's rules, and a copy in memory kept up to date |
+| `app/games.tsx`, `app/change-game.ts` | the pages of the games, and what their forms and the reader ask for |
+| `app/public/viewer/` | the reader. `rulebook-viewer.tsx` owns what's shown; `sheet.ts`, `shelf.ts` and `page-renderer.ts` (PDF.js) move and draw; `answer-state.ts` turns events into an answer; `layers.ts` is the Back button |
 | `app/pages/` | pages made here; `app/public/` runs in the browser too |
 | `app/public/words.ts` | the texts, in English and French (a test finds missing ones) |
-| `app/app.css` | styles; colours and corners come from `design/tokens.css` |
+| `app/app.css`, `app/viewer.css` | styles; colours and corners come from `design/tokens.css` |
 
 **Settings** (environment): `PORT`, `HOST`, `API_URL` (default `http://127.0.0.1:3002`), `TRUST_PROXY=1` behind nginx.
 
