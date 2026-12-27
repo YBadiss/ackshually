@@ -114,4 +114,15 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     assert.equal((await admin.go(link)).status, 404)
     await signIn('ann@example.com')
   })
+
+  it('signs in when a browser sends the code twice at once, as iPhone autofill does', async () => {
+    const v = visitor()
+    const n = api.emails.length
+    await v.go('/sign-in', { email: 'ann@example.com' })
+    const form = { code: await code('ann@example.com', n) }
+    const both = await Promise.all([v.go('/sign-in/code', form), v.go('/sign-in/code', form)])
+    assert.deepEqual(both.map((r) => r.to), ['/', '/'])
+    assert.equal((await v.go('/')).status, 200)
+    assert.equal(calls.filter((c) => c.path === '/v1/auth/email/verify').length, 1)
+  })
 })

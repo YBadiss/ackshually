@@ -126,6 +126,20 @@ export const signInController = createController(routes.signIn, {
   },
 })
 
+const verifying = new Map<string, Promise<{ refreshToken: string }>>()
+
+/** A code works once, and a browser may send the form twice (autofill, a password manager, a double tap) and show the
+ *  second reply: for a few seconds, the same code from the same browser gets the first one's. */
+function verify(request: string, code: string, ip: string): Promise<{ refreshToken: string }> {
+  const key = `${request} ${code}`
+  const first = verifying.get(key)
+  if (first) return first
+  const reply = api<{ refreshToken: string }>('/v1/auth/email/verify', { json: { request, code, platform: 'web' }, ip })
+  verifying.set(key, reply)
+  setTimeout(() => verifying.delete(key), 10_000).unref()
+  return reply
+}
+
 export const codeController = createController(routes.code, {
   actions: {
     async index(c) {
@@ -138,7 +152,7 @@ export const codeController = createController(routes.code, {
       const p = await pending(c)
       if (!p) return redirect(routes.signIn.index.href(), 303)
       try {
-        const { refreshToken } = await api<{ refreshToken: string }>('/v1/auth/email/verify', { json: { request: p.request, code: text(c.formData, 'code'), platform: 'web' }, ip: visitorIP(c.headers) })
+        const { refreshToken } = await verify(p.request, text(c.formData, 'code'), visitorIP(c.headers))
         const done = redirect(routes.home.href(), { status: 303, headers: { 'set-cookie': await setSignedIn(refreshToken, secure(c)) } })
         return withCookie(done, await pendingCookie.serialize('', { secure: secure(c), maxAge: 0 }))
       } catch (e) {
