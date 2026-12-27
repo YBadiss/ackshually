@@ -29,7 +29,7 @@ struct LibraryScreen: View {
                 .toolbar {
                     LibraryToolbar(onSearchWeb: { library.links.askToSearch() }, onPasteLink: { library.links.askForLink() },
                                    onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
-                                   onSettings: library.showsSettings ? { settings = true } : nil)
+                                   onSettings: { settings = true })
                 }
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in

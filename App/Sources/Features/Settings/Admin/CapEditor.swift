@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Edits one daily cap in Settings › Admin, pushed from its row: a device's (with its label) or the default / total
-/// one. Save sends the label and the cap; Use Default sends the label and no cap (the device goes back to the default,
+/// Edits one daily cap in Settings › Admin, pushed from its row: a person's (with their label) or the default / total
+/// one. Save sends the label and the cap; Use Default sends the label and no cap (the person goes back to the default,
 /// the default and total caps to the env file's values). Both close the page when the server took the change.
 struct CapEditor: View {
     var title: String
@@ -12,7 +12,7 @@ struct CapEditor: View {
     /// What Use Default goes back to.
     var defaultUSD: Double
     var maxUSD: Double
-    /// A device's label; nil: no label field (the default and total caps).
+    /// A person's label; nil: no label field (the default and total caps).
     var label: String?
     /// (label, cap or nil for the default) → saved.
     var onSave: (String, Double?) async -> Bool
@@ -43,7 +43,7 @@ struct CapEditor: View {
         Form {
             if label != nil {
                 Section("Label") {
-                    TextField("Label", text: $labelText, prompt: Text("e.g. Sam’s iPhone", comment: "Settings › Admin: an example label for a device"))
+                    TextField("Label", text: $labelText, prompt: Text("e.g. Sam", comment: "Settings › Admin: an example label for a person"))
                         .textInputAutocapitalization(.words)
                         .accessibilityIdentifier("adminLabelField")
                 }
@@ -92,7 +92,7 @@ struct CapEditor: View {
     }
 }
 
-#Preview("A device") {
+#Preview("A person") {
     NavigationStack {
         CapEditor(title: "Friend", footer: "Today: $0.42", capUSD: 2, isOverride: true, defaultUSD: 5, maxUSD: 100,
                   label: "Friend") { _, _ in true }

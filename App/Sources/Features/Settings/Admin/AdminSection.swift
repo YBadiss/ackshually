@@ -2,7 +2,7 @@ import SwiftUI
 import AckshuallyCore
 
 /// Settings › Admin (decision 2026-12-05-admin-usage-and-caps), for a session the server marks `admin`: today's total
-/// against the total cap, the default per-device cap, then each device with today's spend against its cap and its last
+/// against the total cap, the default cap per person, then each person with today's spend against its cap and its last
 /// 7 days. Each row pushes an `AdminEdit` (its `CapEditor`; the destination is `SettingsView`'s). Pull to refresh is
 /// Settings' too.
 struct AdminSection: View {
@@ -35,7 +35,7 @@ struct AdminSection: View {
         .listRowBackground(theme.colors.card)
 
         if let usage = content.usage, !usage.subjects.isEmpty {
-            Section("Devices") {
+            Section("People") {
                 ForEach(usage.subjects) { subject in
                     NavigationLink(value: AdminEdit.subject(subject.subject)) {
                         AdminSubjectRow(subject: subject)
@@ -63,7 +63,7 @@ struct AdminSection: View {
 
     private func defaultRow(_ usage: AdminUsage) -> some View {
         NavigationLink(value: AdminEdit.defaultCap) {
-            LabeledContent("Default per Device", value: usage.defaultCap.usd.dollars(locale))
+            LabeledContent("Default per Person", value: usage.defaultCap.usd.dollars(locale))
                 .monospacedDigit()
         }
         .accessibilityIdentifier("adminDefaultCap")

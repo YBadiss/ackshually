@@ -107,7 +107,7 @@ final class ViewerLayoutTests: XCTestCase {
     func testSettingsOpensDeveloperOptionsOnlyWhenNothingIsSetUp() async throws {
         for (status, open) in [(Fixtures.routeNone, true), (Fixtures.routeDevToken, false)] {
             let h = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
-                SettingsView(status: status, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+                SettingsView(status: status, onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
             }
             await h.settle()
             XCTAssertEqual(h.frame("tokenOverrideField") != nil, open, "\(status.active)")
@@ -120,19 +120,18 @@ final class ViewerLayoutTests: XCTestCase {
     func testSettingsShowsTheBuildLineLast() async throws {
         let text = Fixtures.buildInfo.text()
         let h = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
-            SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in },
+            SettingsView(status: Fixtures.routeDevToken, onSave: { _, _ in }, onRemove: { _ in },
                          onDone: {}, buildInfo: text)
         }
         host = h
         await h.settle()
         let line = try XCTUnwrap(h.element("buildInfo"))
         XCTAssertEqual(line.label, text)
-        // Below the last row of the last section (Answer Engine → Effort).
-        let effort = try XCTUnwrap(h.elements.filter { $0.label.hasPrefix("Effort") }.map(\.frame).max { $0.maxY < $1.maxY })
-        XCTAssertGreaterThan(line.frame.minY, effort.maxY, "the build line comes after the last row")
+        let last = try XCTUnwrap(h.frame("developerSection"))
+        XCTAssertGreaterThan(line.frame.minY, last.maxY, "the build line comes after the last row")
 
         let bare = HostedView(size: CGSize(width: 402, height: 1400), safeArea: true) {
-            SettingsView(status: Fixtures.routeDevToken, demo: .constant(false), onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
+            SettingsView(status: Fixtures.routeDevToken, onSave: { _, _ in }, onRemove: { _ in }, onDone: {})
         }
         await bare.settle()
         XCTAssertNil(bare.element("buildInfo"))

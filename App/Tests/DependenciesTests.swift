@@ -19,24 +19,13 @@ final class DependenciesTests: XCTestCase {
         XCTAssertEqual(token.serverHost, "ackshually.badyass.xyz")
 
         let demo = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"), settings: InMemorySettings(demoAnswers: true))
-        XCTAssertEqual(demo.provider(isSample: true)?.route, .demo, "Demo Answers wins over a credential")
+        XCTAssertEqual(demo.provider(isSample: true)?.route, .demo, "-demo YES wins over a credential")
         XCTAssertTrue(demo.provider(isSample: false)?.provider is DemoProvider)
     }
 
-    /// Demo Answers is a developer setting: in Debug builds (these tests) it always applies.
-    func testDemoAnswersIsADeveloperSetting() {
-        XCTAssertTrue(SettingsSection.visible(debugBuild: false, developer: true).contains(.demoAnswers))
-        XCTAssertFalse(SettingsSection.visible(debugBuild: false, developer: false).contains(.demoAnswers),
-                       "everyone else gets real answers, whatever was stored")
-        let demo = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"),
-                                       settings: InMemorySettings(demoAnswers: true, lastSessionDeveloper: false))
-        XCTAssertEqual(demo.provider(isSample: false)?.route, .demo, "Debug build: Demo Answers applies")
-    }
-
-    func testSettingsSavesCredentialsAndDemoFlag() {
+    func testSettingsSavesCredentials() {
         let credentials = InMemoryCredentials()
-        let settings = InMemorySettings()
-        let model = SettingsModel(credentials: credentials, settings: settings)
+        let model = SettingsModel(credentials: credentials)
         XCTAssertEqual(model.status.active, .none)
         model.save(" fake-override ", for: .tokenOverride)
         XCTAssertEqual(model.status.active, .tokenOverride)
@@ -44,8 +33,5 @@ final class DependenciesTests: XCTestCase {
         model.save(nil, for: .tokenOverride)
         XCTAssertEqual(model.status.active, .none)
         XCTAssertNil(credentials.route, "no token: no route (there is no direct-to-Anthropic mode)")
-
-        model.demoAnswers = true
-        XCTAssertTrue(settings.demoAnswers)
     }
 }

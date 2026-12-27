@@ -47,16 +47,8 @@ final class GlossaryCorrectorTests: XCTestCase {
     }
 }
 
-/// Settings → Voice Engine: developers pick; everyone else gets dictation; each engine falls back to the next.
 final class VoiceEngineTests: XCTestCase {
-    func testOnlyDevelopersPick() {
-        let dev = InMemorySettings(lastSessionDeveloper: true, voiceEngine: .legacy)
-        XCTAssertEqual(VoiceEngine.chosen(by: dev), .legacy)
-        if !SettingsSection.isDebugBuild {
-            XCTAssertEqual(VoiceEngine.chosen(by: InMemorySettings(lastSessionDeveloper: false, voiceEngine: .legacy)), .dictation)
-        }
-        XCTAssertEqual(VoiceEngine.dictation.tries, [.dictation, .speechModel, .legacy])
-        XCTAssertEqual(VoiceEngine.speechModel.tries, [.speechModel, .legacy])
-        XCTAssertFalse(SettingsSection.visible(debugBuild: false, developer: false).contains(.voiceEngine))
+    func testTheOrderTheyAreTriedIn() {
+        XCTAssertEqual(VoiceEngine.allCases, [.dictation, .speechModel, .legacy])
     }
 }

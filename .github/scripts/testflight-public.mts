@@ -92,9 +92,11 @@ if (mode === 'open') {
 const build = ((await call('GET', `builds?filter[app]=${app}&filter[processingState]=VALID&filter[expired]=false&sort=-uploadedDate&limit=1`)) as Item[])[0]
 if (!build) throw new Error('No build to test')
 await call('POST', `betaGroups/${group!.id}/relationships/builds`, [{ type: 'builds', id: build.id }] as unknown as object)
-// Later builds of an approved version are usually approved at once, but each has to be submitted.
+// Later builds of an approved version are usually approved at once, but each has to be submitted, one at a time.
 const state = async (): Promise<string> => ((await call('GET', `builds/${build.id}/buildBetaDetail`)) as Item).attributes.externalBuildState
+const inReview = ((await call('GET', `builds?filter[app]=${app}&filter[betaAppReviewSubmission.betaReviewState]=WAITING_FOR_REVIEW,IN_REVIEW&limit=1`)) as Item[])[0]
 if ((await state()) === 'READY_FOR_BETA_SUBMISSION') {
-  await call('POST', 'betaAppReviewSubmissions', { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: build.id } } } })
+  if (inReview) console.log(`Apple is still reviewing build ${inReview.attributes.version}: this one waits for the next upload, or for this workflow run by hand.`)
+  else await call('POST', 'betaAppReviewSubmissions', { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: build.id } } } })
 }
 console.log(`Build ${build.attributes.version}: ${await state()}. The link is in App Store Connect › TestFlight › ${GROUP}.`)

@@ -220,7 +220,7 @@ final class AddRulebooksModelTests: XCTestCase {
         await eventually("files moved out of the library") { !exists(id) && !exists(solar) }
     }
 
-    func testEditDeleteSeveralAndRemoveAll() throws {
+    func testEditDeleteSeveral() throws {
         let index = LibraryIndex(entries: AddRulebooksFixtures.games + [LibraryEntry(fileName: "c.pdf", title: "C", added: .now, lastOpened: .now)])
         storage = InMemoryLibraryStorage(index: index)
         let m = LibraryModel(dependencies: .inMemory(library: storage))
@@ -230,12 +230,6 @@ final class AddRulebooksModelTests: XCTestCase {
         m.delete(m.games)
         XCTAssertTrue(m.games.isEmpty)
         XCTAssertTrue(storage.loadIndex().isEmpty, "saved")
-
-        let n = library()
-        n.navigationPath = [.game(id: id)]
-        n.removeAllGames()
-        XCTAssertTrue(n.games.isEmpty)
-        XCTAssertTrue(n.path.isEmpty)
     }
 
     func testRemovingTheOnlyBookDeletesTheGame() throws {

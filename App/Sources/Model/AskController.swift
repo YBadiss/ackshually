@@ -40,8 +40,6 @@ final class AskController {
     var transcript: String { speech.transcript }
     var level: Float { speech.level }
     var error: String? { speech.error }
-    /// Developers: which voice engine is listening, while it is.
-    var engineNote: String? { speech.isRecording ? speech.engineNote : nil }
 
     func pressBegan(holdDelay: Duration) {
         guard !pressed else { return }

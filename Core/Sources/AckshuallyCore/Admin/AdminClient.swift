@@ -1,6 +1,6 @@
 import Foundation
 
-/// Spend per subject and the daily caps, as the server's admin routes report them (`Server/src/admin.ts`,
+/// Spend per subject (a person, mostly) and the daily caps, as the server's admin routes report them (`Server/src/admin.ts`,
 /// decision 2026-12-05-admin-usage-and-caps). Only sessions the server marks `admin` may read them.
 public struct AdminUsage: Codable, Equatable, Sendable {
     public struct Spend: Codable, Equatable, Sendable {
@@ -10,9 +10,11 @@ public struct AdminUsage: Codable, Equatable, Sendable {
     }
 
     public struct Subject: Codable, Equatable, Sendable, Identifiable {
-        /// `device:28321e727978`, `dev:yacine-mac`, `server:index`.
+        /// `user:<id>`, `device:28321e727978` (from before accounts), `dev:yacine-mac`, `server:index`.
         public var subject: String
         public var label: String?
+        /// The account's (nil: not an account).
+        public var email: String?
         public var platform: String?
         /// ISO 8601, as the server sends them.
         public var firstSeen: String?
@@ -27,12 +29,14 @@ public struct AdminUsage: Codable, Equatable, Sendable {
         public var capOverride: Bool
 
         public var id: String { subject }
+        public var name: String { label ?? email ?? subject }
 
-        public init(subject: String, label: String? = nil, platform: String? = nil, firstSeen: String? = nil,
+        public init(subject: String, label: String? = nil, email: String? = nil, platform: String? = nil, firstSeen: String? = nil,
                     lastSeen: String? = nil, revoked: Bool = false, today: Spend, week: Spend, capUSD: Double?,
                     capOverride: Bool = false) {
             self.subject = subject
             self.label = label
+            self.email = email
             self.platform = platform
             self.firstSeen = firstSeen
             self.lastSeen = lastSeen
@@ -73,7 +77,7 @@ public struct AdminUsage: Codable, Equatable, Sendable {
     /// Today, UTC (`YYYY-MM-DD`).
     public var day: String
     public var total: Total
-    /// Every device without its own cap.
+    /// Everyone without their own cap.
     public var defaultCap: Cap
     /// Developer tokens' cap (env only).
     public var devCapUSD: Double
