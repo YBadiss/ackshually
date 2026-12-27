@@ -36,7 +36,7 @@ img { display: block }
 .dots { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--secondary-label); cursor: pointer }
 dialog { width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 0; border-radius: var(--radius-group); background: var(--sheet); color: var(--label); box-shadow: 0 24px 70px #0007 }
 dialog::backdrop { background: #1a141066 }
-dialog h2 { font-size: 19px; margin-bottom: 14px; overflow-wrap: anywhere }
+dialog h2 { outline: 0; font-size: 19px; margin-bottom: 14px; overflow-wrap: anywhere }
 dialog p { margin-bottom: 16px }
 dialog form { display: grid; gap: 10px; margin-bottom: 10px }
 dialog form label { color: var(--secondary-label); font-size: 14px; margin-bottom: -5px }
@@ -158,3 +158,70 @@ dialog p + .button { margin-bottom: 10px }
   .sample .paper { top: -265px; left: -14px; width: 440px; height: 900px; columns: 1; padding: 100px 34px; font-size: 16.5px }
 }
 @media (max-width: 860px) and (max-height: 520px) { .sample { display: none } }
+
+/* Settings */
+.settings { max-width: 596px }
+.settings > h2 { font-size: 15px; color: var(--secondary-label); font-weight: 600; margin: 26px 0 8px }
+.settings .choice { display: grid; grid-template-columns: repeat(3, 1fr) }
+.choice button { font: inherit; font-size: 14px; color: inherit; background: none; border: 0; border-radius: 8px; min-height: 40px; cursor: pointer }
+.choice button[aria-pressed=true] { background: var(--card); font-weight: 600; box-shadow: 0 1px 2px #0003 }
+.settings .rows .who { padding: 11px 15px; display: grid; overflow-wrap: anywhere }
+.settings .rows .tinted { color: var(--tint) }
+.settings .rows .danger { color: var(--destructive) }
+.settings .hint { margin-top: 18px }
+.bar .actions { display: flex; align-items: center; gap: 10px }
+.bar .actions .button { padding: 7px 15px; min-height: 40px }
+.me { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--field-fill); color: var(--label); font-weight: 600 }
+.me:hover { text-decoration: none }
+@media (max-width: 640px) {
+  .bar .actions .button { width: 40px; padding: 0; border-radius: 50% }
+  .bar .actions .button span { display: none }
+}
+
+/* Adding rulebooks */
+.empty .button { margin-top: 12px }
+.books .add button { display: grid; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--tint); font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer }
+.books .add button span { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed; border-radius: var(--radius-cover) }
+.drop-here { position: fixed; inset: 10px; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2.5px dashed var(--tint); border-radius: 20px; background: color-mix(in srgb, var(--sheet) 88%, transparent); color: var(--tint); font-size: 20px; font-weight: 600; pointer-events: none }
+.add-books { width: min(600px, calc(100vw - 24px)); padding: 0; overflow: hidden }
+.add-books[open] { display: flex; flex-direction: column }
+.add-books header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--separator) }
+.add-books header h2 { outline: 0; margin: 0; font-size: 17px; text-align: center }
+.add-books header .button { padding: 7px 18px; min-height: 40px }
+.add-books header .link { min-height: 44px }
+.add-books :disabled { opacity: .45; cursor: default }
+.add-books .review { overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 24px; display: grid; gap: 20px; align-content: start }
+.add-books .review p { margin: 0 }
+.add-books .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 7px }
+.add-books .heading small, .new-books small { color: var(--secondary-label); font-size: 13px }
+.add-books .heading small { flex: none }
+.add-books h3 { font-size: 16px; overflow-wrap: anywhere }
+.game-name { flex: 1; min-width: 0; min-height: 36px; margin-left: -9px; padding: 3px 8px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-weight: 700; text-overflow: ellipsis }
+.game-name:hover, .game-name:focus { background: var(--card); border-color: var(--chrome-separator) }
+.new-books { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden }
+.new-books li + li { border-top: 1px solid var(--separator) }
+.new-books small.error { color: var(--destructive) }
+.arriving { display: flex; align-items: center; gap: 12px; padding: 6px 4px 6px 14px; min-height: 58px }
+.arriving > div { flex: 1; min-width: 0; display: grid; gap: 4px }
+.arriving > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.arriving progress { appearance: none; width: 100%; height: 5px; border: 0; border-radius: 3px; overflow: hidden; background: var(--field-fill) }
+.arriving progress::-webkit-progress-bar { background: var(--field-fill) }
+.arriving progress::-webkit-progress-value { background: var(--tint); transition: width .2s }
+.arriving progress::-moz-progress-bar { background: var(--tint) }
+.new-books summary { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 64px; cursor: pointer; list-style: none }
+.new-books summary::-webkit-details-marker { display: none }
+.new-books .cover { width: 36px; flex: none; border-radius: 4px; box-shadow: 0 1px 2px #0004 }
+.new-books .what { flex: 1; min-width: 0; display: grid }
+.new-books .what strong { font-weight: 500; overflow-wrap: anywhere }
+.new-books .what small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.new-books .role { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--field-fill); white-space: nowrap }
+.new-books .icon.next { width: 16px; color: var(--secondary-label); transition: rotate .15s }
+.new-books [open] .icon.next { rotate: 90deg }
+.new-books .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 10px 14px; padding: 4px 14px 16px }
+.new-books .fields label { display: grid; gap: 4px; font-size: 14px; color: var(--secondary-label) }
+.new-books .fields .input { font-size: 16px; color: var(--label); background: var(--sheet) }
+@media (max-width: 640px) {
+  .add-books { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0 }
+  .add-books header { padding: max(8px, env(safe-area-inset-top)) 16px 8px }
+  .add-books .review { flex: 1; padding: 16px 16px max(24px, env(safe-area-inset-bottom)) }
+}

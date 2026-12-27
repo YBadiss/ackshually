@@ -82,6 +82,7 @@
 [data-branches] strong { font-weight: 600 }
 [data-branches] .icon { color: var(--secondary-label) }
 [data-assumes] { padding: 8px 20px 16px; font-size: 15px }
+[data-missing] { padding: 8px 20px 16px; font-size: 14.5px; color: var(--secondary-label) }
 [data-assumes] h3 { font-size: 14px; font-weight: 500; color: var(--secondary-label) }
 
 /* Ask field. Needed: 16px text, or Safari zooms the page into the field. */

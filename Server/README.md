@@ -182,6 +182,7 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer); takes a `Range` |
 | `GET /v1/rulebooks/<sha256>/pages`, `/pages/<n>` | for the web version: the pages' sizes in points; a JPEG of page n, 1000 px wide (0: a small one of the first), drawn by `mutool` on first use and kept next to the book ([`src/pagePictures.ts`](src/pagePictures.ts)) |
+| `POST /v1/rulebooks/sort` | for the web version: `{books: [{id, name}], games, game?}` → `{suggestions, languages}`, which game each new book belongs to; one Haiku call, on the caller's daily limit ([`src/sort.ts`](src/sort.ts), the prompt of the app's `RulebookSorter`: change both) |
 | `POST /v1/rulebooks/highlights` | `{books, quotes: [{page, quote}]}` → `{outcomes}`: where the quotes of an answer given before are, as in its own `highlight` events |
 | `DELETE /v1/rulebooks/<sha256>` | the user removed the book: gives up the caller's claim on it (below); the book goes (memory, disk, OCR still running) with the last claim. Always 204 |
 

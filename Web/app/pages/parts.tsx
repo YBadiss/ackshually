@@ -42,13 +42,14 @@ export function Bar(handle: Handle<{ back?: { href: string; text: string }; chil
   }
 }
 
-/** A dialog a button opens with `command="show-modal"`: no script of ours. The first button of its form is the default one. */
+/** A dialog a button opens with `command="show-modal"`: no script of ours. The first button of its form is the default one.
+ *  The title has the focus first: no keyboard over the dialog on a phone, and no button a stray Return would press. */
 export function Dialog(handle: Handle<{ id: string; title: string; cancel: string; children?: RemixNode }>) {
   return () => {
     const { id, title, cancel, children } = handle.props
     return (
       <dialog id={id} aria-labelledby={`${id}-title`} closedby="any">
-        <h2 id={`${id}-title`}>{title}</h2>
+        <h2 id={`${id}-title`} tabIndex={-1} autoFocus>{title}</h2>
         {children}
         <button type="button" class="button quiet wide" commandfor={id} command="close">
           {cancel}

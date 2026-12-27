@@ -1,8 +1,9 @@
 import type { Handle } from 'remix/component'
 
-import { addOnTitles, belongs, type Book, type Clock, dayText, type Game, isLastCore, languageName, languagesOf, type Library, nextLanguage, questionsText, startedText, withText } from '../library.ts'
+import { addOnTitles, belongs, type Book, type Clock, dayText, type Game, isLastCore, languagesOf, type Library, nextLanguage, questionsText, startedText, withText } from '../library.ts'
+import { AddBooks } from '../public/add/add-books.tsx'
 import { Icon } from '../public/icon.tsx'
-import { type Words, words } from '../public/words.ts'
+import { languageChoices, languageName, type Words, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { GameDialog } from './home.tsx'
@@ -90,6 +91,14 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
                     </button>
                   </li>
                 ))}
+                <li class="add">
+                  <button type="button" data-add-books>
+                    <span>
+                      <Icon name="plus" />
+                    </span>
+                    {t('Add a book')}
+                  </button>
+                </li>
               </ul>
               {ongoing ? (
                 <button type="button" class="button" commandfor="start-over" command="show-modal">
@@ -147,6 +156,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
             </div>
           </main>
         </div>
+        <AddBooks language={clock.language} games={library.games.map(({ id, title }) => ({ id, title }))} from={game.id} />
         {removed && <UndoBar text={t('Removed %@', removed.title)} undo={t('Undo')} action={change} fields={{ do: 'restore-book' }} />}
       </Document>
     )
@@ -171,15 +181,12 @@ function Pile(handle: Handle<{ books: Book[] }>) {
   }
 }
 
-const LANGUAGES = ['en', 'fr', 'de', 'es', 'it', 'pt', 'nl', 'pl', 'multi']
-
 function BookDialog(handle: Handle<{ game: Game; book: Book; clock: Clock }>) {
   return () => {
     const { game, book, clock } = handle.props
     const t: Words = words(clock.language)
     const only = game.books.length === 1
     const last = isLastCore(game, book.id)
-    const codes = book.language && !LANGUAGES.includes(book.language) ? [book.language, ...LANGUAGES] : LANGUAGES
     const field = (name: string) => `${name}-${book.id}`
     return (
       <Dialog id={`book-${book.id}`} title={book.title} cancel={t('Cancel')}>
@@ -207,7 +214,7 @@ function BookDialog(handle: Handle<{ game: Game; book: Book; clock: Clock }>) {
                 {t('Language unknown')}
               </option>
             )}
-            {codes.map((c) => (
+            {languageChoices(book.language).map((c) => (
               <option key={c} value={c} selected={c === book.language}>
                 {c === 'multi' ? t('Several languages') : languageName(c, clock.language)}
               </option>

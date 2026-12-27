@@ -25,6 +25,8 @@ type Props = {
   /** Undefined: not saved, so it can't be rated. */
   rating: boolean | null | undefined
   label: (page: number) => string
+  /** The game's page, where books are added. */
+  game: string
   t: Words
   actions: AnswerActions
 }
@@ -35,7 +37,7 @@ type Props = {
  */
 export function AnswerSheet(handle: Handle<Props>) {
   return () => {
-    const { answer, branch, card, height, column, rating, label, t, actions } = handle.props
+    const { answer, branch, card, height, column, rating, label, game, t, actions } = handle.props
     if (!answer) {
       return (
         <section data-sheet data-height={height} inert aria-label={t('Answer')}>
@@ -151,6 +153,14 @@ export function AnswerSheet(handle: Handle<Props>) {
                   ),
                 )}
               </div>
+            )}
+            {!busy && branch === null && answer.confidence === 'not_covered' && (
+              <p data-missing>
+                {t('Missing a book? An FAQ or an expansion may cover it.')}{' '}
+                <a href={game} data-rmx-document>
+                  {t('Add a book')}
+                </a>
+              </p>
             )}
             {list && !busy && branch === null && answer.assumptions.length > 0 && (
               <div data-assumes>

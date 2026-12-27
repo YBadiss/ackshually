@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -130,6 +131,13 @@ const fill = async (c: Chrome, selector: string, text: string) => {
   await c.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`)
   await c.type(text)
 }
+/** As the browser's own file picker does. */
+const picked = mkdtempSync(path.join(tmpdir(), 'ackshually-picked-'))
+process.once('exit', () => rmSync(picked, { recursive: true, force: true }))
+const pickFiles = async (c: Chrome, files: string[]) => {
+  const { result } = (await c.send('Runtime.evaluate', { expression: `document.querySelector('[data-add] input[type=file]')` })) as { result: { objectId: string } }
+  await c.send('DOM.setFileInputFiles', { files, objectId: result.objectId })
+}
 const says = (c: Chrome, text: string) => c.until(`document.body.innerText.includes(${JSON.stringify(text)})`)
 
 const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) => Promise<void> }> = {
@@ -196,6 +204,79 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, `a[href="?language=fr"], a[href$="language=fr"]`)
       await says(c, 'Règles en français')
       assert.ok(!(await c.eval<string>('document.body.innerText')).includes('Always included\nNight'), 'only the French books')
+    },
+  },
+  adding: {
+    screens: ['iphone', 'small', 'tablet', 'desktop'],
+    async run(c, s) {
+      const names = ['rush-solar', 'garden', 'garden-night', 'rush-score']
+      const files = names.map((n, i) => path.join(picked, `${s.name}-${i}`, `${n}.pdf`))
+      files.forEach((f, i) => (mkdirSync(path.dirname(f), { recursive: true }), writeFileSync(f, new Uint8Array([...made, ...Buffer.from(`\n% ${s.name} ${i}\n`)]))))
+      await c.tab(s, web.base)
+      await says(c, 'Power Plant Rush')
+      await pickFiles(c, files)
+      await c.until(`document.querySelector('.add-books[open]')`)
+      await shot(c, `adding-sending-${s.name}`)
+      await c.until(`document.querySelectorAll('.new-books details').length === 4 && !document.querySelector('[data-save]').disabled`)
+      await c.until(`[...document.querySelectorAll('.new-books img')].every((i) => i.complete && i.naturalWidth)`)
+      await fits(c, 'The review')
+      assert.ok(await c.eval(`document.querySelector('.review').scrollWidth <= document.querySelector('.review').clientWidth`), 'the review scrolls sideways')
+      const groups = () => c.eval<string[]>(`[...document.querySelectorAll('.review section')].map((g) => (g.querySelector('.game-name')?.value ?? g.querySelector('h3').textContent) + ': ' + [...g.querySelectorAll('strong')].map((b) => b.textContent).join(', '))`)
+      assert.deepEqual(await groups(), ['Power Plant Rush: solar', 'Garden Party: garden, garden-night', 'Not added: score'])
+      await shot(c, `adding-${s.name}`)
+      // The night book is a game of its own after all.
+      await click(c, '.review section:nth-of-type(2) li:last-child summary')
+      await sleep(250)
+      await shot(c, `adding-edit-${s.name}`)
+      await c.eval(`(() => { const s = document.querySelector('.review section:nth-of-type(2) li:last-child [data-game]'); s.value = 'new'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      await c.until(`document.querySelectorAll('.review section').length === 4`)
+      assert.deepEqual((await groups()).slice(0, 3), ['Power Plant Rush: solar', 'Garden Party: garden', 'garden-night: garden-night'])
+      // And the garden is left out, so what's added is one new game and a book.
+      await c.eval(`(() => { const s = document.querySelector('.review section:nth-of-type(2) [data-game]'); s.value = 'out'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      await c.until(`document.querySelectorAll('.review section').length === 3`)
+      await fill(c, '.game-name', ` ${s.name}`)
+      await click(c, '[data-save]')
+      await c.until(`!document.querySelector('.add-books[open]') && document.querySelector('.games')`)
+      await says(c, `garden-night ${s.name}`)
+    },
+  },
+  dropping: {
+    screens: ['desktop'],
+    async run(c, s) {
+      await c.tab(s, `${web.base}/games/${RUSH}`)
+      await says(c, 'New Session')
+      const drag = (type: string) =>
+        c.eval(`(() => { const d = window.__drag ??= (() => { const d = new DataTransfer(); d.items.add(new File([new Uint8Array(${JSON.stringify([...made.slice(0, 2000)])})], 'broken.pdf', { type: 'application/pdf' })); d.items.add(new File(['x'], 'notes.txt', { type: 'text/plain' })); return d })(); document.body.dispatchEvent(new DragEvent('${type}', { bubbles: true, cancelable: true, dataTransfer: d })) })()`)
+      await drag('dragenter')
+      await c.until(`document.querySelector('.drop-here')`)
+      await shot(c, 'dropping')
+      await drag('drop')
+      await c.until(`!document.querySelector('.drop-here') && document.querySelectorAll('.arriving .error').length === 2`)
+      await shot(c, 'dropping-failed')
+      assert.equal(await c.eval(`document.querySelector('[data-save]').disabled`), true)
+      await c.key('Escape')
+      await c.until(`!document.querySelector('.add-books[open]')`)
+      c.errors.length = 0 // The browser reports the refused PDF.
+    },
+  },
+  settings: {
+    screens: ['iphone', 'desktop'],
+    async run(c, s) {
+      await c.tab(s, `${web.base}/settings`)
+      await says(c, OWNER)
+      await fits(c, 'Settings')
+      await shot(c, `settings-${s.name}`)
+      const canvas = () => c.eval<string>(`getComputedStyle(document.body).backgroundColor`)
+      const dark = await canvas()
+      await click(c, '[name=look][value=light]')
+      await c.until(`document.documentElement.dataset.theme === 'light'`)
+      assert.notEqual(await canvas(), dark)
+      await click(c, '[commandfor=delete-account]')
+      await c.until(`document.querySelector('dialog[open]')`)
+      await shot(c, `settings-delete-${s.name}`)
+      await click(c, '[command=close]')
+      await click(c, '[name=look][value=system]')
+      await c.until(`!document.documentElement.dataset.theme`)
     },
   },
   past: {
