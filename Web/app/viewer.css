@@ -5,7 +5,9 @@
 [data-viewer] button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer }
 [data-viewer] [hidden] { display: none !important }
 [data-viewer] > .bar { position: absolute; inset: 0 0 auto; height: var(--bar); padding-top: env(safe-area-inset-top); z-index: 1 }
-[data-viewer] .back { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+[data-viewer] a.back { align-self: stretch }
+[data-viewer] a.back img { align-self: flex-end; flex: none }
+[data-viewer] a.back span { margin-left: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 [data-tools] { display: flex; align-items: center; gap: 6px; flex: none }
 [data-tools] button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--field-fill); color: var(--secondary-label) }
 [data-page-number] { color: var(--secondary-label); font-size: 14px; margin-right: 6px }

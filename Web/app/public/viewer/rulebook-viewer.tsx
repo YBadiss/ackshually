@@ -27,6 +27,8 @@ type Props = {
   title: string
   /** The game's page. */
   back: string
+  logo: string
+  account: { email: string; href: string }
   /** This session's address; its answers and questions are under it. */
   href: string
   stopHref: string
@@ -455,7 +457,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   }
 
   return () => {
-    const { books, title, back, listTitle, resume, problem } = handle.props
+    const { books, title, back, logo, account, listTitle, resume, problem } = handle.props
     const shown = shownAnswer()
     const step = steps()[card]
     const q = currentQuote()
@@ -469,7 +471,8 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
         <header class="bar">
           <a class="back" href={back} data-rmx-document>
             <Icon name="back" />
-            {title}
+            <img src={logo} alt="" width="40" height="40" />
+            <span>{title}</span>
           </a>
           <span data-tools>
             <span data-page-number>{books.length > 1 ? label(page) : t('p.%@ of %@', page, pages.length)}</span>
@@ -482,6 +485,9 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
             <button type="button" data-questions aria-label={listTitle} mix={on('click', () => root().querySelector('dialog')!.showModal())}>
               <Icon name="list" />
             </button>
+            <a class="me" href={account.href} aria-label={t('Settings')} title={account.email} data-rmx-document>
+              {account.email[0]!.toUpperCase()}
+            </a>
           </span>
         </header>
         <div data-scroller tabIndex={0} role="region" aria-label={t('Rulebook')}>

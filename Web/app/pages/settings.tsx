@@ -13,7 +13,7 @@ export function SettingsPage(handle: Handle<{ language: Language; email: string 
     const look = chosenLook() ?? 'system'
     return (
       <Document title={t('Settings')} language={language}>
-        <Bar back={{ href: routes.home.href(), text: t('My Games') }} />
+        <Bar language={language} email={email} />
         <main class="page settings">
           <h1>{t('Settings')}</h1>
           <h2>{t('Appearance')}</h2>

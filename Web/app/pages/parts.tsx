@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 
 import { logo } from '../files.ts'
 import { Icon } from '../public/icon.tsx'
+import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 
 export const coverHref = (book: string): string => routes.picture.href({ book, page: '0' })
@@ -19,24 +20,31 @@ export function Cover(handle: Handle<{ book?: string; title: string; eager?: boo
   }
 }
 
-/** The bar at the top: the name on My Games, else a way back. */
-export function Bar(handle: Handle<{ back?: { href: string; text: string }; children?: RemixNode }>) {
+/** The bar at the top, the same on every page: the name and the account. Away from My Games, the
+ *  name goes back there. A session has its own (`rulebook-viewer.tsx`), with its tools. */
+export function Bar(handle: Handle<{ language: Language; email: string; home?: boolean }>) {
   return () => {
-    const { back, children } = handle.props
+    const { language, email, home } = handle.props
+    const t = words(language)
+    const name = (
+      <>
+        <img src={logo.href} alt="" width="40" height="40" />
+        ackshually
+      </>
+    )
     return (
       <header class="bar">
-        {back ? (
-          <a class="back" href={back.href} data-rmx-document>
-            <Icon name="back" />
-            {back.text}
-          </a>
+        {home ? (
+          <span class="name">{name}</span>
         ) : (
-          <span class="name">
-            <img src={logo.href} alt="" width="40" height="40" />
-            ackshually
-          </span>
+          <a class="name" href={routes.home.href()} aria-label={t('My Games')} data-rmx-document>
+            <Icon name="back" />
+            {name}
+          </a>
         )}
-        {children}
+        <a class="me" href={routes.settings.href()} aria-label={t('Settings')} title={email} data-rmx-document>
+          {email[0]!.toUpperCase()}
+        </a>
       </header>
     )
   }

@@ -1,5 +1,6 @@
 import type { Handle } from 'remix/component'
 
+import { logo } from '../files.ts'
 import type { Language } from '../public/words.ts'
 import type { Book } from '../public/viewer/book.ts'
 import type { Asked } from '../public/viewer/question-list.tsx'
@@ -10,15 +11,15 @@ import { Document } from './document.tsx'
 import { Bar } from './parts.tsx'
 
 /** A session: its rulebooks, and its questions with their answers. */
-export function SessionPage(handle: Handle<{ language: Language; title: string; game: string; session: string; ongoing: boolean; books: Book[]; missing: string[]; asked: Asked[]; listTitle: string; first: string | null }>) {
+export function SessionPage(handle: Handle<{ language: Language; email: string; title: string; game: string; session: string; ongoing: boolean; books: Book[]; missing: string[]; asked: Asked[]; listTitle: string; first: string | null }>) {
   return () => {
-    const { language, title, game, session, ongoing, books, missing, asked, listTitle, first } = handle.props
+    const { language, email, title, game, session, ongoing, books, missing, asked, listTitle, first } = handle.props
     const t = words(language)
     const back = routes.game.href({ game })
     if (!books.length) {
       return (
         <Document title={title} language={language}>
-          <Bar back={{ href: back, text: title }} />
+          <Bar language={language} email={email} />
           <main class="empty">
             <h1>{t('Couldn’t Open the Rulebook')}</h1>
             <p>{t('It isn’t in your account yet. Open the game in the iPhone app once, then try again.')}</p>
@@ -32,6 +33,8 @@ export function SessionPage(handle: Handle<{ language: Language; title: string; 
           language={language}
           title={title}
           back={back}
+          logo={logo.href}
+          account={{ email, href: routes.settings.href() }}
           href={routes.session.href({ game, session })}
           stopHref={routes.stopAnswer.href()}
           books={books}
