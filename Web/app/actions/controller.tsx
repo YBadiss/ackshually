@@ -7,6 +7,7 @@ import { createController } from 'remix/router'
 
 import { assets } from '../assets.ts'
 import { bookIds, bookPath, loadBook } from '../books.ts'
+import { previewPath } from '../previews.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { RulebookViewer } from './public/rulebook-viewer.tsx'
@@ -48,13 +49,27 @@ export default createController(routes, {
       if (!book) return notFound()
       return render(
         <Document title={book.id}>
-          <RulebookViewer book={book} fileHref={routes.file.href({ id: book.id })} />
+          <RulebookViewer book={book} fileHref={routes.file.href({ id: book.id })} pagesHref={`${routes.book.href({ id: book.id })}/pages/`} />
         </Document>,
       )
     },
+    async preview({ request, params }) {
+      const page = Number(params.page)
+      if (!(await bookIds()).includes(params.id) || !Number.isInteger(page)) return notFound()
+      try {
+        return await createFileResponse(openLazyFile(previewPath(params.id, page)), request, { cacheControl: 'private, max-age=3600' })
+      } catch {
+        return notFound()
+      }
+    },
     async file({ request, params }) {
       if (!(await bookIds()).includes(params.id)) return notFound()
-      return createFileResponse(openLazyFile(bookPath(params.id)), request, { cacheControl: 'private, max-age=3600' })
+      // A strong ETag: with a weak one, the browser's `If-Range` never matches and a part request gets the whole file.
+      return createFileResponse(openLazyFile(bookPath(params.id)), request, {
+        cacheControl: 'private, max-age=3600',
+        etag: 'strong',
+        digest: async (file) => `${file.size}-${file.lastModified}`,
+      })
     },
   },
 })

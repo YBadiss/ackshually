@@ -10,5 +10,6 @@ npm start                  # http://localhost:44100
 HOST=0.0.0.0 npm start     # also reachable from a phone on the same Wi-Fi
 ```
 
-PDFs come from `assets/rulebooks/` (git-ignored), or `RULEBOOKS_DIR`. Highlights are the eval questions' verified
+The first start makes a picture of every page (`mutool` and `ffmpeg`, about 5 s a book, kept in `.cache/`): books open on
+those, and PDF.js then draws the sharp version over them. PDFs come from `assets/rulebooks/` (git-ignored), or `RULEBOOKS_DIR`. Highlights are the eval questions' verified
 quotes. `?mainthread` on a book's page turns off PDF.js's drawing worker, to compare.

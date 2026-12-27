@@ -3,22 +3,24 @@ import type * as PDFJS from 'pdfjs-dist'
 import type { Rect } from './book.ts'
 
 type Layer = { canvas: HTMLCanvasElement; width: number }
-type Page = { box: HTMLElement; holder: HTMLElement; preview?: Layer; sharp?: Layer; detail?: { canvas: HTMLCanvasElement; key: string } }
-type Job = { page: number; kind: 'preview' | 'sharp' | 'detail'; key: string }
+type Page = { box: HTMLElement; holder: HTMLElement; sharp?: Layer; detail?: { canvas: HTMLCanvasElement; key: string } }
+type Job = { page: number; kind: 'sharp' | 'detail'; key: string }
 
 const PDFJS_URL = '/pdfjs/legacy/build/pdf.min.mjs'
-const PREVIEW_WIDTH = 240
 const MAX_PIXELS = 6_000_000
 const MAX_ZOOM = 6
 /** Pages kept sharp on each side of the visible ones. */
-const AHEAD = 2
+const AHEAD = 1
 /** CSS pixels per millisecond. */
 const FLICK = 2.5
+/** Zooming to a quote, as in the iPhone app (Theme: `maxEvidenceZoom`, `pdfMoveDuration`). */
+const MAX_QUOTE_ZOOM = 3.2
+const MOVE_MS = 350
 
 /**
  * Draws a PDF's pages into the boxes the component laid out. The browser scrolls them; this only keeps canvases
- * near the reader: a small preview of every page (so a fast flick never shows blanks), a sharp canvas around the
- * visible pages, and, zoomed in, one more of just what's on screen. PDF.js parses and draws in workers.
+ * near the reader, over the server's picture of each page: a sharp one around the visible pages and, zoomed in, one
+ * more of just what's on screen. PDF.js parses and draws in workers.
  */
 export class PageRenderer {
   onError: (message: string) => void = () => {}
@@ -29,10 +31,11 @@ export class PageRenderer {
   private pdf: PDFJS.PDFDocumentProxy | null = null
   private running: { job: Job; task: PDFJS.RenderTask | null } | null = null
   private zoom = 1
+  private move: Animation | null = null
   private settled = true
   private settleTimer = 0
   private lastMove = { top: 0, time: 0 }
-  /** Scrolling too fast to read: previews are enough. */
+  /** Scrolling too fast to read: the server's pictures are enough. */
   private flicking = false
 
   constructor(
@@ -52,13 +55,38 @@ export class PageRenderer {
     this.open(href).catch((e: unknown) => this.onError(e instanceof Error ? e.message : String(e)))
   }
 
-  /** Scrolls so the cited lines sit a third of the way down. */
-  reveal(page: number, rects: Rect[]): void {
-    const top = Math.min(...rects.map((r) => r.y))
-    const left = Math.min(...rects.map((r) => r.x))
-    const width = this.width
-    const y = this.top(page) + top * this.height(page)
-    this.scroller.scrollTo({ top: y - this.scroller.clientHeight / 3, left: this.zoom > 1 ? left * width - 24 : 0, behavior: 'smooth' })
+  /** Zooms to the cited lines with some context, in the part of the screen above `covered` (PDFViewer.apply). */
+  reveal(page: number, rects: Rect[], covered: number): void {
+    this.move?.finish()
+    const { clientWidth, clientHeight } = this.scroller
+    const ratio = this.ratios[page - 1]!
+    const x = Math.min(...rects.map((r) => r.x))
+    const y = Math.min(...rects.map((r) => r.y))
+    const w = Math.max(...rects.map((r) => r.x + r.w)) - x
+    const h = Math.max(...rects.map((r) => r.y + r.h)) - y
+    const visible = Math.max(clientHeight - covered, clientHeight * 0.2)
+    // In shares of the page: at zoom 1 the page is as wide as the screen.
+    const padded = { w: w + 2 * Math.max(0.04, w * 0.12), h: h + 2 * Math.max(0.045, h * 0.6) }
+    const zoom = Math.min(MAX_QUOTE_ZOOM, Math.max(1, Math.min(1 / padded.w, visible / (padded.h * ratio * clientWidth))))
+
+    const [first, last] = this.visible()
+    const grow = zoom / this.zoom
+    const width = clientWidth * zoom
+    const clamp = (v: number, max: number) => Math.min(Math.max(0, v), Math.max(0, max))
+    const left = clamp((x + w / 2) * width - clientWidth / 2, width - clientWidth)
+    const top = clamp(this.top(page) * grow + (y + h / 2) * ratio * width - visible / 2, this.top(this.pages.length + 1) * grow - clientHeight)
+    const commit = () => this.setZoom(zoom, left, top)
+    // Another page, or Reduce Motion: jump, as the app does.
+    if (page < first || page > last || matchMedia('(prefers-reduced-motion: reduce)').matches) return commit()
+    const move = this.content.animate(
+      [{ transform: 'translate(0, 0) scale(1)' }, { transform: `translate(${this.scroller.scrollLeft - left}px, ${this.scroller.scrollTop - top}px) scale(${grow})` }],
+      { duration: MOVE_MS, easing: 'ease-in-out' },
+    )
+    this.move = move
+    move.onfinish = () => {
+      this.move = null
+      commit()
+    }
   }
 
   // Layout, computed instead of measured: reading element positions while scrolling forces a layout.
@@ -97,12 +125,17 @@ export class PageRenderer {
   // Drawing
 
   private async open(href: string): Promise<void> {
+    await this.loadPictures()
     const pdfjs = (await import(PDFJS_URL)) as typeof PDFJS
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/legacy/build/pdf.worker.min.mjs'
     pdfjs.GlobalWorkerOptions.rendererSrc = '/pdfjs/legacy/build/pdf.renderer.min.mjs'
     const params = new URLSearchParams(location.search)
     const loading = pdfjs.getDocument({
       url: href,
+      // Only the parts of the file the drawn pages need.
+      disableAutoFetch: true,
+      disableStream: true,
+      rangeChunkSize: 262_144,
       wasmUrl: '/pdfjs/wasm/',
       cMapUrl: '/pdfjs/cmaps/',
       iccUrl: '/pdfjs/iccs/',
@@ -112,6 +145,15 @@ export class PageRenderer {
     this.signal.addEventListener('abort', () => void loading.destroy())
     this.pdf = await loading.promise
     this.pump()
+  }
+
+  /** The visible page's picture, then all the others (2-6 MB a book), and only then PDF.js: they share the connection. */
+  private async loadPictures(): Promise<void> {
+    const pictures = [...this.content.querySelectorAll('img')]
+    const loaded = (img: HTMLImageElement | undefined) => img?.decode().catch(() => {})
+    await loaded(pictures[this.visible()[0] - 1])
+    for (const img of pictures) img.loading = 'eager'
+    await Promise.race([Promise.all(pictures.slice(0, 4).map(loaded)), new Promise((r) => setTimeout(r, 1500))])
   }
 
   private moved(): void {
@@ -137,7 +179,6 @@ export class PageRenderer {
     for (let d = 1; d <= AHEAD; d++) near.push(...[last + d, first - d].filter((p) => p >= 1 && p <= this.pages.length))
     this.evict(new Set(near))
 
-    for (let p = first; p <= last; p++) if (!this.pages[p - 1]!.preview && !this.pages[p - 1]!.sharp) return { page: p, kind: 'preview', key: '' }
     if (!this.flicking) {
       const width = this.sharpWidth()
       for (const p of near) {
@@ -149,9 +190,6 @@ export class PageRenderer {
           }
         }
       }
-    }
-    for (let d = 0; d < this.pages.length; d++) {
-      for (const p of [last + d, first - d]) if (this.pages[p - 1] && !this.pages[p - 1]!.preview) return { page: p, kind: 'preview', key: '' }
     }
     return null
   }
@@ -206,8 +244,7 @@ export class PageRenderer {
         transform = [1, 0, 0, 1, -x * dpr, -y * dpr]
         place = `left:${(x / width) * 100}%;top:${(y / height) * 100}%;width:${(w / width) * 100}%;height:${(h / height) * 100}%`
       } else {
-        const wanted = job.kind === 'sharp' ? Number(job.key) : PREVIEW_WIDTH
-        const width = Math.min(wanted, Math.sqrt((MAX_PIXELS * base.width) / base.height))
+        const width = Math.min(Number(job.key), Math.sqrt((MAX_PIXELS * base.width) / base.height))
         viewport = proxy.getViewport({ scale: width / base.width })
         canvas.width = Math.round(viewport.width)
         canvas.height = Math.round(viewport.height)
@@ -222,10 +259,9 @@ export class PageRenderer {
         page.detail = { canvas, key: job.key }
         page.holder.append(canvas)
       } else {
-        free(page[job.kind]?.canvas)
-        page[job.kind] = { canvas, width: Number(job.key) || PREVIEW_WIDTH }
-        if (job.kind === 'preview') page.holder.prepend(canvas)
-        else page.holder.insertBefore(canvas, page.detail?.canvas ?? null)
+        free(page.sharp?.canvas)
+        page.sharp = { canvas, width: Number(job.key) }
+        page.holder.insertBefore(canvas, page.detail?.canvas ?? null)
       }
       // PDF.js keeps a drawn page's decoded pictures (tens of MB each): only worth it for a page being zoomed.
       if (job.kind !== 'detail' && this.zoom <= 1.05) proxy.cleanup()
@@ -266,6 +302,7 @@ export class PageRenderer {
     const { signal } = this
 
     this.scroller.addEventListener('touchstart', (e) => {
+      this.move?.finish()
       if (e.touches.length !== 2) return
       e.preventDefault()
       mid = middle(e.touches)

@@ -5,5 +5,6 @@ export const routes = route({
   pdfjs: get('/pdfjs/*path'),
   home: get('/'),
   book: get('/books/:id'),
+  preview: get('/books/:id/pages/:page'),
   file: get('/books/:id/file'),
 })
