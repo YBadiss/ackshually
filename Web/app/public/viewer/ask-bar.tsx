@@ -1,0 +1,99 @@
+import { on, ref, type Handle } from 'remix/component'
+
+import { Icon } from '../icon.tsx'
+import type { Words } from '../words.ts'
+import { focusInPlace } from './keyboard.ts'
+
+export type AskActions = { type(text: string): void; send(text: string): void; stop(): void }
+
+type Props = {
+  draft: string
+  /** The question being read, before the first word of its answer. */
+  waiting: string | null
+  /** An answer is arriving: the field keeps its place but can't be used. */
+  busy: boolean
+  followUp: boolean
+  error: string
+  /** A past session can't be asked: what resumes it. */
+  resume: { action: string; session: string } | null
+  t: Words
+  actions: AskActions
+}
+
+/** The ask field at the bottom of the screen: alone over the rulebook, or at the foot of the answer. */
+export function AskBar(handle: Handle<Props>) {
+  return () => {
+    const { draft, waiting, busy, followUp, error, resume, t, actions } = handle.props
+    if (resume) {
+      return (
+        <form data-dock data-past method="post" action={resume.action} data-rmx-document>
+          <input type="hidden" name="session" value={resume.session} />
+          <span>{t('A past session. Resume it to ask more.')}</span>
+          <button class="button" name="do" value="resume">
+            {t('Resume Session')}
+          </button>
+        </form>
+      )
+    }
+    if (waiting !== null) {
+      return (
+        <div data-dock>
+          <div data-ask-row role="status">
+            <span data-waiting>
+              {t('Reading the rulebook…')}
+              <small>{waiting}</small>
+            </span>
+            <button type="button" data-stop mix={on('click', actions.stop)}>
+              {t('Stop')}
+            </button>
+          </div>
+        </div>
+      )
+    }
+    const hint = busy ? t('The answer is arriving…') : followUp ? t('Ask a follow-up') : t('Ask about the rules')
+    return (
+      <div data-dock>
+        {error && (
+          <p data-message role="alert">
+            {error}
+          </p>
+        )}
+        <form
+          data-ask-row
+          mix={on('submit', (e) => {
+            e.preventDefault()
+            actions.send(draft)
+          })}
+        >
+          <textarea
+            rows={1}
+            maxLength={2000}
+            aria-label={hint}
+            placeholder={hint}
+            enterkeyhint="send"
+            disabled={busy}
+            value={draft}
+            mix={[
+              ref((node, signal) => focusInPlace(node as HTMLElement, signal)),
+              on('input', (e) => actions.type(e.currentTarget.value)),
+              // The phone's Send key arrives as a line break, not always as a key press.
+              on('beforeinput', (e) => {
+                if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return
+                e.preventDefault()
+                actions.send(e.currentTarget.value)
+              }),
+              on('keydown', (e) => {
+                if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return
+                e.preventDefault()
+                actions.send(e.currentTarget.value)
+              }),
+            ]}
+          />
+          <button type="submit" data-send aria-label={t('Send')} disabled={busy || !draft.trim()}>
+            <Icon name="send" />
+          </button>
+        </form>
+      </div>
+    )
+  }
+}

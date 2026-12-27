@@ -1,0 +1,210 @@
+import { on, ref, type Handle } from 'remix/component'
+
+import { Icon } from '../icon.tsx'
+import type { Words } from '../words.ts'
+import { type Answer, type Step, cards, isBusy, proofLine } from './answer-state.ts'
+import type { Height } from './sheet-heights.ts'
+
+export type AnswerActions = {
+  step(index: number): void
+  more(index: number): void
+  branch(index: number | null): void
+  height(by: 1 | -1 | 'tap'): void
+  rate(rating: boolean): void
+  stop(): void
+  close(): void
+  shelf(node: HTMLElement, signal: AbortSignal): void
+}
+
+type Props = {
+  answer: Answer | null
+  branch: number | null
+  card: number
+  height: Height
+  column: boolean
+  /** Undefined: not saved, so it can't be rated. */
+  rating: boolean | null | undefined
+  label: (page: number) => string
+  t: Words
+  actions: AnswerActions
+}
+
+/**
+ * The answer: a header that never changes height while the answer arrives, then the steps as cards (as a list at full
+ * height and beside the rulebook), then the other cases. `sheet.ts` moves it; it's always in the page so it can slide in.
+ */
+export function AnswerSheet(handle: Handle<Props>) {
+  return () => {
+    const { answer, branch, card, height, column, rating, label, t, actions } = handle.props
+    if (!answer) {
+      return (
+        <section data-sheet data-height={height} inert aria-label={t('Answer')}>
+          <div data-header />
+          <div data-scroll>
+            <div data-body />
+          </div>
+        </section>
+      )
+    }
+    const steps = cards(answer, branch)
+    const busy = isBusy(answer)
+    const list = height === 'full' || column
+    const verdict = branch === null ? answer.verdict : answer.branches[branch]!.verdict
+    const line = branch === null ? answer.restated || answer.question : t('If: %@', answer.branches[branch]!.condition)
+    const caption = (s: Step, i: number) => ({ title: `${i + 1} · ${s.title || t('Step %@', i + 1)}`, pages: [...new Set(s.quotes.map((q) => label(q.page)))].join(' · ') })
+    const heights: Record<Height, string> = { collapsed: t('small'), medium: t('half'), full: t('full') }
+    return (
+      <section data-sheet data-height={height} aria-label={t('Answer')} aria-busy={busy}>
+        <div data-header>
+          <button
+            type="button"
+            data-handle
+            aria-label={t('Answer height: %@', heights[height])}
+            aria-expanded={height === 'full'}
+            mix={[
+              on('click', () => actions.height('tap')),
+              on('keydown', (e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                e.preventDefault()
+                e.stopPropagation()
+                actions.height(e.key === 'ArrowUp' ? 1 : -1)
+              }),
+            ]}
+          />
+          <div data-header-row>
+            <div data-header-text>
+              <p data-question>{line}</p>
+              <h2 data-verdict data-empty={verdict ? undefined : ''}>
+                {verdict}
+              </h2>
+              <p data-proof={answer.confidence ?? ''}>
+                {answer.confidence && answer.phase !== 'stopped' && <Icon name={answer.confidence === 'not_covered' ? 'search' : 'seal'} />}
+                <span>{answer.phase === 'stopped' ? t('Stopped before the end') : proofLine(answer, steps, label, t)}</span>
+              </p>
+            </div>
+            {busy ? (
+              <button type="button" data-stop mix={on('click', actions.stop)}>
+                {t('Stop')}
+              </button>
+            ) : (
+              <button type="button" data-close aria-label={t('Hide Answer')} mix={on('click', actions.close)}>
+                <Icon name="close" />
+              </button>
+            )}
+          </div>
+        </div>
+        <div data-scroll inert={height === 'collapsed' && !column}>
+          <div data-body>
+            <div data-shelf role="group" aria-label={t('Steps')} hidden={list} mix={ref((node, signal) => actions.shelf(node as HTMLElement, signal))}>
+              {steps.map((s, i) => (
+                <Card key={i} step={s} caption={caption(s, i)} index={i} count={steps.length} current={i === card} t={t} actions={actions} />
+              ))}
+            </div>
+            {list && (
+              <ol data-list>
+                {steps.map((s, i) => (
+                  <li key={i} data-row={i}>
+                    {s.ready ? (
+                      <button type="button" aria-current={i === card ? 'step' : undefined} mix={on('click', () => actions.step(i))}>
+                        <Caption {...caption(s, i)} />
+                        <span>{s.text}</span>
+                      </button>
+                    ) : (
+                      <div data-ghost aria-label={t('Next step loading')} />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div data-foot>
+              <span data-dots aria-hidden="true">
+                {!list && steps.length > 1 && steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />)}
+              </span>
+              {!busy && rating !== undefined && (
+                <span data-thumbs>
+                  <button type="button" aria-label={t('Good answer')} aria-pressed={rating === true} mix={on('click', () => actions.rate(true))}>
+                    <Icon name="up" />
+                  </button>
+                  <button type="button" aria-label={t('Bad answer')} aria-pressed={rating === false} mix={on('click', () => actions.rate(false))}>
+                    <Icon name="down" />
+                  </button>
+                </span>
+              )}
+            </div>
+            {!busy && (branch !== null || answer.branches.length > 0) && (
+              <div data-branches>
+                {branch !== null && (
+                  <button type="button" mix={on('click', () => actions.branch(null))}>
+                    <Icon name="back" />
+                    <strong>{t('Main Answer')}</strong>
+                  </button>
+                )}
+                {answer.branches.map((b, i) =>
+                  i === branch ? null : (
+                    <button key={i} type="button" mix={on('click', () => actions.branch(i))}>
+                      <span>
+                        <small>{t('If: %@', b.condition)}</small>
+                        <strong>{b.verdict}</strong>
+                      </span>
+                      <Icon name="next" />
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+            {list && !busy && branch === null && answer.assumptions.length > 0 && (
+              <div data-assumes>
+                <h3>{t('Assumes')}</h3>
+                {answer.assumptions.map((a, i) => (
+                  <p key={i}>{a}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    )
+  }
+}
+
+type CaptionProps = { title: string; pages: string }
+
+function Caption(handle: Handle<CaptionProps>) {
+  return () => (
+    <span data-caption>
+      <strong>{handle.props.title}</strong>
+      <span>{handle.props.pages}</span>
+    </span>
+  )
+}
+
+function Card(handle: Handle<{ step: Step; caption: CaptionProps; index: number; count: number; current: boolean; t: Words; actions: AnswerActions }>) {
+  return () => {
+    const { step, caption, index, count, current, t, actions } = handle.props
+    if (!step.ready) return <article data-card data-loading aria-label={t('Next step loading')} />
+    return (
+      <div
+        data-card
+        role="group"
+        aria-label={t('Step %@ of %@', index + 1, count)}
+        aria-current={current ? 'step' : undefined}
+        mix={on('click', () => {
+          if (!current) actions.step(index)
+        })}
+      >
+        <Caption {...caption} />
+        <p>{step.text}</p>
+        <button
+          type="button"
+          data-more
+          tabIndex={current ? 0 : -1}
+          mix={on('click', () => {
+            if (current) actions.more(index)
+          })}
+        >
+          {t('More')}
+        </button>
+      </div>
+    )
+  }
+}

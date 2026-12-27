@@ -5,7 +5,7 @@ import { createController } from 'remix/router'
 import { api, ApiError } from './api.ts'
 import { assets } from './assets.ts'
 import { serveFile } from './files.ts'
-import { HomePage } from './pages/home.tsx'
+import * as games from './games.tsx'
 import { CodePage, LetInPage, SignInPage } from './pages/sign-in.tsx'
 import { clearSignedIn, CurrentPerson, setSignedIn, visitorIP, withCookie } from './person.ts'
 import { languageFrom, type Language, words } from './public/words.ts'
@@ -57,14 +57,20 @@ export default createController(routes, {
     async assets({ request }) {
       return (await assets.fetch(request)) ?? new Response('Not Found', { status: 404 })
     },
+    favicon: () => serveFile('logo.png'),
     file: ({ params }) => serveFile(params.name ?? ''),
 
-    async home(c) {
-      const person = c.get(CurrentPerson)
-      if (!person) return redirect(routes.signIn.index.href(), 303)
-      const { email } = await person.api<{ email: string }>('/v1/account')
-      return c.render(<HomePage language={language(c)} email={email} />, { headers: { 'cache-control': 'no-store' } })
-    },
+    home: games.home,
+    game: games.game,
+    changeGame: games.change,
+    session: games.session,
+    answer: games.answer,
+    rate: games.rate,
+    ask: games.ask,
+    stopAnswer: games.stopAnswer,
+    picture: games.picture,
+    pdf: games.pdf,
+    pdfjs: games.pdfjs,
     async signOut(c) {
       // The cookie goes even when the server can't be reached: the person asked to be signed out here.
       await c.get(CurrentPerson)?.signOut().catch((e: unknown) => console.error(`Sign out: ${String(e)}`))

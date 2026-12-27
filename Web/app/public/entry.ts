@@ -13,3 +13,17 @@ run({
     return []
   },
 })
+
+// Pages say "Tonight" in the reader's time.
+document.cookie = `tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}; path=/; max-age=31536000; samesite=lax`
+
+// Buttons that open a dialog (`command="show-modal"`), for browsers from before 2026.
+if (!('commandForElement' in HTMLButtonElement.prototype)) {
+  addEventListener('click', (e) => {
+    const button = (e.target as Element).closest?.('button[commandfor]')
+    const dialog = button && document.getElementById(button.getAttribute('commandfor')!)
+    if (!(dialog instanceof HTMLDialogElement)) return
+    if (button!.getAttribute('command') === 'close') dialog.close()
+    else dialog.showModal()
+  })
+}

@@ -180,7 +180,9 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `PUT /v1/rulebooks/<sha256>` | the same, for a device that only has the server's copy of a book (after OCR): kept under the book's own id when the bytes are that copy or the caller has the book already, else `409` (`other_book`) |
 | `POST /v1/answer` | `{books: [{id, title, role}], gameTitle, notInPlay?, question, history?, model?, pages?: "auto"}` → NDJSON, one event per line: `first_token`, `restated_question`, `verdict`, `confidence`, `branch`, `evidence` and then its `highlight`, `step`, `completed` (or `error`) |
 | `GET /v1/rulebooks/<sha256>` | `{id, present, ocr: {state, pages, done, firstPages?}, language}`: OCR progress and the book's language (below) (`firstPages`: the words read on pages 1–2 as soon as they're read, for naming a scan at import); asking puts the book first in the OCR queue |
-| `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer) |
+| `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer); takes a `Range` |
+| `GET /v1/rulebooks/<sha256>/pages`, `/pages/<n>` | for the web version: the pages' sizes in points; a JPEG of page n, 1000 px wide (0: a small one of the first), drawn by `mutool` on first use and kept next to the book ([`src/pagePictures.ts`](src/pagePictures.ts)) |
+| `POST /v1/rulebooks/highlights` | `{books, quotes: [{page, quote}]}` → `{outcomes}`: where the quotes of an answer given before are, as in its own `highlight` events |
 | `DELETE /v1/rulebooks/<sha256>` | the user removed the book: gives up the caller's claim on it (below); the book goes (memory, disk, OCR still running) with the last claim. Always 204 |
 
 **Books on disk** ([`src/bookDisk.ts`](src/bookDisk.ts)): besides the in-memory store (`RULEBOOK_CACHE_MB`,

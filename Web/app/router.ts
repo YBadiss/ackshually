@@ -17,7 +17,10 @@ export const router = createRouter({
     csp({
       policy: ({ nonce }) => ({
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", `'nonce-${nonce}'`],
+        // The WebAssembly is PDF.js's picture decoders.
+        scriptSrc: ["'self'", `'nonce-${nonce}'`, "'wasm-unsafe-eval'"],
+        workerSrc: ["'self'", 'blob:'],
+        fontSrc: ["'self'", 'data:', 'blob:'],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
         objectSrc: ["'none'"],

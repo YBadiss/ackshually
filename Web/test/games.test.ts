@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { after, before, beforeEach, describe, it } from 'node:test'
+
+import { OWNER, postgres, save, startApi, startWeb, upload } from './support/api.ts'
+import { answerOf, type Model, PLANTS, startModel } from './support/model.ts'
+import { Visitor } from './support/visitor.ts'
+
+const fixture = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
+/** Another book with the same pages: other bytes, so another id. */
+const second = new Uint8Array([...fixture, 10, 37, 10])
+
+describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
+  let api: Awaited<ReturnType<typeof startApi>>
+  let web: Awaited<ReturnType<typeof startWeb>>
+  let model: Model
+  let token: string
+  let core: string
+  let expansion: string
+  let v: Visitor
+  const game = randomUUID()
+  const page = `/games/${game}`
+  const book = (id: string, title: string, role: 'core' | 'add_on', ticked = true, language: string | null = 'en') => ({ id, title, role, ticked, language })
+  const change = (form: Record<string, string> | string[][]) => v.go(`${page}/change`, form)
+  const library = async () => (await api.call('GET', '/v1/library/changes?since=0', undefined, token)).body
+  const theGame = async () => (await library()).games.find((g: { id: string }) => g.id === game)
+  const sessions = async () => (await library()).sessions.filter((s: { game: string }) => s.game === game)
+
+  before(async () => {
+    model = await startModel()
+    api = await startApi(model)
+    web = await startWeb(api)
+    token = (await api.signIn(OWNER)).token
+    ;[core, expansion] = (await upload(api, token, [fixture, second])) as [string, string]
+    v = await new Visitor(() => web.base).signIn(api, OWNER)
+  })
+  beforeEach(async () => {
+    const now = new Date().toISOString()
+    const others = await sessions().catch(() => [])
+    await save(api, token, {
+      games: [{ id: game, title: 'Power Plant Rush', added: now, lastOpened: now, playLanguage: null, deleted: false, books: [book(core, 'Core rules', 'core'), book(expansion, 'Night Shift', 'add_on', false)] }],
+      sessions: others.map((s: { id: string }) => ({ id: s.id, deleted: true })),
+    })
+  })
+  after(async () => {
+    await web.stop()
+    await api.stop()
+    model.stop()
+    await postgres!.stop()
+  })
+  const begin = async (...ticked: string[]) => {
+    const r = await change([['do', 'start'], ['language', 'en'], ...ticked.map((b) => ['book', b])])
+    assert.match(r.to ?? '', new RegExp(`^${page}/sessions/`))
+    return r.to!
+  }
+
+  it('shows the games, and a game with what can be played', async () => {
+    const home = await v.go('/')
+    assert.match(home.html, /Power Plant Rush/)
+    assert.match(home.html, new RegExp(`/books/${core}/pages/0`))
+    const g = (await v.go(page)).html
+    assert.match(g, /Always included/)
+    assert.match(g, new RegExp(`type="checkbox" name="book" value="${expansion}"`))
+    assert.doesNotMatch(g, /checked/)
+    assert.equal((await v.go(`/games/${randomUUID()}`)).to, '/')
+  })
+
+  it('starts a session with the ticked books, remembers them, and has one session at a time', async () => {
+    const first = await begin(expansion)
+    let [s] = await sessions()
+    assert.deepEqual(s.books.map((b: { id: string }) => b.id), [core, expansion])
+    assert.equal((await theGame()).books[1].ticked, true)
+    assert.equal((await theGame()).playLanguage, 'en')
+    assert.match((await v.go('/')).html, /Session in progress/)
+    assert.match((await v.go(page)).html, /End the Ongoing Session\?/)
+
+    const next = await begin()
+    assert.notEqual(next, first)
+    const all = (await sessions()).filter((x: { deleted: boolean }) => !x.deleted)
+    assert.equal(all.filter((x: { ended: string | null }) => !x.ended).length, 1)
+    s = all.find((x: { ended: string | null }) => !x.ended)
+    assert.deepEqual(s.books.map((b: { id: string }) => b.id), [core])
+
+    await change({ do: 'resume', session: first.split('/').at(-1)! })
+    const open = (await sessions()).filter((x: { ended: string | null; deleted: boolean }) => !x.ended && !x.deleted)
+    assert.deepEqual(open.map((x: { id: string }) => x.id), [first.split('/').at(-1)])
+    await change({ do: 'end' })
+    assert.doesNotMatch((await v.go('/')).html, /Session in progress/)
+  })
+
+  it('renames, deletes and brings back', async () => {
+    assert.equal((await change({ do: 'rename', title: ' Plants & Co ', from: 'home' })).to, '/')
+    assert.equal((await theGame()).title, 'Plants & Co')
+    const { to } = await change({ do: 'delete' })
+    const home = await v.go(to!)
+    assert.match(home.html, /Deleted Plants &amp; Co/)
+    assert.equal((await v.go(page)).to, '/')
+    await change({ do: 'restore' })
+    assert.match((await v.go(page)).html, /Plants &amp; Co/)
+  })
+
+  it('edits and removes a book, but never the last core book', async () => {
+    await change({ do: 'edit-book', book: core, title: 'The rules', role: 'add_on', language: 'fr' })
+    await change({ do: 'edit-book', book: expansion, title: 'Night', role: 'add_on', language: 'multi' })
+    let books = (await theGame()).books
+    assert.deepEqual([books[0].title, books[0].role, books[0].language], ['The rules', 'core', 'fr'])
+    await change({ do: 'remove-book', book: core })
+    const { to } = await change({ do: 'remove-book', book: expansion })
+    assert.equal((await theGame()).books.length, 1)
+    assert.match((await v.go(to!)).html, /Removed Night/)
+    await change({ do: 'restore-book' })
+    books = (await theGame()).books
+    assert.deepEqual(books.map((b: { id: string }) => b.id), [core, expansion])
+  })
+
+  it('asks, saves the answer, and finds its quotes again later', async () => {
+    const s = await begin(expansion)
+    const id = randomUUID()
+    const asked = await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?' })
+    assert.equal(asked.status, 200)
+    const live = asked.body.find((e: { type: string }) => e.type === 'highlight').outcome.match
+    assert.equal(asked.body.at(-1).type, 'completed')
+    assert.equal((await v.json(`${s}/answers/${id}/rating`, { rating: true })).status, 200)
+    const kept = await v.json(`${s}/answers/${id}`)
+    assert.equal(kept.body.verdict, PLANTS.verdict)
+    assert.deepEqual(kept.body.steps[0].quotes, [{ page: 2, rects: live.rects, note: null }])
+    assert.deepEqual(kept.body.assumptions, PLANTS.assumptions)
+    assert.match((await v.go(page)).html, /Good Answers/)
+
+    await v.json(`${s}/ask`, { id: randomUUID(), question: 'And with a fourth plant card?' })
+    assert.ok(model.asked.at(-1)!.messages > model.asked.at(-2)!.messages, 'the follow-up continues the conversation')
+    await change({ do: 'end' })
+    const refused = await v.json(`${s}/ask`, { id: randomUUID(), question: 'More?' })
+    assert.equal(refused.status, 409)
+    assert.match(refused.body.error, /has ended/)
+    assert.match((await v.go(s)).html, /Resume Session/)
+  })
+
+  it('puts a quote on the right page when the books changed since', async () => {
+    const s = await begin(expansion)
+    const id = randomUUID()
+    const answer = answerOf(PLANTS)
+    await save(api, token, { turns: [{ id, session: s.split('/').at(-1), asked: new Date().toISOString(), question: 'Q', answer, rawText: '{}', books: [expansion] }] })
+    assert.equal((await v.json(`${s}/answers/${id}`)).body.steps[0].quotes[0].page, 4 + 2)
+  })
+
+  it('says why there is no answer', async () => {
+    const s = await begin()
+    model.fail = 529
+    const r = await v.json(`${s}/ask`, { id: randomUUID(), question: 'Can I own a fourth plant?' })
+    model.fail = 0
+    assert.equal(r.status, 529)
+    assert.match(r.body.error, /didn’t arrive/)
+  })
+
+  it('gives rulebooks to who has them, in parts, and nothing to anyone else', async () => {
+    assert.equal((await v.go(`/books/${core}/pages/1`)).headers.get('content-type'), 'image/jpeg')
+    const part = await v.go(`/books/${core}/pdf`, undefined, { range: 'bytes=0-7' })
+    assert.equal(part.status, 206)
+    assert.match(part.html, /^%PDF-1/)
+    await api.join('ann@example.com')
+    const ann = await new Visitor(() => web.base).signIn(api, 'ann@example.com')
+    for (const p of [`/books/${core}/pages/1`, `/books/${core}/pages/0`, `/books/${core}/pdf`]) assert.equal((await ann.go(p)).status, 404, p)
+    assert.equal((await ann.go(page)).to, '/')
+    assert.equal((await new Visitor(() => web.base).go(page)).to, '/sign-in')
+    assert.equal((await new Visitor(() => web.base).json(`${page}/sessions/${randomUUID()}/ask`, { id: randomUUID(), question: 'Q' })).status, 401)
+    assert.equal((await v.go('/pdfjs/../../package.json')).status, 404)
+  })
+})

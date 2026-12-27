@@ -1,0 +1,27 @@
+import type { Handle } from 'remix/component'
+
+// The outline icons of the mockups (docs/design/web/kit.js).
+const paths = {
+  back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  send: 'M12 19V5M6 11l6-6 6 6',
+  seal: 'M12 3l2.4 1.8h3l.9 2.8 2.4 1.9-.9 2.9.9 2.9-2.4 1.8-.9 2.9h-3L12 21.8 9.6 20h-3l-.9-2.9-2.4-1.8.9-2.9-.9-2.9 2.4-1.8.9-2.9h3zM8.5 12.2l2.4 2.4 4.6-4.8',
+  search: 'M11 4.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM16 16l4.5 4.5',
+  up: 'M7 11l4-8c1.7 0 2.5 1.2 2.2 2.8L12.7 9H18a2 2 0 012 2.4l-1.3 7A2 2 0 0116.7 20H7zM7 11H4v9h3',
+  down: 'M17 13l-4 8c-1.7 0-2.5-1.2-2.2-2.8l.5-3.2H6a2 2 0 01-2-2.4l1.3-7A2 2 0 017.3 4H17zM17 13h3V4h-3',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  close: 'M6 6l12 12M18 6L6 18',
+  play: 'M8 5l11 7-11 7z',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+}
+
+export function Icon(handle: Handle<{ name: keyof typeof paths }>) {
+  return () => (
+    <svg class={`icon ${handle.props.name}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={paths[handle.props.name]} />
+    </svg>
+  )
+}
