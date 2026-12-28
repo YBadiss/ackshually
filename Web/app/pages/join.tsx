@@ -10,7 +10,7 @@ export function JoinPage(handle: Handle<{ language: Language; token: string; ema
     const { language, token, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('You’re invited')} lead={t('You’re invited! Ask about any rule, and see the page that proves it.')}>
+      <SignInLayout language={language} title={t('You’re invited')} lead={t('You’re invited! Bring the rulebook, ask anything, and get the quote that shuts everyone up.')}>
         <form method="post" action={routes.join.action.href({ token })} data-rmx-document>
           <label for="email">{t('Your email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />

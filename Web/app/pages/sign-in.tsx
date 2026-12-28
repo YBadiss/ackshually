@@ -34,7 +34,7 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
     const { language, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('Sign In')} lead={t('Win the rules argument without leaving the table.')}>
+      <SignInLayout language={language} title={t('Sign In')} lead={t('Win the rules argument without leaving the table. We quote the rulebook, word for word.')}>
         <form method="post" action={routes.signIn.action.href()} data-rmx-document>
           <label for="email">{t('Email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />
