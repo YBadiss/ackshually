@@ -45,7 +45,8 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
           )}
           <button class="button wide">{t('Send Code')}</button>
         </form>
-        <p class="hint">{t('By invitation only for now. We’ll email you a 6-digit code: there’s no password.')}</p>
+        <p class="hint">{t('We’ll email you a 6-digit code: there’s no password.')}</p>
+        <p class="hint">{t('By invitation only. New here? Ask a friend who uses ackshually for a link.')}</p>
         <p class="hint">
           <a href="/privacy" data-rmx-document>
             {t('Privacy policy')}
@@ -56,9 +57,9 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
   }
 }
 
-export function CodePage(handle: Handle<{ language: Language; email: string; error?: string; note?: string; asked?: boolean }>) {
+export function CodePage(handle: Handle<{ language: Language; email: string; error?: string; note?: string; invite?: string }>) {
   return () => {
-    const { language, email, error, note, asked } = handle.props
+    const { language, email, error, note, invite } = handle.props
     const t = words(language)
     return (
       <SignInLayout language={language} title={t('Sign In')} lead={t('Enter the code sent to %@', email)}>
@@ -81,40 +82,11 @@ export function CodePage(handle: Handle<{ language: Language; email: string; err
           <form method="post" action={routes.newCode.href()} data-rmx-document>
             <button class="link">{t('Send a New Code')}</button>
           </form>
-          <a href={routes.signIn.index.href()} data-rmx-document>
+          <a href={invite ? routes.join.index.href({ token: invite }) : routes.signIn.index.href()} data-rmx-document>
             {t('Use Another Email')}
           </a>
         </div>
-        {asked ? (
-          <p class="hint" role="status">
-            {t('Your request is on its way. If it’s accepted, you’ll get an email at %@.', email)}
-          </p>
-        ) : (
-          <form class="ask-in" method="post" action={routes.askIn.href()} data-rmx-document>
-            <p class="hint">{t('Nothing after a minute? Look in spam. Only invited people get a code.')}</p>
-            <button class="link">{t('Ask for an Invitation')}</button>
-          </form>
-        )}
-      </SignInLayout>
-    )
-  }
-}
-
-/** Where the link in the admin's email goes. */
-export function LetInPage(handle: Handle<{ language: Language; state: 'asking' | 'done' | 'gone'; email?: string }>) {
-  return () => {
-    const { language, state, email = '' } = handle.props
-    const t = words(language)
-    const title = state === 'asking' ? t('Let %@ in?', email) : state === 'done' ? t('%@ is invited', email) : t('This link doesn’t work anymore')
-    const text = state === 'asking' ? t('They’ll get an email that says how to sign in.') : state === 'done' ? t('The email is on its way.') : t('The request was already accepted, or it’s more than 30 days old.')
-    return (
-      <SignInLayout language={language} title={title} lead={title}>
-        <p class="hint">{text}</p>
-        {state === 'asking' && (
-          <form method="post" data-rmx-document>
-            <button class="button wide">{t('Let Them In')}</button>
-          </form>
-        )}
+        <p class="hint">{invite ? t('Nothing after a minute? Look in spam.') : t('Nothing after a minute? Look in spam. Only people who joined get a code.')}</p>
       </SignInLayout>
     )
   }

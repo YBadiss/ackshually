@@ -177,7 +177,6 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       mailer,
       installURL: config.appInstallURL,
       siteURL: config.siteURL,
-      adminEmails: config.adminEmails,
       invitesPerPerson: config.invitesPerPerson,
       review: config.review,
       now,
@@ -246,7 +245,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     return admin(subject)
   }
 
-  /** `/v1/account`, `/v1/invites` and `/v1/library/changes`: only for someone signed in to an account. */
+  /** `/v1/account…`, `/v1/invite-links…` and `/v1/library/changes`: only for someone signed in to an account. */
   async function accountRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
     if (!accountRoutes || !library) return sendError(res, 404, 'not_found_error', 'Not found')
     const session = authorize(req, res)
@@ -258,7 +257,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     try {
       let body: object | undefined
       if (path === '/v1/account') body = await accountRoutes.account(req.method, user)
-      else if (path === '/v1/invites') body = await accountRoutes.invites(req.method, user, () => readJSON(req, 64 * 1024))
+      else if (path === '/v1/account/app-pass' && req.method === 'POST') body = await accountRoutes.appPass(user)
+      else if (path.startsWith('/v1/invite-links')) body = await accountRoutes.inviteLinks(req.method, path, user)
       else if (path === '/v1/library/changes' && req.method === 'GET') {
         const since = new URLSearchParams(query).get('since') ?? '0'
         if (!/^\d{1,15}$/.test(since)) throw new HttpError(400, 'invalid_request_error', 'since must be a revision')
@@ -465,7 +465,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (path === '/v1/account' || path === '/v1/invites' || path.startsWith('/v1/library/')) {
+    if (path === '/v1/account' || path === '/v1/account/app-pass' || /^\/v1\/invite-links(\/|$)/.test(path) || path.startsWith('/v1/library/')) {
       accountRoute(req, res, path, query).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')

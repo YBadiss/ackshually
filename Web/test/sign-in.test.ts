@@ -14,6 +14,7 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
   before(async () => {
     api = await startApi()
     web = await startWeb(api)
+    await api.call('POST', '/v1/admin/users', { email: 'host@example.com' }, (await api.signIn(OWNER)).token)
     globalThis.fetch = (url, init) => {
       const u = String(url)
       if (u.startsWith(api.base)) calls.push({ path: u.slice(api.base.length), ip: new Headers(init?.headers).get('x-forwarded-for') })
@@ -87,7 +88,7 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
   })
 
   it('refuses a form sent from another site', async () => {
-    const v = await signIn()
+    const v = await inviter()
     assert.equal((await v.go('/sign-out', {}, { 'sec-fetch-site': 'cross-site' })).status, 403)
     assert.equal((await v.go('/')).status, 200)
   })
@@ -97,22 +98,60 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     assert.deepEqual(calls, [{ path: '/v1/auth/email', ip: '203.0.113.9' }])
   })
 
-  it('lets a stranger ask, in their language, and the admin answer from the email', async () => {
+  const IPHONE = { 'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X)' }
+  // One for these tests: an email gets 5 codes an hour.
+  let host: Promise<Visitor> | undefined
+  const inviter = () => (host ??= signIn('host@example.com'))
+  /** A new link, made in Settings, as its path. */
+  const newLink = async (by: Visitor): Promise<string> => {
+    const { to } = await by.go('/settings/invites', {})
+    return /data-url="https:\/\/example\.com(\/join\/[^"]+)"/.exec((await by.go(to!.replace(/#.*/, ''))).html)![1]!
+  }
+
+  it('lets someone in with a link made in Settings, in their language', async () => {
+    const owner = await inviter()
+    const link = await newLink(owner)
     const v = visitor('fr-FR,fr;q=0.9')
-    assert.match((await v.go('/sign-in', { email: 'nope' })).html, /ne ressemble pas/)
+    const page = await v.go(link)
+    assert.match(page.html, /Vous êtes invité/)
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
+    assert.match((await v.go(link, { email: 'nope' })).html, /ne ressemble pas/)
     const n = api.emails.length
-    await v.go('/sign-in', { email: 'ann@example.com' })
-    assert.match((await v.go('/sign-in/code')).html, /Demander une invitation/)
-    assert.equal((await v.go('/sign-in/ask', {})).to, '/sign-in/code?asked')
-    assert.match((await v.go('/sign-in/code?asked')).html, /Votre demande est partie/)
-    const link = /https:\/\/example\.com(\/let-in\/\S+)/.exec((await api.email(OWNER, n)).text)![1]!
-    const admin = visitor()
-    assert.match((await admin.go(link)).html, /Let ann@example\.com in\?/)
-    assert.equal(api.emails.length, n + 1, 'opening it does nothing')
-    assert.match((await admin.go(link, {})).html, /ann@example\.com is invited/)
-    assert.match((await api.email('ann@example.com', n)).subject, /invité/)
-    assert.equal((await admin.go(link)).status, 404)
+    assert.equal((await v.go(link, { email: 'ann@example.com' })).to, '/sign-in/code')
+    assert.match((await v.go('/sign-in/code')).html, new RegExp(`href="${link}"`), 'another email, same link')
+    assert.equal((await v.go('/sign-in/code', { code: await code('ann@example.com', n) })).to, '/')
+    assert.equal((await v.go('/')).status, 200)
+    assert.match((await owner.go('/settings')).html, /ann@example\.com<\/strong><small>Joined/)
+    assert.match((await v.go(link)).html, /déjà connecté/)
+    const late = await visitor().go(link)
+    assert.equal(late.status, 404)
+    assert.match(late.html, /doesn’t work anymore/)
     await signIn('ann@example.com')
+  })
+
+  it('shows the app to someone who joins on an iPhone', async () => {
+    const link = await newLink(await inviter())
+    const v = visitor()
+    const n = api.emails.length
+    await v.go(link, { email: 'phone@example.com' }, IPHONE)
+    assert.equal((await v.go('/sign-in/code', { code: await code('phone@example.com', n) }, IPHONE)).to, '/welcome')
+    const page = (await v.go('/welcome')).html
+    assert.match(page, /href="https:\/\/example\.com\/app"/)
+    assert.match(page, /phone@example\.com/)
+  })
+
+  it('cancels a link, and says so to whoever has it', async () => {
+    const owner = await inviter()
+    const link = await newLink(owner)
+    const v = visitor()
+    const n = api.emails.length
+    await v.go(link, { email: 'late@example.com' })
+    const cancel = /action="(\/settings\/invites\/[^"]+\/cancel)"/.exec((await owner.go('/settings')).html)![1]!
+    assert.equal((await owner.go(cancel, {})).to, '/settings#invite')
+    assert.equal((await owner.go(cancel, {})).to, '/settings#invite', 'twice is fine')
+    assert.equal((await visitor().go(link)).status, 404)
+    assert.equal((await v.go('/sign-in/code', { code: await code('late@example.com', n) })).status, 422)
+    assert.match((await v.go('/sign-in/new-code', {})).html, /Ask for a new link/)
   })
 
   it('signs in when a browser sends the code twice at once, as iPhone autofill does', async () => {

@@ -1,57 +1,19 @@
-import { createCookie } from 'remix/cookie'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import * as adding from './add-books.ts'
-import { api, ApiError } from './api.ts'
+import { api } from './api.ts'
 import { assets } from './assets.ts'
+import { askCode, forgetPending, language, pending, problem, secure } from './code.ts'
 import { serveFile } from './files.ts'
 import * as games from './games.tsx'
-import { CodePage, LetInPage, SignInPage } from './pages/sign-in.tsx'
+import * as invites from './invites.ts'
+import { onIPhone, welcome } from './join.tsx'
+import { CodePage, SignInPage } from './pages/sign-in.tsx'
 import { clearSignedIn, CurrentPerson, setSignedIn, visitorIP, withCookie } from './person.ts'
-import { languageFrom, type Language, words } from './public/words.ts'
+import { words } from './public/words.ts'
 import { routes } from './routes.ts'
 import * as settings from './settings.tsx'
-
-/** A code asked for and not typed yet: its request goes back with it, so only this browser can use the code. */
-interface Pending {
-  request: string
-  email: string
-}
-const pendingCookie = createCookie('ackshually_code', { httpOnly: true, sameSite: 'Lax', path: '/sign-in', maxAge: 3600 })
-
-interface Ctx {
-  headers: Headers
-  url: URL
-}
-const language = (c: Ctx): Language => languageFrom(c.headers.get('accept-language'))
-const secure = (c: Ctx): boolean => c.url.protocol === 'https:'
-const text = (form: FormData, name: string): string => String(form.get(name) ?? '').trim()
-
-async function pending(c: Ctx): Promise<Pending | null> {
-  try {
-    const v = JSON.parse((await pendingCookie.parse(c.headers.get('cookie'))) || 'null') as Pending | null
-    return v && typeof v.request === 'string' && typeof v.email === 'string' ? v : null
-  } catch {
-    return null
-  }
-}
-
-function problem(e: unknown, l: Language): string {
-  const t = words(l)
-  if (!(e instanceof ApiError)) throw e
-  if (e.code === 'invalid_email') return t('That doesn’t look like an email address.')
-  if (e.code === 'too_many_codes') return t('Too many codes for this email. Try again in %@ minutes.', e.params.minutes ?? 60)
-  if (e.code === 'wrong_code') return t('Wrong or expired code. Check the latest email, or send a new code.')
-  if (e.status === 429) return t('Too many tries. Wait a minute and try again.')
-  console.error(`Sign in: ${e.status} ${e.code ?? ''} ${e.message}`)
-  return t('Something went wrong. Try again in a moment.')
-}
-
-const askCode = async (c: Ctx, email: string): Promise<string> => {
-  const { request } = await api<{ request: string }>('/v1/auth/email', { json: { email, language: language(c) }, ip: visitorIP(c.headers) })
-  return pendingCookie.serialize(JSON.stringify({ request, email } satisfies Pending), { secure: secure(c) })
-}
 
 export default createController(routes, {
   actions: {
@@ -76,7 +38,10 @@ export default createController(routes, {
     addBooks: adding.addBooks,
     settings: settings.settings,
     setLook: settings.setLook,
+    makeInvite: invites.makeInvite,
+    cancelInvite: invites.cancelInvite,
     deleteAccount: settings.deleteAccount,
+    welcome,
     picture: games.picture,
     pdf: games.pdf,
     pdfjs: games.pdfjs,
@@ -90,22 +55,11 @@ export default createController(routes, {
       const p = await pending(c)
       if (!p) return redirect(routes.signIn.index.href(), 303)
       try {
-        return redirect(`${routes.code.index.href()}?new`, { status: 303, headers: { 'set-cookie': await askCode(c, p.email) } })
+        return redirect(`${routes.code.index.href()}?new`, { status: 303, headers: { 'set-cookie': await askCode(c, p.email, p.invite) } })
       } catch (e) {
-        return c.render(<CodePage language={language(c)} email={p.email} error={problem(e, language(c))} />, { status: 422 })
+        return c.render(<CodePage language={language(c)} email={p.email} invite={p.invite} error={problem(e, language(c))} />, { status: 422 })
       }
     },
-    async askIn(c) {
-      const p = await pending(c)
-      if (!p) return redirect(routes.signIn.index.href(), 303)
-      try {
-        await api('/v1/auth/access', { json: { email: p.email, language: language(c) }, ip: visitorIP(c.headers) })
-        return redirect(`${routes.code.index.href()}?asked`, 303)
-      } catch (e) {
-        return c.render(<CodePage language={language(c)} email={p.email} error={problem(e, language(c))} />, { status: 422 })
-      }
-    },
-
   },
 })
 
@@ -116,7 +70,7 @@ export const signInController = createController(routes.signIn, {
       return c.render(<SignInPage language={language(c)} email={(await pending(c))?.email} />)
     },
     async action(c) {
-      const email = text(c.formData, 'email')
+      const email = String(c.formData.get('email') ?? '').trim()
       try {
         return redirect(routes.code.index.href(), { status: 303, headers: { 'set-cookie': await askCode(c, email) } })
       } catch (e) {
@@ -146,37 +100,18 @@ export const codeController = createController(routes.code, {
       const p = await pending(c)
       if (!p) return redirect(routes.signIn.index.href(), 303)
       const t = words(language(c))
-      return c.render(<CodePage language={language(c)} email={p.email} asked={c.url.searchParams.has('asked')} note={c.url.searchParams.has('new') ? t('A new code is on its way.') : undefined} />)
+      return c.render(<CodePage language={language(c)} email={p.email} invite={p.invite} note={c.url.searchParams.has('new') ? t('A new code is on its way.') : undefined} />)
     },
     async action(c) {
       const p = await pending(c)
       if (!p) return redirect(routes.signIn.index.href(), 303)
       try {
-        const { refreshToken } = await verify(p.request, text(c.formData, 'code'), visitorIP(c.headers))
-        const done = redirect(routes.home.href(), { status: 303, headers: { 'set-cookie': await setSignedIn(refreshToken, secure(c)) } })
-        return withCookie(done, await pendingCookie.serialize('', { secure: secure(c), maxAge: 0 }))
+        const { refreshToken } = await verify(p.request, String(c.formData.get('code') ?? '').trim(), visitorIP(c.headers))
+        const done = redirect((p.invite && onIPhone(c) ? routes.welcome : routes.home).href(), { status: 303, headers: { 'set-cookie': await setSignedIn(refreshToken, secure(c)) } })
+        return withCookie(done, await forgetPending(c))
       } catch (e) {
-        return c.render(<CodePage language={language(c)} email={p.email} error={problem(e, language(c))} />, { status: 422 })
+        return c.render(<CodePage language={language(c)} email={p.email} invite={p.invite} error={problem(e, language(c))} />, { status: 422 })
       }
     },
   },
 })
-
-export const letInController = createController(routes.letIn, {
-  actions: {
-    index: (c) => answer(c, c.params.token, false),
-    action: (c) => answer(c, c.params.token, true),
-  },
-})
-
-async function answer(c: Ctx & { render: (node: ReturnType<typeof LetIn>, init?: ResponseInit) => Response | Promise<Response> }, token: string, approve: boolean): Promise<Response> {
-  const init = { headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } }
-  try {
-    const { email } = await api<{ email: string }>('/v1/auth/access/answer', { json: { token, approve }, ip: visitorIP(c.headers) })
-    return c.render(LetIn(language(c), approve ? 'done' : 'asking', email), init)
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return c.render(LetIn(language(c), 'gone'), { ...init, status: 404 })
-    throw e
-  }
-}
-const LetIn = (l: Language, state: 'asking' | 'done' | 'gone', email?: string) => <LetInPage language={l} state={state} email={email} />

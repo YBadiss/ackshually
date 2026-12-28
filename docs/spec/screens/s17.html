@@ -10,7 +10,7 @@
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s17"><div>
   <h3>S17 · Sign In <span class="mtag">M3</span></h3>
-  <p>The whole app until someone is signed in (<a href="../../decisions/2026-12-26-sign-in-first.md">decision</a>). No password, and no way to sign up: an admin invites an email.</p>
+  <p>The whole app until someone is signed in (<a href="../../decisions/2026-12-26-sign-in-first.md">decision</a>). No password. New people join with an <a href="../../decisions/2026-12-28-invitation-links.md">invitation link</a>, on the web.</p>
   <ul><li><b>Email:</b> <i>Send Code</i> or the keyboard's Send. The server answers the same whether or not the email is invited, so the next step says what to check when nothing comes.</li>
   <li><b>Code:</b> iOS suggests it above the keyboard. The sixth digit sends it; a pasted "123 456" works too. <i>Send a New Code</i> and <i>Use Another Email</i> under it.</li>
   <li><b>Privacy Policy</b> is linked at the bottom of both steps.</li>
@@ -22,9 +22,12 @@
   <p>Shows what the app does beside the form.</p>
   <ul><li>The logo sits above the name.</li>
   <li>The page signs in by itself after the sixth digit.</li>
-  <li>No code? <b>Ask for an Invitation</b> emails the admin, whose link opens a page with one button: <b>Let Them In</b>. The person then gets the usual invitation. Nothing on screen says whether an email has an account (<a href="../../decisions/2026-12-27-web-site.md">decision</a>).</li></ul>
+  <li>New here? It says to ask a friend who uses ackshually for a link.</li>
+  <li><b>An invitation link</b> opens the same page with <i>You’re invited!</i>: the email, then the code. On an iPhone it ends on a page with <i>Install the App</i> and <i>Use It Here Instead</i>; elsewhere, on My Games. A used, cancelled or old link says to ask for a new one (<a href="../../decisions/2026-12-28-invitation-links.md">decision</a>).</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s17" title="Web: s17" loading="lazy"></iframe>
   <iframe class="web one" src="../../design/web/screen.html?s17code" title="Web: s17code" loading="lazy"></iframe>
+  <iframe class="web one" src="../../design/web/screen.html?s17join" title="Web: s17join" loading="lazy"></iframe>
+  <iframe class="web one" src="../../design/web/screen.html?s17app" title="Web: s17app" loading="lazy"></iframe>
 </section>
 
 </main>

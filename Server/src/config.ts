@@ -31,11 +31,11 @@ export interface Config {
   emailFrom: string
   /** Always invited, and admins once signed in. */
   adminEmails: Set<string>
-  /** The web version's address, for the emails ('' = none: nobody can ask for an invitation). */
+  /** The web version's address, for the invitation links and emails ('' = none: nobody can make a link). */
   siteURL: string
-  /** The link in an invite ('' = none, and people can't invite from the app). */
+  /** Where to get the iPhone app ('' = not yet). */
   appInstallURL: string
-  /** How many people someone who isn't an admin can invite. */
+  /** How many people someone who isn't an admin can invite, with a link each. */
   invitesPerPerson: number
   /** Apple's reviewers: an account whose sign-in code never changes. */
   review: { email: string; code: string } | null
