@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { type Book, booksInPlay, type Game, isLastCore, type Library } from './library.ts'
+import { type Book, booksInPlay, type Game, isLastCore, type Library, nextLanguage } from './library.ts'
 import { saveChanges } from './my-library.ts'
 import type { Person } from './person.ts'
+import { languageFrom, words } from './public/words.ts'
 import { routes } from './routes.ts'
+import { isStarter, suggested } from './starter.ts'
 
 /** Books just taken out of a game, for Undo: by game, with where they were. Gone after a restart, and that's fine. */
 const removed = new Map<string, { book: Book; at: number; when: number }>()
@@ -73,6 +75,23 @@ export async function changeGame(person: Person, library: Library, id: string, f
         sessions: [{ id: session, game: id, started: now, ended: null, language, books: booksInPlay(books, language) }],
       })
       return routes.session.href({ game: id, session })
+    }
+    // One of the starter game's questions: the session under way, or a new one, asks it as it opens (`games.tsx`).
+    case 'ask': {
+      const reader = languageFrom(person.languages)
+      const n = one(form, 'question')
+      if (!isStarter(game) || !suggested(n, words(reader))) return page
+      let session = library.ongoing(id)?.id
+      if (session) await save({ lastOpened: now })
+      else {
+        session = randomUUID()
+        const language = nextLanguage(game, reader)
+        await saveChanges(person, {
+          games: [{ id, lastOpened: now }],
+          sessions: [{ id: session, game: id, started: now, ended: null, language, books: booksInPlay(game.books, language) }],
+        })
+      }
+      return `${routes.session.href({ game: id, session })}?ask=${n}`
     }
     case 'end': {
       const s = library.ongoing(id)

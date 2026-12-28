@@ -5,6 +5,7 @@ import type { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
 import type { FileStore } from './fileStore.ts'
 import type { Postgres } from './postgres.ts'
+import { starterPDF } from './starter.ts'
 
 // The books of accounts, kept for good (#141): which account has which book (`user_books`), and one copy of each book's
 // files in the file store. The disk (bookDisk.ts) is a cache of it: a book that isn't there any more comes back from here.
@@ -127,7 +128,13 @@ export class BookArchive {
 
   private async restoreNow(book: string): Promise<boolean> {
     const found = await Promise.all(PARTS.map((part) => this.files.get(key(book, part))))
-    if (!found[0]) return false
+    if (!found[0]) {
+      // The starter game's book comes with the server; it's saved like the others once someone has opened it.
+      const starter = starterPDF(book)
+      if (!starter) return false
+      if (!this.disk.has(book)) this.disk.writePart(book, '.pdf', starter)
+      return true
+    }
     // Someone may have uploaded it meanwhile.
     if (this.disk.has(book)) return true
     // The PDF last: the book is there once its PDF is.

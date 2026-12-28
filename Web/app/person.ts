@@ -45,6 +45,8 @@ export class Person {
   constructor(
     private readonly refreshToken: string,
     private readonly ip: string,
+    /** Their browser's `Accept-Language`. */
+    readonly languages: string,
   ) {}
 
   session(): Promise<Session> {
@@ -87,7 +89,7 @@ export const clearSignedIn = (secure: boolean): Promise<string> => cookie.serial
 export function person(): Middleware<{ key: typeof key; value: Person | null }> {
   return async (context, next) => {
     const refreshToken = await cookie.parse(context.headers.get('cookie'))
-    context.set(key, refreshToken ? new Person(refreshToken, visitorIP(context.headers)) : null)
+    context.set(key, refreshToken ? new Person(refreshToken, visitorIP(context.headers), context.headers.get('accept-language') ?? '') : null)
     const secure = context.url.protocol === 'https:'
     try {
       const response = await next()

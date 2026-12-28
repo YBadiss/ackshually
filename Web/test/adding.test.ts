@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 
+import { STARTER_GAME } from '../app/starter.ts'
 import { OWNER, postgres, startApi, startWeb } from './support/api.ts'
 import { type Model, startModel } from './support/model.ts'
 import { Visitor } from './support/visitor.ts'
@@ -35,7 +36,13 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
   const book = (id: string, title: string, role = 'core') => ({ id, title, role, language: 'en' })
 
   it('sends PDFs, sorts them, and puts them into games once', async () => {
-    assert.match((await v.go('/')).html, /Choose a PDF/)
+    // Chess, which came with the account, is out of the way: nothing here but the way to add.
+    await v.go('/')
+    await v.go(`/games/${STARTER_GAME}/change`, { do: 'delete' })
+    await v.go('/')
+    const empty = (await v.go('/')).html
+    assert.match(empty, /No Games Yet/)
+    assert.match(empty, /Choose a PDF/)
     const [core, night, score] = await Promise.all([1, 2, 3].map((n) => send(copy(n)))) as [Awaited<ReturnType<typeof send>>, Awaited<ReturnType<typeof send>>, Awaited<ReturnType<typeof send>>]
     assert.deepEqual([core.status, core.body.language], [200, 'en'])
     const sorted = await v.json('/books/sort', { books: [{ id: core.body.id, name: 'rush-rules.pdf' }, { id: score.body.id, name: 'rush-score.pdf' }] })

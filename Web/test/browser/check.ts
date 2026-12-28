@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { STARTER_GAME } from '../../app/starter.ts'
 import { OWNER, postgres, save, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
@@ -40,6 +41,7 @@ const [plants, night, ...real] = await upload(api, token, [made, new Uint8Array(
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const book = (id: string, title: string, role = 'core', language = 'en', ticked = true) => ({ id, title, role, language, ticked })
 
+const chess = `/games/${STARTER_GAME}`
 const RUSH = randomUUID()
 const games = Object.fromEntries(Object.keys(NAMES).map((k) => [k, randomUUID()]))
 const rushBooks = [book(plants!, 'Core rules'), book(night!, 'Night Shift', 'add_on')]
@@ -170,9 +172,37 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       if (s.touch) await chrome.eval(`(() => { const f = document.querySelector('#code'); for (let i = 0; i < 2; i++) { f.value = '${code}'; f.dispatchEvent(new Event('input', { bubbles: true })) } })()`)
       else await fill(chrome, '#code', code)
       await chrome.until(`location.pathname === '/'`)
-      await says(chrome, 'No Games Yet')
+      // Chess is there, with a place for their own.
+      await says(chrome, 'Add your first game')
+      await chrome.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
+      await fits(chrome, 'A new account')
       await sleep(200)
       await shot(chrome, `home-${s.name}`)
+      await click(chrome, `a[href="${chess}"]`)
+      await says(chrome, 'Is stalemate a win?')
+      await fits(chrome, 'Chess')
+      await sleep(200)
+      await shot(chrome, `chess-${s.name}`)
+      // A tap asks, once: not again when the page is loaded again.
+      // Each screen has a question of its own: they run at once, on one model.
+      const which = ['iphone', 'small', 'desktop'].indexOf(s.name)
+      const question = ['Can I castle out of check?', 'Is stalemate a win?', 'What is en passant?'][which]!
+      const asked = () => model.asked.filter((a) => a.question.includes(question)).length
+      await click(chrome, `.to-try [value="${which}"]`)
+      await chrome.until(`document.querySelector('[data-verdict]')`)
+      assert.equal(await chrome.eval('location.search'), '')
+      await chrome.go(await chrome.eval<string>('location.href'))
+      await sleep(600)
+      assert.equal(asked(), 1, 'asked once')
+      await chrome.go(web.base + chess)
+      await chrome.until(`document.querySelectorAll('.to-try li').length === 2`)
+      assert.ok(!(await chrome.eval<string>(`document.querySelector('.to-try').innerText`)).includes(question), 'already asked')
+      // Deleted, it leaves the empty page.
+      await chrome.go(web.base)
+      await click(chrome, 'dialog [value=delete]')
+      await says(chrome, 'No Games Yet')
+      await sleep(200)
+      await shot(chrome, `empty-${s.name}`)
       const label = await chrome.eval<string>(`document.querySelector('.first-books').innerText`)
       assert.match(label, s.touch ? /^Choose a PDF$/ : /^Drop your rulebooks here/)
     },

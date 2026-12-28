@@ -1,4 +1,3 @@
-import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { hashToken } from '../../src/auth.ts'
 import { loadConfig } from '../../src/config.ts'
@@ -23,7 +22,7 @@ export class AccountServer {
   readonly store: Store
   clock = Date.now()
   failEmails = false
-  private readonly app: Server
+  private readonly app: ReturnType<typeof createApp>
   base = ''
 
   constructor(databaseURL: string, env: Record<string, string> = {}, store = new Store(':memory:'), options: AppOptions = {}) {
@@ -56,6 +55,11 @@ export class AccountServer {
     await new Promise<void>((r) => this.app.listen(0, '127.0.0.1', r))
     this.base = `http://127.0.0.1:${(this.app.address() as AddressInfo).port}`
     return this
+  }
+
+  /** The answers under way are finished, and saved (or not). */
+  idle(): Promise<void> {
+    return this.app.idle()
   }
 
   stop(): Promise<void> {

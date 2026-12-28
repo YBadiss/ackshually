@@ -1,0 +1,42 @@
+@font-face { font-family: Display; src: url(fonts/Fraunces-Display.ttf) }
+@font-face { font-family: Text; src: url(fonts/Figtree-Regular.ttf); font-weight: 400 }
+@font-face { font-family: Text; src: url(fonts/Figtree-Bold.ttf); font-weight: 700 }
+/* A5, in whole pixels: a fraction leaves a white line along the cover. */
+@page { size: 560px 794px; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+/* No ligatures: a quote is found in the page's text letter by letter. */
+html { font: 9.3pt/1.4 Text; color: #1f1a16; font-variant-ligatures: none; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.page { position: relative; width: 560px; height: 794px; padding: 11.5mm 13mm 15mm; background: #fffdf9; overflow: hidden; break-after: page; display: flex; flex-direction: column }
+.page:last-child { break-after: auto }
+.page > footer { position: absolute; left: 13mm; right: 13mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 8pt; color: #6d6258 }
+.page > footer b { color: #a2412b; font-size: 9pt }
+h1, h2, h3 { font-family: Display; font-weight: 400; color: #8e3825; break-after: avoid }
+h1 { font-size: 23pt; line-height: 1.1; margin-bottom: 3mm }
+h2 { font-size: 13.5pt; line-height: 1.2; margin: 3.8mm 0 1mm }
+h3 { font-size: 11.5pt; line-height: 1.2; margin-bottom: .6mm }
+p + p, p + ul, p + ol, ul + p, ol + p { margin-top: 1.5mm }
+ul, ol { padding-left: 4.6mm }
+li + li { margin-top: .8mm }
+li::marker { color: #a2412b; font-weight: 700 }
+svg { display: block; width: 100% }
+.lead { font-size: 10.6pt; color: #6d6258 }
+.row { display: flex; gap: 6mm; align-items: flex-start }
+.row > * { flex: 1; min-width: 0 }
+figure { text-align: center }
+figcaption { font-size: 8.2pt; line-height: 1.3; color: #6d6258; margin-top: 1.2mm }
+.box { background: #f3ece1; border-radius: 3mm; padding: 3mm 4mm; margin-top: 3.4mm }
+.box h3 { margin-top: 0 }
+.tag { display: inline-block; font: 700 7.4pt/1 Text; color: #a2412b; border: .3mm solid #a2412b; border-radius: 2mm; padding: .7mm 1.6mm; margin-left: 1.5mm; vertical-align: .6mm }
+.pieces { display: grid; grid-template-columns: 1fr 1fr; gap: 4.6mm 6mm }
+.pieces > div { display: grid; grid-template-columns: 24mm 1fr; gap: 3.2mm; align-items: start }
+.pieces p { font-size: 9pt; line-height: 1.34 }
+table { width: 100%; border-collapse: collapse; margin-top: 1.5mm }
+th { text-align: left; font-size: 8.4pt; color: #a2412b; padding: 0 2mm 1mm 0 }
+td { vertical-align: top; padding: 1.7mm 3mm 1.7mm 0; border-top: .25mm solid #e2d3bd; font-size: 8.8pt; line-height: 1.34 }
+td:first-child { width: 21mm; font-weight: 700 }
+td:nth-child(2) { width: 38mm }
+.cover { box-shadow: 0 0 0 2px #8e3825; background: #8e3825; color: #fffdf9; padding: 16mm 13mm }
+.cover h1 { color: #fffdf9; font-size: 47pt; line-height: 1; margin: 0; position: relative }
+.cover p { font-size: 12pt; margin-top: 4mm; color: #f3dccf; position: relative }
+.cover .art { position: absolute; left: 0; right: 0; bottom: 0; height: 128mm }
+.cover .by { position: absolute; right: 13mm; top: 9mm; margin: 0; font-size: 9pt }

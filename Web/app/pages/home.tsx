@@ -5,6 +5,7 @@ import { AddBooks } from '../public/add/add-books.tsx'
 import { Icon } from '../public/icon.tsx'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
+import { isStarter } from '../starter.ts'
 import { Document } from './document.tsx'
 import { Bar, Cover, Dialog, UndoBar } from './parts.tsx'
 import { logo } from '../files.ts'
@@ -20,6 +21,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
     const detail = (g: Game): string => {
       const last = library.sessions(g.id)[0]
       if (last) return last.ended ? dayText(last.started, clock, t) : t('Session in progress')
+      if (isStarter(g)) return t('On the house')
       return g.books.length > 1 ? t('%@ rulebooks', g.books.length) : t('1 rulebook')
     }
     return (
@@ -79,6 +81,17 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                   <GameDialog game={g} clock={clock} from="home" />
                 </li>
               ))}
+              {games.every(isStarter) && (
+                <li class="first">
+                  <button type="button" data-add-books>
+                    <span>
+                      <Icon name="plus" />
+                    </span>
+                    <strong>{t('Add your first game')}</strong>
+                    <small>{t('With the PDF of its rules')}</small>
+                  </button>
+                </li>
+              )}
             </ul>
           </main>
         )}

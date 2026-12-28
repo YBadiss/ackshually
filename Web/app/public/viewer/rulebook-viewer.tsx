@@ -38,6 +38,8 @@ type Props = {
   listTitle: string
   /** The answer to start with. */
   first: string | null
+  /** A question to ask as the page opens, once. */
+  ask: string | null
   /** Where to resume a past session; null for the one under way. */
   resume: { action: string; session: string } | null
   /** Something the reader should know about the books. */
@@ -432,6 +434,12 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
       if (!(returning && (await restore()))) {
         await show(false)
         if (first) await open(first)
+        const question = handle.props.ask
+        if (question) {
+          // Gone from the address first: a reload, or a copy of it, must not ask again.
+          history.replaceState(history.state, '', handle.props.href)
+          void ask(question)
+        }
       }
       resize.observe(node.querySelector('[data-scroller]')!)
       signal.addEventListener('abort', () => resize.disconnect())

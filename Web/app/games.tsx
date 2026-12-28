@@ -17,6 +17,7 @@ import { evidenceOf, fromSaved, quoteFrom } from './public/viewer/answer-state.t
 import type { Book } from './public/viewer/book.ts'
 import { words } from './public/words.ts'
 import { routes } from './routes.ts'
+import { isStarter, suggested } from './starter.ts'
 
 // The pages of someone's games, and what the reader in the browser asks for.
 
@@ -96,9 +97,10 @@ export async function session(c: Ctx & Params<'game' | 'session'>): Promise<Resp
   const wanted = c.url.searchParams.get('answer')
   // A past session is opened for its answers; the one under way, to ask.
   const first = turns.some((x) => x.id === wanted) ? wanted : s.ended ? (turns[0]?.id ?? null) : null
+  const ask = !s.ended && isStarter(g) ? (suggested(c.url.searchParams.get('ask') ?? '', t) ?? null) : null
   const missing = s.books.filter((_, i) => !sizes[i]).map((b) => b.title)
   return c.render(
-    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} />,
+    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} ask={ask} />,
     fresh,
   )
 }

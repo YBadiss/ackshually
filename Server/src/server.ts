@@ -263,7 +263,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       else if (path === '/v1/library/changes' && req.method === 'GET') {
         const since = new URLSearchParams(query).get('since') ?? '0'
         if (!/^\d{1,15}$/.test(since)) throw new HttpError(400, 'invalid_request_error', 'since must be a revision')
-        body = await library.changes(user, Number(since))
+        const games = new URLSearchParams(query).get('games') ?? ''
+        body = await library.changes(user, Number(since), { games: /^\d{1,6}$/.test(games) ? Number(games) : undefined, languages: req.headers['accept-language'] })
       } else if (path === '/v1/library/changes' && req.method === 'POST') body = await library.apply(user, await readJSON(req, MAX_LIBRARY_BODY))
       if (!body) return sendError(res, 404, 'not_found_error', 'Not found')
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
