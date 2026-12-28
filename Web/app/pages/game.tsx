@@ -66,7 +66,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
             {toTry.length > 0 && (
               <form class="to-try" method="post" action={change} data-rmx-document>
                 <input type="hidden" name="do" value="ask" />
-                <h2>{t('Start an argument')}</h2>
+                <h2>{t('Start an Argument')}</h2>
                 <ul class="rows">
                   {toTry.map(({ n, text }) => (
                     <li key={n}>

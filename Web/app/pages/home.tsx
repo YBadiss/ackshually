@@ -87,7 +87,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                     <span>
                       <Icon name="plus" />
                     </span>
-                    <strong>{t('Add your first game')}</strong>
+                    <strong>{t('Add Your First Game')}</strong>
                     <small>{t('With the PDF of its rules')}</small>
                   </button>
                 </li>

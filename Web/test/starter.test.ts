@@ -38,7 +38,7 @@ describe('the starter game', { skip: !postgres && 'no Postgres here' }, () => {
     const home = (await v.go('/')).html
     assert.match(home, /<strong>Chess<\/strong>/)
     assert.match(home, /On the house/)
-    assert.match(home, /Add your first game/)
+    assert.match(home, /Add Your First Game/)
     assert.doesNotMatch(home, /No Games Yet/)
   })
 
@@ -82,7 +82,7 @@ describe('the starter game', { skip: !postgres && 'no Postgres here' }, () => {
     await save(api, token, { games: [{ id: '7f3a0000-0000-4000-8000-000000000002', title: 'Power Plant Rush', added: now, lastOpened: now, books: [mine] }] })
     const home = (await v.go('/')).html
     assert.match(home, /<strong>Chess<\/strong>/)
-    assert.doesNotMatch(home, /Add your first game/)
+    assert.doesNotMatch(home, /Add Your First Game/)
     await v.go(change, { do: 'delete' })
     await v.go('/')
     assert.doesNotMatch((await v.go('/')).html, /<strong>Chess<\/strong>/)

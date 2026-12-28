@@ -12,9 +12,9 @@ the first question can be asked before finding a PDF.
   phone asking (it says how many it has): Chess goes in. Otherwise nothing, ever: someone who brings their games when they
   sign in finds those, and nothing we added. Existing accounts are decided the same way, so those without a game get it.
 - **It's theirs.** Synced, renamed and deleted like any game, and never put back.
-- **Three questions to tap** on its page, under "Start an argument". A tap asks for real, in the session under way or a
+- **Three questions to tap** on its page, under "Start an Argument". A tap asks for real, in the session under way or a
   new one, and counts in the daily limit. Once asked, a question leaves the list.
-- **"Add your first game"** stays next to it until they have a game of their own.
+- **"Add Your First Game"** stays next to it until they have a game of their own.
 - **Admin:** "Added their own game" doesn't count Chess. Questions about chess count as questions.
 - **A new edition** is a new file with a new id; the old PDFs stay, since accounts have them.
 

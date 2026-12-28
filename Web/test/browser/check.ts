@@ -173,7 +173,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       else await fill(chrome, '#code', code)
       await chrome.until(`location.pathname === '/'`)
       // Chess is there, with a place for their own.
-      await says(chrome, 'Add your first game')
+      await says(chrome, 'Add Your First Game')
       await chrome.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
       await fits(chrome, 'A new account')
       await sleep(200)
