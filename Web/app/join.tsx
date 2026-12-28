@@ -53,3 +53,12 @@ export async function welcome(c: Ctx): Promise<Response> {
   if (!install) return redirect(routes.home.href(), 303)
   return c.render(<WelcomePage language={language(c)} email={email} install={install} />, quiet)
 }
+
+/** The app, signed in as this person: a pass that works once, for a few minutes, made at each tap. */
+export async function openApp(c: Ctx): Promise<Response> {
+  const p = person(c)
+  // Only from our own page: another site could otherwise make the app open.
+  if (c.headers.get('sec-fetch-site') === 'cross-site') return redirect(routes.welcome.href(), 303)
+  const { pass } = await p.api<{ pass: string }>('/v1/account/app-pass', { method: 'POST' })
+  return redirect(`ackshually://signin/${pass}`, { status: 303, headers: quiet.headers })
+}

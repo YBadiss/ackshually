@@ -47,8 +47,8 @@ final class SignInLayoutTests: XCTestCase {
 
     func testInvitingPeople() async throws {
         for (size, type) in [(CGSize(width: 375, height: 667), DynamicTypeSize.large), (CGSize(width: 402, height: 2400), .accessibility5)] {
-            let h = await show(size, type) { InvitesView(content: Fixtures.invites, onInvite: { _ in true }) }
-            for id in ["inviteEmail", "sendInvite", "invitesLeft", "invite-ann@example.com"] {
+            let h = await show(size, type) { InvitesView(content: Fixtures.invites, actions: InviteActions()) }
+            for id in ["inviteSomeone", "invitesLeft", "invite-a", "invite-b", "shareInvite-b"] {
                 let f = try XCTUnwrap(h.frame(id), "\(id) at \(type)")
                 XCTAssertGreaterThanOrEqual(f.minX, 16, id)
                 XCTAssertLessThanOrEqual(f.maxX, size.width - 16, id)

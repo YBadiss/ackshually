@@ -80,16 +80,28 @@ final class AccountTests: XCTestCase {
         }
     }
 
-    func testInvites() async throws {
-        reply("/v1/invites", 200, #"{"invites":[{"email":"ann@example.com","joined":true}],"left":null}"#)
+    func testThePassFromTheWebsite() async throws {
+        reply("/v1/auth/app", 200, session + #","refreshToken":"ackr_2","account":{"id":"u1","email":"a@example.com","install":null}}"#)
+        let signedIn = try await client.signIn(pass: "p1")
+        XCTAssertEqual(signedIn, SignedIn(account: Account(id: "u1", email: "a@example.com"), refreshToken: "ackr_2"))
+        XCTAssertEqual(sent[0].body as? [String: String], ["pass": "p1", "platform": "ios"])
+    }
+
+    func testInvitationLinks() async throws {
+        let list = #""links":[{"id":"i1","url":"https://server.test/join/t1","created":"2026-12-28T12:00:00.123Z","expires":"2027-01-27T12:00:00.123Z","joined":false,"email":null}],"left":null}"#
+        reply("/v1/invite-links", 200, #"{"made":"i1",\#(list)"#)
+        reply("/v1/invite-links/i1", 200, #"{"links":[],"left":5}"#)
         let c = URLSessionConfiguration.ephemeral
         c.protocolClasses = [AccountStubAPI.self]
         let server = InviteServer(RulebookServer(baseURL: URL(string: "https://server.test")!, token: "acks_1", session: URLSession(configuration: c)))
-        let list = try await server.list()
-        XCTAssertEqual(list, Invites(invites: [.init(email: "ann@example.com", joined: true)], left: nil))
-        _ = try await server.invite("ann@example.com", language: "fr")
-        XCTAssertEqual(sent.map(\.method), ["GET", "POST"])
-        XCTAssertEqual(sent[1].body as? [String: String], ["email": "ann@example.com", "language": "fr"])
-        XCTAssertEqual(sent[1].auth, "Bearer acks_1")
+        let made = Date(timeIntervalSince1970: 1_798_459_200)
+        let link = InviteLinks.Link(id: "i1", url: URL(string: "https://server.test/join/t1")!, created: made, expires: made.addingTimeInterval(30 * 86_400))
+        let after = try await server.make()
+        XCTAssertEqual(after, InviteLinks(links: [link], left: nil, made: "i1"))
+        let cancelled = try await server.cancel("i1")
+        XCTAssertEqual(cancelled, InviteLinks(links: [], left: 5))
+        _ = try await server.list()
+        XCTAssertEqual(sent.map(\.method), ["POST", "DELETE", "GET"])
+        XCTAssertEqual(sent[0].auth, "Bearer acks_1")
     }
 }

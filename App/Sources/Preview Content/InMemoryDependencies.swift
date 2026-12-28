@@ -121,26 +121,41 @@ final class ScriptedLibraryRemote: LibraryRemote {
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
 }
 
-/// Invites for previews and tests: `failure`, or a list that grows.
+/// Invitation links for previews and tests: `failure`, or a list that grows.
 final class ScriptedInviting: Inviting {
-    private let state: Mutex<(invites: Invites, failure: ClaudeAPIError?)>
+    private let state: Mutex<(invites: InviteLinks, failure: ClaudeAPIError?)>
 
-    init(_ invites: Invites = Invites(invites: [], left: 5), failure: ClaudeAPIError? = nil) { state = Mutex((invites, failure)) }
+    init(_ invites: InviteLinks = InviteLinks(links: [], left: 5), failure: ClaudeAPIError? = nil) { state = Mutex((invites, failure)) }
 
     var failure: ClaudeAPIError? {
         get { state.withLock { $0.failure } }
         set { state.withLock { $0.failure = newValue } }
     }
 
-    func list(account: String) async throws -> Invites {
+    func list(account: String) async throws -> InviteLinks {
         try state.withLock { if let f = $0.failure { throw f } else { return $0.invites } }
     }
 
-    func invite(_ email: String, account: String) async throws -> Invites {
+    func make(account: String) async throws -> InviteLinks {
         try state.withLock {
             if let f = $0.failure { throw f }
-            $0.invites.invites.insert(.init(email: email, joined: false), at: 0)
+            let link = Fixtures.inviteLink("new\($0.invites.links.count)")
+            $0.invites.links.insert(link, at: 0)
             $0.invites.left = $0.invites.left.map { $0 - 1 }
+            $0.invites.made = link.id
+            return $0.invites
+        }
+    }
+
+    /// Unknown: someone used it meanwhile.
+    func cancel(_ id: String, account: String) async throws -> InviteLinks {
+        try state.withLock {
+            guard let i = $0.invites.links.firstIndex(where: { $0.id == id && !$0.joined }) else {
+                throw ClaudeAPIError(status: 404, body: #"{"type":"error","error":{"type":"not_found_error","message":"m","code":"invite_gone"}}"#)
+            }
+            $0.invites.links.remove(at: i)
+            $0.invites.left = $0.invites.left.map { $0 + 1 }
+            $0.invites.made = nil
             return $0.invites
         }
     }

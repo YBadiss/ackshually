@@ -1,6 +1,6 @@
 import Foundation
 
-/// Someone's account on the server (#141): an invited email, signed in to with a code.
+/// Someone's account on the server (#141): an email, signed in to with a code.
 public struct Account: Codable, Sendable, Equatable {
     public var id: String
     public var email: String
@@ -25,9 +25,9 @@ public struct SignedIn: Codable, Sendable, Equatable {
 }
 
 /// Signing in with an email code, and the account (`Server/src/account-routes.ts`). Errors carry a `code`:
-/// `invalid_email`, `too_many_codes`, `email_unavailable`, `wrong_code`, `signed_out`.
+/// `invalid_email`, `too_many_codes`, `email_unavailable`, `wrong_code`, `pass_gone`, `signed_out`.
 extension AuthClient {
-    /// Asks for a code by email. Answers the request the code goes with, the same whether or not the email is invited.
+    /// Asks for a code by email. Answers the request the code goes with, the same whether or not the email has an account.
     public func requestCode(email: String, language: String?) async throws -> String {
         var body = ["email": email]
         body["language"] = language
@@ -37,7 +37,15 @@ extension AuthClient {
     }
 
     public func signIn(request: String, code: String) async throws -> SignedIn {
-        let obj = try await post("v1/auth/email/verify", ["request": request, "code": code, "platform": platform.rawValue])
+        try Self.signedIn(try await post("v1/auth/email/verify", ["request": request, "code": code, "platform": platform.rawValue]))
+    }
+
+    /// With the pass from the website's Open ackshually button: it works once, for a few minutes.
+    public func signIn(pass: String) async throws -> SignedIn {
+        try Self.signedIn(try await post("v1/auth/app", ["pass": pass, "platform": platform.rawValue]))
+    }
+
+    private static func signedIn(_ obj: [String: Any]) throws -> SignedIn {
         guard let refreshToken = obj["refreshToken"] as? String, let a = obj["account"] as? [String: Any],
               let id = a["id"] as? String, let email = a["email"] as? String else {
             throw ClaudeAPIError(status: 0, body: "sign-in: unreadable reply")

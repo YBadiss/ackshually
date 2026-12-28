@@ -25,7 +25,7 @@ struct EmailStep: View {
             Text("Sign in to ask your rulebooks questions.")
                 .textCase(nil)
         } footer: {
-            Text("We'll email you a 6-digit code. You need an invitation: use the email it was sent to.")
+            Text("We'll email you a 6-digit code. New here? Ask a friend who uses ackshually for an invitation link.")
         }
         .listRowBackground(theme.colors.card)
         Section {

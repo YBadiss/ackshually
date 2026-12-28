@@ -4,7 +4,7 @@ const seg = `<div style="display:flex;border-radius:7px;background:var(--line);p
 const hdr = t => `<div style="font-size:7.5px;color:var(--muted);text-transform:uppercase;margin:8px 10px 3px">${t}</div>`;
 SCREENS.s16 = {t:'16 · Settings', ms:'M2 · decision 2026-12-26-simpler-settings',
  li:['<b>Appearance</b> for everyone: System / Light / Dark (segmented, default System), applied to the whole app',
-     '<b>Account</b> for everyone: the email; its page has Games (Saved / Saving… / Not All Saved), the privacy policy, Sign Out and Delete Account. <b>Invite People</b>: an email, how many are left, who joined',
+     '<b>Account</b> for everyone: the email; its page has Games (Saved / Saving… / Not All Saved), the privacy policy, Sign Out and Delete Account. <b>Invite People</b>: a link per person, shared at once; how many are left, who joined',
      '<b>Admin</b> for admins only (<code>admin: true</code>): today\'s total, default cap, spend per person; tap to edit a person\'s label and cap',
      'The build line last, for everyone'],
  h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>

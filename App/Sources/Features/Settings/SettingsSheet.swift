@@ -54,7 +54,7 @@ private struct SettingsSheetContent: View {
                      sections: sections, appearance: $appearance.setting,
                      admin: AdminContent(usage: admin.usage, isLoading: admin.isLoading, error: admin.error),
                      adminActions: adminActions, account: accountContent, accountActions: AccountActions(account),
-                     invites: invites.content, onInvite: { await invites.invite($0, account: account.content.account?.id) })
+                     invites: invites.content, inviteActions: inviteActions)
             .task(id: account.content.account?.id) { await invites.load(account: account.content.account?.id) }
             .task {
                 if sections.contains(.admin) { await admin.refresh() }
@@ -65,6 +65,11 @@ private struct SettingsSheetContent: View {
         var c = account.content
         c.library = sync?.status
         return c
+    }
+
+    private var inviteActions: InviteActions {
+        InviteActions(make: { await invites.make(account: account.content.account?.id) },
+                      cancel: { await invites.cancel($0, account: account.content.account?.id) })
     }
 
     private var adminActions: AdminActions {

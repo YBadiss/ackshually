@@ -1,10 +1,11 @@
 import Foundation
 import AckshuallyCore
 
-/// Inviting people to the app by email. Live: `LiveInviting`; previews and tests: `ScriptedInviting`.
+/// Invitation links; each answers the list after it. Live: `LiveInviting`; previews and tests: `ScriptedInviting`.
 protocol Inviting: Sendable {
-    func list(account: String) async throws -> Invites
-    func invite(_ email: String, account: String) async throws -> Invites
+    func list(account: String) async throws -> InviteLinks
+    func make(account: String) async throws -> InviteLinks
+    func cancel(_ id: String, account: String) async throws -> InviteLinks
 }
 
 /// Always with the account's own session, like `LiveLibraryRemote`.
@@ -16,10 +17,7 @@ struct LiveInviting: Inviting {
         InviteServer(RulebookServer(baseURL: url, auth: sessions.source(for: .server(proof: .account(id: account), url: url))))
     }
 
-    func list(account: String) async throws -> Invites { try await server(account).list() }
-
-    /// The email is in the app's language.
-    func invite(_ email: String, account: String) async throws -> Invites {
-        try await server(account).invite(email, language: Bundle.main.preferredLocalizations.first)
-    }
+    func list(account: String) async throws -> InviteLinks { try await server(account).list() }
+    func make(account: String) async throws -> InviteLinks { try await server(account).make() }
+    func cancel(_ id: String, account: String) async throws -> InviteLinks { try await server(account).cancel(id) }
 }

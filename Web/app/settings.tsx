@@ -2,6 +2,7 @@ import { redirect } from 'remix/response/redirect'
 
 import { accountOf, clockOf, type Ctx, person } from './context.ts'
 import { inviteLinks } from './invites.ts'
+import { onIPhone } from './join.tsx'
 import { lookCookie } from './look.ts'
 import { SettingsPage } from './pages/settings.tsx'
 import { clearSignedIn } from './person.ts'
@@ -13,7 +14,7 @@ export async function settings(c: Ctx): Promise<Response> {
   const p = person(c)
   const [account, invites] = await Promise.all([accountOf(p), inviteLinks(p)])
   const phone = /iPhone|iPad|iPod|Android/.test(c.headers.get('user-agent') ?? '')
-  return c.render(<SettingsPage clock={clockOf(c)} account={account} invites={invites} made={c.url.searchParams.get('made') ?? undefined} phone={phone} />, { headers: { 'cache-control': 'no-store' } })
+  return c.render(<SettingsPage clock={clockOf(c)} account={account} invites={invites} made={c.url.searchParams.get('made') ?? undefined} phone={phone} iPhone={onIPhone(c)} />, { headers: { 'cache-control': 'no-store' } })
 }
 
 export function setLook(c: Ctx): Response {

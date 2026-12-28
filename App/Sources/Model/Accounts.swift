@@ -42,13 +42,18 @@ final class Accounts: Sendable {
         }
     }
 
-    /// Emails a code if the address is invited (the server doesn't say). Answers the request the code goes with.
+    /// Emails a code if the address has an account (the server doesn't say). Answers the request the code goes with.
     func requestCode(email: String) async throws -> String {
         try await client.requestCode(email: email, language: Locale.preferredLanguages.first.map { String($0.prefix(2)) })
     }
 
     func signIn(request: String, code: String) async throws {
         set(try await client.signIn(request: request, code: code))
+    }
+
+    /// The app was opened from the website, by someone signed in there.
+    func signIn(pass: String) async throws {
+        set(try await client.signIn(pass: pass))
     }
 
     /// Everywhere needs the server. This device alone signs out even when the server can't be reached.

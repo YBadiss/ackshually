@@ -21,7 +21,7 @@ struct SettingsView: View {
     var accountActions = AccountActions()
     /// Settings › Invite People.
     var invites = InvitesContent()
-    var onInvite: (String) async -> Bool = { _ in false }
+    var inviteActions = InviteActions()
     /// Seeded once: open when nothing is set up, so the way to fix it is on screen.
     @State private var developerExpanded: Bool
     @Environment(\.theme) private var theme
@@ -33,14 +33,14 @@ struct SettingsView: View {
          admin: AdminContent = AdminContent(),
          adminActions: AdminActions = AdminActions(), account: AccountContent = AccountContent(),
          accountActions: AccountActions = AccountActions(), invites: InvitesContent = InvitesContent(),
-         onInvite: @escaping (String) async -> Bool = { _ in false }) {
+         inviteActions: InviteActions = InviteActions()) {
         self.sections = sections
         self.admin = admin
         self.adminActions = adminActions
         self.account = account
         self.accountActions = accountActions
         self.invites = invites
-        self.onInvite = onInvite
+        self.inviteActions = inviteActions
         _appearance = appearance
         self.buildInfo = buildInfo
         self.status = status
@@ -69,7 +69,7 @@ struct SettingsView: View {
                     SignInView(content: account, actions: accountActions)
                 }
             }
-            .navigationDestination(for: InvitesPage.self) { _ in InvitesView(content: invites, onInvite: onInvite) }
+            .navigationDestination(for: InvitesPage.self) { _ in InvitesView(content: invites, actions: inviteActions) }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             // Settings saves as you go: ✕ closes (✓ is only for a sheet that commits, #34).
