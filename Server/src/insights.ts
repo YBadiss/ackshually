@@ -22,7 +22,7 @@ export interface Insights {
   perDay: { day: string; questions: number }[]
   /** Accounts that reached each step, ever. `invited`: the accounts, and the links nobody used yet. */
   start: { invited: number; signedIn: number; added: number; asked: number; cameBack: number }
-  /** By title, most asked first. */
+  /** By title (its most used spelling), most asked first. */
   games: { title: string; questions: number; people: number }[]
   /** Every account, the admins' too: when it was last seen, on what, and how many questions it asked in the period. */
   accounts: { subject: string; lastSeen: string | null; platforms: string[]; questions: number }[]
@@ -80,7 +80,7 @@ export async function insights(pg: Postgres, query: URLSearchParams, o: { now: n
     )
     const games = (
       await db.query<{ title: string; questions: number; people: number }>(
-        `${counted} SELECT min(g.title) AS title, count(*)::int AS questions, count(DISTINCT a.user_id)::int AS people
+        `${counted} SELECT mode() WITHIN GROUP (ORDER BY trim(g.title)) AS title, count(*)::int AS questions, count(DISTINCT a.user_id)::int AS people
          FROM asked a JOIN game_sessions s ON s.user_id = a.user_id AND s.id = a.session_id JOIN games g ON g.user_id = s.user_id AND g.id = s.game_id
          WHERE a.asked >= $2 AND a.asked <= $3 GROUP BY lower(trim(g.title)) ORDER BY questions DESC, title LIMIT ${TOP_GAMES}`,
         [without, since, now],
