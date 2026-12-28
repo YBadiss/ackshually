@@ -11,7 +11,7 @@ struct InvitesView: View {
     var body: some View {
         Form {
             Section {
-                AccountButton(title: "Invite Someone", isWorking: content.isWorking, action: invite)
+                AccountButton(title: "Invite a Player", isWorking: content.isWorking, action: invite)
                     .disabled(!content.canInvite)
                     .accessibilityIdentifier("inviteSomeone")
             } footer: {

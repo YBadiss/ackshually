@@ -365,17 +365,6 @@
         }
       }
     },
-    "A game has one session at a time. The new one starts with the books ticked.": {
-      "comment": "Game page dialog",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un jeu n’a qu’une partie en cours à la fois. La nouvelle commence avec les livrets cochés."
-          }
-        }
-      }
-    },
     "A game has one session at a time. The other one (%@) moves to Past Sessions.": {
       "comment": "Viewer dialog before resuming a past session; when the other ongoing session was played (“Tonight”)",
       "localizations": {
@@ -383,16 +372,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un jeu n’a qu’une partie en cours à la fois. L’autre (%@) passe dans les parties précédentes."
-          }
-        }
-      }
-    },
-    "A past session. Resume it to ask more.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une partie terminée. Reprenez-la pour poser d’autres questions."
           }
         }
       }
@@ -498,6 +477,16 @@
         }
       }
     },
+    "Add some, then ask all your questions about their most obscure rules!": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez-en, puis posez toutes vos questions sur leurs règles les plus obscures !"
+          }
+        }
+      }
+    },
     "Add to My Games": {
       "comment": "In-app browser's Share sheet: adds the PDF on screen to the library",
       "localizations": {
@@ -505,16 +494,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter à Mes jeux"
-          }
-        }
-      }
-    },
-    "Add your game's rulebook PDF, then ask. Well, according to p.14…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez le PDF des règles de votre jeu, puis posez votre question. Alors, d'après la p. 14…"
           }
         }
       }
@@ -592,42 +571,12 @@
         }
       }
     },
-    "Answers you gave a thumbs up, from every session.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les réponses que vous avez approuvées, toutes parties confondues."
-          }
-        }
-      }
-    },
     "Appearance": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Apparence"
-          }
-        }
-      }
-    },
-    "Ask a follow-up": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autre question…"
-          }
-        }
-      }
-    },
-    "Ask about the rules": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre question de règles…"
           }
         }
       }
@@ -642,12 +591,32 @@
         }
       }
     },
+    "At the table": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À la table"
+          }
+        }
+      }
+    },
     "Bad answer": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mauvaise réponse"
+          }
+        }
+      }
+    },
+    "Bad roll": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mauvais lancer"
           }
         }
       }
@@ -679,6 +648,28 @@
         }
       }
     },
+    "Busy night! Try again in a moment.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grosse soirée ! Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Can't reach ackshually. Try again in a moment.": {
+      "comment": "Answer error",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre ackshually. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
@@ -699,23 +690,22 @@
         }
       }
     },
+    "Checking the rulebook…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On vérifie dans le livret…"
+          }
+        }
+      }
+    },
     "Choose Files": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisir des fichiers"
-          }
-        }
-      }
-    },
-    "Claude is overloaded. Try again in a moment.": {
-      "comment": "Answer error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude est surchargé. Réessayez dans un instant."
           }
         }
       }
@@ -835,17 +825,6 @@
         }
       }
     },
-    "Couldn't reach the ackshually server. Try again in a moment.": {
-      "comment": "Answer error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de joindre le serveur ackshually. Réessayez dans un instant."
-          }
-        }
-      }
-    },
     "Couldn't reach the server.": {
       "comment": "Settings › Admin: no network",
       "localizations": {
@@ -886,6 +865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible d’enregistrer les pages scannées."
+          }
+        }
+      }
+    },
+    "Couldn't sort these. Drag a rulebook onto its game, or long-press it → Move to.": {
+      "comment": "Add Rulebooks: note when no suggestion came; “Move to” is the menu item",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tri impossible. Faites glisser un livret sur son jeu, ou touchez-le longuement → Déplacer vers."
           }
         }
       }
@@ -1138,6 +1128,16 @@
         }
       }
     },
+    "Did that settle it?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça règle le débat ?"
+          }
+        }
+      }
+    },
     "Discard %lld Rulebooks": {
       "comment": "Add Rulebooks: the destructive button of the discard dialog; the number of picked files",
       "localizations": {
@@ -1247,17 +1247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminer et en commencer une"
-          }
-        }
-      }
-    },
-    "End the Ongoing Session?": {
-      "comment": "Game page: Start Session while one is ongoing",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer la partie en cours ?"
           }
         }
       }
@@ -1549,17 +1538,6 @@
         }
       }
     },
-    "Inferred from the rules": {
-      "comment": "Proof line: deduced, not written as such",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déduit des règles"
-          }
-        }
-      }
-    },
     "Invitations": {
       "localizations": {
         "fr": {
@@ -1580,83 +1558,44 @@
         }
       }
     },
-    "Invite Someone": {
+    "Invite a Player": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inviter quelqu’un"
+            "value": "Inviter un joueur"
           }
         }
       }
     },
-    "It can take a minute. If nothing comes, look in spam and check that this is the email you joined with.": {
+    "It replaces the current one, with the books you ticked.": {
+      "comment": "Game page dialog",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela peut prendre une minute. Si rien n’arrive, regardez dans les spams et vérifiez que c’est bien l’e-mail avec lequel vous vous êtes inscrit(e)."
+            "value": "Elle remplace celle en cours, avec les livrets cochés."
           }
         }
       }
     },
-    "It's this game's only rulebook. The game, its PDF and its sessions are removed from this device.": {
+    "It's in the rules": {
+      "comment": "Proof line under the verdict: the rulebook says it",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce sont les seules règles de ce jeu. Le jeu, son PDF et ses parties sont supprimés de cet appareil."
+            "value": "C’est dans les règles"
           }
         }
       }
     },
-    "Its %lld questions move to Past Sessions.": {
-      "comment": "Game page dialog: the ongoing session's number of questions",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Its question moves to Past Sessions."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Its %lld questions move to Past Sessions."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Sa question passe dans les parties précédentes."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Ses %lld questions passent dans les parties précédentes."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Joined": {
+    "It's this game's only rulebook: the game and its sessions go too.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inscrit(e)"
+            "value": "C’est le seul livret de ce jeu : le jeu et ses parties partent avec."
           }
         }
       }
@@ -1703,12 +1642,75 @@
         }
       }
     },
+    "Let's Play": {
+      "comment": "Game page: the main button",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est parti"
+          }
+        }
+      }
+    },
+    "Let's Play · %lld books": {
+      "comment": "Game page: the main button; the number of books ticked",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Let's Play · %lld book"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Let's Play · %lld books"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "C’est parti · %lld livret"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "C’est parti · %lld livrets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Light": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Clair"
+          }
+        }
+      }
+    },
+    "Line not found · here's the whole page": {
+      "comment": "Note on the PDF when the cited quote wasn't found",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligne introuvable · voici la page entière"
           }
         }
       }
@@ -1760,16 +1762,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passer en base"
-          }
-        }
-      }
-    },
-    "Makes a link to send to a friend. It lets one person in.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crée un lien à envoyer à un ami. Il permet à une personne de s’inscrire."
           }
         }
       }
@@ -1948,6 +1940,16 @@
         }
       }
     },
+    "No Arguments Yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun débat pour l’instant"
+          }
+        }
+      }
+    },
     "No Games Yet": {
       "localizations": {
         "fr": {
@@ -1958,22 +1960,23 @@
         }
       }
     },
-    "No PDF yet? Search the web, open the PDF, then tap Share → Add to My Games.": {
+    "No PDF? Find one on the web, then tap Share → Add to My Games.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore de PDF ? Cherchez sur le Web, ouvrez le PDF, puis touchez Partager → Ajouter à Mes jeux."
+            "value": "Pas de PDF ? Trouvez-en un sur le Web, puis touchez Partager → Ajouter à Mes jeux."
           }
         }
       }
     },
-    "No Questions Yet": {
+    "No answer came back. Try again in a moment.": {
+      "comment": "Answer error",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune question"
+            "value": "Aucune réponse reçue. Réessayez dans un instant."
           }
         }
       }
@@ -1989,6 +1992,17 @@
         }
       }
     },
+    "No arguments yet": {
+      "comment": "A session with no question asked",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun débat pour l’instant"
+          }
+        }
+      }
+    },
     "No internet connection.": {
       "comment": "Answer error",
       "localizations": {
@@ -2000,23 +2014,12 @@
         }
       }
     },
-    "No questions yet": {
-      "comment": "A session with no question asked",
+    "No passage for this one.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune question"
-          }
-        }
-      }
-    },
-    "No rulebook passage for this case.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun passage des règles pour ce cas."
+            "value": "Aucun passage pour ce cas."
           }
         }
       }
@@ -2041,17 +2044,6 @@
         }
       }
     },
-    "Not covered by the rules": {
-      "comment": "Proof line: the rulebook doesn't say",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non couvert par les règles"
-          }
-        }
-      }
-    },
     "Not matched": {
       "comment": "Answer Details: the quote wasn't found",
       "localizations": {
@@ -2069,6 +2061,119 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas ce soir"
+          }
+        }
+      }
+    },
+    "Nothing after a minute? Check your spam, and that you joined with this email.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien après une minute ? Regardez dans les spams, et vérifiez que c’est l’e-mail de votre inscription."
+          }
+        }
+      }
+    },
+    "One at a time! Try again in %lld minutes.": {
+      "comment": "Answer error: the per-minute limit; minutes to wait",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One at a time! Try again in %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One at a time! Try again in %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Chacun son tour ! Réessayez dans %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Chacun son tour ! Réessayez dans %lld minutes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "One at a time! Try again in %lld seconds.": {
+      "comment": "Answer error: the per-minute limit; seconds to wait",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One at a time! Try again in %lld second."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "One at a time! Try again in %lld seconds."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Chacun son tour ! Réessayez dans %lld seconde."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Chacun son tour ! Réessayez dans %lld secondes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "One at a time! Try again in a moment.": {
+      "comment": "Answer error: the server's per-minute limit",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chacun son tour ! Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "One link, one friend. Choose wisely.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un lien, un ami. Choisissez bien."
           }
         }
       }
@@ -2124,6 +2229,17 @@
         }
       }
     },
+    "Out of questions for today. Back tomorrow!": {
+      "comment": "Answer error: the server's daily cap",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de questions pour aujourd’hui. À demain !"
+          }
+        }
+      }
+    },
     "Own cap": {
       "comment": "Settings › Admin: the person has their own daily cap, not the default",
       "localizations": {
@@ -2164,17 +2280,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le passage est sur cette page · impossible de le marquer"
-          }
-        }
-      }
-    },
-    "Passage not found · showing the whole page": {
-      "comment": "Note on the PDF when the cited quote wasn't found",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passage introuvable · page entière affichée"
           }
         }
       }
@@ -2250,16 +2355,6 @@
         }
       }
     },
-    "Questions asked in this session show here.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les questions posées pendant cette partie s’affichent ici."
-          }
-        }
-      }
-    },
     "Quote %lld of %lld": {
       "localizations": {
         "en": {
@@ -2299,16 +2394,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture des pages scannées…"
-          }
-        }
-      }
-    },
-    "Reading the rulebook…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture des règles…"
           }
         }
       }
@@ -2692,16 +2777,6 @@
         }
       }
     },
-    "Sign in to ask your rulebooks questions.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connectez-vous pour interroger vos règles."
-          }
-        }
-      }
-    },
     "Sign out?": {
       "localizations": {
         "fr": {
@@ -2791,13 +2866,13 @@
         }
       }
     },
-    "Sort these yourself: drag a rulebook onto another game, or long-press it → Move to.": {
-      "comment": "Add Rulebooks: note when no suggestion came; “Move to” is the menu item",
+    "Sorted by game. Have a look before adding.": {
+      "comment": "Add Rulebooks: note under the groups",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Classez-les vous-même : faites glisser un livret sur un autre jeu, ou touchez-le longuement → Déplacer vers."
+            "value": "Triés par jeu. Jetez un œil avant d’ajouter."
           }
         }
       }
@@ -2813,12 +2888,12 @@
         }
       }
     },
-    "Sorting…": {
+    "Sorting the pile…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Classement…"
+            "value": "On trie la pile…"
           }
         }
       }
@@ -2834,54 +2909,13 @@
         }
       }
     },
-    "Start Session": {
-      "comment": "Game page: the main button",
+    "Start a New Session?": {
+      "comment": "Game page: Let's Play while one is ongoing",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouvelle partie"
-          }
-        }
-      }
-    },
-    "Start Session · %lld books": {
-      "comment": "Game page: the main button; the number of books ticked",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Start Session · %lld book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Start Session · %lld books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Nouvelle partie · %lld livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Nouvelle partie · %lld livrets"
-                }
-              }
-            }
+            "value": "Commencer une nouvelle partie ?"
           }
         }
       }
@@ -2937,17 +2971,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Commencée hier"
-          }
-        }
-      }
-    },
-    "Stated in the rules": {
-      "comment": "Proof line under the verdict: the rulebook says it",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrit dans les règles"
           }
         }
       }
@@ -3054,23 +3077,12 @@
         }
       }
     },
-    "Stopped before the end": {
+    "Stopped early": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Interrompue avant la fin"
-          }
-        }
-      }
-    },
-    "Suggested from the titles and first pages. Check the groups before adding.": {
-      "comment": "Add Rulebooks: note under the groups",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggéré d’après les titres et les premières pages. Vérifiez les groupes avant d’ajouter."
+            "value": "Arrêtée en route"
           }
         }
       }
@@ -3081,16 +3093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Système"
-          }
-        }
-      }
-    },
-    "That didn't work": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ça n’a pas marché"
           }
         }
       }
@@ -3106,13 +3108,13 @@
         }
       }
     },
-    "That link isn't a PDF. Open the rulebook PDF itself, then share it or copy its link.": {
+    "That link isn't a PDF. Open the rulebook itself, then share it or copy its link.": {
       "comment": "Add from a link: the page isn't a PDF",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce lien n'est pas un PDF. Ouvrez le PDF des règles lui-même, puis partagez-le ou copiez son lien."
+            "value": "Ce lien n’est pas un PDF. Ouvrez le livret lui-même, puis partagez-le ou copiez son lien."
           }
         }
       }
@@ -3150,6 +3152,58 @@
         }
       }
     },
+    "The current one ends. Its %lld questions stay in Past Sessions.": {
+      "comment": "Game page dialog: the ongoing session's number of questions",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The current one ends. Its question stays in Past Sessions."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The current one ends. Its %lld questions stay in Past Sessions."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Celle en cours se termine. Sa question reste dans les parties précédentes."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Celle en cours se termine. Ses %lld questions restent dans les parties précédentes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The rules don't say": {
+      "comment": "Proof line: the rulebook doesn't say",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les règles n’en parlent pas"
+          }
+        }
+      }
+    },
     "The sample rulebook still gets demo answers. Your own rulebooks need an access token (Developer, below).": {
       "comment": "Settings, debug builds",
       "localizations": {
@@ -3168,17 +3222,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le serveur a répondu %lld."
-          }
-        }
-      }
-    },
-    "The server couldn't reach Claude. Try again in a moment.": {
-      "comment": "Answer error",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le serveur n’a pas pu joindre Claude. Réessayez dans un instant."
           }
         }
       }
@@ -3248,6 +3291,16 @@
         }
       }
     },
+    "This one's over. Resume it for a rematch.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partie finie. Reprenez-la pour la revanche."
+          }
+        }
+      }
+    },
     "This rulebook is too large to send.": {
       "comment": "Answer error",
       "localizations": {
@@ -3276,17 +3329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aujourd’hui"
-          }
-        }
-      }
-    },
-    "Today's question limit is reached. Try again tomorrow.": {
-      "comment": "Answer error: the server's daily cap",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La limite de questions du jour est atteinte. Réessayez demain."
           }
         }
       }
@@ -3390,99 +3432,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Too many questions at once. Try again in %lld minutes.": {
-      "comment": "Answer error: the per-minute limit; minutes to wait",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many questions at once. Try again in %lld minute."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many questions at once. Try again in %lld minutes."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Trop de questions à la fois. Réessayez dans %lld minute."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Trop de questions à la fois. Réessayez dans %lld minutes."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Too many questions at once. Try again in %lld seconds.": {
-      "comment": "Answer error: the per-minute limit; seconds to wait",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many questions at once. Try again in %lld second."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many questions at once. Try again in %lld seconds."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Trop de questions à la fois. Réessayez dans %lld seconde."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Trop de questions à la fois. Réessayez dans %lld secondes."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Too many questions at once. Try again in a moment.": {
-      "comment": "Answer error: the server's per-minute limit",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trop de questions à la fois. Réessayez dans un instant."
           }
         }
       }
@@ -3596,22 +3545,22 @@
         }
       }
     },
-    "Was this right?": {
+    "We'll email you a 6-digit code. New here? Ask a friend for an invitation.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Était-ce juste ?"
+            "value": "On vous envoie un code à 6 chiffres. Nouveau ici ? Demandez une invitation à un ami."
           }
         }
       }
     },
-    "We'll email you a 6-digit code. New here? Ask a friend who uses ackshually for an invitation link.": {
+    "What are we arguing about?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nous vous enverrons un code à 6 chiffres par e-mail. Nouveau ici ? Demandez un lien d’invitation à un ami qui utilise ackshually."
+            "value": "On se dispute sur quoi ?"
           }
         }
       }
@@ -3623,6 +3572,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Page entière"
+          }
+        }
+      }
+    },
+    "Win the rules argument without leaving the table.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gagnez le débat sans quitter la table."
           }
         }
       }
@@ -3677,13 +3636,34 @@
         }
       }
     },
-    "Wrong or expired code. Check the latest email, or send a new code.": {
+    "Worked out from the rules": {
+      "comment": "Proof line: deduced, not written as such",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déduit des règles"
+          }
+        }
+      }
+    },
+    "Wrong or expired code. Use the latest email, or get a new one.": {
       "comment": "Signing in",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Code erroné ou expiré. Regardez le dernier e-mail, ou envoyez un nouveau code."
+            "value": "Code faux ou expiré. Prenez le dernier e-mail, ou un nouveau code."
+          }
+        }
+      }
+    },
+    "Yes, but what if…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oui, mais si…"
           }
         }
       }
@@ -3710,7 +3690,7 @@
       }
     },
     "You have no invitations left.": {
-      "comment": "Inviting someone by email\nMaking an invitation link",
+      "comment": "Making an invitation link",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3720,13 +3700,13 @@
         }
       }
     },
-    "You were signed out. Sign in again.": {
+    "You left the table. Sign in again.": {
       "comment": "The account: the sign-in ended",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez été déconnecté. Reconnectez-vous."
+            "value": "Vous avez quitté la table. Reconnectez-vous."
           }
         }
       }
@@ -3752,12 +3732,22 @@
         }
       }
     },
-    "Your games stay in your account and leave this device. Sign in again to get them back.": {
+    "Your games stay in your account. Sign in again to get them back.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos jeux restent dans votre compte et quittent cet appareil. Reconnectez-vous pour les retrouver."
+            "value": "Vos jeux restent dans votre compte. Reconnectez-vous pour les retrouver."
+          }
+        }
+      }
+    },
+    "Your questions and answers show up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos questions et leurs réponses s’affichent ici."
           }
         }
       }
@@ -3769,6 +3759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos règles sont envoyées au serveur ackshually, qui les garde un temps et interroge Claude pour vous. Il détient la clé Anthropic et une limite quotidienne."
+          }
+        }
+      }
+    },
+    "Your thumbs-ups, for when the argument comes back.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos réponses approuvées, pour quand le débat revient."
           }
         }
       }

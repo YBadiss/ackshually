@@ -53,7 +53,7 @@ final class LibraryUITests: UITestCase {
         sampleRow.tap()
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         start.tap()
-        XCTAssertTrue(pdf.waitForExistence(timeout: 5), "Start Session pushes the viewer")
+        XCTAssertTrue(pdf.waitForExistence(timeout: 5), "Let's Play pushes the viewer")
         back()
         XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "Back from the viewer lands on the game page")
         XCTAssertTrue(app.buttons["continueSession"].waitForExistence(timeout: 3), "with the session to continue")
@@ -100,7 +100,7 @@ final class LibraryUITests: UITestCase {
         }
     }
 
-    /// Empty list → Try the Sample opens its game page → Start Session → ask; back to the list (the game is in it);
+    /// Empty list → Try the Sample opens its game page → Let's Play → ask; back to the list (the game is in it);
     /// its row → Continue resumes the session with its answer.
     func testTrySampleOpenGoBackAndResume() {
         launch(["-emptyLibrary", "YES"])

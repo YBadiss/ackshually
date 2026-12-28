@@ -30,7 +30,7 @@ final class LibraryModelTests: XCTestCase {
         return routes
     }
 
-    /// The game's page → Start Session (one book: its viewer opens at once).
+    /// The game's page → Let's Play (one book: its viewer opens at once).
     private func start(_ route: GameRoute) -> ViewerModel? {
         guard let id = route.gameID else { return nil }
         library.navigationPath = [route]

@@ -30,7 +30,7 @@ struct SignInView: View {
 }
 #Preview("Wrong code, dark, AX5") {
     NavigationStack {
-        SignInView(content: AccountContent(codeSentTo: Fixtures.account.email, error: "Wrong or expired code. Check the latest email, or send a new code."),
+        SignInView(content: AccountContent(codeSentTo: Fixtures.account.email, error: "Wrong or expired code. Use the latest email, or get a new one."),
                    actions: AccountActions())
     }
     .themed().preferredColorScheme(.dark).dynamicTypeSize(.accessibility5)

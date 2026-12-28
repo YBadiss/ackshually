@@ -29,7 +29,7 @@ struct LiveAnswer: Identifiable {
     var complete = false
     var stopped = false
 
-    /// Cited pages, ascending ("Stated in the rules · p.12, p.14").
+    /// Cited pages, ascending ("It's in the rules · p.12, p.14").
     var pages: [Int] { Self.pages(of: steps) }
 
     static func pages(of steps: [Step]) -> [Int] { Array(Set(steps.flatMap { $0.evidence.map(\.page) })).sorted() }

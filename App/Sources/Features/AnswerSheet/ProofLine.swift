@@ -1,7 +1,7 @@
 import SwiftUI
 import AckshuallyCore
 
-/// The one secondary line under the verdict: "checkmark.seal  Stated in the rules · p.3, p.4" (with several
+/// The one secondary line under the verdict: "checkmark.seal  It's in the rules · p.3, p.4" (with several
 /// books: "· Law of Root p.12, Riverfolk p.4").
 struct ProofLine: View {
     var confidence: Confidence

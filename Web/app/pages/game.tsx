@@ -101,15 +101,15 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
               </ul>
               {ongoing ? (
                 <button type="button" class="button" commandfor="start-over" command="show-modal">
-                  {t('Start Session')}
+                  {t('Let’s Play')}
                 </button>
               ) : (
-                <button class="button">{t('Start Session')}</button>
+                <button class="button">{t('Let’s Play')}</button>
               )}
             </form>
             {ongoing && (
-              <Dialog id="start-over" title={t('End the Ongoing Session?')} cancel={t('Cancel')}>
-                <p>{count === 0 ? t('A game has one session at a time. The new one starts with the books ticked.') : count === 1 ? t('Its question moves to Past Sessions.') : t('Its %@ questions move to Past Sessions.', count)}</p>
+              <Dialog id="start-over" title={t('Start a New Session?')} cancel={t('Cancel')}>
+                <p>{count === 0 ? t('It replaces the current one, with the books you ticked.') : count === 1 ? t('The current one ends. Its question stays in Past Sessions.') : t('The current one ends. Its %@ questions stay in Past Sessions.', count)}</p>
                 <button class="button wide" form="start">
                   {t('End and Start New')}
                 </button>

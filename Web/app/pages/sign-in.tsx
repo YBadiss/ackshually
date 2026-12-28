@@ -34,7 +34,7 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
     const { language, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('Sign In')} lead={t('Settle a rules dispute without leaving the table.')}>
+      <SignInLayout language={language} title={t('Sign In')} lead={t('Win the rules argument without leaving the table.')}>
         <form method="post" action={routes.signIn.action.href()} data-rmx-document>
           <label for="email">{t('Email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />
@@ -45,8 +45,8 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
           )}
           <button class="button wide">{t('Send Code')}</button>
         </form>
-        <p class="hint">{t('We’ll email you a 6-digit code: there’s no password.')}</p>
-        <p class="hint">{t('By invitation only. New here? Ask a friend who uses ackshually for a link.')}</p>
+        <p class="hint">{t('We’ll email you a 6-digit code. No password.')}</p>
+        <p class="hint">{t('New here? Ask a friend for an invitation.')}</p>
         <p class="hint">
           <a href="/privacy" data-rmx-document>
             {t('Privacy policy')}
@@ -86,7 +86,7 @@ export function CodePage(handle: Handle<{ language: Language; email: string; err
             {t('Use Another Email')}
           </a>
         </div>
-        <p class="hint">{invite ? t('Nothing after a minute? Look in spam.') : t('Nothing after a minute? Look in spam. Only people who joined get a code.')}</p>
+        <p class="hint">{invite ? t('Nothing after a minute? Check your spam.') : t('Nothing after a minute? Check your spam. Only people who joined get a code.')}</p>
       </SignInLayout>
     )
   }

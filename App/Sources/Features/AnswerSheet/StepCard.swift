@@ -30,7 +30,7 @@ struct StepCard: View {
             case let .branch(condition, verdict):
                 CardCaption(title: String(localized: "If \(condition.lowercasedFirst)", comment: "Step card caption: a branch's condition"), trailing: nil)
                 body(verdict, font: theme.font.cardStrong)
-                Text("No rulebook passage for this case.")
+                Text("No passage for this one.")
                     .font(theme.font.footnote).foregroundStyle(theme.colors.secondaryLabel)
             case let .web(_, w):
                 if let warn = w.warning {

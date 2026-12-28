@@ -55,9 +55,9 @@ extension GameSession {
         books.filter { $0.role == .core }.map(\.fileName) + books.filter { $0.role == .addOn }.map(\.fileName)
     }
 
-    /// "6 questions", "1 question", "No questions yet".
+    /// "6 questions", "1 question", "No arguments yet".
     var questionCountText: String {
-        turns.isEmpty ? String(localized: "No questions yet", comment: "A session with no question asked")
+        turns.isEmpty ? String(localized: "No arguments yet", comment: "A session with no question asked")
             : String(localized: "\(turns.count) questions", comment: "How many questions a session has")
     }
 

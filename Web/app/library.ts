@@ -194,7 +194,7 @@ export function startedText(iso: string, c: Clock, t: Words): string {
   return 'text' in d ? t(d.kind === 'date' ? 'Started on %@' : 'Started %@', d.text) : ''
 }
 
-export const questionsText = (n: number, t: Words): string => (n === 0 ? t('No questions yet') : n === 1 ? t('1 question') : t('%@ questions', n))
+export const questionsText = (n: number, t: Words): string => (n === 0 ? t('No arguments yet') : n === 1 ? t('1 question') : t('%@ questions', n))
 
 export const addOnTitles = (s: Session): string[] => s.books.filter((b) => b.role === 'add_on').map((b) => b.title)
 

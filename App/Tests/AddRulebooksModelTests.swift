@@ -115,7 +115,7 @@ final class AddRulebooksModelTests: XCTestCase {
         l.addRulebooks(try picked("a.pdf", "b.pdf"))
         await eventually("unsorted") { l.review?.origin == .unsorted }
         XCTAssertEqual(l.review?.groups.count, 2)
-        XCTAssertEqual(AddRulebooksContent(batch: try XCTUnwrap(l.review), games: l.games).note?.hasPrefix("Sort these yourself"), true)
+        XCTAssertEqual(AddRulebooksContent(batch: try XCTUnwrap(l.review), games: l.games).note?.hasPrefix("Couldn't sort these"), true)
     }
 
     func testFromTheGamePageTheFilesGoToThatGame() async throws {

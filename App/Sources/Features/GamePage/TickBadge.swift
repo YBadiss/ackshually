@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The circle on an add-on's cover (S13, New Session). Ticked: filled in the app tint (the Start Session colour)
+/// The circle on an add-on's cover (S13, New Session). Ticked: filled in the app tint (the Let's Play colour)
 /// with a white ring and a checkmark. Not ticked: a white circle with a dark outline. Both have a shadow, so they read
 /// on any cover.
 struct TickBadge: View {

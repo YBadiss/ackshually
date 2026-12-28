@@ -10,7 +10,7 @@ struct FailureHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
-            Label("That didn't work", systemImage: "exclamationmark.triangle.fill")
+            Label("Bad roll", systemImage: "exclamationmark.triangle.fill")
                 .font(theme.font.verdict)
                 .foregroundStyle(theme.colors.label)
             Text(message)

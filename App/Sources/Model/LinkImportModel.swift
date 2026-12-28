@@ -166,7 +166,7 @@ final class LinkImportModel {
     static func message(for error: Error) -> String {
         switch error as? PDFDownloadError {
         case .notPDF:
-            String(localized: "That link isn't a PDF. Open the rulebook PDF itself, then share it or copy its link.", comment: "Add from a link: the page isn't a PDF")
+            String(localized: "That link isn't a PDF. Open the rulebook itself, then share it or copy its link.", comment: "Add from a link: the page isn't a PDF")
         case .tooBig(let maxMB):
             String(localized: "The PDF is too big (over \(maxMB) MB).", comment: "Add from a link: the PDF is over the size cap, in megabytes")
         case .site(let status):

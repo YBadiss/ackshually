@@ -110,6 +110,6 @@ export function cards(a: Answer, branch: number | null): Step[] {
 export function proofLine(a: Answer, steps: Step[], label: (page: number) => string, t: Words): string {
   if (!a.confidence) return ''
   const pages = [...new Set(steps.flatMap((s) => s.quotes.map((q) => q.page)))]
-  const how = { stated: t('Stated in the rules'), inferred: t('Inferred from the rules'), not_covered: t('Not covered by the rules') }[a.confidence]
+  const how = { stated: t('It’s in the rules'), inferred: t('Worked out from the rules'), not_covered: t('The rules don’t say') }[a.confidence]
   return [how, ...(a.confidence === 'not_covered' ? [] : pages.map(label))].join(' · ')
 }

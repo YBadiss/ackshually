@@ -28,7 +28,7 @@ export function AskBar(handle: Handle<Props>) {
       return (
         <form data-dock data-past method="post" action={resume.action} data-rmx-document>
           <input type="hidden" name="session" value={resume.session} />
-          <span>{t('A past session. Resume it to ask more.')}</span>
+          <span>{t('This one’s over. Resume it for a rematch.')}</span>
           <button class="button" name="do" value="resume">
             {t('Resume Session')}
           </button>
@@ -40,7 +40,7 @@ export function AskBar(handle: Handle<Props>) {
         <div data-dock>
           <div data-ask-row role="status">
             <span data-waiting>
-              {t('Reading the rulebook…')}
+              {t('Checking the rulebook…')}
               <small>{waiting}</small>
             </span>
             <button type="button" data-stop mix={on('click', actions.stop)}>
@@ -50,7 +50,7 @@ export function AskBar(handle: Handle<Props>) {
         </div>
       )
     }
-    const hint = busy ? t('The answer is arriving…') : followUp ? t('Ask a follow-up') : t('Ask about the rules')
+    const hint = busy ? t('Well, ackshually…') : followUp ? t('Yes, but what if…') : t('What are we arguing about?')
     return (
       <div data-dock>
         {error && (

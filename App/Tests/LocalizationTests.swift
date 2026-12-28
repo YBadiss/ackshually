@@ -24,7 +24,7 @@ final class LocalizationTests: XCTestCase {
 
     func testFrenchStrings() {
         XCTAssertEqual(fr("My Games"), "Mes jeux")
-        XCTAssertEqual(fr("Start Session"), "Nouvelle partie")
+        XCTAssertEqual(fr("Let's Play"), "C’est parti")
         XCTAssertEqual(fr("p.\(14)"), "p. 14")
         XCTAssertEqual(fr("Downloading from \("ledergames.com")…"), "Téléchargement depuis ledergames.com…")
         XCTAssertEqual(fr("The PDF is too big (over \(150) MB)."), "Le PDF est trop volumineux (plus de 150 Mo).")

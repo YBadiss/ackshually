@@ -2,7 +2,7 @@ import XCTest
 
 /// One pass over every screen for the console check (`App/TestPlans/console-check.sh` runs Smoke and fails on
 /// any app log line that isn't known system noise), so this test only has to visit each screen and state once:
-/// launch, My Games with a cover, a game with an add-on (S13: its page → Start Session joins both books), Go to Book in
+/// launch, My Games with a cover, a game with an add-on (S13: its page → Let's Play joins both books), Go to Book in
 /// the title menu, back to the game page, the add-on unticked and a new session (ending the first, after the action
 /// sheet), a demo question, ⋯ → Questions, the sheet at each detent, typing in the follow-up field (keyboard up),
 /// ⋯ → End Session (back to the game page, a past session), back to My Games, Settings.
@@ -34,7 +34,7 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("2 rulebooks"), row.label)
 
-        // The game's page; Start Session joins both books.
+        // The game's page; Let's Play joins both books.
         row.tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5), "the game page")
         start.tap()
@@ -47,7 +47,7 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(solar.waitForExistence(timeout: 3), "Go to Book in the title menu")
         solar.tap()
 
-        // Back, untick the add-on, Start Session again: the action sheet ends the first session, the core book alone.
+        // Back, untick the add-on, Let's Play again: the action sheet ends the first session, the core book alone.
         back()
         XCTAssertTrue(start.waitForExistence(timeout: 3))
         solar.tap()

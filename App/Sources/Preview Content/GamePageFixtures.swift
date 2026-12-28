@@ -22,8 +22,8 @@ enum GamePageFixtures {
 
     /// The core book alone, no questions yet.
     static let baseOnly = GamePageContent.Session(id: UUID(uuidString: "00000000-0000-0000-0000-00000000000d")!, day: "Today",
-                                                  detail: "No questions yet", questionCount: 0, books: [sampleID],
-                                                  started: "Started today", questionText: "No questions yet")
+                                                  detail: "No arguments yet", questionCount: 0, books: [sampleID],
+                                                  started: "Started today", questionText: "No arguments yet")
 
     /// Six books: four in the pile, "+2"; the top cover is grey (FAQ), so the backdrop is the fallback.
     static let bigSession = GamePageContent.Session(
@@ -86,7 +86,7 @@ enum GamePageFixtures {
     static let ongoing = GamePageContent(gameTitle: "Power Plant Rush", core: [books[0]], addOns: Array(books.dropFirst()),
                                          ongoing: tonight, goodAnswers: goodAnswers, past: pastSessions)
 
-    /// Never played: just the books and Start Session.
+    /// Never played: just the books and Let's Play.
     static let fresh = GamePageContent(gameTitle: "Power Plant Rush", core: [books[0]], addOns: Array(books.dropFirst()))
 
     /// One book, played before.

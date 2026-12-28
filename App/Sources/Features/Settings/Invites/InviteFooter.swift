@@ -1,14 +1,14 @@
 import SwiftUI
 import AckshuallyCore
 
-/// Under Invite Someone: what a link does, how many are left, and what went wrong.
+/// Under Invite a Player: what a link does, how many are left, and what went wrong.
 struct InviteFooter: View {
     var content: InvitesContent
 
     var body: some View {
         VStack(alignment: .leading) {
             AccountError(text: content.error)
-            Text("Makes a link to send to a friend. It lets one person in.")
+            Text("One link, one friend. Choose wisely.")
             if let left = content.invites?.left { Text("\(left) invitations left.").accessibilityIdentifier("invitesLeft") }
         }
     }

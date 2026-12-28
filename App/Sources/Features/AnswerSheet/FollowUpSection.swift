@@ -13,7 +13,7 @@ struct FollowUpSection: View {
                 .foregroundStyle(theme.colors.secondaryLabel)
                 .padding(.horizontal, theme.spacing.xl)
                 .accessibilityAddTraits(.isHeader)
-            AskField(text: $session.draft, voice: voice, placeholder: "Ask a follow-up", style: .inline, onSend: session.ask)
+            AskField(text: $session.draft, voice: voice, placeholder: "Yes, but what if…", style: .inline, onSend: session.ask)
         }
     }
 }

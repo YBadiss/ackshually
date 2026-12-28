@@ -122,10 +122,10 @@ final class AccountModel {
         }
         switch e.code {
         case "invalid_email": return String(localized: "That doesn't look like an email address.", comment: "Signing in")
-        case "wrong_code": return String(localized: "Wrong or expired code. Check the latest email, or send a new code.", comment: "Signing in")
+        case "wrong_code": return String(localized: "Wrong or expired code. Use the latest email, or get a new one.", comment: "Signing in")
         case "pass_gone": return String(localized: "This link was already used, or is too old. Go back to the website and open the app again, or sign in here.", comment: "Signing in from the website's Open ackshually button")
         case "too_many_codes": return String(localized: "Too many codes for this email. Try again in \(e.param("minutes") ?? 60) minutes.", comment: "Signing in: minutes to wait")
-        case "signed_out": return String(localized: "You were signed out. Sign in again.", comment: "The account: the sign-in ended")
+        case "signed_out": return String(localized: "You left the table. Sign in again.", comment: "The account: the sign-in ended")
         default: return String(localized: "Something went wrong on the server. Try again in a moment.", comment: "Signing in, the account")
         }
     }

@@ -34,7 +34,7 @@ final class RulebookSetModelTests: XCTestCase {
         XCTFail("timed out waiting for \(what)", file: file, line: line)
     }
 
-    /// My Games → the game's page → Start Session.
+    /// My Games → the game's page → Let's Play.
     private func start() async throws -> ViewerModel {
         library.navigationPath = [route]
         library.startSession(id)
@@ -213,8 +213,8 @@ final class RulebookSetModelTests: XCTestCase {
         XCTAssertEqual(c.core.first?.isLastCore, true)
         XCTAssertEqual(c.addOns.map(\.title), ["Solar Expansion"])
         XCTAssertEqual(c.addOns.first?.inPlay, true)
-        XCTAssertEqual(c.startTitle, "Start Session · 2 books", "both books in play")
-        XCTAssertEqual(GamePageFixtures.oneBook.startTitle, "Start Session", "one book: no count")
+        XCTAssertEqual(c.startTitle, "Let's Play · 2 books", "both books in play")
+        XCTAssertEqual(GamePageFixtures.oneBook.startTitle, "Let's Play", "one book: no count")
     }
 
     /// #29: removing a book is undoable, so only the game's only book asks first (it deletes the game); the

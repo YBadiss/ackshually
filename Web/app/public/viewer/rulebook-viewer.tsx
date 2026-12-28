@@ -162,7 +162,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     try {
       for await (const event of streamAnswer(`${handle.props.href}/ask`, { id: itsID, question: text }, abort.signal)) {
         if (abort.signal.aborted) return
-        if ((event as { type: string }).type === 'error') throw new Refused(t('The answer didn’t arrive. Try again in a moment.'))
+        if ((event as { type: string }).type === 'error') throw new Refused(t('The answer got lost. Try again in a moment.'))
         if (event.type === 'first_token' && waiting) {
           start(waiting.answer, itsID)
           waiting = null
@@ -222,7 +222,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
       await pause(LOOK_EVERY_MS)
       if (abort.signal.aborted) return
     }
-    fail(question, t('The answer didn’t arrive. Check your connection and try again.'))
+    fail(question, t('The answer got lost. Check your connection and try again.'))
   }
 
   /** A saved answer; null while it isn't there. */
@@ -462,7 +462,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     const step = steps()[card]
     const q = currentQuote()
     const count = step?.quotes.length ?? 0
-    const notes = { missing: t('Passage not found · showing the whole page'), partial: t('Part of the passage highlighted'), figure: t('See the figure on this page') }
+    const notes = { missing: t('Line not found · here’s the whole page'), partial: t('Part of the passage highlighted'), figure: t('See the figure on this page') }
     const note = status || (q?.note ? notes[q.note] : problem)
     const pages = books.flatMap((b) => b.sizes.map((size, i) => ({ size, picture: `${b.pictures}/${i + 1}` })))
     const current = shown ? id : null

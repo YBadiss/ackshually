@@ -4,7 +4,7 @@ import AckshuallyCore
 /// Evidence → where it lands on the PDF, and why.
 enum HighlightPlacer {
     /// Note shown on the PDF when a quote didn't match: absence of a spotlight is never silent.
-    static var notFoundNote: String { String(localized: "Passage not found · showing the whole page", comment: "Note on the PDF when the cited quote wasn't found") }
+    static var notFoundNote: String { String(localized: "Line not found · here's the whole page", comment: "Note on the PDF when the cited quote wasn't found") }
     static var notLocatedNote: String { String(localized: "Passage is on this page · couldn't mark it", comment: "Note on the PDF") }
     /// Note when only part of the quote was found and spotlit (spec §4: partial beats whole page).
     static var partialNote: String { String(localized: "Part of the passage highlighted", comment: "Note on the PDF") }

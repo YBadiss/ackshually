@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "▶ Start Session · 3 books", full width (S13). While the books are being joined it shows progress and can't be
+/// "▶ Let's Play · 3 books", full width (S13). While the books are being joined it shows progress and can't be
 /// tapped. With a session ongoing it asks first in an action sheet from the button ("End Tonight's Session?" → End
 /// and Start New), since a game has one ongoing session.
 struct StartSessionButton: View {
@@ -45,15 +45,15 @@ struct StartSessionButton: View {
 
 #Preview("States") {
     VStack(spacing: 16) {
-        StartSessionButton(title: "Start Session · 3 books", isOpening: false, confirmation: nil) {}
-        StartSessionButton(title: "Start Session · 3 books", isOpening: true, confirmation: nil) {}
-        StartSessionButton(title: "Start Session", isOpening: false,
-                           confirmation: ("End Tonight's Session?", "Its 6 questions move to Past Sessions.")) {}
+        StartSessionButton(title: "Let's Play · 3 books", isOpening: false, confirmation: nil) {}
+        StartSessionButton(title: "Let's Play · 3 books", isOpening: true, confirmation: nil) {}
+        StartSessionButton(title: "Let's Play", isOpening: false,
+                           confirmation: ("End Tonight's Session?", "The current one ends. Its 6 questions stay in Past Sessions.")) {}
     }
     .padding()
     .themed()
 }
 #Preview("AX5, dark") {
-    StartSessionButton(title: "Start Session · 3 books", isOpening: false, confirmation: nil) {}
+    StartSessionButton(title: "Let's Play · 3 books", isOpening: false, confirmation: nil) {}
         .padding().themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

@@ -7,7 +7,7 @@ struct GamePageActions {
     /// Continue: the ongoing session's viewer.
     var continueSession: () -> Void
     var endSession: () -> Void
-    /// Start Session (the page already asked when it ends the ongoing one).
+    /// Let's Play (the page already asked when it ends the ongoing one).
     var startSession: () -> Void
     var openSession: (UUID) -> Void
     var openAnswer: (GamePageContent.GoodAnswer) -> Void

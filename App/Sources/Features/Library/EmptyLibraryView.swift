@@ -14,8 +14,8 @@ struct EmptyLibraryView: View {
             Label("No Games Yet", systemImage: "book.pages")
         } description: {
             VStack(spacing: theme.spacing.s) {
-                Text("Add your game's rulebook PDF, then ask. Well, according to p.14…")
-                Text("No PDF yet? Search the web, open the PDF, then tap Share → Add to My Games.")
+                Text("Add some, then ask all your questions about their most obscure rules!")
+                Text("No PDF? Find one on the web, then tap Share → Add to My Games.")
                     .font(theme.font.footnote)
                     .foregroundStyle(theme.colors.secondaryLabel)
                 if let error {

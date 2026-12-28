@@ -162,7 +162,7 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
   const clock = clockOf(c)
   const t = words(clock.language)
   const f = await find(c)
-  if (!f || f.s.ended) return Response.json({ error: t('This session has ended. Go back to the game to start another.') }, { status: 409 })
+  if (!f || f.s.ended) return Response.json({ error: t('This session is over. Start another from the game.') }, { status: 409 })
   const { p, library, s } = f
   const g = library.game(s.game)!
   const now = clock.now.toISOString()
@@ -184,11 +184,11 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
 }
 
 function why(e: ApiError, title: string, t: ReturnType<typeof words>): string {
-  if (e.code === 'daily_limit') return t('Today’s question limit is reached. Try again tomorrow.')
-  if (e.status === 429) return t('Too many questions at once. Try again in a moment.')
+  if (e.code === 'daily_limit') return t('Out of questions for today. Back tomorrow!')
+  if (e.status === 429) return t('One at a time! Try again in a moment.')
   if (e.status === 404) return t('Couldn’t open the rulebooks of %@.', title)
   console.error(`Ask: ${e.status} ${e.code ?? ''} ${e.message}`)
-  return t('The answer didn’t arrive. Try again in a moment.')
+  return t('The answer got lost. Try again in a moment.')
 }
 
 export async function stopAnswer(c: Ctx): Promise<Response> {

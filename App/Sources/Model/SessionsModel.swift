@@ -36,7 +36,7 @@ final class SessionsModel {
 
     // MARK: Starting and ending
 
-    /// Start Session with the game's books in play (core + ticked add-ons of its `playLanguage`), in that language.
+    /// Let's Play with the game's books in play (core + ticked add-ons of its `playLanguage`), in that language.
     /// The ongoing one, if any, ends.
     @discardableResult
     func start(_ game: LibraryEntry, at date: Date = .now) -> GameSession {

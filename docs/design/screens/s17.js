@@ -8,7 +8,7 @@ SCREENS.s17 = {t:'17 · Sign In', ms:'M3 · decision 2026-12-26-sign-in-first',
   <div class="nav"><span class="a"></span><b>Sign In</b><span class="a"></span></div>
   <div style="padding:58px 10px 0">${s17note('Enter the code sent to sam@example.com')}
   ${crow('<span style="letter-spacing:3px">1234</span>', '')}
-  ${s17note('It can take a minute. If nothing comes, look in spam and check that this is the email you joined with.')}
+  ${s17note('Nothing after a minute? Check your spam, and that you joined with this email.')}
   ${crow('<span style="color:var(--muted)">Sign In</span>', '')}
   ${crow('<span style="color:#3b82f6">Send a New Code</span>', '')}
   ${crow('<span style="color:#3b82f6">Use Another Email</span>', '')}<div style="height:8px"></div>${crow('<span style="color:#3b82f6">Privacy Policy</span>', '')}</div>`};

@@ -45,7 +45,7 @@ struct InviteRow: View {
     }
 
     @ViewBuilder private var subtitle: some View {
-        if link.joined { Text("Joined") } else { Text("For one person, until \(link.expires, format: .dateTime.day().month(.wide))") }
+        if link.joined { Text("At the table") } else { Text("For one person, until \(link.expires, format: .dateTime.day().month(.wide))") }
     }
 }
 

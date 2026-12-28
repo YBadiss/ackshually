@@ -88,7 +88,7 @@ final class AnswerSessionTests: XCTestCase {
         provider.fail(ClaudeAPIError(status: 429, body: "", retryAfter: 30))
         await until("failed") { if case .failed = session.phase { true } else { false } }
         guard case .failed(let f) = session.phase else { return }
-        XCTAssertEqual(f.message, "Too many questions at once. Try again in 30 seconds.")
+        XCTAssertEqual(f.message, "One at a time! Try again in 30 seconds.")
         XCTAssertFalse(f.opensSettings)
         XCTAssertTrue(viewer.sheetVisible, "the failure shows in the sheet")
         XCTAssertTrue(session.canFollowUp)

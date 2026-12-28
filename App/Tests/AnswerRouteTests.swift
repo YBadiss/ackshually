@@ -101,25 +101,25 @@ final class AnswerRouteTests: XCTestCase {
     func testRateLimitAndDailyCapMessages() {
         let burst = AnswerFailure(ClaudeAPIError(status: 429, body: Self.body("Too many requests, try again shortly"), retryAfter: 20),
                                   route: .server)
-        XCTAssertEqual(burst.message, "Too many questions at once. Try again in 20 seconds.")
+        XCTAssertEqual(burst.message, "One at a time! Try again in 20 seconds.")
         XCTAssertFalse(burst.opensSettings)
 
         let daily = AnswerFailure(ClaudeAPIError(status: 429, body: Self.body("Today's usage limit is reached, try again tomorrow")),
                                   route: .server)
-        XCTAssertEqual(daily.message, "Today's question limit is reached. Try again tomorrow.")
+        XCTAssertEqual(daily.message, "Out of questions for today. Back tomorrow!")
         XCTAssertFalse(daily.opensSettings)
 
         let burstNoWait = AnswerFailure(ClaudeAPIError(status: 429, body: ""), route: .demo)
-        XCTAssertEqual(burstNoWait.message, "Too many questions at once. Try again in a moment.")
+        XCTAssertEqual(burstNoWait.message, "One at a time! Try again in a moment.")
     }
 
     func testOtherServerErrors() {
         XCTAssertEqual(AnswerFailure(ClaudeAPIError(status: 422, body: ""), route: .server).message,
                        "The server couldn't read this rulebook PDF.")
         XCTAssertEqual(AnswerFailure(ClaudeAPIError(status: 502, body: ""), route: .server).message,
-                       "The server couldn't reach Claude. Try again in a moment.")
+                       "No answer came back. Try again in a moment.")
         XCTAssertEqual(AnswerFailure(URLError(.cannotConnectToHost), route: .server).message,
-                       "Couldn't reach the ackshually server. Try again in a moment.")
+                       "Can't reach ackshually. Try again in a moment.")
         let refused = #"{"type":"error","error":{"type":"invalid_request_error","message":"model not allowed"}}"#
         XCTAssertEqual(AnswerFailure(ClaudeAPIError(status: 400, body: refused), route: .server).message,
                        "Something went wrong (HTTP 400): model not allowed")

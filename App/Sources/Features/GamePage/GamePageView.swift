@@ -2,16 +2,16 @@ import SwiftUI
 import AckshuallyCore
 
 /// S13 · Game page, pushed from My Games (Back and the edge swipe return): Continue the ongoing session (or End it),
-/// New Session (the books as a checklist, managed on the same rows, then Start Session), Good Answers (the 👍 ones)
+/// New Session (the books as a checklist, managed on the same rows, then Let's Play), Good Answers (the 👍 ones)
 /// and Past Sessions. Swipe a book → Remove (undoable; the game's only book asks "Delete <game>?" first), long-press
-/// → Make Core / Make Add-on, Rename; ＋ Add Rulebooks under the list (S14). Start Session while a session is ongoing
+/// → Make Core / Make Add-on, Rename; ＋ Add Rulebooks under the list (S14). Let's Play while a session is ongoing
 /// asks first in an action sheet. The title menu renames the game; ⋯ exports it (S11).
 /// S13 · Game page, pushed from My Games (Back and the edge swipe return). While a session is ongoing, a hero on
 /// top: its books as a pile of covers, Continue and End. New Session: the books as a sideways row of covers (tap an
-/// add-on to tick it; long-press → Make Core / Make Add-on, Rename…, Remove), ＋ Add (S14), then Start Session. Then
+/// add-on to tick it; long-press → Make Core / Make Add-on, Rename…, Remove), ＋ Add (S14), then Let's Play. Then
 /// Good Answers (the 👍 ones) and Past Sessions (each with its language's flag, #102). A game with books in several
 /// languages asks for the language above the books; a cover's menu sets its language. Removing a book is undoable; the game's only book asks "Delete
-/// <game>?" first. Start Session while a session is ongoing asks first in an action sheet. The title menu renames the
+/// <game>?" first. Let's Play while a session is ongoing asks first in an action sheet. The title menu renames the
 /// game; the share button exports it (S11).
 struct GamePageView: View {
     var content: GamePageContent
@@ -70,7 +70,7 @@ struct GamePageView: View {
             Button("Delete Game", role: .destructive, action: actions.deleteGame)
                 .accessibilityIdentifier("confirmDeleteGame")
         } message: {
-            Text("It's this game's only rulebook. The game, its PDF and its sessions are removed from this device.")
+            Text("It's this game's only rulebook: the game and its sessions go too.")
         }
         .alert(renameTitle, item: $renaming) { target in
             TextField("Name", text: $newName)
@@ -99,7 +99,7 @@ struct GamePageView: View {
         if !content.goodAnswers.isEmpty {
             VStack(alignment: .leading, spacing: theme.spacing.m) {
                 PageHeading("Good Answers").padding(.horizontal, theme.spacing.sheetMargin)
-                GroupedSection(footer: "Answers you gave a thumbs up, from every session.") {
+                GroupedSection(footer: "Your thumbs-ups, for when the argument comes back.") {
                     ForEach(content.goodAnswers) { a in
                         AnswerRow(verdict: a.verdict, question: a.question, detail: a.day) { actions.openAnswer(a) }
                             .accessibilityIdentifier("goodAnswer-\(a.turnID)")
@@ -129,9 +129,9 @@ struct GamePageView: View {
     private var startConfirmation: (title: String, message: String)? {
         guard content.startEndsOngoing else { return nil }
         let n = content.ongoing?.questionCount ?? 0
-        return (String(localized: "End the Ongoing Session?", comment: "Game page: Start Session while one is ongoing"),
-                n == 0 ? String(localized: "A game has one session at a time. The new one starts with the books ticked.", comment: "Game page dialog")
-                    : String(localized: "Its \(n) questions move to Past Sessions.", comment: "Game page dialog: the ongoing session's number of questions"))
+        return (String(localized: "Start a New Session?", comment: "Game page: Let's Play while one is ongoing"),
+                n == 0 ? String(localized: "It replaces the current one, with the books you ticked.", comment: "Game page dialog")
+                    : String(localized: "The current one ends. Its \(n) questions stay in Past Sessions.", comment: "Game page dialog: the ongoing session's number of questions"))
     }
 
     /// A cover's long-press menu: Make Core / Make Add-on, Rename…, and Remove (a book goes at once, undoable; the
