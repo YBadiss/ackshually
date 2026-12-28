@@ -29,9 +29,15 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
           <main class="empty">
             <img src={logo.href} alt="" width="150" height="150" />
             <h1>{t('No Games Yet')}</h1>
-            <p>{t('Add the PDF of a game’s rules, then ask. On a computer, you can also drop it on this page.')}</p>
-            <button type="button" class="button" data-add-books>
-              {t('Choose a PDF')}
+            <p>{t('Add some, then ask all your questions about their most obscure rules!')}</p>
+            {/* A button on a phone, a place to drop files with a mouse (app.css): dropping works on the whole page. */}
+            <button type="button" class="button first-books" data-add-books>
+              <span class="touch">{t('Choose a PDF')}</span>
+              <span class="mouse">
+                <Icon name="plus" />
+                <strong>{t('Drop your rulebooks here')}</strong>
+                <small>{t('PDFs, or click to choose them')}</small>
+              </span>
             </button>
           </main>
         ) : (

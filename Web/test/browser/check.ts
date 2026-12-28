@@ -170,8 +170,11 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       if (s.touch) await chrome.eval(`(() => { const f = document.querySelector('#code'); for (let i = 0; i < 2; i++) { f.value = '${code}'; f.dispatchEvent(new Event('input', { bubbles: true })) } })()`)
       else await fill(chrome, '#code', code)
       await chrome.until(`location.pathname === '/'`)
-      await shot(chrome, `home-${s.name}`)
       await says(chrome, 'No Games Yet')
+      await sleep(200)
+      await shot(chrome, `home-${s.name}`)
+      const label = await chrome.eval<string>(`document.querySelector('.first-books').innerText`)
+      assert.match(label, s.touch ? /^Choose a PDF$/ : /^Drop your rulebooks here/)
     },
   },
   join: {
