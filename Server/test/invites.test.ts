@@ -29,7 +29,11 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
   const list = async (token: string) => (await s.call('GET', '/v1/invite-links', undefined, token)).body
   const make = (token: string) => s.call('POST', '/v1/invite-links', undefined, token)
   /** A new link of this person, as the token in it. */
-  const link = async (token: string): Promise<string> => /^https:\/\/example\.com\/join\/([\w-]{24})$/.exec((await make(token)).body.links[0].url)![1]!
+  const link = async (token: string): Promise<string> => {
+    const { made, links } = (await make(token)).body
+    // By its id: links made at the same moment are in no order.
+    return /^https:\/\/example\.com\/join\/([\w-]{24})$/.exec(links.find((l: { id: string }) => l.id === made).url)![1]!
+  }
   const ask = async (email: string, invite: string) => {
     const n = s.emails.length
     const r = await s.call('POST', '/v1/auth/email', { email, invite })
