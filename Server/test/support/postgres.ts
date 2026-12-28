@@ -51,7 +51,7 @@ export async function testPostgres(): Promise<TestPostgres | null> {
     base = `postgres://postgres@127.0.0.1:${port}/postgres`
     stop = () => {
       execFileSync(`${dir}pg_ctl`, ['-D', data, '-m', 'immediate', 'stop'], { stdio: 'ignore', env })
-      rmSync(data, { recursive: true, force: true })
+      rmSync(data, { recursive: true, force: true, maxRetries: 5 })
     }
   }
   let n = 0
