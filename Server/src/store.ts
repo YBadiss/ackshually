@@ -105,7 +105,7 @@ export class RateLimiter {
   }
 
   /** Seconds to wait if the client is over the limit, else 0 (and the request is counted). */
-  take(client: string): number {
+  take(client: string, limit = this.perWindow): number {
     const t = this.now()
     const w = this.windows.get(client)
     if (!w || t - w.start >= this.windowMs) {
@@ -114,7 +114,7 @@ export class RateLimiter {
       this.windows.set(client, { start: t, count: 1 })
       return 0
     }
-    if (w.count >= this.perWindow) return Math.ceil((w.start + this.windowMs - t) / 1000)
+    if (w.count >= limit) return Math.ceil((w.start + this.windowMs - t) / 1000)
     w.count += 1
     return 0
   }

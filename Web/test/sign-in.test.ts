@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
-import { OWNER, postgres, startApi, startWeb } from './support/api.ts'
+import { ADMIN, OWNER, postgres, startApi, startWeb } from './support/api.ts'
 import { Visitor } from './support/visitor.ts'
 
 type Api = Awaited<ReturnType<typeof startApi>>
@@ -145,6 +145,24 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     const app = await api.call('POST', '/v1/auth/app', { pass, platform: 'ios' })
     assert.equal(app.body.account.email, 'phone@example.com')
     assert.equal((await v.go('/open-app', undefined, { 'sec-fetch-site': 'cross-site' })).to, '/welcome')
+  })
+
+  it('lets a group in with an admin’s link; nobody else is offered one', async () => {
+    assert.doesNotMatch((await (await inviter()).go('/settings')).html, /Invite a Group/)
+    const owner = await signIn(ADMIN)
+    const { to } = await owner.go('/settings/invites', { seats: '2' })
+    const link = /data-url="https:\/\/example\.com(\/join\/[^"]+)"/.exec((await owner.go(to!.replace(/#.*/, ''))).html)![1]!
+    const join = async (email: string) => {
+      const v = visitor()
+      const n = api.emails.length
+      await v.go(link, { email })
+      assert.equal((await v.go('/sign-in/code', { code: await code(email, n) })).to, '/')
+    }
+    await join('group1@example.com')
+    assert.match((await owner.go('/settings')).html, /Group link<\/strong><small>1 of 2 joined, until/)
+    await join('group2@example.com')
+    assert.match((await owner.go('/settings')).html, /All 2 at the table/)
+    assert.equal((await visitor().go(link)).status, 404)
   })
 
   it('cancels a link, and says so to whoever has it', async () => {

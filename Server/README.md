@@ -149,7 +149,7 @@ emails, no password. Someone new joins with an invitation link
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
 | `GET`, `DELETE /v1/account` | the account, and where to get the iPhone app (`install`, `APP_INSTALL_URL`); deleting erases it, its library and its claims on books |
 | `POST /v1/account/app-pass` | `{pass}` for `/v1/auth/app` |
-| `GET`, `POST /v1/invite-links`, `DELETE /v1/invite-links/<id>` | the caller's links (`{id, url, created, expires, joined, email}`) and how many are left (`INVITES_PER_PERSON`, 5; no limit for admins); one more (`made` is its id); cancel one nobody used. `invites_closed` without `SITE_URL` |
+| `GET`, `POST /v1/invite-links`, `DELETE /v1/invite-links/<id>` | the caller's links (`{id, url, created, expires, joined, seats, taken, email}`) and how many are left (`INVITES_PER_PERSON`, 5; no limit for admins); one more (`made` is its id; `{seats}`, up to 50 people, for an admin); cancel one that isn't used up. `invites_closed` without `SITE_URL` |
 | `GET`, `POST /v1/admin/users`, `PATCH /v1/admin/users/<id>` | list, invite `{email, name?, language?}`, change `{email?, name?, disabled?}`. A new email or `disabled` signs the person out |
 
 `ADMIN_EMAILS` always have an account and are admins. Emails go through Resend ([`src/email.ts`](src/email.ts)); a failure is

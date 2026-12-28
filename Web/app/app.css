@@ -194,6 +194,9 @@ dialog p + .button { margin-bottom: 10px }
 .invites li { display: flex; align-items: center; padding-right: 5px }
 .invites li.made { box-shadow: inset 3px 0 var(--tint) }
 .invites li > div { flex: 1; min-width: 0; display: grid; padding: 11px 0 11px 15px; overflow-wrap: anywhere }
+.invite-group { display: flex; align-items: center; gap: 8px; margin-top: 8px }
+.invite-group .input { width: 72px; margin: 0; text-align: center }
+.invite-group label { margin: 0 }
 .invites button { display: block; width: auto; padding: 11px 10px; font-weight: 500 }
 .settings .button + .hint, .settings form + .hint { margin-top: 10px }
 .me { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--field-fill); color: var(--label); font-weight: 600 }

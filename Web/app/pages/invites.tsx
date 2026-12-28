@@ -13,6 +13,15 @@ export function InvitePeople(handle: Handle<{ clock: Clock; invites: InviteLinks
     const t = words(clock.language)
     const day = (d: string) => new Intl.DateTimeFormat(clock.language === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: clock.timeZone }).format(new Date(d))
     const { links, left } = invites
+    const name = (l: InviteLinks['links'][number]) => {
+      if (l.id === made) return t('Your new link')
+      if (l.seats > 1) return t('Group link')
+      return l.joined ? (l.email ?? t('Deleted account')) : t('Link from %@', day(l.created))
+    }
+    const state = (l: InviteLinks['links'][number]) => {
+      if (l.joined) return l.seats > 1 ? t('All %@ at the table', l.seats) : t('At the table')
+      return l.seats > 1 ? t('%@ of %@ joined, until %@', l.taken, l.seats, day(l.expires)) : t('For one person, until %@', day(l.expires))
+    }
     return (
       <>
         <h2 id="invite">{t('Invite People')}</h2>
@@ -21,8 +30,8 @@ export function InvitePeople(handle: Handle<{ clock: Clock; invites: InviteLinks
             {links.map((l) => (
               <li key={l.id} class={l.id === made ? 'made' : undefined}>
                 <div>
-                  <strong>{l.joined ? (l.email ?? t('Deleted account')) : l.id === made ? t('Your new link') : t('Link from %@', day(l.created))}</strong>
-                  <small>{l.joined ? t('At the table') : t('For one person, until %@', day(l.expires))}</small>
+                  <strong>{name(l)}</strong>
+                  <small>{state(l)}</small>
                 </div>
                 {!l.joined && (
                   <>
@@ -43,9 +52,19 @@ export function InvitePeople(handle: Handle<{ clock: Clock; invites: InviteLinks
             <button class="button quiet">{t('Invite a Player')}</button>
           </form>
         )}
-        <p class="hint">
-          {t('One link, one friend. Choose wisely.')} {left !== null && (left === 1 ? t('1 invitation left.') : t('%@ invitations left.', left))}
-        </p>
+        {/* No limit: an admin. */}
+        {left === null && (
+          <form method="post" action={routes.makeInvite.href()} class="invite-group" data-rmx-document>
+            <button class="button quiet">{t('Invite a Group')}</button>
+            <input id="seats" class="input" type="number" inputMode="numeric" name="seats" value="10" min="2" max="50" required />
+            <label for="seats">{t('people')}</label>
+          </form>
+        )}
+        {left !== null && (
+          <p class="hint">
+            {t('One link, one friend. Choose wisely.')} {left === 1 ? t('1 invitation left.') : t('%@ invitations left.', left)}
+          </p>
+        )}
       </>
     )
   }

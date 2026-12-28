@@ -18,10 +18,10 @@ import { RateLimiter } from './store.ts'
 //   GET    /v1/account             → {id, email, name, created, install, admin}: `install` is where to get the iPhone app
 //   DELETE /v1/account             erases the account and its library → {}
 //   POST   /v1/account/app-pass    → {pass}: signs the app in once, in the next minutes
-//   GET    /v1/invite-links        → {links: [{id, url, created, expires, joined, email}], left}; `left` is null for an
-//                                  admin (no limit)
-//   POST   /v1/invite-links        → the same, plus `made`, the new one's id
-//   DELETE /v1/invite-links/<id>   cancels one nobody used → the list
+//   GET    /v1/invite-links        → {links: [{id, url, created, expires, joined, seats, taken, email}], left}; `left`
+//                                  is null for an admin (no limit)
+//   POST   /v1/invite-links        {seats?} → the same, plus `made`, the new one's id. An admin's can have several seats
+//   DELETE /v1/invite-links/<id>   cancels one that isn't used up → the list
 //   GET    /v1/admin/users         → {users}
 //   POST   /v1/admin/users         {email, name?, language?} → {users}: invites someone, by email
 //   PATCH  /v1/admin/users/<id>    {email?, name?, disabled?} → {users}
@@ -32,6 +32,9 @@ const CODES_PER_HOUR = 5
 const HOUR = 3_600_000
 /** Codes one invitation link can send, whatever the emails: it isn't a way to write to strangers. */
 const CODES_PER_INVITE = 10
+/** A group's link: enough for everyone on the same evening, a second try included. */
+const CODES_PER_SEAT = 3
+export const MAX_SEATS = 50
 
 type Json = Record<string, unknown>
 type Log = (fields: Json) => void
@@ -122,10 +125,10 @@ export class AccountRoutes<Session extends object> {
     return undefined
   }
 
-  private async openInvite(v: unknown): Promise<string> {
-    const id = await this.d.accounts.openInvite(token(v, 'invite'))
-    if (!id) throw inviteGone()
-    return id
+  private async openInvite(v: unknown): Promise<{ id: string; seats: number }> {
+    const invite = await this.d.accounts.openInvite(token(v, 'invite'))
+    if (!invite) throw inviteGone()
+    return invite
   }
 
   private async requestCode(body: Json): Promise<{ request: string }> {
@@ -134,10 +137,10 @@ export class AccountRoutes<Session extends object> {
     const mailer = this.mailer()
     const invite = body.invite === undefined ? undefined : await this.openInvite(body.invite)
     // Counted for every address, invited or not.
-    const wait = this.perEmail.take(email) || (invite ? this.perInvite.take(invite) : 0)
+    const wait = this.perEmail.take(email) || (invite ? this.perInvite.take(invite.id, Math.max(CODES_PER_INVITE, invite.seats * CODES_PER_SEAT)) : 0)
     if (wait > 0) throw new HttpError(429, 'rate_limit_error', 'Too many codes for this email, try again later', { code: 'too_many_codes', params: { minutes: Math.ceil(wait / 60) } })
     const account = await this.d.accounts.invited(email, this.d.review?.email === email)
-    const who = account ? { user: account.id, email } : invite ? { email, invite } : undefined
+    const who = account ? { user: account.id, email } : invite ? { email, invite: invite.id } : undefined
     const request = randomBytes(32).toString('base64url')
     if (who) {
       this.later('code', async () => {
@@ -201,7 +204,7 @@ export class AccountRoutes<Session extends object> {
   }
 
   /** `/v1/invite-links` and `/v1/invite-links/<id>`. */
-  async inviteLinks(method: string | undefined, path: string, userID: string): Promise<object | undefined> {
+  async inviteLinks(method: string | undefined, path: string, readJSON: () => Promise<Json>, userID: string): Promise<object | undefined> {
     const id = /^\/v1\/invite-links\/([0-9a-f-]{36})$/.exec(path)?.[1]
     if (id ? method !== 'DELETE' : path !== '/v1/invite-links' || (method !== 'GET' && method !== 'POST')) return undefined
     const { accounts, siteURL, review } = this.d
@@ -216,8 +219,11 @@ export class AccountRoutes<Session extends object> {
       if (!(await accounts.cancelInvite(userID, id))) throw inviteGone()
       this.d.log({ event: 'invite_cancelled', client })
     } else if (method === 'POST') {
-      made = await accounts.createInvite(userID, limit)
-      this.d.log({ event: 'invite_made', client })
+      const { seats = 1 } = await readJSON()
+      if (!Number.isInteger(seats) || (seats as number) < 1 || (seats as number) > MAX_SEATS) throw bad(`seats must be from 1 to ${MAX_SEATS}`)
+      if (seats !== 1 && !accounts.isAdmin(me)) throw new HttpError(403, 'permission_error', 'Only an admin can make a link for a group')
+      made = await accounts.createInvite(userID, limit, seats as number)
+      this.d.log({ event: 'invite_made', client, seats })
     }
     const links = await accounts.inviteLinks(userID)
     return {
