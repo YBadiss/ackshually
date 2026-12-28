@@ -187,7 +187,7 @@ final class LibrarySyncTests: XCTestCase {
         let real = LibraryServer(RulebookServer(baseURL: url, token: token))
         func sync(_ d: inout Device) async throws {
             var pages: [LibraryPage] = []
-            repeat { pages.append(try await real.changes(since: pages.last?.revision ?? d.sync.revision)) } while pages.last!.more
+            repeat { pages.append(try await real.changes(since: pages.last?.revision ?? d.sync.revision, games: d.content.games.count)) } while pages.last!.more
             d.content = d.sync.receive(pages, into: d.content)
             for c in d.sync.pending(d.content) {
                 let reply = try await real.send(c)

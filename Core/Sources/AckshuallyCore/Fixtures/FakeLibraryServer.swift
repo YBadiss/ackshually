@@ -11,6 +11,10 @@ public final class FakeLibraryServer: @unchecked Sendable {
     private var revision = 0
     public var refuses: (Item) -> Bool = { _ in false }
 
+    /// Given to an account without games the first time it's read (`starter.ts`); nil: a server that gives nothing.
+    public var starter: Item?
+    private var decided = false
+
     public init() {}
 
     public func apply(_ changes: LibraryChanges) throws -> LibraryChanges.Reply {
@@ -46,9 +50,11 @@ public final class FakeLibraryServer: @unchecked Sendable {
         revisions[id] = revision
     }
 
-    public func changes(since: Int) throws -> LibraryPage {
+    public func changes(since: Int, games: Int = 0) throws -> LibraryPage {
         lock.lock()
         defer { lock.unlock() }
+        if !decided, let starter, games == 0, !kinds.values.contains("games") { put(StarterGame.id, "games", starter) }
+        decided = true
         let new = revisions.filter { $0.value > since }.sorted { $0.value < $1.value }
         let page = new.prefix(100)
         var out: Item = ["games": [], "sessions": [], "turns": [], "more": new.count > page.count, "revision": page.last?.value ?? revision]

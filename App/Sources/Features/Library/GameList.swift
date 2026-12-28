@@ -13,6 +13,8 @@ struct GameList: View {
     var onRename: (LibraryEntry) -> Void = { _ in }
     /// Swipe (a full swipe too) or the context menu → Delete: the game goes at once, undoable (#72).
     var onDelete: (LibraryEntry) -> Void
+    /// Under Chess while it's the only game: "Add Your First Game" (nil: not shown).
+    var addFirstGame: AddFirstGameRow? = nil
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
@@ -25,6 +27,7 @@ struct GameList: View {
     var body: some View {
         List {
             gameRows
+            addFirstGame
         }
         .scrollContentBackground(.hidden)
         .accessibilityIdentifier("gameList")
@@ -50,7 +53,7 @@ struct GameList: View {
 
     private func row(_ game: LibraryEntry) -> some View {
         NavigationLink(value: GameRoute.game(id: game.id)) {
-            GameRow(title: game.title, books: game.bookCountText, lastOpened: game.lastOpened,
+            GameRow(title: game.title, books: game.bookCountText, lastOpened: game.isUntouchedStarter ? nil : game.lastOpened,
                     cover: game.coverBook.flatMap { covers[$0.fileName] })
                 .accessibilityElement(children: .combine)
         }

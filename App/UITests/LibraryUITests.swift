@@ -100,14 +100,14 @@ final class LibraryUITests: UITestCase {
         }
     }
 
-    /// Empty list → Try the Sample opens its game page → Let's Play → ask; back to the list (the game is in it);
+    /// A game's page → Let's Play → ask; back to the list (the game is in it);
     /// its row → Continue resumes the session with its answer.
-    func testTrySampleOpenGoBackAndResume() {
-        launch(["-emptyLibrary", "YES"])
+    func testOpenGoBackAndResume() {
+        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
         XCTAssertTrue(listBar.waitForExistence(timeout: 5), "the app opens on My Games")
-        XCTAssertTrue(app.buttons["trySample"].waitForExistence(timeout: 5))
-        app.buttons["trySample"].tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5), "the new game's page")
+        XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
+        sampleRow.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "the game's page")
         start.tap()
         XCTAssertTrue(pdf.waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Power plant rush"].exists)

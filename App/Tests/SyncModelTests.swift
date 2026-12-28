@@ -117,6 +117,31 @@ final class SyncModelTests: XCTestCase {
         XCTAssertTrue(new.storage.hasFile(file))
     }
 
+    /// The server gives Chess to an account without games, unless the phone signing in brings some.
+    func testANewAccountGetsChessUnlessThePhoneBringsGames() async throws {
+        let chess: FakeLibraryServer.Item = [
+            "id": StarterGame.id, "title": "Chess", "added": "2026-12-28T10:00:00.000Z", "lastOpened": "2026-12-28T10:00:00.000Z",
+            "deleted": false, "books": [["id": String(repeating: "c", count: 64), "title": "The Rules of Chess", "role": "core", "ticked": true, "language": "en"]],
+        ]
+        server.starter = chess
+        let new = Phone(server, books: books, signedIn: me)
+        new.start()
+        await until("Chess is there") { new.titles == ["Chess"] }
+        XCTAssertEqual(new.library.games.first?.isUntouchedStarter, true)
+        new.library.delete(new.library.games)
+        await until("deleted") { self.server.items[StarterGame.id]?["deleted"] as? Bool == true }
+        await new.sync.sync()
+        XCTAssertEqual(new.titles, [], "it doesn't come back")
+
+        let other = FakeLibraryServer()
+        other.starter = chess
+        let old = Phone(other, books: books, signedIn: me)
+        try old.add("Root")
+        old.start()
+        await until("saved") { old.sync.status == .saved && !other.items.isEmpty }
+        XCTAssertEqual(old.titles, ["Root"])
+    }
+
     func testGamesFromBeforeTheAccountJoinItAndReachANewPhone() async throws {
         let old = Phone(server, books: books, signedIn: me)
         let game = try old.add("Root")

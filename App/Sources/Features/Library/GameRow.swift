@@ -6,7 +6,8 @@ struct GameRow: View {
     var title: String
     /// "7 rulebooks"; nil for a game with one.
     var books: String? = nil
-    var lastOpened: Date
+    /// nil: a game that came with the account (Chess), not opened yet: "On the house".
+    var lastOpened: Date?
     var cover: UIImage?
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -33,7 +34,7 @@ struct GameRow: View {
                         .foregroundStyle(theme.colors.secondaryLabel)
                         .accessibilityIdentifier("gameBooks")
                 }
-                Text("Opened \(lastOpened, format: .relative(presentation: .named))")
+                (lastOpened.map { Text("Opened \($0, format: .relative(presentation: .named))") } ?? Text("On the house"))
                     .font(theme.font.gameDetail)
                     .foregroundStyle(theme.colors.secondaryLabel)
                     .accessibilityIdentifier("gameOpened")
@@ -46,6 +47,7 @@ struct GameRow: View {
 #Preview("States") {
     List {
         GameRow(title: "Power Plant Rush", lastOpened: .now.addingTimeInterval(-90), cover: LibraryFixtures.cover)
+        GameRow(title: "Chess", books: "2 rulebooks", lastOpened: nil, cover: nil)
         GameRow(title: "Azul", lastOpened: .now.addingTimeInterval(-86_400 * 2), cover: nil)
         GameRow(title: "Woodland Court", books: "7 rulebooks", lastOpened: .now.addingTimeInterval(-86_400 * 9), cover: nil)
         GameRow(title: "Root: The Law of Root, Learning to Play edition", lastOpened: .now.addingTimeInterval(-86_400 * 40), cover: nil)

@@ -125,11 +125,25 @@ final class LibraryLayoutTests: XCTestCase {
         }
     }
 
-    /// The empty state offers Search the Web under Add a Rulebook, with the sample, all on screen on a small phone.
+    /// A new account: Chess, "On the house", and "Add Your First Game" under it, until there is a game of their own.
+    func testANewAccountHasChessAndAPlaceForTheirOwn() async throws {
+        for typeSize in [DynamicTypeSize.large, .accessibility3] {
+            let h = await screen(LibraryFixtures.newAccount(), typeSize: typeSize)
+            let chess = try XCTUnwrap(h.frame("game-\(StarterGame.id)")), add = try XCTUnwrap(h.frame("addFirstGame"))
+            XCTAssertLessThan(chess.maxY, add.midY, "under Chess (\(typeSize))")
+            XCTAssertGreaterThanOrEqual(add.height, 44)
+            XCTAssertTrue(h.elements.contains { $0.label.contains("On the house") })
+            h.close()
+        }
+        let both = await screen(LibraryFixtures.model(games: [LibraryFixtures.chess, LibraryFixtures.games[1]]))
+        XCTAssertNil(both.frame("addFirstGame"), "gone with their first game")
+    }
+
+    /// The empty state offers Search the Web under Add a Rulebook, both on screen on a small phone.
     func testEmptyStateOffersSearchTheWeb() async throws {
         let library = LibraryFixtures.model(games: [])
         let h = await screen(library, size: CGSize(width: 375, height: 667))
-        for id in ["emptyAddRulebook", "emptySearchWeb", "trySample"] {
+        for id in ["emptyAddRulebook", "emptySearchWeb"] {
             let f = try XCTUnwrap(h.frame(id), id)
             XCTAssertTrue(h.window.bounds.contains(f), "\(id) \(f) on screen")
         }

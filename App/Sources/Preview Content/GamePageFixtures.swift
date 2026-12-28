@@ -89,6 +89,11 @@ enum GamePageFixtures {
     /// Never played: just the books and Let's Play.
     static let fresh = GamePageContent(gameTitle: "Power Plant Rush", core: [books[0]], addOns: Array(books.dropFirst()))
 
+    /// Chess as it comes with an account: its questions to tap, its rulebook in two languages.
+    static var chess: GamePageContent {
+        GamePageContent(LibraryFixtures.chess, sessions: SessionLog(gameID: StarterGame.id), preferred: ["en"])
+    }
+
     /// One book, played before.
     static let oneBook = GamePageContent(gameTitle: "Tile Garden", core: [
         .init(fileName: "tile-garden.pdf", title: "Tile Garden", role: .core, inPlay: true, isLastCore: true, isOnlyBook: true),

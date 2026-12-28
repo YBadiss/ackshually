@@ -72,9 +72,11 @@ public struct LibraryServer: Sendable {
 
     public init(_ server: RulebookServer) { self.server = server }
 
-    public func changes(since revision: Int) async throws -> LibraryPage {
+    /// `games`: how many games this device has. The first time an account is read, the server gives it Chess
+    /// (`StarterGame`) when neither has any.
+    public func changes(since revision: Int, games: Int) async throws -> LibraryPage {
         var req = server.request("v1/library/changes", method: "GET")
-        req.url = req.url?.appending(queryItems: [URLQueryItem(name: "since", value: String(revision))])
+        req.url = req.url?.appending(queryItems: [URLQueryItem(name: "since", value: String(revision)), URLQueryItem(name: "games", value: String(games))])
         return try SyncFields.decoder().decode(LibraryPage.self, from: try await send(req))
     }
 

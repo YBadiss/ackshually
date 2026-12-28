@@ -44,6 +44,9 @@ struct GamePageView: View {
                                 onContinue: actions.continueSession, onEnd: actions.endSession)
                 }
                 VStack(spacing: theme.spacing.xxl) {
+                    if !content.toTry.isEmpty {
+                        StarterQuestions(questions: content.toTry, isOpening: content.isOpening, onAsk: actions.ask)
+                    }
                     newSession
                     goodAnswers
                     pastSessions
@@ -192,6 +195,7 @@ struct GamePageView: View {
 #Preview("Two languages, small iPhone, dark", traits: .fixedLayout(width: 320, height: 568)) {
     GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh).themed().preferredColorScheme(.dark)
 }
+#Preview("Chess") { GamePageFixtures.page(GamePageFixtures.chess).themed() }
 #Preview("One book") { GamePageFixtures.page(GamePageFixtures.oneBook).themed() }
 #Preview("Opening") { GamePageFixtures.page(GamePageFixtures.opening).themed() }
 #Preview("AX5") { GamePageFixtures.page(GamePageFixtures.ongoing).themed().dynamicTypeSize(.accessibility5) }

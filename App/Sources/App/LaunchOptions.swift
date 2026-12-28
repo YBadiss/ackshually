@@ -7,7 +7,7 @@ import AckshuallyCore
 ///   -pdfPath /abs/file.pdf     open this PDF (simulator can read host paths)
 ///   -sample YES                open the generated sample rulebook
 ///   -emptyLibrary YES          start with no games (clears the index and the imported copies)
-///   -seedSample YES            add the sample to My Games, like "Try the Sample" (persisted)
+///   -seedSample YES            add the sample to My Games (persisted)
 ///   -seedSampleSet YES         the sample plus its made-up Solar Expansion as a ticked add-on (S13)
 ///   -demo YES                  scripted answers, no API calls (also when no key is set)
 ///   -demoAnswer /abs/a.json    scripted Answer JSON (spec §4 contract) for the demo provider

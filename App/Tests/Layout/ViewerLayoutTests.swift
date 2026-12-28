@@ -138,15 +138,15 @@ final class ViewerLayoutTests: XCTestCase {
         bare.close()
     }
 
-    /// My Games, empty: "No Games Yet" with Add a Rulebook and Try the Sample; ＋ and Settings in the toolbar.
-    func testEmptyLibraryOffersAddAndSample() async throws {
+    /// My Games, empty: "No Games Yet" with Add a Rulebook; ＋ and Settings in the toolbar.
+    func testEmptyLibraryOffersAdd() async throws {
         let h = HostedView(size: CGSize(width: 402, height: 874), safeArea: true) {
             LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController())
         }
         host = h
         await h.settle()
         XCTAssertTrue(h.elements.contains { $0.label == "No Games Yet" })
-        for id in ["emptyAddRulebook", "trySample", "addRulebook", "settings"] {
+        for id in ["emptyAddRulebook", "addRulebook", "settings"] {
             XCTAssertNotNil(h.frame(id), id)
         }
     }

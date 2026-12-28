@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// My Games with no games (first launch, or everything deleted): add a rulebook PDF, look for it on the web, or try
-/// the sample.
+/// My Games with no games (everything deleted, Chess too): add a rulebook PDF, or look for it on the web.
 struct EmptyLibraryView: View {
     var error: String?
     var onAdd: () -> Void
     var onSearchWeb: () -> Void
-    var onSample: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -28,19 +26,17 @@ struct EmptyLibraryView: View {
                 .accessibilityIdentifier("emptyAddRulebook")
             Button("Search the Web", systemImage: "safari", action: onSearchWeb)
                 .accessibilityIdentifier("emptySearchWeb")
-            Button("Try the Sample", action: onSample)
-                .accessibilityIdentifier("trySample")
         }
     }
 }
 
-#Preview { EmptyLibraryView(onAdd: {}, onSearchWeb: {}, onSample: {}).themed().themeBackground(\.groupedBackground) }
+#Preview { EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().themeBackground(\.groupedBackground) }
 #Preview("Error, AX5") {
-    EmptyLibraryView(error: "Couldn't open notes.txt as a PDF.", onAdd: {}, onSearchWeb: {}, onSample: {})
+    EmptyLibraryView(error: "Couldn't open notes.txt as a PDF.", onAdd: {}, onSearchWeb: {})
         .themed()
         .dynamicTypeSize(.accessibility5)
 }
-#Preview("Dark") { EmptyLibraryView(onAdd: {}, onSearchWeb: {}, onSample: {}).themed().preferredColorScheme(.dark) }
+#Preview("Dark") { EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().preferredColorScheme(.dark) }
 #Preview("French, iPhone SE", traits: .fixedLayout(width: 375, height: 667)) {
-    EmptyLibraryView(onAdd: {}, onSearchWeb: {}, onSample: {}).themed().previewInFrench()
+    EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().previewInFrench()
 }

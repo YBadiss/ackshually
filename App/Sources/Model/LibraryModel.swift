@@ -54,6 +54,8 @@ final class LibraryModel {
     private(set) var opening: String?
     /// A recorded answer to show once a session's viewer opens (a good answer tapped on the game page).
     @ObservationIgnored private var showOnOpen: UUID?
+    /// A question to ask once this game's session opens (one of Chess's, tapped on its page).
+    @ObservationIgnored private var askOnOpen: (gameID: String, question: String)?
 
     @ObservationIgnored private let storage: any LibraryStorage
     @ObservationIgnored private let providers: any AnswerProviderFactory
@@ -437,6 +439,7 @@ final class LibraryModel {
             restage(v, for: playing)
             v.session.isReadOnly = !session.isOngoing
             showPending(in: v, session: session)
+            askPending(in: v, session: session, gameID: gameID)
             markOpened(gameID)
             return true
         }
@@ -457,7 +460,10 @@ final class LibraryModel {
     private func openInBackground(_ game: LibraryEntry, session: GameSession) async {
         guard opening == nil else { return }
         opening = game.id
-        defer { opening = nil }
+        defer {
+            opening = nil
+            askOnOpen = nil
+        }
         guard await fetch(game.booksInPlay.map(\.fileName)) else {
             error = String(localized: "Couldn't download the rulebooks of \(game.title). Check your connection and try again.", comment: "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name")
             return
@@ -482,6 +488,13 @@ final class LibraryModel {
         v.session.onRecord = { [weak self] event in self?.sessions.record(event, gameID: gameID, session: id) }
         if showOnOpen == nil, let last = session.turns.last { v.show(last) }
         showPending(in: v, session: session)
+        askPending(in: v, session: session, gameID: gameID)
+    }
+
+    private func askPending(in v: ViewerModel, session: GameSession, gameID: String) {
+        guard let ask = askOnOpen, ask.gameID == gameID, session.isOngoing else { return }
+        askOnOpen = nil
+        v.session.ask(ask.question)
     }
 
     private func showPending(in v: ViewerModel, session: GameSession) {
@@ -545,6 +558,15 @@ final class LibraryModel {
         showOnOpen = turn
         open(gameID, id)
         if path.last != .session(gameID: gameID, id: id), opening == nil { showOnOpen = nil }
+    }
+
+    /// One of Chess's questions, tapped on its page: asked in the session under way, or a new one.
+    func ask(_ question: String, in gameID: String) {
+        guard opening == nil else { return }
+        askOnOpen = (gameID, question)
+        if let s = sessions.ongoing(gameID) { open(gameID, s.id) } else { startSession(gameID) }
+        // It can't be opened: nothing asks later.
+        if error != nil { askOnOpen = nil }
     }
 
     /// End Session (viewer ⋯, game page, a Playing row's swipe): the session moves to Past Sessions; a viewer
@@ -859,7 +881,7 @@ final class LibraryModel {
         navigationPath = [.game(id: id)]
     }
 
-    /// "Try the Sample": the bundled Power Plant Rush, as a game in the list.
+    /// The bundled Power Plant Rush, as a game just added (tests).
     func addSample() {
         do { addNewGame(try storage.sampleRulebook()) } catch { self.error = "\(error)" }
     }
