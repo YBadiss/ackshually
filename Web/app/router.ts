@@ -6,7 +6,8 @@ import { render } from 'remix/middleware/render'
 import { createRouter, type RouterContext } from 'remix/router'
 
 import { assets, loadScriptEntry } from './assets.ts'
-import controller, { codeController, letInController, signInController } from './controller.tsx'
+import controller, { codeController, signInController } from './controller.tsx'
+import { joinController } from './join.tsx'
 import { person } from './person.ts'
 import { routes } from './routes.ts'
 
@@ -45,4 +46,4 @@ declare module 'remix' {
 router.map(routes, controller)
 router.map(routes.signIn, signInController)
 router.map(routes.code, codeController)
-router.map(routes.letIn, letInController)
+router.map(routes.join, joinController)

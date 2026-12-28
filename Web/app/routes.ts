@@ -22,6 +22,8 @@ export const routes = route({
   addBooks: post('/books/add'),
   settings: get('/settings'),
   setLook: post('/settings/look'),
+  makeInvite: post('/settings/invites'),
+  cancelInvite: post('/settings/invites/:id/cancel'),
   deleteAccount: post('/settings/delete-account'),
   picture: get('/books/:book/pages/:page'),
   pdf: get('/books/:book/pdf'),
@@ -29,7 +31,9 @@ export const routes = route({
   signIn: form('/sign-in'),
   code: form('/sign-in/code'),
   newCode: post('/sign-in/new-code'),
-  askIn: post('/sign-in/ask'),
   signOut: post('/sign-out'),
-  letIn: form('/let-in/:token'),
+  /** An invitation link. */
+  join: form('/join/:token'),
+  /** After joining on an iPhone: get the app. */
+  welcome: get('/welcome'),
 })

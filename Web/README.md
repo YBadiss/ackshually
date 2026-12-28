@@ -17,6 +17,7 @@ Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a mode
 | | |
 |---|---|
 | `app/routes.ts`, `app/controller.tsx` | every address, and what it does |
+| `app/join.tsx`, `app/code.ts`, `app/invites.ts` | an invitation link and what follows; the code by email; making links in Settings |
 | `app/person.ts` | staying signed in: the cookie, and the server's one-hour sessions |
 | `app/api.ts` | calls to the server |
 | `app/library.ts`, `app/my-library.ts` | games, sessions and answers: the iPhone app's rules, and a copy in memory kept up to date |

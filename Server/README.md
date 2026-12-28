@@ -136,21 +136,23 @@ now ([`src/postgresFiles.ts`](src/postgresFiles.ts)). To move to Spaces/S3: writ
 [`test/support/file-store.ts`](test/support/file-store.ts) on it, copy every key over, and change one line in `server.ts`.
 
 **Signing in** ([`src/account-routes.ts`](src/account-routes.ts), [`src/accounts.ts`](src/accounts.ts)): only invited
-emails, no password.
+emails, no password. Someone new joins with an invitation link
+([decision](../docs/decisions/2026-12-28-invitation-links.md)): the code comes first, the account when it's typed.
 
 | Route | |
 |---|---|
-| `POST /v1/auth/email` | `{email, language?}` → `{request}`. The answer is the same when the email isn't invited. 5 an hour per email (`too_many_codes`) |
-| `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. A code works once, for 10 minutes, with its own `request`, and 5 wrong tries end it (`wrong_code`) |
+| `POST /v1/auth/invite` | `{invite}` → `{}`: the token of an invitation link still works, or `invite_gone`. Looking uses nothing up |
+| `POST /v1/auth/email` | `{email, language?, invite?}` → `{request}`. The answer is the same when the email has no account. With `invite`, any email gets a code, 10 a day per link. 5 an hour per email (`too_many_codes`) |
+| `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. A code works once, for 10 minutes, with its own `request`, and 5 wrong tries end it (`wrong_code`). With an invite, this makes the account and uses the link up, unless the email already had one |
+| `POST /v1/auth/app` | `{pass, platform}` → the same as `verify`: the app, opened from the website. `pass_gone` when it was used or is older than 5 minutes |
 | `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
-| `POST /v1/auth/access` | `{email, language?}` → `{}`: someone without an invitation asks for one. The answer is the same for everyone. Each of `ADMIN_EMAILS` gets an email with a link to `SITE_URL/let-in/<token>`: once a week per person, 20 a day in all |
-| `POST /v1/auth/access/answer` | `{token, approve?}` → `{email}`: what that page calls. With `approve`, the person is invited and gets the usual email; the link then stops working (`access_gone`). It lasts 30 days |
-| `GET`, `DELETE /v1/account` | the account; deleting erases it, its library and its claims on books |
-| `GET`, `POST /v1/invites` | who the caller invited and how many invites are left; `{email, language?}` invites someone (`INVITES_PER_PERSON`, 5; no limit for admins). `invites_closed` without `APP_INSTALL_URL` |
+| `GET`, `DELETE /v1/account` | the account, and where to get the iPhone app (`install`, `APP_INSTALL_URL`); deleting erases it, its library and its claims on books |
+| `POST /v1/account/app-pass` | `{pass}` for `/v1/auth/app` |
+| `GET`, `POST /v1/invite-links`, `DELETE /v1/invite-links/<id>` | the caller's links (`{id, url, created, expires, joined, email}`) and how many are left (`INVITES_PER_PERSON`, 5; no limit for admins); one more (`made` is its id); cancel one nobody used. `invites_closed` without `SITE_URL` |
 | `GET`, `POST /v1/admin/users`, `PATCH /v1/admin/users/<id>` | list, invite `{email, name?, language?}`, change `{email?, name?, disabled?}`. A new email or `disabled` signs the person out |
 
-`ADMIN_EMAILS` are always invited and are admins. Emails go through Resend ([`src/email.ts`](src/email.ts)); a failure is
+`ADMIN_EMAILS` always have an account and are admins. Emails go through Resend ([`src/email.ts`](src/email.ts)); a failure is
 logged (`email_failed`) without the address, and can't be shown to the person without telling who is invited.
 `REVIEW_EMAIL` signs in with `REVIEW_CODE`, always the same, for Apple's reviewers.
 

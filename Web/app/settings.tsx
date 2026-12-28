@@ -1,6 +1,7 @@
 import { redirect } from 'remix/response/redirect'
 
-import { clockOf, type Ctx, emailOf, person } from './context.ts'
+import { accountOf, clockOf, type Ctx, person } from './context.ts'
+import { inviteLinks } from './invites.ts'
 import { lookCookie } from './look.ts'
 import { SettingsPage } from './pages/settings.tsx'
 import { clearSignedIn } from './person.ts'
@@ -9,8 +10,10 @@ import { routes } from './routes.ts'
 const secure = (c: Ctx): boolean => c.url.protocol === 'https:'
 
 export async function settings(c: Ctx): Promise<Response> {
-  const email = await emailOf(person(c))
-  return c.render(<SettingsPage language={clockOf(c).language} email={email} />, { headers: { 'cache-control': 'no-store' } })
+  const p = person(c)
+  const [account, invites] = await Promise.all([accountOf(p), inviteLinks(p)])
+  const phone = /iPhone|iPad|iPod|Android/.test(c.headers.get('user-agent') ?? '')
+  return c.render(<SettingsPage clock={clockOf(c)} account={account} invites={invites} made={c.url.searchParams.get('made') ?? undefined} phone={phone} />, { headers: { 'cache-control': 'no-store' } })
 }
 
 export function setLook(c: Ctx): Response {

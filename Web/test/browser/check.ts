@@ -174,25 +174,28 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await says(chrome, 'No Games Yet')
     },
   },
-  askIn: {
-    screens: ['iphone'],
-    async run(chrome, s) {
-      const who = `ann-${Date.now()}@example.com`
-      await chrome.tab(s, web.base)
+  join: {
+    screens: ['iphone', 'small', 'desktop'],
+    async run(c, s) {
+      const who = `ann-${s.name}@example.com`
+      const { made, links } = (await api.call('POST', '/v1/invite-links', undefined, token)).body
+      const { url } = links.find((l: { id: string }) => l.id === made)
+      await c.tab(s, web.base + new URL(url).pathname)
+      await says(c, 'You’re invited!')
+      await fits(c, 'The invitation')
+      await shot(c, `join-${s.name}`)
       const n = api.emails.length
-      await fill(chrome, '#email', who)
-      await click(chrome, '.button')
-      await chrome.until(`document.querySelector('.ask-in')`)
-      await click(chrome, '.ask-in button')
-      await chrome.until(`location.search === '?asked'`)
-      await shot(chrome, 'asked')
-      const path = /example\.com(\/let-in\/\S+)/.exec((await api.email(OWNER, n)).text)![1]
-      await chrome.go(web.base + path)
-      await shot(chrome, 'let-in')
-      await click(chrome, '.button')
-      await chrome.until(`document.body.innerText.includes('is invited')`)
-      await api.email(who, n)
-      await shot(chrome, 'let-in-done')
+      await fill(c, '#email', who)
+      await click(c, '.button')
+      await c.until(`document.querySelector('#code')`)
+      const code = /\d{6}/.exec((await api.email(who, n)).subject)![0]
+      await sleep(300)
+      await fill(c, '#code', code)
+      await c.until(`['/', '/welcome'].includes(location.pathname)`)
+      await c.go(`${web.base}/welcome`)
+      await says(c, who)
+      await fits(c, 'Get the app')
+      await shot(c, `welcome-${s.name}`)
     },
   },
   games: {
@@ -281,6 +284,16 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await fits(c, 'Settings')
       await shot(c, `settings-${s.name}`)
       await barStays(c, `settings-scrolled-${s.name}`)
+      await click(c, '[action="/settings/invites"] button')
+      await c.until(`document.querySelector('.invites .made')`)
+      await fits(c, 'Settings with a link')
+      await shot(c, `settings-invite-${s.name}`)
+      const url = await c.eval<string>(`document.querySelector('.made [data-url]').dataset.url`)
+      await c.eval(`(() => { window.__sent = []; navigator.share = async (d) => void __sent.push(d.url); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => void __sent.push(t) } }) })()`)
+      await c.until(`(document.querySelector('.made [data-url]').click(), __sent.length > 0)`)
+      assert.equal(await c.eval(`__sent[0]`), url)
+      await click(c, '.made form button')
+      await c.until(`!document.querySelector('.invites .made')`)
       const canvas = () => c.eval<string>(`getComputedStyle(document.body).backgroundColor`)
       const dark = await canvas()
       await click(c, '[name=look][value=light]')
@@ -696,7 +709,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
 
 const wanted = process.argv.slice(2)
 const jobs = Object.entries(checks).flatMap(([name, { screens, run }]) =>
-  wanted.length && !wanted.includes(name) ? [] : screens.map((screen) => ({ name: `${name} ${screen}`, screen: SCREENS[screen]!, run, out: name === 'signIn' || name === 'askIn' })),
+  wanted.length && !wanted.includes(name) ? [] : screens.map((screen) => ({ name: `${name} ${screen}`, screen: SCREENS[screen]!, run, out: name === 'signIn' || name === 'join' })),
 )
 let failed = 0
 

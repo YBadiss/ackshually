@@ -1,14 +1,20 @@
 import type { Handle } from 'remix/component'
 
+import type { Account } from '../context.ts'
+import type { InviteLinks } from '../invites.ts'
+import type { Clock } from '../library.ts'
 import { chosenLook } from '../look.ts'
-import { type Language, words } from '../public/words.ts'
+import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
+import { InvitePeople } from './invites.tsx'
 import { Bar, Dialog } from './parts.tsx'
 
-export function SettingsPage(handle: Handle<{ language: Language; email: string }>) {
+export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; invites?: InviteLinks; made?: string; phone: boolean }>) {
   return () => {
-    const { language, email } = handle.props
+    const { clock, account, invites, made, phone } = handle.props
+    const { language } = clock
+    const { email, install } = account
     const t = words(language)
     const look = chosenLook() ?? 'system'
     return (
@@ -24,6 +30,7 @@ export function SettingsPage(handle: Handle<{ language: Language; email: string 
               </button>
             ))}
           </form>
+          {invites && <InvitePeople clock={clock} invites={invites} made={made} phone={phone} />}
           <h2>{t('Account')}</h2>
           <ul class="rows">
             <li class="who">
@@ -41,6 +48,11 @@ export function SettingsPage(handle: Handle<{ language: Language; email: string 
               </button>
             </li>
           </ul>
+          {install && (
+            <p class="hint">
+              <a href={install}>{t('Get the iPhone app')}</a>
+            </p>
+          )}
           <p class="hint">
             <a href="/privacy">{t('Privacy policy')}</a>
           </p>

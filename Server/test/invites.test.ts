@@ -25,49 +25,125 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
   beforeEach(() => start({ INVITES_PER_PERSON: '2', REVIEW_EMAIL: REVIEW, REVIEW_CODE: '424242', EMAIL_FROM: 'A <hello@example.com>', RESEND_API_KEY: 'r', RESEND_WEBHOOK_SECRET: SECRET }))
   afterEach(() => s.stop())
   after(() => db!.stop())
-  const invite = (token: string, email: string, language = 'en') => s.call('POST', '/v1/invites', { email, language }, token)
+  const DAY = 86_400_000
+  const list = async (token: string) => (await s.call('GET', '/v1/invite-links', undefined, token)).body
+  const make = (token: string) => s.call('POST', '/v1/invite-links', undefined, token)
+  /** A new link of this person, as the token in it. */
+  const link = async (token: string): Promise<string> => /^https:\/\/example\.com\/join\/([\w-]{24})$/.exec((await make(token)).body.links[0].url)![1]!
+  const ask = async (email: string, invite: string) => {
+    const n = s.emails.length
+    const r = await s.call('POST', '/v1/auth/email', { email, invite })
+    assert.equal(r.status, 200)
+    return { request: r.body.request, code: /\d{6}/.exec((await s.email(email, n)).subject)![0], platform: 'web' }
+  }
+  const verify = (body: object) => s.call('POST', '/v1/auth/email/verify', body)
+  const opens = async (invite: string) => (await s.call('POST', '/v1/auth/invite', { invite })).status
 
-  it('lets someone invite a few people, who can sign in', async () => {
+  it('makes an account with a link, once, and says who joined', async () => {
     const friend = await s.join(FRIEND)
-    assert.deepEqual((await s.call('GET', '/v1/invites', undefined, friend.token)).body, { invites: [], left: 2 })
-    const r = await invite(friend.token, ' Ann@Example.com', 'fr')
-    assert.deepEqual(r.body, { invites: [{ email: 'ann@example.com', joined: false }], left: 1 })
-    assert.match((await s.email('ann@example.com')).text, /^friend@example\.com vous invite[^]*example\.com\/app/)
+    assert.deepEqual(await list(friend.token), { links: [], left: 2 })
+    const made = (await make(friend.token)).body
+    assert.equal(made.left, 1)
+    assert.equal(made.made, made.links[0].id)
+    assert.deepEqual([made.links[0].joined, made.links[0].email], [false, null])
+    const invite = made.links[0].url.split('/').at(-1)
+    for (let i = 0; i < 3; i++) assert.equal(await opens(invite), 200, 'looking uses nothing up')
+    const { body: ann } = await verify(await ask('ann@example.com', invite))
+    assert.equal((await s.call('GET', '/v1/account', undefined, ann.token)).body.email, 'ann@example.com')
+    const [used] = (await list(friend.token)).links
+    assert.deepEqual([used.joined, used.email], [true, 'ann@example.com'])
+    assert.equal(await opens(invite), 404)
+    assert.equal((await s.call('POST', '/v1/auth/email', { email: 'bob@example.com', invite })).body.error.code, 'invite_gone')
     await s.signIn('ann@example.com')
-    assert.equal((await invite(friend.token, 'bob@example.com')).body.left, 0)
-    const list = (await s.call('GET', '/v1/invites', undefined, friend.token)).body.invites
-    assert.deepEqual(new Map(list.map((i: any) => [i.email, i.joined])), new Map([['ann@example.com', true], ['bob@example.com', false]]))
-    assert.equal((await invite(friend.token, 'carl@example.com')).body.error.code, 'no_invites_left')
+    assert.equal((await s.call('DELETE', `/v1/invite-links/${used.id}`, undefined, friend.token)).status, 404, 'too late to cancel')
+    await s.call('DELETE', '/v1/account', undefined, ann.token)
+    const after = await list(friend.token)
+    assert.deepEqual([after.links[0].joined, after.links[0].email, after.left], [true, null, 1])
   })
 
-  it("sends an invite again without using another, and doesn't touch someone else's", async () => {
+  it("isn't used up by someone who has an account, nor by a code never typed", async () => {
     const friend = await s.join(FRIEND)
-    await invite(friend.token, 'ann@example.com')
-    await s.email('ann@example.com')
-    const sent = s.emails.length
-    assert.equal((await invite(friend.token, 'ann@example.com')).body.left, 1)
-    await s.email('ann@example.com', sent)
-    assert.equal((await invite(friend.token, OWNER)).body.error.code, 'email_taken')
-    assert.equal((await invite(friend.token, 'nope')).body.error.code, 'invalid_email')
+    const invite = await link(friend.token)
+    assert.equal((await verify(await ask(FRIEND, invite))).body.account.email, FRIEND)
+    await ask('ann@example.com', invite)
+    assert.equal(await opens(invite), 200)
+    assert.equal((await list(friend.token)).links[0].joined, false)
   })
 
-  it('never goes over the limit when asked twice at once', async () => {
+  it('lets one person in, even when two type their codes at once', async () => {
     const friend = await s.join(FRIEND)
-    const r = await Promise.all(['a', 'b', 'c', 'd'].map((n) => invite(friend.token, `${n}@example.com`)))
-    assert.equal(r.filter((x) => x.status === 200).length, 2)
+    const invite = await link(friend.token)
+    const codes = [await ask('ann@example.com', invite), await ask('bob@example.com', invite)]
+    const r = await Promise.all(codes.map(verify))
+    assert.deepEqual(r.map((x) => x.status).sort(), [200, 404])
+    assert.equal(r.find((x) => x.status === 404)!.body.error.code, 'invite_gone')
+    const n = s.emails.length
+    for (const email of ['ann@example.com', 'bob@example.com']) await s.call('POST', '/v1/auth/email', { email })
+    await new Promise((f) => setTimeout(f, 200))
+    assert.equal(s.emails.length, n + 1, 'the other one has no account')
   })
 
-  it('has no limit for an admin, but one a day on tries for everyone', async () => {
+  it('stops after 30 days, when cancelled, and when the person who made it is shut out', async () => {
+    const friend = await s.join(FRIEND)
+    const cancelled = (await make(friend.token)).body
+    const pending = await ask('ann@example.com', cancelled.links[0].url.split('/').at(-1))
+    const other = await s.signIn(OWNER)
+    const path = `/v1/invite-links/${cancelled.made}`
+    assert.equal((await s.call('DELETE', path, undefined, other.token)).status, 404, 'only its maker')
+    assert.deepEqual((await s.call('DELETE', path, undefined, friend.token)).body, { links: [], left: 2 })
+    assert.equal((await verify(pending)).status, 401)
+
+    const old = await link(friend.token)
+    s.clock += 31 * DAY
+    assert.equal(await opens(old), 404)
+    const back = await s.signIn(FRIEND)
+    assert.deepEqual(await list(back.token), { links: [], left: 2 })
+
+    const last = await link(back.token)
     const owner = await s.signIn(OWNER)
-    for (let i = 0; i < 20; i++) assert.equal((await invite(owner.token, `p${i}@example.com`)).body.left, null)
-    assert.equal((await invite(owner.token, 'late@example.com')).body.error.code, 'too_many_invites')
+    await s.call('PATCH', `/v1/admin/users/${friend.account.id}`, { disabled: true }, owner.token)
+    assert.equal(await opens(last), 404)
+    assert.equal(await opens('made-up'), 404)
   })
 
-  it('is closed without a link to install the app', async () => {
+  it('never goes over the limit when asked at once; an admin has none', async () => {
+    const friend = await s.join(FRIEND)
+    const r = await Promise.all([1, 2, 3, 4].map(() => make(friend.token)))
+    assert.deepEqual(r.map((x) => x.status).sort(), [200, 200, 403, 403])
+    assert.equal(r.find((x) => x.status === 403)!.body.error.code, 'no_invites_left')
+    const owner = await s.signIn(OWNER)
+    for (let i = 0; i < 6; i++) assert.equal((await make(owner.token)).body.left, null)
+  })
+
+  it("can't be used to write to many strangers", async () => {
+    const invite = await link((await s.signIn(OWNER)).token)
+    for (let i = 0; i < 10; i++) await ask(`p${i}@example.com`, invite)
+    assert.equal((await s.call('POST', '/v1/auth/email', { email: 'late@example.com', invite })).body.error.code, 'too_many_codes')
+  })
+
+  it('is closed without a website for the links to open', async () => {
     await s.stop()
-    await start({ APP_INSTALL_URL: '' })
+    await start({ SITE_URL: '' })
     const owner = await s.signIn(OWNER)
-    assert.equal((await s.call('GET', '/v1/invites', undefined, owner.token)).body.error.code, 'invites_closed')
+    assert.equal((await make(owner.token)).body.error.code, 'invites_closed')
+  })
+
+  it('signs the app in with a pass from the website, once, for 5 minutes', async () => {
+    const friend = await s.join(FRIEND)
+    const pass = async () => (await s.call('POST', '/v1/account/app-pass', undefined, friend.token)).body.pass
+    const open = (p: string) => s.call('POST', '/v1/auth/app', { pass: p, platform: 'ios' })
+    const first = await pass()
+    const app = await open(first)
+    assert.equal(app.body.account.email, FRIEND)
+    assert.equal((await s.call('POST', '/v1/auth/refresh', { refreshToken: app.body.refreshToken })).status, 200)
+    assert.equal((await open(first)).body.error.code, 'pass_gone')
+    const late = await pass()
+    s.clock += 6 * 60_000
+    assert.equal((await open(late)).status, 401)
+    assert.equal((await s.call('POST', '/v1/account/app-pass')).status, 401)
+    const lost = await pass()
+    await s.call('POST', '/v1/auth/signout', { refreshToken: app.body.refreshToken, everywhere: true })
+    assert.equal((await open(lost)).status, 401, 'signing out everywhere ends it too')
   })
 
   it("signs Apple's reviewers in with a fixed code, sent to nobody, as an ordinary account that can't invite", async () => {
@@ -80,7 +156,7 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
     assert.equal(r.status, 200)
     assert.equal(r.body.admin, false)
     assert.equal(s.emails.length, 0)
-    assert.equal((await invite(r.body.token, 'x@example.com')).body.error.code, 'invites_closed')
+    assert.equal((await make(r.body.token)).body.error.code, 'invites_closed')
   })
 
   it('shows the privacy policy with the address people can write to', async () => {

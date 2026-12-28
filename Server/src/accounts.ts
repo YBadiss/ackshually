@@ -10,8 +10,10 @@ export const CODE_MINUTES = 10
 const CODE_ATTEMPTS = 5
 /** A device stays signed in this long after it last asked for a session. */
 const REFRESH_DAYS = 365
-/** How long someone's request for an invitation, and the admins' link to it, are kept. */
-const ACCESS_DAYS = 30
+/** An invitation link nobody used stops working after this. */
+export const INVITE_DAYS = 30
+/** Between the tap on the website and the app opening. */
+const PASS_MINUTES = 5
 const DAY = 86_400_000
 
 export interface User {
@@ -21,6 +23,17 @@ export interface User {
   created: string
   firstSignIn: string | null
   disabled: boolean
+}
+
+/** An invitation link, for one new account. */
+export interface InviteLink {
+  id: string
+  token: string
+  created: string
+  expires: string
+  joined: boolean
+  /** Who joined with it; null when nobody did, or when they deleted their account. */
+  email: string | null
 }
 
 export const userSubject = (id: string): string => `user:${id}`
@@ -35,6 +48,7 @@ export function normalizeEmail(v: unknown): string | undefined {
 }
 
 const hash = (...parts: string[]): Buffer => createHash('sha256').update(parts.join('\n')).digest()
+export const inviteGone = (): HttpError => new HttpError(404, 'not_found_error', 'This invitation was used, cancelled or is too old', { code: 'invite_gone' })
 const newRefreshToken = (): string => `ackr_${randomBytes(32).toString('base64url')}`
 
 const COLUMNS = 'id, email, name, created, first_sign_in, disabled_at'
@@ -102,23 +116,26 @@ export class Accounts {
     })
   }
 
-  /** A new code for a request. Earlier ones keep working until they expire: asking again (or someone else asking)
-   *  doesn't break the code already in the mailbox. */
-  async createCode(userID: string, request: string, fixed?: string): Promise<string> {
+  /** A new code for a request, for an account or for the one an invitation link will make. Earlier ones keep working until
+   *  they expire: asking again (or someone else asking) doesn't break the code already in the mailbox. */
+  async createCode(who: { user: string } | { email: string; invite: string }, request: string, fixed?: string): Promise<string> {
     const code = fixed ?? String(randomInt(1_000_000)).padStart(6, '0')
     await this.pg.tx(async (db) => {
       await db.query('DELETE FROM sign_in_codes WHERE expires_at <= $1', [this.at()])
-      await db.query('INSERT INTO sign_in_codes (hash, code_hash, user_id, expires_at) VALUES ($1, $2, $3, $4)', [
+      await db.query('INSERT INTO sign_in_codes (hash, code_hash, user_id, email, invite, expires_at) VALUES ($1, $2, $3, $4, $5, $6)', [
         hash(request),
         hash(request, code),
-        userID,
+        'user' in who ? who.user : null,
+        'user' in who ? null : who.email,
+        'user' in who ? null : who.invite,
         this.at(CODE_MINUTES * 60_000),
       ])
     })
     return code
   }
 
-  /** The code for its request → the person and this device's token; undefined when it's wrong, used or expired. */
+  /** The code for its request → the person and this device's token; undefined when it's wrong, used or expired. With an
+   *  invitation link, this makes the account and uses the link up (`invite_gone` when someone else just did). */
   async verifyCode(request: string, code: string, platform: Platform): Promise<{ user: User; refreshToken: string } | undefined> {
     // The attempt is counted (and committed) before the code is compared, so guesses sent together all count.
     const row = await this.pg.tx(async (db) => {
@@ -131,22 +148,60 @@ export class Accounts {
     if (!row?.code_hash.equals(hash(request, code))) return undefined
     return this.pg.tx(async (db) => {
       // Deleting it is what uses it: of two identical requests, one signs in.
-      const used = await db.query<{ user_id: string }>('DELETE FROM sign_in_codes WHERE hash = $1 RETURNING user_id', [hash(request)])
-      if (!used.rows[0]) return undefined
-      const r = await db.query<UserRow>(
-        `UPDATE users SET first_sign_in = COALESCE(first_sign_in, $2) WHERE id = $1 AND disabled_at IS NULL RETURNING ${COLUMNS}`,
-        [used.rows[0].user_id, this.at()],
-      )
-      if (!r.rows[0]) return undefined
-      const refreshToken = newRefreshToken()
-      await db.query('INSERT INTO refresh_tokens (hash, user_id, platform, created, last_used, expires_at) VALUES ($1, $2, $3, $4, $4, $5)', [
-        hash(refreshToken),
-        r.rows[0].id,
-        platform,
-        this.at(),
-        this.at(REFRESH_DAYS * 86_400_000),
-      ])
-      return { user: this.user(r.rows[0]), refreshToken }
+      const used = (
+        await db.query<{ user_id: string | null; email: string; invite: string }>('DELETE FROM sign_in_codes WHERE hash = $1 RETURNING user_id, email, invite', [hash(request)])
+      ).rows[0]
+      return used && this.signInDevice(db, used.user_id ?? (await this.accept(db, used.email, used.invite)), platform)
+    })
+  }
+
+  /** The account of a proven email that came with an invitation link: a new one uses the link up, one that exists doesn't. */
+  private async accept(db: Queryable, email: string, invite: string): Promise<string> {
+    const id = randomUUID()
+    const made = await db.query('INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [id, email])
+    if (!made.rowCount) return (await db.query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email])).rows[0]!.id
+    const link = await db.query<{ made_by: string }>(
+      `UPDATE invites i SET used_at = $2, used_by = $3 FROM users m
+       WHERE i.id = $1 AND i.used_at IS NULL AND i.expires_at > $2 AND m.id = i.made_by AND m.disabled_at IS NULL RETURNING i.made_by`,
+      [invite, this.at(), id],
+    )
+    if (!link.rows[0]) throw inviteGone()
+    await db.query('UPDATE users SET invited_by = $2 WHERE id = $1', [id, link.rows[0].made_by])
+    return id
+  }
+
+  /** A long-lived token for one more device; undefined when the account is gone or disabled. */
+  private async signInDevice(db: Queryable, id: string, platform: Platform): Promise<{ user: User; refreshToken: string } | undefined> {
+    const r = await db.query<UserRow>(
+      `UPDATE users SET first_sign_in = COALESCE(first_sign_in, $2) WHERE id = $1 AND disabled_at IS NULL RETURNING ${COLUMNS}`,
+      [id, this.at()],
+    )
+    if (!r.rows[0]) return undefined
+    const refreshToken = newRefreshToken()
+    await db.query('INSERT INTO refresh_tokens (hash, user_id, platform, created, last_used, expires_at) VALUES ($1, $2, $3, $4, $4, $5)', [
+      hash(refreshToken),
+      id,
+      platform,
+      this.at(),
+      this.at(REFRESH_DAYS * DAY),
+    ])
+    return { user: this.user(r.rows[0]), refreshToken }
+  }
+
+  /** Signs this person's iPhone app in from the website, once, in the next few minutes. */
+  async createPass(id: string): Promise<string> {
+    const pass = randomBytes(32).toString('base64url')
+    await this.pg.tx(async (db) => {
+      await db.query('DELETE FROM app_passes WHERE expires_at <= $1', [this.at()])
+      await db.query('INSERT INTO app_passes (hash, user_id, expires_at) VALUES ($1, $2, $3)', [hash(pass), id, this.at(PASS_MINUTES * 60_000)])
+    })
+    return pass
+  }
+
+  async usePass(pass: string, platform: Platform): Promise<{ user: User; refreshToken: string } | undefined> {
+    return this.pg.tx(async (db) => {
+      const id = (await db.query<{ user_id: string }>('DELETE FROM app_passes WHERE hash = $1 AND expires_at > $2 RETURNING user_id', [hash(pass), this.at()])).rows[0]?.user_id
+      return id === undefined ? undefined : this.signInDevice(db, id, platform)
     })
   }
 
@@ -158,7 +213,7 @@ export class Accounts {
         `UPDATE refresh_tokens t SET last_used = $2, expires_at = $3 FROM users u
          WHERE t.hash = $1 AND t.expires_at > $2 AND u.id = t.user_id AND u.disabled_at IS NULL
          RETURNING t.platform, ${COLUMNS.split(', ').map((c) => (c === 'created' ? 'u.created' : c)).join(', ')}`,
-        [hash(token), this.at(), this.at(REFRESH_DAYS * 86_400_000)],
+        [hash(token), this.at(), this.at(REFRESH_DAYS * DAY)],
       )
       return r.rows[0] && { user: this.user(r.rows[0]), platform: r.rows[0].platform }
     })
@@ -176,6 +231,7 @@ export class Accounts {
   private async forgetDevices(db: Queryable, id: string): Promise<void> {
     await db.query('DELETE FROM refresh_tokens WHERE user_id = $1', [id])
     await db.query('DELETE FROM sign_in_codes WHERE user_id = $1', [id])
+    await db.query('DELETE FROM app_passes WHERE user_id = $1', [id])
   }
 
   // MARK: The account
@@ -204,66 +260,6 @@ export class Accounts {
       .catch(emailTaken)
   }
 
-  // MARK: Asking for an invitation
-
-  /** The token for the admins' link; undefined when there's nothing to tell them: the person has an account, they asked
-   *  in the last week, or `allowed` says no. */
-  async askAccess(email: string, language: string, allowed: () => boolean): Promise<string | undefined> {
-    const token = randomBytes(24).toString('base64url')
-    return this.pg.tx(async (db) => {
-      await db.query('DELETE FROM access_requests WHERE created <= $1', [this.at(-ACCESS_DAYS * DAY)])
-      if ((await db.query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount) return undefined
-      if ((await db.query('SELECT 1 FROM access_requests WHERE email = $1 AND created > $2', [email, this.at(-7 * DAY)])).rowCount) return undefined
-      if (!allowed()) return undefined
-      const r = await db.query(
-        `INSERT INTO access_requests (email, hash, language, created) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (email) DO UPDATE SET hash = EXCLUDED.hash, language = EXCLUDED.language, created = EXCLUDED.created WHERE access_requests.created <= $5`,
-        [email, hash(token), language, this.at(), this.at(-7 * DAY)],
-      )
-      return r.rowCount ? token : undefined
-    })
-  }
-
-  async forgetAccess(token: string): Promise<void> {
-    await this.pg.tx((db) => db.query('DELETE FROM access_requests WHERE hash = $1', [hash(token)]))
-  }
-
-  /** Who asked; with `approve`, they're invited (`invited`, unless someone did it meanwhile) and the link is used up. */
-  async access(token: string, approve: boolean): Promise<{ email: string; language: string; invited?: User } | undefined> {
-    return this.pg.tx(async (db) => {
-      const r = await db.query<{ email: string; language: string }>(
-        `${approve ? 'DELETE FROM access_requests' : 'SELECT email, language FROM access_requests'} WHERE hash = $1 AND created > $2 ${approve ? 'RETURNING email, language' : ''}`,
-        [hash(token), this.at(-ACCESS_DAYS * DAY)],
-      )
-      const asked = r.rows[0]
-      if (!asked || !approve) return asked
-      const made = await db.query<UserRow>(`INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING ${COLUMNS}`, [randomUUID(), asked.email])
-      return { ...asked, invited: made.rows[0] && this.user(made.rows[0]) }
-    })
-  }
-
-  // MARK: Invites from the app
-
-  /** Who this person invited, latest first. */
-  async invitees(id: string): Promise<User[]> {
-    return this.pg.tx(async (db) => (await db.query<UserRow>(`SELECT ${COLUMNS} FROM users WHERE invited_by = $1 ORDER BY created DESC, email`, [id])).rows.map((r) => this.user(r)))
-  }
-
-  /** Invites from someone who isn't an admin, `limit` at most. An email they already invited that hasn't signed in yet is
-   *  answered again, so the email can be sent once more. */
-  async inviteFrom(id: string, email: string, limit: number): Promise<User> {
-    return this.pg.tx(async (db) => {
-      // Locked, so two invites at once can't both take the last place.
-      await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [id])
-      const known = (await db.query<UserRow & { invited_by: string | null }>(`SELECT ${COLUMNS}, invited_by FROM users WHERE email = $1`, [email])).rows[0]
-      if (known?.invited_by === id && !known.first_sign_in && !known.disabled_at) return this.user(known)
-      if (known) throw new HttpError(409, 'invalid_request_error', 'This email already has an account', { code: 'email_taken' })
-      const used = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM users WHERE invited_by = $1', [id])).rows[0]!.n
-      if (used >= limit) throw new HttpError(403, 'permission_error', 'No invites left', { code: 'no_invites_left' })
-      return this.user((await db.query<UserRow>(`INSERT INTO users (id, email, invited_by) VALUES ($1, $2, $3) RETURNING ${COLUMNS}`, [randomUUID(), email, id])).rows[0]!)
-    }).catch(emailTaken)
-  }
-
   /** Absent fields stay. Disabling someone, or changing their email, signs out their devices. */
   async change(id: string, o: { email?: string; name?: string | null; disabled?: boolean }): Promise<{ user: User; signedOut: boolean } | undefined> {
     return this.pg
@@ -283,5 +279,47 @@ export class Accounts {
         return { user: this.user(r.rows[0]!), signedOut }
       })
       .catch(emailTaken)
+  }
+
+  // MARK: Invitation links
+
+  /** The link a token belongs to, while it can still make an account. */
+  async openInvite(token: string): Promise<string | undefined> {
+    return this.pg.tx(async (db) => {
+      const r = await db.query<{ id: string }>(
+        'SELECT i.id FROM invites i JOIN users m ON m.id = i.made_by WHERE i.token = $1 AND i.used_at IS NULL AND i.expires_at > $2 AND m.disabled_at IS NULL',
+        [token, this.at()],
+      )
+      return r.rows[0]?.id
+    })
+  }
+
+  /** The links this person made that were used or still can be, latest first. */
+  async inviteLinks(by: string): Promise<InviteLink[]> {
+    const r = await this.pg.tx((db) => db.query<{ id: string; token: string; created: Date; expires_at: Date; used_at: Date | null; email: string | null }>(
+      `SELECT i.id, i.token, i.created, i.expires_at, i.used_at, u.email FROM invites i LEFT JOIN users u ON u.id = i.used_by
+       WHERE i.made_by = $1 AND (i.used_at IS NOT NULL OR i.expires_at > $2) ORDER BY i.created DESC, i.id`,
+      [by, this.at()],
+    ))
+    return r.rows.map((l) => ({ id: l.id, token: l.token, created: l.created.toISOString(), expires: l.expires_at.toISOString(), joined: l.used_at !== null, email: l.email }))
+  }
+
+  /** One more link, `limit` at most (null: no limit). A cancelled or expired one doesn't count. */
+  async createInvite(by: string, limit: number | null): Promise<string> {
+    return this.pg.tx(async (db) => {
+      // Locked, so two at once can't both take the last place.
+      await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [by])
+      await db.query('DELETE FROM invites WHERE used_at IS NULL AND expires_at <= $1', [this.at()])
+      const count = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM invites WHERE made_by = $1', [by])).rows[0]!.n
+      if (limit !== null && count >= limit) throw new HttpError(403, 'permission_error', 'No invites left', { code: 'no_invites_left' })
+      const id = randomUUID()
+      await db.query('INSERT INTO invites (id, token, made_by, created, expires_at) VALUES ($1, $2, $3, $4, $5)', [id, randomBytes(18).toString('base64url'), by, this.at(), this.at(INVITE_DAYS * DAY)])
+      return id
+    })
+  }
+
+  /** Cancels a link nobody used yet; false when someone did, or it isn't theirs. */
+  async cancelInvite(by: string, id: string): Promise<boolean> {
+    return this.pg.tx(async (db) => ((await db.query('DELETE FROM invites WHERE id = $1 AND made_by = $2 AND used_at IS NULL', [id, by])).rowCount ?? 0) > 0)
   }
 }

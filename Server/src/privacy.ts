@@ -1,6 +1,6 @@
 // GET /privacy: the privacy policy, in English and French. Change it with what the server keeps or who it shares with.
 
-const UPDATED = '2026-12-27'
+const UPDATED = '2026-12-28'
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function privacyPage(contact: string): string {
@@ -16,9 +16,8 @@ export function privacyPage(contact: string): string {
 <p>Ackshually answers rules questions about your board games. No ads, no tracking, and nothing is sold.</p>
 <h2>What we keep</h2>
 <ul>
-<li><b>Your account:</b> your email address, your name if whoever invited you gave it, who invited you, and when you signed in.</li>
+<li><b>Your account:</b> your email address, your name if whoever invited you gave it, who invited you, and when you signed in. The person whose link you used sees your email address in their list of invitations.</li>
 <li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, answers and ratings.</li>
-<li><b>If you ask for an invitation:</b> your email address, for 30 days.</li>
 <li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
 </ul>
 <p>Speech is turned into text by Apple's speech recognition, not by us. We never receive the recording.</p>
@@ -42,9 +41,8 @@ export function privacyPage(contact: string): string {
 <p>Ackshually répond aux questions de règles sur vos jeux de société. Pas de publicité, pas de pistage, et rien n'est vendu.</p>
 <h2>Ce que nous conservons</h2>
 <ul>
-<li><b>Votre compte :</b> votre adresse e-mail, votre nom si la personne qui vous a invité l'a donné, qui vous a invité et quand vous vous êtes connecté.</li>
+<li><b>Votre compte :</b> votre adresse e-mail, votre nom si la personne qui vous a invité l'a donné, qui vous a invité et quand vous vous êtes connecté. La personne dont vous avez utilisé le lien voit votre adresse e-mail dans la liste de ses invitations.</li>
 <li><b>Votre ludothèque :</b> vos jeux, les livrets de règles que vous ajoutez (les fichiers PDF), vos parties, questions, réponses et évaluations.</li>
-<li><b>Si vous demandez une invitation :</b> votre adresse e-mail, pendant 30 jours.</li>
 <li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas vos questions ni les réponses.</li>
 </ul>
 <p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
