@@ -1,5 +1,7 @@
 import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
 import { ACCOUNT_AUTH_PATHS, AccountRoutes } from './account-routes.ts'
 import { Accounts, subjectUser, userSubject } from './accounts.ts'
@@ -15,6 +17,8 @@ import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
 import { receivedEmail, resendMailer, type Mailer } from './email.ts'
 import { type AnswerSave, EngineRoutes, HttpError } from './engine.ts'
+import { Finder, type Inspector, mutoolInspector } from './find/finder.ts'
+import { searchWeb } from './find/search.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
 import { PostgresFiles } from './postgresFiles.ts'
@@ -78,6 +82,9 @@ export interface AppOptions {
   shrinker?: Shrinker | null
   /** Draws pages for the web version; default: `mutool` too. */
   drawer?: PageDrawer | null
+  /** Opens PDFs found on the web (default: `mutool`), and, for tests, a site on this machine. */
+  inspector?: Inspector
+  isAllowedAddress?: (address: string) => boolean
   /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
   mailer?: Mailer | null
 }
@@ -148,7 +155,22 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   // Where accounts' books are kept: another FileStore (Spaces/S3) goes here.
   const files = postgres && new PostgresFiles(postgres)
   const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
-  const engine = new EngineRoutes({ config, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
+  const inspect = options.inspector ?? (config.shrinkTool ? mutoolInspector({ bin: config.shrinkTool, memoryBytes: config.shrinkMemoryBytes }) : null)
+  const finder =
+    config.braveApiKey && inspect
+      ? new Finder({
+          search: (game, language, signal) => searchWeb({ apiKey: config.braveApiKey, baseURL: config.braveBaseURL }, game, language, signal),
+          inspect,
+          dir: join(tmpdir(), `ackshually-found-${config.port}`),
+          maxBytes: config.maxPDFBytes,
+          log,
+          isAllowedAddress: options.isAllowedAddress,
+        })
+      : null
+  // Each search is paid for.
+  const searchLimiter = new RateLimiter(config.searchesPerDay, now, 86_400_000)
+  const allSearches = new RateLimiter(config.searchesPerDayTotal, now, 86_400_000)
+  const engine = new EngineRoutes({ config, finder, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
   void engine.archive?.catchUp()
   void engine.drawAllAhead()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
@@ -347,7 +369,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       const wait = limiter.take(client)
       if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     }
-    if ((path === '/v1/answer' || path === '/v1/rulebooks/sort') && overDailyCap(client)) {
+    const searching = path === '/v1/rulebooks/find' && req.method === 'POST' && finder !== null
+    if ((path === '/v1/answer' || path === '/v1/rulebooks/sort' || searching) && (overDailyCap(client) || (searching && (searchLimiter.take(client) > 0 || allSearches.take('') > 0)))) {
       log({ event: 'daily_limit', client })
       return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
     }
@@ -514,6 +537,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     clearInterval(catchUp)
     clearInterval(backupTimer)
     void ocr?.close()
+    finder?.close()
     // Answers under way and what's being saved finish first.
     void idle().then(() => postgres?.close())
   })

@@ -190,6 +190,9 @@ These routes use the same session token, per-minute limit and daily spend cap as
 | `GET /v1/rulebooks/<sha256>/pdf` | the book as the engine reads it (after OCR: the copy with the invisible text layer); takes a `Range` |
 | `GET /v1/rulebooks/<sha256>/pages`, `/pages/<n>` | for the web version: the pages' sizes in points; a JPEG of page n, 1000 px wide (0: a small one of the first), drawn by `mutool` ahead of time (when the book arrives, and at the start for older books) and kept next to the book ([`src/pagePictures.ts`](src/pagePictures.ts)) |
 | `POST /v1/rulebooks/sort` | for the web version: `{books: [{id, name}], games, game?}` → `{suggestions, languages}`, which game each new book belongs to; one Haiku call, on the caller's daily limit ([`src/sort.ts`](src/sort.ts), the prompt of the app's `RulebookSorter`: change both) |
+| `POST /v1/rulebooks/find` | `{game, language}` → NDJSON: `{type: "found", id, title, site, pages, language, rank}` for each PDF found on the web, as soon as it's checked, then `{type: "done"}` (below) |
+| `GET /v1/rulebooks/found/<sha256>/0`, `/1`, `/pdf` | the first page of one the caller's last search found (JPEG, small or big), or the file; 404 `search_again` once it's gone |
+| `POST /v1/rulebooks/found/<sha256>` | adds it, as if the caller had sent it with `PUT`: the same reply |
 | `POST /v1/rulebooks/highlights` | `{books, quotes: [{page, quote}]}` → `{outcomes}`: where the quotes of an answer given before are, as in its own `highlight` events |
 | `DELETE /v1/rulebooks/<sha256>` | the user removed the book: gives up the caller's claim on it (below); the book goes (memory, disk, OCR still running) with the last claim. Always 204 |
 
@@ -245,11 +248,14 @@ The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi`
   the book's meta on disk; a book kept from before gets it on its next `GET`. The engine doesn't use it: quotes are
   verbatim, so they stay in the book's language.
 
-**Find Online (#57) was removed on 2026-12-05** ([decision](../docs/decisions/2026-12-05-remove-find-online.md)):
-`/v1/rulebooks/search`, `/fetch` and `/import`, `src/find/` and the `SEARCH_*`/`FETCH_MAX_MB` settings are gone (an
-env file that still names them is harmless). Older builds that call those routes get the server's 404
-(`not_found_error`), which their Find Online sheet shows as "The search failed. Try again." The app now
-downloads a rulebook from a link on the device (Search the Web, Paste a Link) and uploads it like any other.
+**Finding rulebooks on the web** ([`src/find/`](src/find/finder.ts), [decision](../docs/decisions/2026-12-28-search-for-a-game.md)):
+one Brave Search per request (PDFs only, in the player's language; no model call), then the server downloads what it
+lists, four at a time, and opens each file with `mutool`. Dead links, web pages, unreadable files and second copies are left
+out; at most 5 are shown; another language only when there is nothing in the one asked for. The files stay in a
+temporary folder for 30 minutes, for a person's last 3 searches. Clients name a file by its hash, never by an address,
+and downloads never reach a private address ([`src/find/download.ts`](src/find/download.ts)). `BRAVE_API_KEY` turns it on
+(without it, and without `mutool`: 404); each search costs $0.005, is counted in the person's daily spend, and is limited to
+`SEARCHES_PER_DAY` (30) each and `SEARCHES_PER_DAY_TOTAL` (100) in all. Brave's terms don't allow keeping its results.
 
 Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
@@ -296,7 +302,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   installed).
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
-(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`) come from GitHub's `production` environment: change them there and run
+(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`) come from GitHub's `production` environment: change them there and run
 the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 

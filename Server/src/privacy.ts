@@ -25,6 +25,7 @@ export function privacyPage(contact: string): string {
 <h2>Who else handles it</h2>
 <ul>
 <li><b>Anthropic</b> (Claude) receives your questions and the rulebooks, to answer. It doesn't train its models on them.</li>
+<li><b>Brave Search</b> receives the names of the games you search for, not who is searching.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
 <li><b>Apple</b> distributes the app, with TestFlight.</li>
@@ -51,6 +52,7 @@ export function privacyPage(contact: string): string {
 <h2>Qui d'autre les traite</h2>
 <ul>
 <li><b>Anthropic</b> (Claude) reçoit vos questions et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
+<li><b>Brave Search</b> reçoit les noms des jeux que vous cherchez, pas qui les cherche.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>

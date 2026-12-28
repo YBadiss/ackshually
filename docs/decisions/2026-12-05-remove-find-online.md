@@ -1,5 +1,7 @@
 # Remove Find Online; import from the web instead (Search the Web, Paste a Link)
 
+**Superseded in part by:** [2026-12-28 Add a Game](2026-12-28-search-for-a-game.md) (Search the Web and Paste a Link are gone; the server searches).
+
 **Decision:** Find Online (S15, #57) is removed: the server's `/v1/rulebooks/search`, `/fetch` and `/import` routes
 and `Server/src/find/`, Core's `RulebookFinder`, the app's Find Online sheet and its dependency, the nginx location,
 and the eval runner and set (`evals/find-online`, `questions/find-online.json`; past results stay in

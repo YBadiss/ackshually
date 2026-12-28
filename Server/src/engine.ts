@@ -21,11 +21,13 @@ import { type MatchOutcome, QuoteMatcher } from '../../Engine/src/match/quoteMat
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
 import { OcrQueue, type OcrStatus } from './ocr.ts'
-import { costUSD, type Usage } from './usage.ts'
+import { costUSD, emptyUsage, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
 import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sort.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
+import type { Finder } from './find/finder.ts'
+import { SEARCH_USD } from './find/search.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
 // the answer and its highlights come back as one stream. The server holds the API key; rulebooks are kept in
@@ -57,6 +59,10 @@ import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 //                                 any OCR still running, go with the last claim
 //   PUT  /v1/rulebooks            body: the PDF → {"id": sha256, "pages": n, "ocr": {…}, "language"}; a big one is kept shrunk
 //                                 (shrink.ts) under the id of the bytes sent, like an OCR'd copy
+//   POST /v1/rulebooks/find       {game, language} → NDJSON: {type: "found", id, title, site, pages, language, rank} for each PDF
+//                                 found on the web, as it's ready, then {type: "done"} (find/finder.ts)
+//   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
+//   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
 //                                  pages?: "auto", language?: "fr" (the answer's, #102)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
@@ -342,6 +348,8 @@ export interface EngineDeps {
   shrinker?: Shrinker | null
   /** Draws pages for the web version (pagePictures.ts); null or absent: no pictures. */
   drawer?: PageDrawer | null
+  /** Finds rulebooks on the web; null or absent: off. */
+  finder?: Finder | null
 }
 
 /** A book's `.index.json`: its index for these bytes, and its glossary once built. */
@@ -735,7 +743,86 @@ export class EngineRoutes {
   /** The client is gone (a deleted account): gives up all its books. */
   releaseAll(client: string): void {
     for (const id of this.deps.claims.of(client)) this.release(id, client)
+    this.deps.finder?.forget(client)
     void this.archive?.forget(client)
+  }
+
+  /** Keeps a PDF that arrived (uploaded, or found on the web) as the client's book. `as`: the book it says it is. */
+  private async keep(pdf: Uint8Array, client: string, o: { as?: string; started: number }): Promise<{ id: string; pages: number; ocr: OcrStatus; language: BookLanguage }> {
+    const { as, started } = o
+    const receivedMs = Date.now() - started
+    // The app knows the book by the sha256 of what it first sent, whatever the server keeps. A device that only has
+    // the server's copy (OCR'd) names the book (`PUT /v1/rulebooks/<id>`).
+    const sent = sha256(pdf)
+    const id = as ?? sent
+    if (id !== sent && !(await this.open(id, client)) && !(await this.isCopy(id, sent))) {
+      throw new HttpError(409, 'invalid_request_error', "These bytes aren't this book's", { code: 'other_book' })
+    }
+    // Kept from before: that copy is already shrunk and read (OCR). Without the database, it's processed again.
+    if (this.archive && subjectUser(client) && !this.rulebooks.has(id) && (await this.archive.restore(id).catch(() => false))) this.deps.claims.add(id, client, false)
+    let kept = this.rulebooks.get(id)
+    let pages: number
+    if (kept) {
+      this.deps.claims.add(id, client, true)
+      pages = (await this.parsed.get(kept)).pageCount
+    } else {
+      let rulebook: RulebookIndex
+      try {
+        rulebook = await this.parsed.get(pdf)
+      } catch {
+        throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
+      }
+      // Claimed before the slow part: a DELETE that comes during it counts, and the book isn't kept.
+      this.deps.claims.add(id, client, this.rulebooks.has(id))
+      const s = await this.shrink(pdf, rulebook, client)
+      kept = s.pdf
+      pages = s.rulebook.pageCount
+      if (this.deps.claims.claimed(id)) this.rulebooks.put(kept, id)
+    }
+    const known = this.everSeen.has(id)
+    this.everSeen.add(id)
+    if (this.rulebooks.has(id)) {
+      this.ocr.add(id, kept)
+      if (!this.ocr.enabled) this.wantIndex(id)
+      void this.drawAhead(id)
+    }
+    const language = await this.language(id)
+    // The reply says the book is safe, unless the database is down: then it's saved later (`catchUp`).
+    if (this.archive && subjectUser(client)) await this.archive.save(id)
+    // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
+    // had this book before (expired or restarted since), so the app sent it again.
+    this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known, language })
+    return { id, pages, ocr: this.ocrStatus(id), language }
+  }
+
+  /** Searches the web for a game's rulebooks, and sends each one that opens. */
+  private async find(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
+    const finder = this.deps.finder
+    if (!finder) throw new HttpError(404, 'not_found_error', 'Not found')
+    const b = await readJSON(req)
+    const game = typeof b.game === 'string' ? b.game.trim() : ''
+    const language = languageCode(b.language)
+    if (!game || game.length > 100 || !language) throw new HttpError(400, 'invalid_request_error', 'game: 1 to 100 characters; language: "en"')
+    const abort = new AbortController()
+    res.on('close', () => abort.abort())
+    const started = Date.now()
+    const send = (line: object): void => {
+      if (!res.headersSent) res.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' })
+      if (!res.destroyed) res.write(`${JSON.stringify(line)}\n`)
+    }
+    let status = 200
+    try {
+      await finder.find(client, game, language, (f) => send({ type: 'found', ...f }), abort.signal)
+      send({ type: 'done' })
+      res.end()
+    } catch (e) {
+      status = e instanceof HttpError ? e.status : 500
+      if (!res.headersSent) throw e
+      send({ type: 'error', code: 'search_failed' })
+      res.end()
+    } finally {
+      if (status === 200) this.deps.record({ client, status, durationMs: Date.now() - started, usage: { ...emptyUsage(), model: 'brave-search' }, costUSD: SEARCH_USD })
+    }
   }
 
   /** Handles an engine route for an authenticated client; false when the path isn't one. */
@@ -807,50 +894,28 @@ export class EngineRoutes {
     if (req.method === 'PUT' && (head || path === '/v1/rulebooks')) {
       const started = Date.now()
       const pdf = new Uint8Array(await readBody(req, this.deps.config.maxPDFBytes))
-      const receivedMs = Date.now() - started
-      // The app knows the book by the sha256 of what it first sent, whatever the server keeps. A device that only has
-      // the server's copy (OCR'd) names the book (`PUT /v1/rulebooks/<id>`).
-      const sent = sha256(pdf)
-      const id = head?.[1] ?? sent
-      if (id !== sent && !(await this.open(id, client)) && !(await this.isCopy(id, sent))) {
-        throw new HttpError(409, 'invalid_request_error', "These bytes aren't this book's", { code: 'other_book' })
-      }
-      // Kept from before: that copy is already shrunk and read (OCR). Without the database, it's processed again.
-      if (this.archive && subjectUser(client) && !this.rulebooks.has(id) && (await this.archive.restore(id).catch(() => false))) this.deps.claims.add(id, client, false)
-      let kept = this.rulebooks.get(id)
-      let pages: number
-      if (kept) {
-        this.deps.claims.add(id, client, true)
-        pages = (await this.parsed.get(kept)).pageCount
-      } else {
-        let rulebook: RulebookIndex
-        try {
-          rulebook = await this.parsed.get(pdf)
-        } catch {
-          throw new HttpError(422, 'invalid_request_error', 'Not a readable PDF')
-        }
-        // Claimed before the slow part: a DELETE that comes during it counts, and the book isn't kept.
-        this.deps.claims.add(id, client, this.rulebooks.has(id))
-        const s = await this.shrink(pdf, rulebook, client)
-        kept = s.pdf
-        pages = s.rulebook.pageCount
-        if (this.deps.claims.claimed(id)) this.rulebooks.put(kept, id)
-      }
-      const known = this.everSeen.has(id)
-      this.everSeen.add(id)
-      if (this.rulebooks.has(id)) {
-        this.ocr.add(id, kept)
-        if (!this.ocr.enabled) this.wantIndex(id)
-        void this.drawAhead(id)
-      }
-      const language = await this.language(id)
-      // The reply says the book is safe, unless the database is down: then it's saved later (`catchUp`).
-      if (this.archive && subjectUser(client)) await this.archive.save(id)
-      // receivedMs: the upload itself (the body arriving); durationMs adds parsing and shrinking. known: the server
-      // had this book before (expired or restarted since), so the app sent it again.
-      this.deps.log({ event: 'rulebook', client, id: id.slice(0, 12), bytes: pdf.length, keptBytes: kept.length, pages, receivedMs, durationMs: Date.now() - started, known, language })
+      const reply = await this.keep(pdf, client, { as: head?.[1], started })
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ id, pages, ocr: this.ocrStatus(id), language }))
+      res.end(JSON.stringify(reply))
+      return true
+    }
+    if (path === '/v1/rulebooks/find' && req.method === 'POST') {
+      await this.find(req, res, client)
+      return true
+    }
+    const found = /^\/v1\/rulebooks\/found\/([0-9a-f]{64})(?:\/(0|1|pdf))?$/.exec(path)
+    if (found && (req.method === 'POST' ? !found[2] : req.method === 'GET' && found[2])) {
+      const [, id, part] = found as unknown as [string, string, string | undefined]
+      const bytes = part === '0' || part === '1' ? await this.deps.finder?.picture(client, id, Number(part)) : await this.deps.finder?.pdf(client, id)
+      if (!bytes) throw new HttpError(404, 'not_found_error', 'Search again', { code: 'search_again' })
+      if (part) {
+        res.writeHead(200, { 'content-type': part === 'pdf' ? 'application/pdf' : 'image/jpeg', 'content-length': String(bytes.length), 'cache-control': 'private, max-age=1800' })
+        res.end(bytes)
+      } else {
+        const reply = await this.keep(new Uint8Array(bytes), client, { started: Date.now() })
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify(reply))
+      }
       return true
     }
     if (req.method === 'POST' && path === '/v1/rulebooks/sort') {
