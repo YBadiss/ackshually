@@ -53,6 +53,7 @@ struct AckshuallyApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { Task { await library.purgeRemovals() } }
             if phase != .inactive { Task { await sync.sync() } }
+            if phase == .active { Task { await library.resumeDownloads() } }
         }
     }
 }

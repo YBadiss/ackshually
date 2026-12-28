@@ -71,6 +71,11 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
 
     func copy(id: String) async throws -> Data { try books?.get(id) ?? copyData }
 
+    func cover(id: String) async throws -> Data {
+        _ = try books?.get(id)
+        return await GamePageFixtures.madeUpCover("Cover", color: 0x2F5E8C).jpegData(compressionQuality: 0.8) ?? Data()
+    }
+
     func forget(id: String) async { state.withLock { $0.forgotten.append(id) } }
 }
 

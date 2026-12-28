@@ -14,6 +14,8 @@ protocol BookPreparation: Sendable {
     func status(id: String) async throws -> ServerOCRStatus?
     /// The copy with the invisible text layer (once `status` says `hasCopy`).
     func copy(id: String) async throws -> Data
+    /// A small picture of its first page, for a book whose PDF isn't on this device.
+    func cover(id: String) async throws -> Data
     /// The user removed the book: the server stops reading it.
     func forget(id: String) async
     /// The set's glossary terms for dictation (empty until the server has built them).
@@ -41,6 +43,11 @@ struct LiveBookPreparation: BookPreparation {
     func copy(id: String) async throws -> Data {
         guard let server else { throw CancellationError() }
         return try await server.copy(id: id)
+    }
+
+    func cover(id: String) async throws -> Data {
+        guard let server else { throw CancellationError() }
+        return try await server.cover(id: id)
     }
 
     func forget(id: String) async { try? await server?.forget(id: id) }

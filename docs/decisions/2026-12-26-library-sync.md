@@ -10,7 +10,8 @@ seconds after a change. Nothing waits for it. What can't be sent goes with the n
 - **Deleting is said, never guessed:** a game deleted here is noted as deleted. One that is only missing (a lost or
   damaged file) comes back from the server.
 - **PDFs come when needed:** a new phone gets the list at once, and each game's PDFs when its page is opened. Until then
-  its cover is blank.
+  its cover is a small picture from the server (28 December 2026; it was blank). A download cut off when the app leaves
+  starts over when it comes back to that page.
 - **Signing out** sends what's left, then removes the games from the phone. If something can't be sent, the app asks
   before losing it. When the server ends the sign-in, nothing is removed: the same person signs in again and goes on.
 - **Another account signs in:** the first one's games leave the phone. If some changes weren't sent, they are put away on
