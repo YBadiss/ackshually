@@ -21,6 +21,7 @@ import { PostgresFiles } from './postgresFiles.ts'
 import { mutoolDrawer, type PageDrawer } from './pagePictures.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
+import { insights } from './insights.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, UsageTap } from './usage.ts'
@@ -274,7 +275,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   }
 
   /** `/v1/admin/*` (admin.ts): only for `ADMIN_SUBJECTS`, 403 for every other session. */
-  async function adminRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+  async function adminRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
     const session = authorize(req, res)
     if (!session) return
     const subject = session.subject
@@ -303,6 +304,9 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
           store.event(fields)
         }
         return reply(await usage())
+      }
+      if (req.method === 'GET' && path === '/v1/admin/insights' && postgres) {
+        return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden: config.review ? [config.review.email] : [] }))
       }
       const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
       if (users) return reply(users)
@@ -473,7 +477,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       return
     }
     if (path.startsWith('/v1/admin/')) {
-      adminRoute(req, res, path).catch((e: unknown) => {
+      adminRoute(req, res, path, query).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')
       })

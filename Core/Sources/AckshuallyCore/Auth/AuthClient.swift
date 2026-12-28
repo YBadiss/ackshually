@@ -38,7 +38,7 @@ public struct AuthClient: Sendable {
             throw ClaudeAPIError(status: 0, body: "session: unreadable reply")
         }
         return Session(token: token, expiresAt: Date().addingTimeInterval(expiresIn), subject: subject,
-                       developer: obj["developer"] as? Bool ?? false, admin: obj["admin"] as? Bool ?? false)
+                       developer: obj["developer"] as? Bool ?? false)
     }
 
     func post(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {

@@ -1,5 +1,7 @@
 # Admin: spend per device and the daily caps, from the app
 
+**Superseded in part by [Admin on the web](2026-12-28-admin-on-the-web.md):** the routes and caps stand; the app's Admin section is gone.
+
 **Decision:**
 - The server has admins, separate from developers: `ADMIN_SUBJECTS` (env, comma-separated **exact** subjects, e.g.
   `device:28321e727978`; no prefixes, and no `dev:` subject can be one, so a developer token never becomes an admin).

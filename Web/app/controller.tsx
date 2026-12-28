@@ -2,6 +2,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import * as adding from './add-books.ts'
+import * as admin from './admin.tsx'
 import { api } from './api.ts'
 import { assets } from './assets.ts'
 import { askCode, forgetPending, language, pending, problem, secure } from './code.ts'
@@ -41,6 +42,8 @@ export default createController(routes, {
     makeInvite: invites.makeInvite,
     cancelInvite: invites.cancelInvite,
     deleteAccount: settings.deleteAccount,
+    admin: admin.admin,
+    setLimits: admin.setLimits,
     welcome,
     openApp,
     picture: games.picture,

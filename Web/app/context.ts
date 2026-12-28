@@ -24,6 +24,8 @@ export interface Account {
   email: string
   /** Where to get the iPhone app; null: nowhere yet. */
   install: string | null
+  /** May open the admin page. */
+  admin?: boolean
 }
 export const accountOf = (p: Person): Promise<Account> => p.api<Account>('/v1/account')
 /** For the account button in the bar. */

@@ -25,6 +25,9 @@ export const routes = route({
   makeInvite: post('/settings/invites'),
   cancelInvite: post('/settings/invites/:id/cancel'),
   deleteAccount: post('/settings/delete-account'),
+  /** For the people who run ackshually: usage, spend and daily limits. */
+  admin: get('/admin'),
+  setLimits: post('/admin/limits'),
   picture: get('/books/:book/pages/:page'),
   pdf: get('/books/:book/pdf'),
   pdfjs: get('/pdfjs/*path'),

@@ -9,22 +9,19 @@ final class AccountModelTests: XCTestCase {
 
     private var seen: [String] { AuthRouteStub.state.withLock { $0.seen } }
 
-    private func model(_ signedIn: SignedIn? = nil, settings: InMemorySettings = InMemorySettings(), required: Bool = true) -> AccountModel {
-        let c = AuthRouteStub.credentials(signedIn, settings: settings)
-        return AccountModel(accounts: c.sessions.accounts, credentials: c, settings: settings, isRequired: required)
+    private func model(_ signedIn: SignedIn? = nil, required: Bool = true) -> AccountModel {
+        let c = AuthRouteStub.credentials(signedIn)
+        return AccountModel(accounts: c.sessions.accounts, isRequired: required)
     }
 
     func testEmailThenCodeOpensTheApp() async {
-        let settings = InMemorySettings()
-        let m = model(settings: settings)
+        let m = model()
         XCTAssertTrue(m.mustSignIn)
         await m.sendCode(to: " sam@example.com ")
         XCTAssertEqual(m.content.codeSentTo, "sam@example.com")
-        AuthRouteStub.state.withLock { $0.admin = true }
         await m.signIn(code: "123456")
         XCTAssertFalse(m.mustSignIn)
         XCTAssertEqual(m.content, AccountContent(account: AuthRouteStub.signedIn.account))
-        XCTAssertTrue(settings.lastSessionAdmin, "Settings has its sections right away")
     }
 
     func testAWrongCodeCanBeTriedAgainAndANewCodeReplacesTheFirst() async {
@@ -81,14 +78,12 @@ final class AccountModelTests: XCTestCase {
 
     func testSigningOutHereWorksOfflineEverywhereDoesNot() async {
         AuthRouteStub.state.withLock { $0.offline = true }
-        let settings = InMemorySettings(lastSessionAdmin: true)
-        let m = model(AuthRouteStub.signedIn, settings: settings)
+        let m = model(AuthRouteStub.signedIn)
         await m.signOut(.everywhere)
         XCTAssertFalse(m.mustSignIn)
         XCTAssertNotNil(m.content.error)
         await m.signOut(.here)
         XCTAssertTrue(m.mustSignIn)
-        XCTAssertFalse(settings.lastSessionAdmin, "the next person isn't an admin")
     }
 
     func testDeletingTheAccountErasesItThenSignsOut() async {
@@ -109,11 +104,11 @@ final class AccountModelTests: XCTestCase {
     /// Signed out from another device: the next question finds out, and the app asks to sign in.
     func testTheServerEndingTheSignInShowsTheSignInScreen() async throws {
         let c = AuthRouteStub.credentials(AuthRouteStub.signedIn)
-        let m = AccountModel(accounts: c.sessions.accounts, credentials: c, settings: InMemorySettings(), isRequired: true)
+        let m = AccountModel(accounts: c.sessions.accounts, isRequired: true)
         let following = Task { await m.follow() }
         defer { following.cancel() }
         AuthRouteStub.state.withLock { $0.signedOut = true }
-        await c.refreshSession()
+        _ = try? await c.routeAuth?.auth.token()
         for _ in 0..<100 where !m.mustSignIn { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(m.mustSignIn)
     }

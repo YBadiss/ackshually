@@ -25,7 +25,7 @@ final class SyncModelTests: XCTestCase {
             self.storage = storage ?? InMemoryLibraryStorage(folder: FileManager.default.temporaryDirectory
                 .appending(path: "sync-\(UUID().uuidString)", directoryHint: .isDirectory))
             remote = ScriptedLibraryRemote(server)
-            credentials = AuthRouteStub.credentials(signedIn, settings: InMemorySettings())
+            credentials = AuthRouteStub.credentials(signedIn)
             let d = AppDependencies.inMemory(credentials: credentials, library: self.storage, remote: remote, providers: ScriptedProviders(),
                                              preparation: ScriptedPreparation(available: true, books: books))
             library = LibraryModel(dependencies: d)

@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// Settings bound to the app's credentials and settings (`AppDependencies`, from the environment) and the app's
-/// appearance (`AppearanceModel`, from the environment). Shows the sections this user has
-/// (`AppDependencies.settingsSections`).
+/// appearance (`AppearanceModel`, from the environment). Shows this build's sections.
 struct SettingsSheet: View {
     var onDone: () -> Void
     @Environment(\.dependencies) private var dependencies
@@ -14,9 +13,9 @@ struct SettingsSheet: View {
     // body rarely re-runs (environment changes), and building one only reads the credentials and settings.
     var body: some View {
         SettingsSheetContent(model: SettingsModel(credentials: dependencies.credentials),
-                             admin: AdminModel(admin: dependencies.admin), invites: InvitesModel(inviting: dependencies.inviting),
+                             invites: InvitesModel(inviting: dependencies.inviting),
                              appearance: appearance ?? AppearanceModel(settings: dependencies.settings),
-                             account: account ?? AccountModel(dependencies: dependencies), sync: sync, sections: dependencies.settingsSections,
+                             account: account ?? AccountModel(dependencies: dependencies), sync: sync, sections: SettingsSection.visible(),
                              onDone: onDone)
     }
 }
@@ -24,7 +23,6 @@ struct SettingsSheet: View {
 private struct SettingsSheetContent: View {
     /// Seeded once per presentation (later inits of this view are discarded).
     @State private var model: SettingsModel
-    @State private var admin: AdminModel
     @State private var invites: InvitesModel
     /// The app's (from the environment), else one for this presentation (previews).
     @State private var appearance: AppearanceModel
@@ -34,10 +32,9 @@ private struct SettingsSheetContent: View {
     var sections: [SettingsSection]
     var onDone: () -> Void
 
-    init(model: SettingsModel, admin: AdminModel, invites: InvitesModel, appearance: AppearanceModel, account: AccountModel, sync: SyncModel?, sections: [SettingsSection],
+    init(model: SettingsModel, invites: InvitesModel, appearance: AppearanceModel, account: AccountModel, sync: SyncModel?, sections: [SettingsSection],
          onDone: @escaping () -> Void) {
         _model = State(initialValue: model)
-        _admin = State(initialValue: admin)
         _invites = State(initialValue: invites)
         _appearance = State(initialValue: appearance)
         _account = State(initialValue: account)
@@ -52,13 +49,9 @@ private struct SettingsSheetContent: View {
                      onSave: { model.save($0, for: $1) }, onRemove: { model.save(nil, for: $0) }, onDone: onDone,
                      buildInfo: BuildInfo.current.text(),
                      sections: sections, appearance: $appearance.setting,
-                     admin: AdminContent(usage: admin.usage, isLoading: admin.isLoading, error: admin.error),
-                     adminActions: adminActions, account: accountContent, accountActions: AccountActions(account),
+                     account: accountContent, accountActions: AccountActions(account),
                      invites: invites.content, inviteActions: inviteActions)
             .task(id: account.content.account?.id) { await invites.load(account: account.content.account?.id) }
-            .task {
-                if sections.contains(.admin) { await admin.refresh() }
-            }
     }
 
     private var accountContent: AccountContent {
@@ -71,22 +64,9 @@ private struct SettingsSheetContent: View {
         InviteActions(make: { await invites.make(account: account.content.account?.id) },
                       cancel: { await invites.cancel($0, account: account.content.account?.id) })
     }
-
-    private var adminActions: AdminActions {
-        AdminActions(refresh: { await admin.refresh() },
-                     saveSubject: { await admin.saveSubject($0, label: $1, capUSD: $2) },
-                     setDefaultCap: { await admin.setDefaultCap($0) },
-                     setTotalCap: { await admin.setTotalCap($0) })
-    }
 }
 
 #Preview("Nothing set up") { SettingsSheet {}.themed() }
-#Preview("Admin, from the scripted server") {
-    SettingsSheet {}
-        .environment(\.dependencies, .inMemory(settings: InMemorySettings(lastSessionAdmin: true),
-                                               admin: ScriptedAdministration(delay: .milliseconds(600))))
-        .themed()
-}
 #Preview("Bundled token, dark") {
     SettingsSheet {}
         .environment(\.dependencies, .inMemory(credentials: InMemoryCredentials(devToken: "fake")))

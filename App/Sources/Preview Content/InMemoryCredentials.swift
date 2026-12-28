@@ -11,12 +11,11 @@ final class InMemoryCredentials: CredentialAccess {
     let sessions: ServerSessions
 
     init(devToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.badyass.xyz")!,
-         signedIn: SignedIn? = nil, urlSession: URLSession = .shared,
-         settings: (any AppSettings)? = nil) {
+         signedIn: SignedIn? = nil, urlSession: URLSession = .shared) {
         self.devToken = devToken
         self.serverURL = serverURL
         sessions = ServerSessions(accounts: Accounts(client: AuthClient(baseURL: serverURL, session: urlSession), storage: InMemoryAccountStorage(signedIn)),
-                                  urlSession: urlSession, onSession: { settings?.keep($0) })
+                                  urlSession: urlSession)
     }
 
     var route: AnswerRoute? {

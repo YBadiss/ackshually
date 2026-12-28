@@ -15,7 +15,7 @@ import { RateLimiter } from './store.ts'
 //   POST   /v1/auth/app            {pass, platform} → the same, for the app opened from the website
 //   POST   /v1/auth/refresh        {refreshToken} → a session
 //   POST   /v1/auth/signout        {refreshToken, everywhere?} → {}
-//   GET    /v1/account             → {id, email, name, created, install}: `install` is where to get the iPhone app
+//   GET    /v1/account             → {id, email, name, created, install, admin}: `install` is where to get the iPhone app
 //   DELETE /v1/account             erases the account and its library → {}
 //   POST   /v1/account/app-pass    → {pass}: signs the app in once, in the next minutes
 //   GET    /v1/invite-links        → {links: [{id, url, created, expires, joined, email}], left}; `left` is null for an
@@ -176,7 +176,7 @@ export class AccountRoutes<Session extends object> {
   }
 
   private view(u: User): object {
-    return { id: u.id, email: u.email, name: u.name, created: u.created, install: this.d.installURL || null }
+    return { id: u.id, email: u.email, name: u.name, created: u.created, install: this.d.installURL || null, admin: this.d.accounts.isAdmin(u) }
   }
 
   async account(method: string | undefined, userID: string): Promise<object | undefined> {

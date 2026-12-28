@@ -96,6 +96,17 @@ export class AccountServer {
     return r.body as SignedIn
   }
 
+  /** Signs Apple's reviewer in: no email says when the code is ready (it's made after the reply), so tries until it is. */
+  async signInReviewer(email: string, code: string): Promise<SignedIn> {
+    const { body } = await this.call('POST', '/v1/auth/email', { email })
+    for (let i = 0; i < 100; i++) {
+      const r = await this.call('POST', '/v1/auth/email/verify', { request: body.request, code, platform: 'ios' })
+      if (r.status === 200) return r.body as SignedIn
+      await new Promise((f) => setTimeout(f, 20))
+    }
+    throw new Error('the reviewer has no code')
+  }
+
   /** Invites (as the owner) and signs in. */
   async join(email: string): Promise<SignedIn> {
     const owner = await this.signIn(OWNER)

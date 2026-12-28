@@ -20,6 +20,7 @@ export function privacyPage(contact: string): string {
 <li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, answers and ratings.</li>
 <li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
 </ul>
+<p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here. Reading the questions themselves isn't part of that.</p>
 <p>Speech is turned into text by Apple's speech recognition, not by us. We never receive the recording.</p>
 <h2>Who else handles it</h2>
 <ul>
@@ -45,6 +46,7 @@ export function privacyPage(contact: string): string {
 <li><b>Votre ludothèque :</b> vos jeux, les livrets de règles que vous ajoutez (les fichiers PDF), vos parties, questions, réponses et évaluations.</li>
 <li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas vos questions ni les réponses.</li>
 </ul>
+<p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite. Lire les questions elles-mêmes n'en fait pas partie.</p>
 <p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
 <h2>Qui d'autre les traite</h2>
 <ul>

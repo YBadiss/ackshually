@@ -1,5 +1,7 @@
 # Settings keeps only what someone sets
 
+**Admin superseded by [Admin on the web](2026-12-28-admin-on-the-web.md):** it's no longer in the app.
+
 **Decision** (26 December 2026): Settings has Appearance and Account (with Invite People) for everyone, and Admin (spend
 and daily caps) for an admin. The developer sections are gone from the app people install.
 

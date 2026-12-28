@@ -48,11 +48,6 @@ struct AckshuallyApp: App {
                     LaunchOptions.apply(to: library)
                     await sync.follow()
                 }
-                // Release builds: a session now, so the server's developer flag (which Settings sections show)
-                // is current. Debug builds show them all anyway.
-                .task {
-                    if !SettingsSection.isDebugBuild { await dependencies.credentials.refreshSession() }
-                }
         }
         // Deleted games and removed books can be undone until the app goes to the background.
         .onChange(of: scenePhase) { _, phase in

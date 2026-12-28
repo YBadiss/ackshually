@@ -5,25 +5,19 @@ import AckshuallyCore
 /// Settings kept in memory (previews, unit tests).
 final class InMemorySettings: AppSettings {
     let demoAnswers: Bool
-    private let stored: Mutex<(appearance: AppearanceSetting, admin: Bool)>
+    private let stored: Mutex<AppearanceSetting>
     let demoAnswer: Answer?
     let demoPace: Double
 
-    init(demoAnswers: Bool = false, demoAnswer: Answer? = nil, demoPace: Double = 1, appearance: AppearanceSetting = .system,
-         lastSessionAdmin: Bool = false) {
+    init(demoAnswers: Bool = false, demoAnswer: Answer? = nil, demoPace: Double = 1, appearance: AppearanceSetting = .system) {
         self.demoAnswers = demoAnswers
-        stored = Mutex((appearance, lastSessionAdmin))
+        stored = Mutex(appearance)
         self.demoAnswer = demoAnswer
         self.demoPace = demoPace
     }
 
     var appearance: AppearanceSetting {
-        get { stored.withLock { $0.appearance } }
-        set { stored.withLock { $0.appearance = newValue } }
-    }
-
-    var lastSessionAdmin: Bool {
-        get { stored.withLock { $0.admin } }
-        set { stored.withLock { $0.admin = newValue } }
+        get { stored.withLock { $0 } }
+        set { stored.withLock { $0 = newValue } }
     }
 }

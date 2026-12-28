@@ -19,13 +19,6 @@ extension CredentialAccess {
     var routeAuth: (route: AnswerRoute, auth: any SessionTokenSource)? {
         route.map { ($0, auth(for: $0)) }
     }
-
-    /// Gets a session now (at launch), so the server's developer flag is up to date before Settings opens.
-    /// Failures are left for the first question to report.
-    func refreshSession() async {
-        guard let auth = routeAuth?.auth else { return }
-        _ = try? await auth.token()
-    }
 }
 
 /// The app's credentials: the account (`Accounts`, its sign-in in the Keychain), `CredentialStore`
@@ -33,10 +26,7 @@ extension CredentialAccess {
 struct LiveCredentials: CredentialAccess {
     let sessions: ServerSessions
 
-    /// Each exchange's admin flag is kept in `settings` (`lastSessionAdmin`).
-    init(accounts: Accounts, settings: any AppSettings) {
-        sessions = ServerSessions(accounts: accounts, onSession: { settings.keep($0) })
-    }
+    init(accounts: Accounts) { sessions = ServerSessions(accounts: accounts) }
 
     var route: AnswerRoute? { CredentialStore.route(account: sessions.accounts.account) }
 

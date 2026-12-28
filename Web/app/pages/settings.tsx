@@ -37,6 +37,13 @@ export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; in
               <strong>{email}</strong>
               <small>{t('Your games are saved to this account.')}</small>
             </li>
+            {account.admin && (
+              <li>
+                <a href={routes.admin.href()} data-rmx-document>
+                  Admin
+                </a>
+              </li>
+            )}
             <li>
               <form method="post" action={routes.signOut.href()} data-rmx-document>
                 <button class="tinted">{t('Sign Out')}</button>
