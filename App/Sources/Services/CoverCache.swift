@@ -8,7 +8,7 @@ actor CoverCache {
     static let shared = CoverCache()
 
     private let memory = NSCache<NSString, UIImage>()
-    private let folder: URL = {
+    private static let folder: URL = {
         let u = URL.cachesDirectory.appending(path: "Covers", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
@@ -18,7 +18,7 @@ actor CoverCache {
     func cover(for url: URL, pixelWidth: Int) -> UIImage? {
         guard pixelWidth > 0, let key = key(for: url, pixelWidth: pixelWidth) else { return nil }
         if let img = memory.object(forKey: key as NSString) { return img }
-        let file = folder.appending(path: key + ".png")
+        let file = Self.folder.appending(path: key + ".png")
         if let data = try? Data(contentsOf: file), let img = UIImage(data: data) {
             memory.setObject(img, forKey: key as NSString)
             return img
@@ -29,10 +29,28 @@ actor CoverCache {
         return img
     }
 
+    /// The server's small picture of a book whose PDF isn't here, kept so it shows at the next launch without the network.
+    func small(fileName: String) -> UIImage? {
+        (try? Data(contentsOf: Self.smallFile(fileName))).flatMap(UIImage.init(data:))
+    }
+
+    func keepSmall(_ jpeg: Data, fileName: String) {
+        try? jpeg.write(to: Self.smallFile(fileName), options: .atomic)
+    }
+
+    /// Signed out: no cover stays on the device.
+    static func removeAll() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for f in files { try? FileManager.default.removeItem(at: f) }
+    }
+
+    /// Named like the drawn ones, so it goes with them (`remove`).
+    private static func smallFile(_ fileName: String) -> URL { folder.appending(path: safe(fileName) + "-small.jpg") }
+
     /// Drops every cached size of a deleted game.
     func remove(fileName: String) {
         memory.removeAllObjects()
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let files = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? []
         for f in files where f.lastPathComponent.hasPrefix(Self.safe(fileName) + "-") { try? FileManager.default.removeItem(at: f) }
     }
 
