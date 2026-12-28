@@ -167,6 +167,11 @@ wins. `deleted` hides and can be undone. Every changed item takes the account's 
 before its session, so a client shows the library once `more` is false. The shapes are at the top of the file and in
 [`test/library.test.ts`](test/library.test.ts).
 
+**The starter game** ([`src/starter.ts`](src/starter.ts), PDFs in `src/starter/`, made in [`assets/chess/`](../assets/chess/README.md)):
+the first time an account's library is read, an account without a game gets Chess, unless `&games=<n>` says the device
+has some of its own. `users.starter` is when that was decided. The shipped PDFs never change.
+([decision](../docs/decisions/2026-12-28-starter-game.md))
+
 The tests need a Postgres: `initdb` on the machine is enough (a throwaway one is started), or `TEST_DATABASE_URL`.
 
 ## Answer engine

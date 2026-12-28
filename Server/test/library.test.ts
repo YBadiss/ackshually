@@ -116,6 +116,8 @@ describe('library', { skip: !db && 'no Postgres here' }, () => {
 
   it('never shows or changes another account, even with the same ids', async () => {
     const friend = await s.join('friend@example.com')
+    // Not a new account's: that one gets the starter game (starter.test.ts).
+    await s.call('GET', '/v1/library/changes?games=1', undefined, friend.token)
     const g = game()
     const n = session(g)
     const t = turn(n)

@@ -1,5 +1,6 @@
 import { HttpError } from './engine.ts'
 import type { Postgres } from './postgres.ts'
+import { STARTER_GAME } from './starter.ts'
 
 // How the app is used, for the admins' page on the website: totals over what the library already keeps, no tracking and
 // never a question or an answer. Deleted games and sessions still count: they were played.
@@ -20,9 +21,10 @@ export interface Insights {
   notCovered: number
   /** Every day of the period in `zone`, today last. */
   perDay: { day: string; questions: number }[]
-  /** Accounts that reached each step, ever. `invited`: the accounts, and the links nobody used yet. */
+  /** Accounts that reached each step, ever. `invited`: the accounts, and the links nobody used yet. `added`: a game of
+   *  their own, so not the starter game. */
   start: { invited: number; signedIn: number; added: number; asked: number; cameBack: number }
-  /** By title (its most used spelling), most asked first. */
+  /** By title (its most used spelling; the starter game's is one in every language), most asked first. */
   games: { title: string; questions: number; people: number }[]
   /** Every account, the admins' too: when it was last seen, on what, and how many questions it asked in the period. */
   accounts: { subject: string; lastSeen: string | null; platforms: string[]; questions: number }[]
@@ -73,17 +75,17 @@ export async function insights(pg: Postgres, query: URLSearchParams, o: { now: n
       `${counted} SELECT (SELECT count(*) FROM people)::int AS accounts,
          (SELECT count(*) FROM invites i JOIN people p ON p.id = i.made_by WHERE i.used_at IS NULL)::int AS links,
          (SELECT count(*) FROM people WHERE first_sign_in IS NOT NULL)::int AS signed_in,
-         (SELECT count(DISTINCT g.user_id) FROM games g JOIN people p ON p.id = g.user_id)::int AS added,
+         (SELECT count(DISTINCT g.user_id) FROM games g JOIN people p ON p.id = g.user_id WHERE g.id <> $3)::int AS added,
          (SELECT count(DISTINCT user_id) FROM asked)::int AS asked,
          (SELECT count(*) FROM (SELECT user_id FROM asked GROUP BY user_id HAVING count(DISTINCT date_trunc('day', asked AT TIME ZONE $2)) > 1) b)::int AS came_back`,
-      [without, zone],
+      [without, zone, STARTER_GAME],
     )
     const games = (
       await db.query<{ title: string; questions: number; people: number }>(
         `${counted} SELECT mode() WITHIN GROUP (ORDER BY trim(g.title)) AS title, count(*)::int AS questions, count(DISTINCT a.user_id)::int AS people
          FROM asked a JOIN game_sessions s ON s.user_id = a.user_id AND s.id = a.session_id JOIN games g ON g.user_id = s.user_id AND g.id = s.game_id
-         WHERE a.asked >= $2 AND a.asked <= $3 GROUP BY lower(trim(g.title)) ORDER BY questions DESC, title LIMIT ${TOP_GAMES}`,
-        [without, since, now],
+         WHERE a.asked >= $2 AND a.asked <= $3 GROUP BY CASE WHEN g.id = $4 THEN 'chess' ELSE lower(trim(g.title)) END ORDER BY questions DESC, title LIMIT ${TOP_GAMES}`,
+        [without, since, now, STARTER_GAME],
       )
     ).rows
     const accounts = (

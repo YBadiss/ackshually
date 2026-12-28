@@ -5,6 +5,7 @@ import { AddBooks } from '../public/add/add-books.tsx'
 import { Icon } from '../public/icon.tsx'
 import { languageChoices, languageName, type Words, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
+import { suggestions } from '../starter.ts'
 import { Document } from './document.tsx'
 import { GameDialog } from './home.tsx'
 import { Bar, Cover, coverHref, Dialog, UndoBar } from './parts.tsx'
@@ -26,6 +27,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
     const past = sessions.filter((s) => s !== ongoing)
     const good = library.goodAnswers(game.id)
     const change = routes.changeGame.href({ game: game.id })
+    const toTry = suggestions(library, game, t)
     const count = ongoing ? library.turns(ongoing.id).length : 0
     return (
       <Document title={game.title} language={clock.language}>
@@ -61,6 +63,22 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
             )}
           </section>
           <main>
+            {toTry.length > 0 && (
+              <form class="to-try" method="post" action={change} data-rmx-document>
+                <input type="hidden" name="do" value="ask" />
+                <h2>{t('Start an Argument')}</h2>
+                <ul class="rows">
+                  {toTry.map(({ n, text }) => (
+                    <li key={n}>
+                      <button name="question" value={String(n)}>
+                        <strong>{text}</strong>
+                        <Icon name="next" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </form>
+            )}
             <form id="start" class="new-session" method="post" action={change} data-rmx-document>
               <input type="hidden" name="do" value="start" />
               {language && <input type="hidden" name="language" value={language} />}

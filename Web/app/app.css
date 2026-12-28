@@ -81,6 +81,12 @@ dialog p + .button { margin-bottom: 10px }
 .games small, .books small { color: var(--secondary-label); font-size: 13px; font-weight: 400 }
 .games .dots { position: absolute; right: -10px; top: calc(100cqw * 4 / 3 - 2px) }
 .games li { container-type: inline-size }
+.games .first button { display: grid; width: 100%; padding: 0; border: 0; background: none; color: var(--tint); font: inherit; text-align: left; cursor: pointer }
+.games .first span { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed; border-radius: var(--radius-cover) }
+.games .first strong { padding-right: 0 }
+.games .first button:hover span { background: var(--card) }
+.to-try { margin-bottom: 30px }
+.to-try h2 { margin-bottom: 10px }
 @media (max-width: 640px) {
   .page { padding-top: 16px }
   .now { gap: 14px; padding: 13px; margin-bottom: 22px; border-radius: 16px }

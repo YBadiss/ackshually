@@ -2,6 +2,7 @@
 *.xcodeproj/xcuserdata/
 .swiftpm/
 evals/out/
+assets/chess/out/
 assets/rulebooks/*.pdf
 **/xcuserdata/
 docs/feedback/

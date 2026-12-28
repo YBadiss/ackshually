@@ -47,7 +47,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                 rows={[
                   ['Invited', start.invited],
                   ['Signed in', start.signedIn],
-                  ['Added a rulebook', start.added],
+                  ['Added their own game', start.added],
                   ['Asked a question', start.asked],
                   ['Came back another day', start.cameBack],
                 ]}

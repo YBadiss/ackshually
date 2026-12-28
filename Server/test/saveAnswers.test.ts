@@ -174,6 +174,8 @@ describe('answers saved by the server', { skip: !db && 'no Postgres here' }, () 
   it('answers all the same while the database is down', async () => {
     cable.down = true
     assert.equal((await events(await ask(linked()))).at(-1).type, 'completed')
+    // Saving comes after the reply.
+    await s.idle()
     cable.down = false
     assert.deepEqual(await turns(), [])
   })

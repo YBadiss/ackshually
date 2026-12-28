@@ -1,12 +1,15 @@
 import { isDeepStrictEqual } from 'node:util'
 import { HttpError } from './engine.ts'
 import type { Postgres, Queryable } from './postgres.ts'
+import { STARTER_BOOKS, STARTER_GAME, starterGame } from './starter.ts'
 
 // The synced library (#141): games, their sessions and the questions asked. Every query is limited to one account, here
 // and nowhere else.
 //
 //   GET  /v1/library/changes?since=<revision>  → {games, sessions, turns, revision, more}: what changed after `since`
 //                                                 (0: everything), a page at a time; ask again from `revision` while `more`
+//                                                 `&games=<n>`: how many the device has, sent or not (the starter
+//                                                 game, below)
 //   POST /v1/library/changes  {games?, sessions?, turns?} → {revision, rejected}
 //
 // An item sent is a patch: its id and the fields that changed; an absent field stays as it is, so a device that only
@@ -16,6 +19,9 @@ import type { Postgres, Queryable } from './postgres.ts'
 //
 // Items arrive in the order they last changed, so a page can hold a question before its session: a device shows the
 // library once `more` is false.
+//
+// The starter game (starter.ts): the first time an account's library is read, Chess is put in it when there is no game,
+// here or on the device that asks. Once per account, whatever the outcome (`users.starter`), so deleting it is for good.
 
 export const MAX_LIBRARY_BODY = 8 * 1024 * 1024
 const MAX_ITEMS = 500
@@ -169,12 +175,37 @@ export class Library {
     this.now = now
   }
 
-  async changes(userID: string, since: number): Promise<LibraryPage> {
+  /** `device`: how many games the device that asks has, and its languages (`Accept-Language`). */
+  async changes(userID: string, since: number, device: { games?: number; languages?: string } = {}): Promise<LibraryPage> {
+    return (await this.page(userID, since)) ?? (await this.start(userID, device).then(() => this.page(userID, since)))!
+  }
+
+  /** Decides on the starter game, once. */
+  private async start(userID: string, device: { games?: number; languages?: string }): Promise<void> {
+    await this.pg.tx(async (db) => {
+      const user = (await db.query<{ revision: string; starter: Date | null }>('SELECT revision, starter FROM users WHERE id = $1 FOR UPDATE', [userID])).rows[0]
+      if (!user) throw noAccount()
+      if (user.starter) return
+      const now = new Date(this.now())
+      let revision = Number(user.revision)
+      const own = (device.games ?? 0) > 0 || (await db.query('SELECT 1 FROM games WHERE user_id = $1 AND deleted_at IS NULL LIMIT 1', [userID])).rowCount
+      if (!own) {
+        const { title, books } = starterGame(device.languages)
+        await db.query('INSERT INTO games (user_id, id, title, added, last_opened, books, revision) VALUES ($1, $2, $3, $4, $4, $5, $6)', [userID, STARTER_GAME, title, now, JSON.stringify(books), ++revision])
+        await db.query('INSERT INTO user_books (user_id, book, added) SELECT $1, unnest($2::text[]), $3 ON CONFLICT DO NOTHING', [userID, STARTER_BOOKS.map((b) => b.id), now])
+      }
+      await db.query('UPDATE users SET starter = $2, revision = $3 WHERE id = $1', [userID, now, revision])
+    })
+  }
+
+  /** Undefined while the starter game isn't decided. */
+  private async page(userID: string, since: number): Promise<LibraryPage | undefined> {
     // One snapshot for the three tables. Revisions are given out under the account's row lock, so none below the one
     // read here can still appear later.
     return this.pg.tx(async (db) => {
-      const head = (await db.query<{ revision: string }>('SELECT revision FROM users WHERE id = $1', [userID])).rows[0]
+      const head = (await db.query<{ revision: string; starter: Date | null }>('SELECT revision, starter FROM users WHERE id = $1', [userID])).rows[0]
       if (!head) throw noAccount()
+      if (!head.starter) return undefined
       const latest = Number(head.revision)
       // Which items make the page, from their sizes, before reading any of them.
       const sizes = await db.query<{ revision: string; bytes: string }>(

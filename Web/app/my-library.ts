@@ -24,7 +24,9 @@ export async function libraryOf(person: Person): Promise<Library> {
 
 async function pull(person: Person, library: Library): Promise<void> {
   let c: Changes
-  do library.add((c = await person.api<Changes>(`/v1/library/changes?since=${library.revision}`)))
+  // A new account's Chess comes in this language.
+  const headers = { 'accept-language': person.languages }
+  do library.add((c = await person.api<Changes>(`/v1/library/changes?since=${library.revision}`, { headers })))
   while (c.more)
 }
 
