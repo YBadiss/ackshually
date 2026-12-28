@@ -80,8 +80,7 @@ describe('insights', { skip: !db && 'no Postgres here' }, () => {
 
   it("leaves the admins out when asked, and Apple's reviewers always", async () => {
     const owner = await s.signIn(OWNER)
-    const review = await s.call('POST', '/v1/auth/email', { email: 'review@example.com' })
-    const reviewer = (await s.call('POST', '/v1/auth/email/verify', { request: review.body.request, code: '424242', platform: 'ios' })).body as SignedIn
+    const reviewer = await s.signInReviewer('review@example.com', '424242')
     await play(owner, 'Root', [{ ago: 0 }])
     await play(reviewer, 'Azul', [{ ago: 0 }])
     assert.deepEqual((await read(owner.token)).games.map((g) => g.title), ['Root'])

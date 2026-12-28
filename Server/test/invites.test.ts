@@ -147,16 +147,10 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
   })
 
   it("signs Apple's reviewers in with a fixed code, sent to nobody, as an ordinary account that can't invite", async () => {
-    const { body } = await s.call('POST', '/v1/auth/email', { email: REVIEW })
-    let r = { status: 0, body: undefined as any }
-    for (let i = 0; i < 4 && r.status !== 200; i++) {
-      await new Promise((f) => setTimeout(f, 50))
-      r = await s.call('POST', '/v1/auth/email/verify', { request: body.request, code: '424242', platform: 'ios' })
-    }
-    assert.equal(r.status, 200)
-    assert.equal(r.body.admin, false)
+    const reviewer = await s.signInReviewer(REVIEW, '424242')
+    assert.equal(reviewer.admin, false)
     assert.equal(s.emails.length, 0)
-    assert.equal((await make(r.body.token)).body.error.code, 'invites_closed')
+    assert.equal((await make(reviewer.token)).body.error.code, 'invites_closed')
   })
 
   it('shows the privacy policy with the address people can write to', async () => {
