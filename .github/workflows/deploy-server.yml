@@ -9,6 +9,10 @@ on:
       - Server/**
       - Engine/**
       - '!Server/nginx/**'
+      # Not deployed; the pull request already ran the tests.
+      - '!Server/test/**'
+      - '!Engine/test/**'
+      - '!**/*.md'
   pull_request:
     paths:
       - .github/workflows/deploy-server.yml
