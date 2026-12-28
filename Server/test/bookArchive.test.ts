@@ -66,7 +66,7 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
   /** A restart on a disk that lost its books. */
   const newDisk = async () => {
     await s.stop()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
     dir = mkdtempSync(join(tmpdir(), 'ackshually-archive-'))
     s = await boot()
   }
@@ -98,7 +98,7 @@ describe("accounts' books", { skip: !db && 'no Postgres here' }, () => {
   afterEach(async () => {
     await s.stop()
     cable.close()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   after(async () => {
     upstream.close()

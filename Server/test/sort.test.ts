@@ -53,7 +53,7 @@ describe('sorting new books', { skip: !db && 'no Postgres here' }, () => {
   after(async () => {
     await server.stop()
     model.close()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   const sort = (body: object, who = token) => server.call('POST', '/v1/rulebooks/sort', body, who)
 

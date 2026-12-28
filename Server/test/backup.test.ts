@@ -50,7 +50,7 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
   afterEach(async () => {
     await conn.close()
     cable.close()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   after(() => db!.stop())
 
@@ -97,7 +97,7 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
     assert.deepEqual(await everything(target), await everything(url))
 
     // On an empty disk, with the devices still signed in.
-    rmSync(books, { recursive: true, force: true })
+    rmSync(books, { recursive: true, force: true, maxRetries: 5 })
     const s2 = await new AccountServer(target, { RULEBOOK_DIR: books, INDEX_BOOKS: '0' }).start()
     const again = (await s2.call('POST', '/v1/auth/refresh', { refreshToken: me.refreshToken })).body
     assert.deepEqual((await s2.call('GET', '/v1/library/changes?since=0', undefined, again.token)).body, library)
@@ -105,7 +105,7 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
     assert.deepEqual(Buffer.from(await got.arrayBuffer()), Buffer.from(pdf))
     assert.equal((await s2.call('POST', '/v1/auth/refresh', { refreshToken: friend.refreshToken })).status, 200)
     await s2.stop()
-    rmSync(books, { recursive: true, force: true })
+    rmSync(books, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('refuses a database with rows in it, and a damaged or cut backup, changing nothing', async () => {

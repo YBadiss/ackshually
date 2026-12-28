@@ -27,7 +27,7 @@ it('reads one byte range, and nothing it is unsure about', () => {
 describe('page pictures', () => {
   let dir: string
   beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'ackshually-pages-'))))
-  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+  afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
   const setUp = (draw: PageDrawer) => {
     writeFileSync(join(dir, 'b.pdf'), 'pdf')
     const pictures = new PagePictures(draw, () => {})
@@ -51,12 +51,13 @@ describe('page pictures', () => {
     assert.equal(readFileSync((await later)!, 'utf8'), '20')
     assert.equal(readFileSync((await first)!, 'utf8'), '8')
     await last
-    while (runs.length < 11) await new Promise((r) => setTimeout(r, 5))
-    await new Promise((r) => setTimeout(r, 20))
+    // The last run is done when its working folder is gone.
+    const working = () => readdirSync(join(dir, 'b.pages')).filter((f) => f.startsWith('tmp'))
+    for (let i = 0; i < 400 && (runs.length < 11 || working().length); i++) await new Promise((r) => setTimeout(r, 5))
     assert.deepEqual(runs.flat().sort((a, b) => a - b), Array.from({ length: 21 }, (_, i) => i))
     assert.deepEqual(runs.slice(0, 3), [[7, 8], [19, 20], [1, 2]], 'as they were asked for, ahead of the pages nobody waits for')
     assert.equal(await get(21), undefined)
-    assert.deepEqual(readdirSync(join(dir, 'b.pages')).filter((f) => f.startsWith('tmp')), [])
+    assert.deepEqual(working(), [])
   })
 
   it('answers when a page cannot be drawn, and does not try for ever', async () => {
@@ -88,7 +89,7 @@ describe("an account's rulebook on the web", { skip: !db && 'no Postgres here' }
   })
   afterEach(async () => {
     await s.stop()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   after(() => db!.stop())
   const get = (path: string, token = owner, headers: Record<string, string> = {}) => fetch(`${s.base}/v1/rulebooks/${path}`, { headers: { authorization: `Bearer ${token}`, ...headers } })

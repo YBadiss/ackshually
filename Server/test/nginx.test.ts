@@ -76,7 +76,7 @@ describe('nginx', { skip }, () => {
     nginx?.kill()
     upstream?.close()
     web?.close()
-    if (dir) rmSync(dir, { recursive: true, force: true })
+    if (dir) rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   const call = async (method: string, path: string, bytes = 0): Promise<{ status: number; reached: string | null }> => {

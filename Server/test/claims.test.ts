@@ -136,7 +136,7 @@ describe('who has each book', () => {
   })
   afterEach(async () => {
     await stop()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   after(() => upstream.close())
 

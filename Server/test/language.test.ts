@@ -107,7 +107,7 @@ describe('book language on the routes', () => {
 
   after(async () => {
     await stop()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   it('returns it on upload, GET and HEAD, and keeps it with the book on disk', async () => {

@@ -79,7 +79,7 @@ describe('books on disk and the rule index', () => {
 
   after(() => {
     upstream.close()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
   async function start(store = kept) {

@@ -117,7 +117,7 @@ describe('answers saved by the server', { skip: !db && 'no Postgres here' }, () 
     open()
     await s.stop()
     cable.close()
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
   after(async () => {
     upstream.close()
