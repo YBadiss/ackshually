@@ -4,4 +4,4 @@
 
 **Why:** Several agents testing at once saturated the Mac, agents merged on local runs, and the phone only updated while the Mac ran `deploy-phone.sh`. The runner's `log show` can't decode system messages, so CI reads the console the app writes itself.
 
-**Changed by:** [2026-11-28-ci-namespace-runners](2026-11-28-ci-namespace-runners.md), [2026-11-28-testflight-cloud-signing](2026-11-28-testflight-cloud-signing.md).
+**Changed by:** [2026-11-28-ci-namespace-runners](2026-11-28-ci-namespace-runners.md), [2026-11-28-testflight-cloud-signing](2026-11-28-testflight-cloud-signing.md), [2026-12-28-testflight-only-for-the-app](2026-12-28-testflight-only-for-the-app.md) (no longer every merge).

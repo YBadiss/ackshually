@@ -1,12 +1,23 @@
 name: TestFlight
 
-# Every merge to main: archive the Release build, sign it (automatic signing through the App Store Connect API
+# A merge to main that changes what goes into the app: archive the Release build, sign it (automatic signing through the App Store Connect API
 # key), upload it to TestFlight, then wait for processing and hand it to internal testers. See "CI" in
 # docs/m2-notes.md.
 on:
   push:
     branches: [main]
-    paths-ignore: ['Server/**', 'Engine/**', 'evals/**', 'docs/**', '**/*.md']
+    # Only what the archive is made from: a new folder builds nothing until it's listed here. The shared look reaches the
+    # app through App/Sources (design/generate.mjs writes DesignTokens.swift), so design/ isn't needed.
+    paths:
+      - App/Sources/**
+      - App/Config/Base.xcconfig
+      - App/project.yml
+      - App/bootstrap.sh
+      - Core/Sources/**
+      - Core/Package.swift
+      - .github/workflows/testflight.yml
+      - .github/actions/xcode-setup/**
+      - '!**/*.md'
   workflow_dispatch:
     inputs:
       list_certificates:

@@ -9,6 +9,9 @@ on:
       - .github/workflows/web.yml
       - Web/**
       - design/tokens.css
+      # Not deployed; the pull request already ran the tests.
+      - '!Web/test/**'
+      - '!**/*.md'
   pull_request:
     paths:
       - .github/workflows/web.yml
