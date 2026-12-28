@@ -16,6 +16,10 @@ export const routes = route({
   stopAnswer: post('/stop-answer'),
   /** A PDF, as the request's body. */
   addBook: put('/books'),
+  /** Rulebooks on the web for a game's name; the first page of one; and one becomes the person's own. */
+  findBooks: post('/books/find'),
+  foundPicture: get('/books/found/:book/:page'),
+  addFound: post('/books/found/:book'),
   sortBooks: post('/books/sort'),
   forgetBooks: post('/books/forget'),
   /** The books as sorted, into their games. */

@@ -23,7 +23,7 @@ Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a mode
 | `app/library.ts`, `app/my-library.ts` | games, sessions and answers: the iPhone app's rules, and a copy in memory kept up to date |
 | `app/games.tsx`, `app/change-game.ts` | the pages of the games, and what their forms and the reader ask for |
 | `app/starter.ts` | Chess, which comes with a new account, and the questions to try on it |
-| `app/public/add/`, `app/add-books.ts` | adding PDFs: `upload.ts` sends them, `batch.ts` sorts them into games, `add-books.tsx` shows it; nothing is saved before Add |
+| `app/public/add/`, `app/add-books.ts` | adding games: `find-game.tsx` looks for a game's rulebook on the web (`finding.ts` reads the results), and for PDFs someone has, `upload.ts` sends them, `batch.ts` sorts them into games, `add-books.tsx` shows it; nothing is saved before Add |
 | `app/settings.tsx`, `app/look.ts` | Settings, and the colours chosen for this browser (a cookie) |
 | `app/public/viewer/` | the reader. `rulebook-viewer.tsx` owns what's shown; `sheet.ts`, `shelf.ts` and `page-renderer.ts` (PDF.js) move and draw; `answer-state.ts` turns events into an answer; `layers.ts` is the Back button |
 | `app/pages/` | pages made here; `app/public/` runs in the browser too |

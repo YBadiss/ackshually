@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { addOnTitles, belongs, type Book, type Clock, dayText, type Game, isLastCore, languagesOf, type Library, nextLanguage, questionsText, startedText, withText } from '../library.ts'
 import { AddBooks } from '../public/add/add-books.tsx'
+import { FindGame } from '../public/add/find-game.tsx'
 import { Icon } from '../public/icon.tsx'
 import { languageChoices, languageName, type Words, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
@@ -109,7 +110,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
                   </li>
                 ))}
                 <li class="add">
-                  <button type="button" data-add-books>
+                  <button type="button" data-find-game>
                     <span>
                       <Icon name="plus" />
                     </span>
@@ -173,6 +174,7 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
             </div>
           </main>
         </div>
+        <FindGame language={clock.language} games={library.games.map(({ id, title }) => ({ id, title }))} from={game.id} />
         <AddBooks language={clock.language} games={library.games.map(({ id, title }) => ({ id, title }))} from={game.id} />
         {removed && <UndoBar text={t('Removed %@', removed.title)} undo={t('Undo')} action={change} fields={{ do: 'restore-book' }} />}
       </Document>

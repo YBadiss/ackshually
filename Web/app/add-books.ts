@@ -1,4 +1,5 @@
 import { ApiError, apiError } from './api.ts'
+import { language } from './code.ts'
 import { type Ctx, person } from './context.ts'
 import type { Game, Library } from './library.ts'
 import { libraryOf, saveChanges } from './my-library.ts'
@@ -8,6 +9,7 @@ import { routes } from './routes.ts'
 
 // What adding rulebooks asks for (public/add): each PDF goes to the server at once, and into games at the end.
 
+type Params<K extends string> = { params: Record<K, string> }
 const HASH = /^[0-9a-f]{64}$/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const bad = () => Response.json({ error: 'request' }, { status: 400 })
@@ -26,6 +28,28 @@ export async function addBook(c: Ctx): Promise<Response> {
   // The body goes straight through and can't be sent twice, so a session the server forgot is replaced before.
   await p.api('/v1/account')
   const r = await p.fetch('/v1/rulebooks', { method: 'PUT', body: c.request.body ?? '', headers: { 'content-type': 'application/pdf' }, signal: c.request.signal })
+  if (!r.ok) return refused(r)
+  const { id, language } = (await r.json()) as { id: string; language: string | null }
+  return Response.json({ id, language })
+}
+
+/** The server's reply goes on to the browser as it comes: a rulebook a line. */
+export async function findBooks(c: Ctx): Promise<Response> {
+  const { game } = (await c.request.json()) as { game?: unknown }
+  if (typeof game !== 'string') return bad()
+  const r = await person(c).fetch('/v1/rulebooks/find', { json: { game: game.slice(0, 100), language: language(c) }, signal: c.request.signal })
+  return r.ok ? new Response(r.body, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } }) : refused(r)
+}
+
+export async function foundPicture(c: Ctx & Params<'book' | 'page'>): Promise<Response> {
+  if (!HASH.test(c.params.book) || !/^[01]$/.test(c.params.page)) return new Response('Not Found', { status: 404 })
+  const r = await person(c).fetch(`/v1/rulebooks/found/${c.params.book}/${c.params.page}`, { signal: c.request.signal })
+  return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? 'image/jpeg', 'cache-control': r.ok ? 'private, max-age=1800' : 'no-store' } })
+}
+
+export async function addFound(c: Ctx & Params<'book'>): Promise<Response> {
+  if (!HASH.test(c.params.book)) return bad()
+  const r = await person(c).fetch(`/v1/rulebooks/found/${c.params.book}`, { method: 'POST' })
   if (!r.ok) return refused(r)
   const { id, language } = (await r.json()) as { id: string; language: string | null }
   return Response.json({ id, language })
