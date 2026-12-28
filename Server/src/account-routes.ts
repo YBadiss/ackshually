@@ -137,7 +137,7 @@ export class AccountRoutes<Session extends object> {
     const wait = this.perEmail.take(email) || (invite ? this.perInvite.take(invite) : 0)
     if (wait > 0) throw new HttpError(429, 'rate_limit_error', 'Too many codes for this email, try again later', { code: 'too_many_codes', params: { minutes: Math.ceil(wait / 60) } })
     const account = await this.d.accounts.invited(email, this.d.review?.email === email)
-    const who = account ? { user: account.id } : invite ? { email, invite } : undefined
+    const who = account ? { user: account.id, email } : invite ? { email, invite } : undefined
     const request = randomBytes(32).toString('base64url')
     if (who) {
       this.later('code', async () => {

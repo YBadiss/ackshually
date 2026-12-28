@@ -109,6 +109,32 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     assert.equal((await verify(b.request, b.code)).body.error.code, 'wrong_code')
   })
 
+  it('takes any code sent to the address in the last 10 minutes, once per platform', async () => {
+    const web = await s.requestCode(OWNER)
+    assert.equal((await s.call('POST', '/v1/auth/email/verify', { ...web, platform: 'web' })).status, 200)
+    // The app asks for its own, and the iPhone fills in the website's: the new email isn't there yet.
+    const app = await s.requestCode(OWNER)
+    assert.equal((await verify(app.request, web.code)).status, 200)
+    assert.equal((await verify(app.request, app.code)).status, 401, 'this request is over')
+
+    const again = await s.requestCode(OWNER)
+    if (web.code !== again.code) assert.equal((await verify(again.request, web.code)).status, 401, 'once on the iPhone')
+    // Asked twice: the first email came late.
+    assert.equal((await verify(again.request, app.code)).status, 200)
+
+    const last = await s.requestCode(OWNER)
+    s.clock += 11 * 60_000
+    const late = await s.requestCode(OWNER)
+    if (last.code !== late.code) assert.equal((await verify(late.request, last.code)).status, 401, 'too old')
+  })
+
+  it("never takes another address's code", async () => {
+    await s.join(FRIEND)
+    const [mine, theirs] = [await s.requestCode(OWNER), await s.requestCode(FRIEND)]
+    if (mine.code !== theirs.code) assert.equal((await verify(theirs.request, mine.code)).status, 401)
+    assert.equal((await verify(theirs.request, theirs.code)).status, 200)
+  })
+
   it('signs in once when the same code comes twice at the same moment', async () => {
     const { request, code } = await s.requestCode(OWNER)
     const all = await Promise.all([1, 2, 3].map(() => verify(request, code)))
