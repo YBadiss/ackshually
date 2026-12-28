@@ -14,6 +14,8 @@ import type { Model } from './model.ts'
 // contract as it is, not a copy of it.
 
 export { OWNER }
+/** Another admin: an email gets 5 codes an hour. */
+export const ADMIN = 'admin@example.com'
 export const postgres = await testPostgres()
 
 const hasTool = spawnSync('mutool', ['-v']).error === undefined
@@ -23,9 +25,9 @@ const drawer = async (_: string, pages: number[], to: string) => (pages.forEach(
 /** With a `model`: also keeps rulebooks, in a folder of its own, and asks it (support/model.ts) for the answers. */
 export async function startApi(model?: Model): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
-  const env = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
-  const server = new AccountServer(await postgres.create(), env, undefined, { libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
-  if (env) process.on('exit', () => rmSync(env.RULEBOOK_DIR, { recursive: true, force: true }))
+  const books = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
+  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books }, undefined, { libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
+  if (books) process.on('exit', () => rmSync(books.RULEBOOK_DIR, { recursive: true, force: true }))
   return server.start()
 }
 

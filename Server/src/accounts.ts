@@ -25,14 +25,17 @@ export interface User {
   disabled: boolean
 }
 
-/** An invitation link, for one new account. */
+/** An invitation link, for one new account, or for `seats` of them (a group's). */
 export interface InviteLink {
   id: string
   token: string
   created: string
   expires: string
+  /** Everyone it's for has joined. */
   joined: boolean
-  /** Who joined with it; null when nobody did, or when they deleted their account. */
+  seats: number
+  taken: number
+  /** Who joined with it; null when nobody did, when they deleted their account, and for a group's link. */
   email: string | null
 }
 
@@ -172,13 +175,14 @@ export class Accounts {
     })
   }
 
-  /** The account of a proven email that came with an invitation link: a new one uses the link up, one that exists doesn't. */
+  /** The account of a proven email that came with an invitation link: a new one takes a place on the link, one that exists doesn't. */
   private async accept(db: Queryable, email: string, invite: string): Promise<string> {
     const id = randomUUID()
     const made = await db.query('INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING', [id, email])
     if (!made.rowCount) return (await db.query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email])).rows[0]!.id
     const link = await db.query<{ made_by: string }>(
-      `UPDATE invites i SET used_at = $2, used_by = $3 FROM users m
+      `UPDATE invites i SET taken = i.taken + 1, used_at = CASE WHEN i.taken + 1 = i.seats THEN $2::timestamptz END, used_by = CASE WHEN i.seats = 1 THEN $3::uuid END
+       FROM users m
        WHERE i.id = $1 AND i.used_at IS NULL AND i.expires_at > $2 AND m.id = i.made_by AND m.disabled_at IS NULL RETURNING i.made_by`,
       [invite, this.at(), id],
     )
@@ -301,28 +305,28 @@ export class Accounts {
   // MARK: Invitation links
 
   /** The link a token belongs to, while it can still make an account. */
-  async openInvite(token: string): Promise<string | undefined> {
+  async openInvite(token: string): Promise<{ id: string; seats: number } | undefined> {
     return this.pg.tx(async (db) => {
-      const r = await db.query<{ id: string }>(
-        'SELECT i.id FROM invites i JOIN users m ON m.id = i.made_by WHERE i.token = $1 AND i.used_at IS NULL AND i.expires_at > $2 AND m.disabled_at IS NULL',
+      const r = await db.query<{ id: string; seats: number }>(
+        'SELECT i.id, i.seats FROM invites i JOIN users m ON m.id = i.made_by WHERE i.token = $1 AND i.used_at IS NULL AND i.expires_at > $2 AND m.disabled_at IS NULL',
         [token, this.at()],
       )
-      return r.rows[0]?.id
+      return r.rows[0]
     })
   }
 
   /** The links this person made that were used or still can be, latest first. */
   async inviteLinks(by: string): Promise<InviteLink[]> {
-    const r = await this.pg.tx((db) => db.query<{ id: string; token: string; created: Date; expires_at: Date; used_at: Date | null; email: string | null }>(
-      `SELECT i.id, i.token, i.created, i.expires_at, i.used_at, u.email FROM invites i LEFT JOIN users u ON u.id = i.used_by
+    const r = await this.pg.tx((db) => db.query<{ id: string; token: string; created: Date; expires_at: Date; used_at: Date | null; seats: number; taken: number; email: string | null }>(
+      `SELECT i.id, i.token, i.created, i.expires_at, i.used_at, i.seats, i.taken, u.email FROM invites i LEFT JOIN users u ON u.id = i.used_by
        WHERE i.made_by = $1 AND (i.used_at IS NOT NULL OR i.expires_at > $2) ORDER BY i.created DESC, i.id`,
       [by, this.at()],
     ))
-    return r.rows.map((l) => ({ id: l.id, token: l.token, created: l.created.toISOString(), expires: l.expires_at.toISOString(), joined: l.used_at !== null, email: l.email }))
+    return r.rows.map((l) => ({ id: l.id, token: l.token, created: l.created.toISOString(), expires: l.expires_at.toISOString(), joined: l.used_at !== null, seats: l.seats, taken: l.taken, email: l.email }))
   }
 
   /** One more link, `limit` at most (null: no limit). A cancelled or expired one doesn't count. */
-  async createInvite(by: string, limit: number | null): Promise<string> {
+  async createInvite(by: string, limit: number | null, seats = 1): Promise<string> {
     return this.pg.tx(async (db) => {
       // Locked, so two at once can't both take the last place.
       await db.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [by])
@@ -330,12 +334,12 @@ export class Accounts {
       const count = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM invites WHERE made_by = $1', [by])).rows[0]!.n
       if (limit !== null && count >= limit) throw new HttpError(403, 'permission_error', 'No invites left', { code: 'no_invites_left' })
       const id = randomUUID()
-      await db.query('INSERT INTO invites (id, token, made_by, created, expires_at) VALUES ($1, $2, $3, $4, $5)', [id, randomBytes(18).toString('base64url'), by, this.at(), this.at(INVITE_DAYS * DAY)])
+      await db.query('INSERT INTO invites (id, token, made_by, created, expires_at, seats) VALUES ($1, $2, $3, $4, $5, $6)', [id, randomBytes(18).toString('base64url'), by, this.at(), this.at(INVITE_DAYS * DAY), seats])
       return id
     })
   }
 
-  /** Cancels a link nobody used yet; false when someone did, or it isn't theirs. */
+  /** Cancels a link that still lets people in; false when it doesn't, or it isn't theirs. Whoever joined stays. */
   async cancelInvite(by: string, id: string): Promise<boolean> {
     return this.pg.tx(async (db) => ((await db.query('DELETE FROM invites WHERE id = $1 AND made_by = $2 AND used_at IS NULL', [id, by])).rowCount ?? 0) > 0)
   }

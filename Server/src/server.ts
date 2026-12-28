@@ -82,7 +82,8 @@ export interface AppOptions {
   mailer?: Mailer | null
 }
 
-async function readJSON(req: IncomingMessage, max: number): Promise<Record<string, unknown>> {
+/** `empty`: what no body at all means (default: an error). */
+async function readJSON(req: IncomingMessage, max: number, empty = ''): Promise<Record<string, unknown>> {
   let body: Buffer
   try {
     body = await readBody(req, max)
@@ -92,7 +93,7 @@ async function readJSON(req: IncomingMessage, max: number): Promise<Record<strin
   }
   let parsed: unknown
   try {
-    parsed = JSON.parse(body.toString('utf8'))
+    parsed = JSON.parse(body.toString('utf8') || empty)
   } catch {
     throw new HttpError(400, 'invalid_request_error', 'Body is not valid JSON')
   }
@@ -259,7 +260,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       let body: object | undefined
       if (path === '/v1/account') body = await accountRoutes.account(req.method, user)
       else if (path === '/v1/account/app-pass' && req.method === 'POST') body = await accountRoutes.appPass(user)
-      else if (path.startsWith('/v1/invite-links')) body = await accountRoutes.inviteLinks(req.method, path, user)
+      else if (path.startsWith('/v1/invite-links')) body = await accountRoutes.inviteLinks(req.method, path, () => readJSON(req, 1024, '{}'), user)
       else if (path === '/v1/library/changes' && req.method === 'GET') {
         const since = new URLSearchParams(query).get('since') ?? '0'
         if (!/^\d{1,15}$/.test(since)) throw new HttpError(400, 'invalid_request_error', 'since must be a revision')

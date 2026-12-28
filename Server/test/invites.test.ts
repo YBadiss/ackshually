@@ -137,6 +137,40 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
     for (let i = 0; i < 6; i++) assert.equal((await make(owner.token)).body.left, null)
   })
 
+  it('lets a whole group in with an admin’s link, up to its seats', async () => {
+    const owner = await s.signIn(OWNER)
+    const group = async (seats: unknown, token = owner.token) => s.call('POST', '/v1/invite-links', { seats }, token)
+    for (const seats of [0, 51, 1.5, '3']) assert.equal((await group(seats)).status, 400)
+    assert.equal((await group(3, (await s.join(FRIEND)).token)).status, 403, 'admins only')
+
+    const { made, links } = (await group(3)).body
+    const invite = links[0].url.split('/').at(-1)
+    const state = async () => {
+      const l = (await list(owner.token)).links.find((x: { id: string }) => x.id === made)
+      return [l.joined, l.taken, l.seats, l.email]
+    }
+    assert.deepEqual(await state(), [false, 0, 3, null])
+    assert.equal((await verify(await ask('ann@example.com', invite))).status, 200)
+    assert.equal((await verify(await ask('ann@example.com', invite))).status, 200)
+    assert.deepEqual(await state(), [false, 1, 3, null], 'signing in again takes no seat')
+    // Three more at once for the two seats left.
+    const codes = [await ask('bob@example.com', invite), await ask('cat@example.com', invite), await ask('dan@example.com', invite)]
+    assert.deepEqual((await Promise.all(codes.map(verify))).map((x) => x.status).sort(), [200, 200, 404])
+    assert.deepEqual(await state(), [true, 3, 3, null])
+    assert.equal(await opens(invite), 404)
+  })
+
+  it('stops a group link half-way; whoever joined stays', async () => {
+    const owner = await s.signIn(OWNER)
+    const { made, links } = (await s.call('POST', '/v1/invite-links', { seats: 12 }, owner.token)).body
+    const invite = links[0].url.split('/').at(-1)
+    for (let i = 0; i < 12; i++) await ask(`p${i}@example.com`, invite)
+    const { body: ann } = await verify(await ask('ann@example.com', invite))
+    assert.equal((await s.call('DELETE', `/v1/invite-links/${made}`, undefined, owner.token)).status, 200)
+    assert.equal(await opens(invite), 404)
+    assert.equal((await s.call('GET', '/v1/account', undefined, ann.token)).status, 200)
+  })
+
   it("can't be used to write to many strangers", async () => {
     const invite = await link((await s.signIn(OWNER)).token)
     for (let i = 0; i < 10; i++) await ask(`p${i}@example.com`, invite)

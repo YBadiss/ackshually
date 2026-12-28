@@ -73,7 +73,7 @@ export async function insights(pg: Postgres, query: URLSearchParams, o: { now: n
     ).rows
     const start = await one<{ accounts: number; links: number; signed_in: number; added: number; asked: number; came_back: number }>(
       `${counted} SELECT (SELECT count(*) FROM people)::int AS accounts,
-         (SELECT count(*) FROM invites i JOIN people p ON p.id = i.made_by WHERE i.used_at IS NULL)::int AS links,
+         (SELECT count(*) FROM invites i JOIN people p ON p.id = i.made_by WHERE i.used_at IS NULL AND i.seats = 1)::int AS links,
          (SELECT count(*) FROM people WHERE first_sign_in IS NOT NULL)::int AS signed_in,
          (SELECT count(DISTINCT g.user_id) FROM games g JOIN people p ON p.id = g.user_id WHERE g.id <> $3)::int AS added,
          (SELECT count(DISTINCT user_id) FROM asked)::int AS asked,

@@ -5,11 +5,11 @@ import { type Ctx, person } from './context.ts'
 import type { Person } from './person.ts'
 import { routes } from './routes.ts'
 
-// Invite People in Settings: one-off links, made here and on the iPhone.
+// Invite People in Settings: links for one person, made here and on the iPhone, and an admin's for a group, made here.
 
 export interface InviteLinks {
-  /** Latest first. `email`: who joined with it; null once their account is deleted. */
-  links: { id: string; url: string; created: string; expires: string; joined: boolean; email: string | null }[]
+  /** Latest first. `joined`: everyone it's for has. `email`: who joined with it; null once their account is deleted. */
+  links: { id: string; url: string; created: string; expires: string; joined: boolean; seats: number; taken: number; email: string | null }[]
   /** Null: no limit. */
   left: number | null
 }
@@ -21,8 +21,10 @@ export const inviteLinks = (p: Person): Promise<InviteLinks | undefined> =>
 const back = (query = '') => redirect(`${routes.settings.href()}${query}#invite`, 303)
 
 export async function makeInvite(c: Ctx): Promise<Response> {
+  // Only an admin's form has it.
+  const seats = c.formData.get('seats')
   try {
-    const { made } = await person(c).api<{ made: string }>('/v1/invite-links', { method: 'POST' })
+    const { made } = await person(c).api<{ made: string }>('/v1/invite-links', { method: 'POST', json: seats ? { seats: Number(seats) } : {} })
     return back(`?made=${made}`)
   } catch (e) {
     // The page says how many are left.
