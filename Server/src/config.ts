@@ -86,6 +86,12 @@ export interface Config {
   /** Several books whose text is at most this many tokens go whole, as one cached block; 0: always the router's
    *  pages (docs/decisions/2026-12-06-whole-books-cached.md). */
   indexWholeTokens: number
+  /** Finding rulebooks on the web (find/finder.ts): Brave Search's key. '' = off. */
+  braveApiKey: string
+  braveBaseURL: string
+  /** Searches a day, per person and in all: each one is paid for ($5 per 1,000). */
+  searchesPerDay: number
+  searchesPerDayTotal: number
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
 }
@@ -214,6 +220,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
     indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 90_000),
+    braveApiKey: env.BRAVE_API_KEY?.trim() ?? '',
+    braveBaseURL: (env.BRAVE_BASE_URL?.trim() || 'https://api.search.brave.com').replace(/\/+$/, ''),
+    searchesPerDay: number('SEARCHES_PER_DAY', 30),
+    searchesPerDayTotal: number('SEARCHES_PER_DAY_TOTAL', 100),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
   }
 }
