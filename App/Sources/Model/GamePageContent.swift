@@ -115,6 +115,8 @@ struct GamePageContent: Equatable {
     var past: [Session] = []
     /// Let's Play (or Continue) was tapped and the books are being joined.
     var isOpening = false
+    /// Chess's questions to tap that weren't asked yet.
+    var toTry: [String] = []
 
     var books: [Book] { core + addOns }
 
@@ -134,7 +136,7 @@ struct GamePageContent: Equatable {
     var startEndsOngoing: Bool { ongoing != nil }
 
     init(gameTitle: String, core: [Book], addOns: [Book], languages: [String] = [], language: String? = nil,
-         ongoing: Session? = nil, goodAnswers: [GoodAnswer] = [], past: [Session] = [], isOpening: Bool = false) {
+         ongoing: Session? = nil, goodAnswers: [GoodAnswer] = [], past: [Session] = [], isOpening: Bool = false, toTry: [String] = []) {
         self.gameTitle = gameTitle
         self.core = core
         self.addOns = addOns
@@ -144,6 +146,7 @@ struct GamePageContent: Equatable {
         self.goodAnswers = goodAnswers
         self.past = past
         self.isOpening = isOpening
+        self.toTry = toTry
     }
 
     /// `preferred`: the device's languages, for a game whose next language isn't chosen yet.
@@ -160,6 +163,6 @@ struct GamePageContent: Equatable {
                       GoodAnswer(sessionID: $0.session.id, turnID: $0.turn.id, verdict: $0.turn.answer.verdict,
                                  question: $0.turn.answer.restatedQuestion, day: $0.session.dayLabel(now: now))
                   },
-                  past: log.past.map { Session($0, now: now) }, isOpening: isOpening)
+                  past: log.past.map { Session($0, now: now) }, isOpening: isOpening, toTry: game.questionsToTry(after: log))
     }
 }

@@ -9,6 +9,8 @@ struct GamePageActions {
     var endSession: () -> Void
     /// Let's Play (the page already asked when it ends the ongoing one).
     var startSession: () -> Void
+    /// One of Chess's questions was tapped.
+    var ask: (String) -> Void = { _ in }
     var openSession: (UUID) -> Void
     var openAnswer: (GamePageContent.GoodAnswer) -> Void
     var toggle: (String) -> Void

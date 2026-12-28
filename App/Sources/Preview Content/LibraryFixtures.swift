@@ -27,6 +27,22 @@ enum LibraryFixtures {
         return m
     }
 
+    /// Chess as the server gives it, not opened yet.
+    static let chess: LibraryEntry = {
+        let d = Date.now
+        return LibraryEntry(id: StarterGame.id, title: "Chess", added: d, lastOpened: d, books: [
+            LibraryBook(fileName: "chess-en.pdf", title: "The Rules of Chess", language: "en"),
+            LibraryBook(fileName: "chess-fr.pdf", title: "Les règles des échecs", language: "fr"),
+        ])
+    }()
+
+    /// My Games on a new account: Chess alone.
+    static func newAccount() -> LibraryModel {
+        let m = model(games: [chess])
+        m.setCover(GamePageFixtures.madeUpCover("The Rules of Chess", color: 0x8E3825), for: "chess-en.pdf")
+        return m
+    }
+
     /// A game with seven rulebooks (S13): two core books and five add-ons, two of them ticked.
     private static func woodlandCourt(ago: TimeInterval) -> LibraryEntry {
         let d = Date.now.addingTimeInterval(-ago)

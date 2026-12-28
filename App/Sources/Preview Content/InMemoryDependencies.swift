@@ -120,7 +120,9 @@ final class ScriptedLibraryRemote: LibraryRemote {
         return server
     }
 
-    func changes(since revision: Int, account: String) async throws -> LibraryPage { try reach().changes(since: revision) }
+    func changes(since revision: Int, games: Int, account: String) async throws -> LibraryPage {
+        try reach().changes(since: revision, games: games)
+    }
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
 }
 

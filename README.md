@@ -33,7 +33,7 @@ cd evals && swift run bench judge out/<that run>       # grade it (LLM judge) an
 cd Server && npm test                                  # server tests (fake upstream, no key)
 cd Engine && npm test                                  # TypeScript engine tests (fixture rulebook, no key)
 App/bootstrap.sh                                       # generate the Xcode project (brew install xcodegen); again after pulls
-open App/Ackshually.xcodeproj                          # iOS app (no key → demo answers; My Games → Try the Sample)
+open App/Ackshually.xcodeproj                          # iOS app (no key → demo answers; `-seedSample YES` adds the sample game)
 xcodebuild test -project App/Ackshually.xcodeproj -scheme Ackshually -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -testPlan Unit
                                                        # test plans: Unit (unit, layout, snapshots), Smoke, Full (see CLAUDE.md)
 ```

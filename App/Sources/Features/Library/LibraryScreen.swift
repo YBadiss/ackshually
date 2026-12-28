@@ -64,6 +64,11 @@ struct LibraryScreen: View {
         .environment(library)
     }
 
+    private var addFirstGame: AddFirstGameRow {
+        AddFirstGameRow(onSearchWeb: { library.links.askToSearch() }, onPasteLink: { library.links.askForLink() },
+                        onChooseFiles: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil)
+    }
+
     private func rename(_ game: LibraryEntry) {
         renaming = game
         newName = game.title
@@ -74,14 +79,14 @@ struct LibraryScreen: View {
         if !library.isLoaded {
             Color.clear
         } else if library.games.isEmpty {
-            EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSearchWeb: { library.links.askToSearch() },
-                             onSample: { library.addSample() })
+            EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSearchWeb: { library.links.askToSearch() })
         } else {
             GameList(games: library.games, covers: library.covers,
                      loadCover: { await library.loadCover(for: $0, pixelWidth: $1, scale: $2) },
                      onOpen: { library.navigationPath = [.game(id: $0.id)] },
                      onRename: rename,
-                     onDelete: { library.swipeDelete($0, undoManager: undoManager) })
+                     onDelete: { library.swipeDelete($0, undoManager: undoManager) },
+                     addFirstGame: library.games.allSatisfy(\.isStarter) ? addFirstGame : nil)
                 .alert("Couldn't Open the Rulebook", item: $library.error) { _ in } message: { Text($0) }
         }
     }
@@ -93,6 +98,7 @@ struct LibraryScreen: View {
     library.delete([library.games[0]])
     return LibraryScreen(library: library, voice: AskController()).themed()
 }
+#Preview("New account") { LibraryScreen(library: LibraryFixtures.newAccount(), voice: AskController()).themed() }
 #Preview("Empty") { LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()).themed() }
 #Preview("Empty, dark") {
     LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()).themed().preferredColorScheme(.dark)

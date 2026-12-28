@@ -429,6 +429,16 @@
         }
       }
     },
+    "Add Your First Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez votre premier jeu"
+          }
+        }
+      }
+    },
     "Add a Rulebook": {
       "localizations": {
         "fr": {
@@ -617,6 +627,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grosse soirée ! Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Can I castle out of check?": {
+      "comment": "A question about chess to tap; it's asked as is",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puis-je roquer quand je suis en échec ?"
           }
         }
       }
@@ -1450,6 +1471,17 @@
         }
       }
     },
+    "Is stalemate a win?": {
+      "comment": "A question about chess to tap; it's asked as is",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Est-ce que je gagne s’il y a pat ?"
+          }
+        }
+      }
+    },
     "It replaces the current one, with the books you ticked.": {
       "comment": "Game page dialog",
       "localizations": {
@@ -1943,6 +1975,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien après une minute ? Regardez dans les spams, et vérifiez que c’est l’e-mail de votre inscription."
+          }
+        }
+      }
+    },
+    "On the house": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offert par la maison"
           }
         }
       }
@@ -2760,6 +2802,16 @@
         }
       }
     },
+    "Start an Argument": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancez le débat"
+          }
+        }
+      }
+    },
     "Started %@": {
       "comment": "Game page: when the ongoing session started; a weekday",
       "localizations": {
@@ -3213,16 +3265,6 @@
         }
       }
     },
-    "Try the Sample": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Essayer l’exemple"
-          }
-        }
-      }
-    },
     "Undo": {
       "localizations": {
         "fr": {
@@ -3295,6 +3337,17 @@
         }
       }
     },
+    "What is en passant?": {
+      "comment": "A question about chess to tap; it's asked as is",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est quoi, la prise en passant ?"
+          }
+        }
+      }
+    },
     "Whole page": {
       "comment": "VoiceOver value of the PDF: zoomed out to the page",
       "localizations": {
@@ -3362,6 +3415,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "With the PDF of its rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec le PDF de ses règles"
           }
         }
       }

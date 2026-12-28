@@ -166,7 +166,7 @@ final class SyncModel {
         var pages: [LibraryPage] = []
         repeat {
             guard let since = pages.last?.revision ?? state?.revision else { throw CancellationError() }
-            pages.append(try await remote.changes(since: since, account: account))
+            pages.append(try await remote.changes(since: since, games: library.games.count, account: account))
         } while pages.last?.more == true
         // From here to `saveState` nothing waits, so nothing changes under it.
         guard var merged = state, merged.account == account else { throw CancellationError() }
