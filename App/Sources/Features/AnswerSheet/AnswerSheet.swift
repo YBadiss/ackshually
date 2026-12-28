@@ -13,10 +13,8 @@ import SwiftUI
 /// card's reserved height out), animated. Re-measuring on every streamed event made the sheet shrink under the
 /// verdict and grow back each time (owner, 2026-11-22: "the panel hides and reappears").
 ///
-/// A height change also changes the detent's identity (`.height(x)`): if the sheet sits on the
-/// detent that changes, the old one leaves the set and the system sheet snaps to another detent
-/// for a moment. So the detent being left stays in the set (`stale`) until the next selection
-/// change, and the sheet glides from it to the new height.
+/// Every height is another detent to the system: without the one it sits on, the sheet falls to the collapsed
+/// height before going to the new one. So the detents being left stay in the set until the sheet has moved.
 struct AnswerSheet: View {
     var model: ViewerModel
     var voice: AskController
@@ -35,10 +33,8 @@ struct AnswerSheet: View {
     /// Heights the detents use: frozen while streaming, fitted to the content otherwise.
     @State private var metrics = AnswerMetrics()
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// The selected detent from before its height last changed, kept for one transition.
-    @State private var stale: PresentationDetent?
-
-    private var leaving: Bool { model.presentation.sheetLeaving }
+    /// The detents the sheet is moving away from.
+    @State private var departed: Set<PresentationDetent> = []
 
     var body: some View {
         AnswerContent(model: model, voice: voice, placement: .sheet(model.detent)) { m in
@@ -50,24 +46,23 @@ struct AnswerSheet: View {
         .onChange(of: metrics.isSized ? coveredHeight : nil, initial: true) { _, h in onCoveredChange(h) }
         .presentationDetents(detents, selection: selection)
         .presentationBackgroundInteraction(.enabled(upThrough: medium))
-        // #69: popped, the viewer's sheet disappears at once; UIKit only dismisses it once the pop has finished.
-        .opacity(leaving ? 0 : 1)
-        .accessibilityHidden(leaving)
-        .presentationBackground(leaving ? .clear : theme.colors.sheet)
-        .presentationDragIndicator(leaving ? .hidden : .visible)
+        .presentationBackground(theme.colors.sheet)
+        .presentationDragIndicator(.visible)
         .presentationContentInteraction(.resizes)
         .interactiveDismissDisabled()
+        .task(id: departed) {
+            guard !departed.isEmpty, (try? await Task.sleep(for: theme.layout.sheetSettleDelay)) != nil else { return }
+            departed = []
+        }
+        // #69: popped, the viewer's sheet disappears at once; UIKit only dismisses it once the pop has finished.
+        .background { SheetVisibility(hidden: model.presentation.sheetLeaving) }
         .viewerDialogs(model: model, active: true)
     }
 
     private func resize() {
-        let next = metrics.next(measured: measured, streaming: model.session.isBusy)
-        guard next != metrics else { return }
         let before = selected
-        metrics = next
-        // Keep the detent the sheet actually sits on: if two changes land before the sheet moves,
-        // the first one's starting detent is still the one on screen.
-        if selected != before, stale == nil { stale = before }
+        metrics = metrics.next(measured: measured, streaming: model.session.isBusy)
+        if selected != before { departed.insert(before) }
     }
 
     private var selected: PresentationDetent {
@@ -112,17 +107,12 @@ struct AnswerSheet: View {
     }
 
     private var detents: Set<PresentationDetent> {
-        var s: Set<PresentationDetent> = [collapsed, medium, .large]
-        if let stale { s.insert(stale) }
-        return s
+        departed.union([collapsed, medium, .large])
     }
 
     private var selection: Binding<PresentationDetent> {
         Binding { selected } set: { d in
-            // The sheet reporting the stale detent mid-transition keeps the current one.
-            guard d != stale else { return }
-            stale = nil
-            if d == .large { model.detent = .expanded } else if d == collapsed, medium != collapsed { model.detent = .collapsed } else { model.detent = .medium }
+            if d == .large { model.detent = .expanded } else if d == medium { model.detent = .medium } else if d == collapsed { model.detent = .collapsed }
         }
     }
 }
