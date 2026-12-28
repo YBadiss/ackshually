@@ -11,24 +11,20 @@ final class AccountModel {
     let isRequired: Bool
 
     @ObservationIgnored private let accounts: Accounts
-    @ObservationIgnored private let credentials: any CredentialAccess
-    @ObservationIgnored private let settings: any AppSettings
     /// The library, sent before signing out and gone from the device after.
     @ObservationIgnored private let sync: SyncModel?
     /// What the emailed code goes with.
     @ObservationIgnored private var request: String?
 
-    init(accounts: Accounts, credentials: any CredentialAccess, settings: any AppSettings, isRequired: Bool, sync: SyncModel? = nil) {
+    init(accounts: Accounts, isRequired: Bool, sync: SyncModel? = nil) {
         self.accounts = accounts
-        self.credentials = credentials
-        self.settings = settings
         self.isRequired = isRequired
         self.sync = sync
         content = AccountContent(account: accounts.account)
     }
 
     convenience init(dependencies d: AppDependencies, sync: SyncModel? = nil) {
-        self.init(accounts: d.accounts, credentials: d.credentials, settings: d.settings, isRequired: d.requiresAccount, sync: sync)
+        self.init(accounts: d.accounts, isRequired: d.requiresAccount, sync: sync)
     }
 
     var mustSignIn: Bool { isRequired && content.account == nil }
@@ -42,7 +38,6 @@ final class AccountModel {
         guard account != content.account else { return }
         content = AccountContent(account: account)
         request = nil
-        if account == nil { settings.lastSessionAdmin = false }
     }
 
     func sendCode(to email: String) async {
@@ -69,8 +64,6 @@ final class AccountModel {
         await run {
             try await how()
             self.update(self.accounts.account)
-            // Who this is on the server (an admin or not): Settings' sections.
-            await self.credentials.refreshSession()
         }
     }
 

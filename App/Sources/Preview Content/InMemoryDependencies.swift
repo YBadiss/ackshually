@@ -17,7 +17,6 @@ extension AppDependencies {
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
                          downloads: (any PDFDownloading)? = nil,
-                         admin: (any UsageAdministration)? = nil,
                          inviting: (any Inviting)? = nil,
                          requiresAccount: Bool = false) -> AppDependencies {
         AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
@@ -26,7 +25,6 @@ extension AppDependencies {
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
                         downloads: downloads ?? ScriptedDownloader(),
-                        admin: admin ?? ScriptedAdministration(),
                         inviting: inviting ?? ScriptedInviting(),
                         privacyPolicy: URL(string: "https://example.com/privacy")!)
     }

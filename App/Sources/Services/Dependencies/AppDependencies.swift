@@ -21,28 +21,22 @@ struct AppDependencies: Sendable {
     var preparation: any BookPreparation
     /// Rulebook PDFs from a link (Search the Web, Paste a Link), downloaded on the device.
     var downloads: any PDFDownloading
-    /// Spend per device and the daily caps, for an admin's Settings.
-    var admin: any UsageAdministration
     /// Inviting people from Settings.
     var inviting: any Inviting
     /// The policy's page.
     var privacyPolicy: URL
 
-    /// The Settings sections this user sees (more in Debug builds).
-    var settingsSections: [SettingsSection] { SettingsSection.visible(for: settings) }
-
     static func live() -> AppDependencies {
         let settings = UserDefaultsSettings()
         CredentialStore.resetIsolatedIfRequested()
         let accounts = Accounts(client: AuthClient(baseURL: ServerConfig.baseURL), storage: KeychainAccountStorage())
-        let credentials = LiveCredentials(accounts: accounts, settings: settings)
+        let credentials = LiveCredentials(accounts: accounts)
         return AppDependencies(credentials: credentials, accounts: accounts, requiresAccount: ServerConfig.requiresAccount, settings: settings, library: FileLibraryStorage(),
                                remote: LiveLibraryRemote(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
                                downloads: URLSessionPDFDownloader(),
-                               admin: LiveUsageAdministration(credentials: credentials),
                                inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))
     }

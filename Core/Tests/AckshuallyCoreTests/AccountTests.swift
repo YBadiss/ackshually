@@ -35,7 +35,7 @@ final class AccountTests: XCTestCase {
         c.protocolClasses = [AccountStubAPI.self]
         return AuthClient(baseURL: URL(string: "https://server.test")!, platform: .ios, session: URLSession(configuration: c))
     }()
-    private let session = #"{"token":"acks_1","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"user:u1","admin":true"#
+    private let session = #"{"token":"acks_1","expiresAt":"2030-01-01T00:00:00Z","expiresIn":3600,"subject":"user:u1""#
 
     override func setUp() { AccountStubAPI.state.withLock { $0 = ([:], []) } }
 
@@ -59,7 +59,6 @@ final class AccountTests: XCTestCase {
         reply("/v1/account", 200, "{}")
         let s = try await client.refresh("ackr_1")
         XCTAssertEqual(s.subject, "user:u1")
-        XCTAssertTrue(s.admin)
         try await client.deleteAccount(session: s)
         try await client.signOut("ackr_1", everywhere: true)
         XCTAssertEqual(sent.map(\.method), ["POST", "DELETE", "POST"])

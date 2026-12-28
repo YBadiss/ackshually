@@ -5,16 +5,13 @@ import SwiftUI
 /// Who sees which Settings sections (decision 2026-12-26-simpler-settings), and Appearance → the colour scheme the app applies.
 @MainActor
 final class SettingsSectionTests: XCTestCase {
-    func testEveryoneGetsAppearanceAndAccountAndAnAdminAlsoAdmin() {
-        XCTAssertEqual(SettingsSection.visible(debugBuild: false, admin: false), [.appearance, .account])
-        XCTAssertEqual(SettingsSection.visible(debugBuild: false, admin: true), [.appearance, .account, .admin])
+    func testEveryoneGetsAppearanceAndAccount() {
+        XCTAssertEqual(SettingsSection.visible(debugBuild: false), [.appearance, .account])
     }
 
-    func testDebugBuildsAddTheirOwnToolsButNotAdmin() {
-        XCTAssertEqual(SettingsSection.visible(debugBuild: true, admin: false), [.appearance, .account, .route, .developer])
-        XCTAssertEqual(SettingsSection.visible(debugBuild: true, admin: true), SettingsSection.allCases)
+    func testDebugBuildsAddTheirOwnTools() {
+        XCTAssertEqual(SettingsSection.visible(debugBuild: true), SettingsSection.allCases)
         XCTAssertTrue(SettingsSection.isDebugBuild, "these tests")
-        XCTAssertTrue(AppDependencies.inMemory(settings: InMemorySettings(lastSessionAdmin: true)).settingsSections.contains(.admin))
     }
 
     func testAppearanceMapsToTheColorScheme() {

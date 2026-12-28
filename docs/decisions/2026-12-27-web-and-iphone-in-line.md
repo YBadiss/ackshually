@@ -17,7 +17,7 @@ covers with the ongoing session on top, and the logo on My Games, sign in and th
 **No microphone on the web for now.** Questions are typed. The iPhone keeps its own.
 
 **The first web version is small:** sign in, My Games, adding a PDF from files, asking, past sessions. Web search, adding by
-link, invites and admin stay on the iPhone until someone misses them.
+link, invites and admin stay on the iPhone until someone misses them. (Since then: both are on the web, and [admin only there](2026-12-28-admin-on-the-web.md).)
 
 **The iPhone's My Games stays a list for now.** Covers wait until the web version is out: a grid has no rows to swipe, so
 Delete would move to the long-press menu.

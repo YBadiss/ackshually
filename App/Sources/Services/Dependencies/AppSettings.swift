@@ -8,20 +8,10 @@ protocol AppSettings: Sendable {
     var demoAnswers: Bool { get }
     /// Settings → Appearance (System when never set).
     var appearance: AppearanceSetting { get nonmutating set }
-    /// The server's admin flag from the last session exchange, kept so Settings has its shape at
-    /// launch, before any exchange: it shows Admin.
-    var lastSessionAdmin: Bool { get nonmutating set }
     /// `-demoAnswer /abs/a.json`: the scripted answer the demo streams (spec §4 contract).
     var demoAnswer: Answer? { get }
     /// `-demoPace N`: stretch the demo stream's delays (0 = instant).
     var demoPace: Double { get }
-}
-
-extension AppSettings {
-    /// Keeps a session's admin flag (each exchange: `ServerSessions`).
-    func keep(_ session: Session) {
-        lastSessionAdmin = session.admin
-    }
 }
 
 struct UserDefaultsSettings: AppSettings {
@@ -32,11 +22,6 @@ struct UserDefaultsSettings: AppSettings {
     var appearance: AppearanceSetting {
         get { defaults.string(forKey: "appearance").flatMap(AppearanceSetting.init(rawValue:)) ?? .system }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
-    }
-
-    var lastSessionAdmin: Bool {
-        get { defaults.bool(forKey: "sessionAdmin") }
-        nonmutating set { defaults.set(newValue, forKey: "sessionAdmin") }
     }
 
     var demoAnswer: Answer? { defaults.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) }

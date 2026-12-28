@@ -310,6 +310,23 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`!document.documentElement.dataset.theme`)
     },
   },
+  admin: {
+    screens: ['small', 'iphone', 'desktop'],
+    async run(c, s) {
+      await c.tab(s, `${web.base}/admin`)
+      await says(c, 'Most asked games')
+      await fits(c, 'Admin')
+      await shot(c, `admin-${s.name}`)
+      const tall = await c.eval<number>(`Math.max(...[...document.querySelectorAll('.per-day b')].map((b) => b.getBoundingClientRect().height))`)
+      assert.ok(tall > 30, `the tallest day is drawn: ${tall}`)
+      await c.eval(`document.querySelector('#people').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-people-${s.name}`)
+      await click(c, '[commandfor^=person-]')
+      await c.until(`document.querySelector('dialog[open]')`)
+      await shot(c, `admin-edit-${s.name}`)
+    },
+  },
   past: {
     screens: ['iphone', 'desktop'],
     async run(c, s) {

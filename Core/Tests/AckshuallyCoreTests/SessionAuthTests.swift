@@ -81,7 +81,6 @@ final class SessionAuthTests: XCTestCase {
         let s = try await client.dev(token: "ack_dev")
         XCTAssertEqual(s.subject, "dev:laptop")
         XCTAssertTrue(s.developer, "the server's developer flag comes with the session")
-        XCTAssertFalse(s.admin, "no admin flag: not an admin")
         do {
             _ = try await client.dev(token: "ack_wrong")
             XCTFail("expected 401")

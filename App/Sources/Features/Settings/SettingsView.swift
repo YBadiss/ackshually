@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Settings: Appearance and Account for everyone; Debug builds also show which service answers and a Developer disclosure
-/// with a token override. For an admin, Admin: spend per person and the daily caps (pull to refresh). `sections` says which show
-/// (`SettingsSection.visible`). Keychain writes and server calls are the caller's.
+/// with a token override. `sections` says which show (`SettingsSection.visible`). Keychain writes and server calls are the
+/// caller's.
 struct SettingsView: View {
     var status: RouteStatus
     /// Which sections show, in their order.
@@ -13,9 +13,6 @@ struct SettingsView: View {
     var onDone: () -> Void
     /// The build, shown at the bottom ("Version 0.3.0 (42) · abc1234 · 28 Nov"); empty shows nothing.
     var buildInfo = ""
-    /// Settings › Admin (shown when `sections` has `.admin`).
-    var admin = AdminContent()
-    var adminActions = AdminActions()
     /// Settings › Account.
     var account = AccountContent()
     var accountActions = AccountActions()
@@ -30,13 +27,10 @@ struct SettingsView: View {
          onRemove: @escaping (CredentialItem) -> Void, onDone: @escaping () -> Void,
          buildInfo: String = "",
          sections: [SettingsSection] = SettingsSection.allCases, appearance: Binding<AppearanceSetting> = .constant(.system),
-         admin: AdminContent = AdminContent(),
-         adminActions: AdminActions = AdminActions(), account: AccountContent = AccountContent(),
+         account: AccountContent = AccountContent(),
          accountActions: AccountActions = AccountActions(), invites: InvitesContent = InvitesContent(),
          inviteActions: InviteActions = InviteActions()) {
         self.sections = sections
-        self.admin = admin
-        self.adminActions = adminActions
         self.account = account
         self.accountActions = accountActions
         self.invites = invites
@@ -60,8 +54,6 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(theme.colors.groupedBackground)
-            .modifier(RefreshableWhen(isOn: sections.contains(.admin), action: adminActions.refresh))
-            .navigationDestination(for: AdminEdit.self) { AdminEditor(edit: $0, usage: admin.usage, actions: adminActions) }
             .navigationDestination(for: AccountPage.self) { _ in
                 if let signedIn = account.account {
                     AccountView(account: signedIn, content: account, actions: accountActions)
@@ -90,8 +82,6 @@ struct SettingsView: View {
             .listRowBackground(theme.colors.card)
         case .account:
             AccountSection(content: account, canInvite: invites.invites != nil)
-        case .admin:
-            AdminSection(content: admin)
         case .route:
             Section {
                 RouteStatusRow(status: status)
@@ -124,39 +114,17 @@ struct SettingsView: View {
     }
 }
 
-/// Pull to refresh only when something on the page comes from the server (Admin).
-private struct RefreshableWhen: ViewModifier {
-    var isOn: Bool
-    var action: () async -> Void
-
-    func body(content: Content) -> some View {
-        if isOn {
-            content.refreshable { await action() }
-        } else {
-            content
-        }
-    }
-}
-
-#Preview("Admin (the owner's phone)") {
+#Preview("Everyone") {
     @Previewable @State var appearance = AppearanceSetting.system
     SettingsView(status: Fixtures.routeAccount, onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
-                 buildInfo: Fixtures.buildInfo.text(),
-                 sections: SettingsSection.visible(debugBuild: false, admin: true),
-                 appearance: $appearance, admin: AdminContent(usage: Fixtures.adminUsage))
-        .themed()
-}
-#Preview("Everyone (not a developer)") {
-    @Previewable @State var appearance = AppearanceSetting.system
-    SettingsView(status: Fixtures.routeAccount, onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
-                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, admin: false),
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false),
                  appearance: $appearance, account: AccountContent(account: Fixtures.account), invites: Fixtures.invites)
         .themed()
 }
 #Preview("Everyone, dark") {
     @Previewable @State var appearance = AppearanceSetting.dark
     SettingsView(status: Fixtures.routeAccount, onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
-                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false, admin: false),
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: false),
                  appearance: $appearance)
         .themed()
         .preferredColorScheme(.dark)
@@ -179,7 +147,7 @@ private struct RefreshableWhen: ViewModifier {
 #Preview("French, AX5") {
     @Previewable @State var appearance = AppearanceSetting.system
     SettingsView(status: Fixtures.routeAccount, onSave: { _, _ in }, onRemove: { _ in }, onDone: {},
-                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: true, admin: false),
+                 buildInfo: Fixtures.buildInfo.text(), sections: SettingsSection.visible(debugBuild: true),
                  appearance: $appearance)
         .themed()
         .dynamicTypeSize(.accessibility5)

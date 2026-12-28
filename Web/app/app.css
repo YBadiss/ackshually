@@ -249,3 +249,51 @@ dialog p + .button { margin-bottom: 10px }
   .add-books header { padding: max(8px, env(safe-area-inset-top)) 16px 8px }
   .add-books .review { flex: 1; padding: 16px 16px max(24px, env(safe-area-inset-bottom)) }
 }
+
+/* Admin */
+.admin h1 { font-size: 24px }
+.admin h2 { font-size: 16px }
+.admin section { margin-top: 34px }
+.admin .columns { gap: 0 44px; margin-top: 0 }
+.admin .columns h2 { margin-bottom: 0 }
+.admin small, .admin th, .admin dt { color: var(--secondary-label); font-size: 13px; font-weight: 400 }
+.admin .heading, .filters { flex-wrap: wrap }
+.filters { display: flex; gap: 8px }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 22px 0 0 }
+.tiles dd { display: grid; margin: 0 }
+.tiles strong { font-size: 28px; line-height: 1.25 }
+.per-day { position: relative; height: 150px; margin: 22px 0 0; padding-right: 34px; border-bottom: 1px solid var(--separator) }
+.per-day > div { position: relative; display: flex; height: 100% }
+.per-day i { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0 1px }
+.per-day b { flex: 1; border-radius: 3px 3px 0 0; background: var(--tint) }
+.per-day i:hover b, .bars li:hover b { opacity: .7 }
+.per-day .line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--separator); font-size: 12px; line-height: 1; color: var(--secondary-label); text-align: right; height: 0; translate: 0 -1px }
+.dates { display: flex; justify-content: space-between; margin: 6px 34px 0 0; color: var(--secondary-label); font-size: 12px }
+.admin details { margin-top: 10px }
+.admin summary { color: var(--secondary-label); font-size: 13px; cursor: pointer }
+.admin details table { max-width: 260px }
+.bars { list-style: none; margin: 10px 0 0; padding: 0 }
+.bars li { display: grid; grid-template-columns: minmax(0, 160px) 1fr 34px; gap: 10px; align-items: center; min-height: 30px; font-size: 14.5px }
+.bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.bars i { height: 12px }
+.bars b { display: block; height: 100%; min-width: 0; border-radius: 0 4px 4px 0; background: var(--tint) }
+.bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums }
+.limits { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 8px }
+.limits .link, .admin td .link { min-height: 44px }
+.meter { height: 8px; margin: 8px 0 14px; border-radius: 4px; background: var(--field-fill); overflow: hidden }
+.meter b { display: block; height: 100%; background: var(--tint) }
+.meter b.full { background: var(--destructive) }
+.admin table { width: 100%; border-collapse: collapse; font-size: 14.5px }
+.admin th, .admin td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--separator) }
+.admin td { overflow-wrap: anywhere }
+.admin td strong { font-weight: 500 }
+.admin td small { display: block }
+.admin .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.admin tr > :last-child { padding-right: 0 }
+.admin section > .hint { margin-top: 4px }
+.admin table + .hint { margin-top: 14px }
+@media (max-width: 640px) {
+  .admin .wide { display: none }
+  .admin th, .admin td { padding-right: 9px }
+  .admin table { font-size: 14px }
+}
