@@ -42,7 +42,7 @@ export function problem(e: unknown, l: Language): string {
   if (!(e instanceof ApiError)) throw e
   if (e.code === 'invalid_email') return t('That doesn’t look like an email address.')
   if (e.code === 'too_many_codes') return t('Too many codes for this email. Try again in %@ minutes.', e.params.minutes ?? 60)
-  if (e.code === 'wrong_code') return t('Wrong or expired code. Check the latest email, or send a new code.')
+  if (e.code === 'wrong_code') return t('Wrong or expired code. Use the latest email, or get a new one.')
   if (e.code === 'invite_gone') return t('This invitation doesn’t work anymore. Ask for a new link.')
   if (e.status === 429) return t('Too many tries. Wait a minute and try again.')
   console.error(`Sign in: ${e.status} ${e.code ?? ''} ${e.message}`)

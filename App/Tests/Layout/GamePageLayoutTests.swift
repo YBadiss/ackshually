@@ -61,9 +61,9 @@ final class GamePageLayoutTests: XCTestCase {
         XCTAssertEqual(h.element("book-storms.pdf")?.value, "Not tonight")
         XCTAssertFalse(h.element("book-storms.pdf")?.label.contains("Core") ?? true)
         let start = try XCTUnwrap(h.element("startSession"))
-        XCTAssertTrue(start.label.contains("Start Session · 3 books"), start.label)
+        XCTAssertTrue(start.label.contains("Let's Play · 3 books"), start.label)
         let firstBook = try XCTUnwrap(h.frame("book-\(GamePageFixtures.sampleID)"))
-        XCTAssertGreaterThan(start.frame.minY, firstBook.maxY - 1, "Start Session under the covers")
+        XCTAssertGreaterThan(start.frame.minY, firstBook.maxY - 1, "Let's Play under the covers")
         XCTAssertNotNil(h.frame("addBook"), "＋ Add ends the row")
     }
 
@@ -85,7 +85,7 @@ final class GamePageLayoutTests: XCTestCase {
         XCTAssertTrue(past.label.contains("14 Nov"), past.label)
         let start = try XCTUnwrap(h.element("startSession"))
         XCTAssertGreaterThan(past.frame.minY, start.frame.maxY)
-        XCTAssertEqual(start.label, "Start Session", "one book: no count")
+        XCTAssertEqual(start.label, "Let's Play", "one book: no count")
         XCTAssertNil(h.frame("continueSession"))
     }
 

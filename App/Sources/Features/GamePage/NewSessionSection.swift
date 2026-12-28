@@ -62,7 +62,7 @@ private extension View {
 
 #Preview("Ticks") {
     ScrollView {
-        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Start Session · 3 books",
+        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Let's Play · 3 books",
                           isOpening: false, startConfirmation: nil, onToggle: { _ in }, onStart: {}, onAdd: {}) { _ in
             Button("Rename…") {}
         }
@@ -73,7 +73,7 @@ private extension View {
 #Preview("Two languages") {
     ScrollView {
         NewSessionSection(books: GamePageFixtures.frenchBooks, languages: ["en", "fr"], language: "fr", covers: GamePageFixtures.covers,
-                          startTitle: "Start Session · 2 books", isOpening: false, startConfirmation: nil, onToggle: { _ in },
+                          startTitle: "Let's Play · 2 books", isOpening: false, startConfirmation: nil, onToggle: { _ in },
                           onStart: {}, onAdd: {}) { _ in EmptyView() }
     }
     .themeBackground(\.groupedBackground)
@@ -81,7 +81,7 @@ private extension View {
 }
 #Preview("Opening, AX5, dark") {
     ScrollView {
-        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Start Session · 3 books",
+        NewSessionSection(books: GamePageFixtures.books, covers: GamePageFixtures.covers, startTitle: "Let's Play · 3 books",
                           isOpening: true, startConfirmation: nil, onToggle: { _ in }, onStart: {}, onAdd: {}) { _ in
             EmptyView()
         }

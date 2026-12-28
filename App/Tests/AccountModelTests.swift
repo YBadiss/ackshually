@@ -33,7 +33,7 @@ final class AccountModelTests: XCTestCase {
         await m.signIn(code: "000000")
         XCTAssertTrue(m.mustSignIn)
         XCTAssertEqual(m.content.codeSentTo, "sam@example.com", "still on the code")
-        XCTAssertEqual(m.content.error, "Wrong or expired code. Check the latest email, or send a new code.")
+        XCTAssertEqual(m.content.error, "Wrong or expired code. Use the latest email, or get a new one.")
         await m.sendCode(to: "sam@example.com")
         XCTAssertNil(m.content.error)
         await m.signIn(code: "123456")

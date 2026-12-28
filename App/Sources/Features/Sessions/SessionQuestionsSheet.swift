@@ -14,8 +14,8 @@ struct SessionQuestionsSheet: View {
         NavigationStack {
             Group {
                 if content.questions.isEmpty {
-                    ContentUnavailableView("No Questions Yet", systemImage: "text.bubble",
-                                           description: Text("Questions asked in this session show here."))
+                    ContentUnavailableView("No Arguments Yet", systemImage: "text.bubble",
+                                           description: Text("Your questions and answers show up here."))
                 } else {
                     List {
                         Section {
@@ -26,7 +26,7 @@ struct SessionQuestionsSheet: View {
                                 .accessibilityIdentifier("question-\(q.id)")
                             }
                         } footer: {
-                            if !content.isOngoing { Text("A past session. Resume it to ask more.") }
+                            if !content.isOngoing { Text("This one's over. Resume it for a rematch.") }
                         }
                         .listRowBackground(theme.colors.card)
                     }

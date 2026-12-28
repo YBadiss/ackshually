@@ -14,7 +14,7 @@ const c1 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>1 · G
 const c2 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>2 · Exception</b><span>p.14</span></div>The Battery keeps up to 2 unused energy, overriding the discard.</div>`;
 const c3 = (peek)=>`<div class="card${peek?' peek':''}"><div class="h"><b>3 · Your 3 energy</b><span>p.14</span></div>2 stay on the Battery, 1 goes back to the supply.</div>`;
 // Follow-up + thumbs: their own row under the shelf (2026-11-21), not a closing "Result" card.
-const footer = `<div class="fb" style="margin:6px 11px 0"><span style="flex:4;text-align:left;padding-left:8px;color:var(--muted)">Ask a follow-up</span><span>👍</span><span>👎</span></div>`;
+const footer = `<div class="fb" style="margin:6px 11px 0"><span style="flex:4;text-align:left;padding-left:8px;color:var(--muted)">Yes, but what if…</span><span>👍</span><span>👎</span></div>`;
 // Grouped list rows for the game page and session mockups (S1, S12, S13).
 const lrow = (left, right='', o={}) => `<div class="qrow" style="display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:3px${o.style||''}"><span style="flex:1;min-width:0${o.lstyle||''}">${left}</span>${right}</div>`;
 const crow = (l, r='') => lrow(l, r, {style:';padding:3px 8px;margin-bottom:2px'});

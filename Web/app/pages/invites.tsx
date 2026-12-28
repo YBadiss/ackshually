@@ -22,7 +22,7 @@ export function InvitePeople(handle: Handle<{ clock: Clock; invites: InviteLinks
               <li key={l.id} class={l.id === made ? 'made' : undefined}>
                 <div>
                   <strong>{l.joined ? (l.email ?? t('Deleted account')) : l.id === made ? t('Your new link') : t('Link from %@', day(l.created))}</strong>
-                  <small>{l.joined ? t('Joined') : t('For one person, until %@', day(l.expires))}</small>
+                  <small>{l.joined ? t('At the table') : t('For one person, until %@', day(l.expires))}</small>
                 </div>
                 {!l.joined && (
                   <>
@@ -40,11 +40,11 @@ export function InvitePeople(handle: Handle<{ clock: Clock; invites: InviteLinks
         )}
         {left !== 0 && (
           <form method="post" action={routes.makeInvite.href()} data-rmx-document>
-            <button class="button quiet">{t('Invite Someone')}</button>
+            <button class="button quiet">{t('Invite a Player')}</button>
           </form>
         )}
         <p class="hint">
-          {t('Makes a link to send to a friend. It lets one person in.')} {left !== null && (left === 1 ? t('1 invitation left.') : t('%@ invitations left.', left))}
+          {t('One link, one friend. Choose wisely.')} {left !== null && (left === 1 ? t('1 invitation left.') : t('%@ invitations left.', left))}
         </p>
       </>
     )

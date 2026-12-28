@@ -51,7 +51,7 @@ final class AddRulebooksLayoutTests: XCTestCase {
         XCTAssertTrue(h.elements.contains { $0.value == "Sorting" })
         XCTAssertFalse(AddRulebooksFixtures.sorting.canAdd, "Add waits for the groups")
         h = await hosted(size: CGSize(width: Self.phone.width, height: 1800)) { AddRulebooksFixtures.sheet(AddRulebooksFixtures.unsorted) }
-        XCTAssertTrue(h.elements.contains { $0.label.hasPrefix("Sort these yourself") })
+        XCTAssertTrue(h.elements.contains { $0.label.hasPrefix("Couldn't sort these") })
         XCTAssertEqual(AddRulebooksFixtures.unsorted.batch.groups.count, AddRulebooksFixtures.files.count, "one game per file")
     }
 

@@ -2,7 +2,7 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// Languages (#102), app side: the game page picks the language first, then that language's books; Start Session plays
+/// Languages (#102), app side: the game page picks the language first, then that language's books; Let's Play plays
 /// only those and remembers the language; the session shows it; the server's detection fills unknown books (never one
 /// the user set). "Root" here is the
 /// generated French fixture and the generated sample, never the real game's pages.
@@ -39,7 +39,7 @@ final class LanguageSessionTests: XCTestCase {
         XCTAssertEqual(page.language, "fr")
         XCTAssertTrue(page.showsLanguagePicker)
         XCTAssertEqual(page.books.map(\.fileName), ["loi-de-root.pdf"])
-        XCTAssertEqual(page.startTitle, "Start Session")
+        XCTAssertEqual(page.startTitle, "Let's Play")
 
         l.setPlayLanguage(rootID, "en")
         let english = GamePageContent(try XCTUnwrap(l.game(rootID)), sessions: l.sessions.log(rootID), preferred: l.preferredLanguages)

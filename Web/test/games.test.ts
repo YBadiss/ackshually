@@ -73,7 +73,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal((await theGame()).books[1].ticked, true)
     assert.equal((await theGame()).playLanguage, 'en')
     assert.match((await v.go('/')).html, /Session in progress/)
-    assert.match((await v.go(page)).html, /End the Ongoing Session\?/)
+    assert.match((await v.go(page)).html, /Start a New Session\?/)
 
     const next = await begin()
     assert.notEqual(next, first)
@@ -133,7 +133,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     await change({ do: 'end' })
     const refused = await v.json(`${s}/ask`, { id: randomUUID(), question: 'More?' })
     assert.equal(refused.status, 409)
-    assert.match(refused.body.error, /has ended/)
+    assert.match(refused.body.error, /session is over/)
     assert.match((await v.go(s)).html, /Resume Session/)
   })
 
@@ -151,7 +151,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     const r = await v.json(`${s}/ask`, { id: randomUUID(), question: 'Can I own a fourth plant?' })
     model.fail = 0
     assert.equal(r.status, 529)
-    assert.match(r.body.error, /didn’t arrive/)
+    assert.match(r.body.error, /got lost/)
   })
 
   it('gives rulebooks to who has them, in parts, and nothing to anyone else', async () => {

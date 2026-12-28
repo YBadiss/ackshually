@@ -22,10 +22,10 @@ struct EmailStep: View {
                 .onSubmit(send)
                 .accessibilityIdentifier("signInEmail")
         } header: {
-            Text("Sign in to ask your rulebooks questions.")
+            Text("Win the rules argument without leaving the table.")
                 .textCase(nil)
         } footer: {
-            Text("We'll email you a 6-digit code. New here? Ask a friend who uses ackshually for an invitation link.")
+            Text("We'll email you a 6-digit code. New here? Ask a friend for an invitation.")
         }
         .listRowBackground(theme.colors.card)
         Section {

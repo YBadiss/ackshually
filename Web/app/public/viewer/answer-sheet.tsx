@@ -81,7 +81,7 @@ export function AnswerSheet(handle: Handle<Props>) {
               </h2>
               <p data-proof={answer.confidence ?? ''}>
                 {answer.confidence && answer.phase !== 'stopped' && <Icon name={answer.confidence === 'not_covered' ? 'search' : 'seal'} />}
-                <span>{answer.phase === 'stopped' ? t('Stopped before the end') : proofLine(answer, steps, label, t)}</span>
+                <span>{answer.phase === 'stopped' ? t('Stopped early') : proofLine(answer, steps, label, t)}</span>
               </p>
             </div>
             {busy ? (
@@ -156,7 +156,7 @@ export function AnswerSheet(handle: Handle<Props>) {
             )}
             {!busy && branch === null && answer.confidence === 'not_covered' && (
               <p data-missing>
-                {t('Missing a book? An FAQ or an expansion may cover it.')}{' '}
+                {t('Missing a book? An FAQ or an expansion may settle it.')}{' '}
                 <a href={game} data-rmx-document>
                   {t('Add a book')}
                 </a>

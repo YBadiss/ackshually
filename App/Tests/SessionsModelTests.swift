@@ -27,7 +27,7 @@ final class SessionsModelTests: XCTestCase {
         library = LibraryModel(dependencies: .inMemory(library: storage, providers: providers))
     }
 
-    /// The game page → Start Session: the one-book sample opens at once.
+    /// The game page → Let's Play: the one-book sample opens at once.
     @discardableResult
     private func start() throws -> ViewerModel {
         library.navigationPath = [page]
@@ -59,7 +59,7 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertEqual(library.path, [page], "Back from the viewer lands on the game page")
     }
 
-    /// One ongoing session per game: Start Session ends the old one (the page asked first) and its viewer becomes
+    /// One ongoing session per game: Let's Play ends the old one (the page asked first) and its viewer becomes
     /// read-only.
     func testStartingAgainEndsTheOngoingSession() throws {
         let first = try start()
@@ -257,7 +257,7 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20), addOns: ["Riverfolk", "Underworld"], turns: 6).detail,
                        "Riverfolk, Underworld · 6 questions")
         XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20), turns: 1).detail, "1 question")
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20)).detail, "No questions yet")
+        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20)).detail, "No arguments yet")
     }
 }
 

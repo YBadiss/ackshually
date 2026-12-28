@@ -9,7 +9,7 @@ export type Asked = { id: string; question: string; verdict: string; rating: boo
 export function QuestionList(handle: Handle<{ asked: Asked[]; current: string | null; t: Words; open(id: string): void }>) {
   return () => {
     const { asked, current, t, open } = handle.props
-    if (!asked.length) return <p data-none>{t('Ask anything about the rules. Answers come with the passage that proves them.')}</p>
+    if (!asked.length) return <p data-none>{t('Ask about any rule, however obscure. You’ll see the passage that proves it.')}</p>
     return (
       <ul class="rows">
         {asked.map((a) => (

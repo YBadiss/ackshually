@@ -47,7 +47,7 @@ struct GamePageContent: Equatable {
         var addOns: [String]
         /// "Started tonight".
         var started: String
-        /// "6 questions", "No questions yet".
+        /// "6 questions", "No arguments yet".
         var questionText: String
         /// The language it's played in (#102): its flag on the hero and the row. nil: unknown (or from before).
         var language: String?
@@ -113,7 +113,7 @@ struct GamePageContent: Equatable {
     var ongoing: Session?
     var goodAnswers: [GoodAnswer] = []
     var past: [Session] = []
-    /// Start Session (or Continue) was tapped and the books are being joined.
+    /// Let's Play (or Continue) was tapped and the books are being joined.
     var isOpening = false
 
     var books: [Book] { core + addOns }
@@ -124,13 +124,13 @@ struct GamePageContent: Equatable {
     /// The books a new session would start with: every core book and the ticked add-ons.
     var inPlayCount: Int { books.filter(\.inPlay).count }
 
-    /// "Start Session · 3 books"; a one-book game just "Start Session".
+    /// "Let's Play · 3 books"; a one-book game just "Let's Play".
     var startTitle: String {
-        books.count == 1 ? String(localized: "Start Session", comment: "Game page: the main button")
-            : String(localized: "Start Session · \(inPlayCount) books", comment: "Game page: the main button; the number of books ticked")
+        books.count == 1 ? String(localized: "Let's Play", comment: "Game page: the main button")
+            : String(localized: "Let's Play · \(inPlayCount) books", comment: "Game page: the main button; the number of books ticked")
     }
 
-    /// Start Session while one is ongoing: "End Tonight's Session?" first (one ongoing session per game).
+    /// Let's Play while one is ongoing: "End Tonight's Session?" first (one ongoing session per game).
     var startEndsOngoing: Bool { ongoing != nil }
 
     init(gameTitle: String, core: [Book], addOns: [Book], languages: [String] = [], language: String? = nil,

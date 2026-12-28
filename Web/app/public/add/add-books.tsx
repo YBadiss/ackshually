@@ -170,7 +170,7 @@ export const AddBooks = clientEntry(import.meta.url, function AddBooks(handle: H
         ) : b.state === 'sending' ? (
           <progress max={1} value={b.share} aria-label={b.file} />
         ) : (
-          <small>{b.state === 'waiting' ? t('Waiting…') : b.state === 'preparing' ? t('Reading the PDF…') : slow ? t('Reading scanned pages…') : t('Sorting…')}</small>
+          <small>{b.state === 'waiting' ? t('Waiting…') : b.state === 'preparing' ? t('Reading the rules for you…') : slow ? t('Reading scanned pages…') : t('Sorting the pile…')}</small>
         )}
       </div>
       {b.state === 'sending' && <small>{Math.round(b.share * 100)} %</small>}
@@ -337,7 +337,7 @@ export const AddBooks = clientEntry(import.meta.url, function AddBooks(handle: H
                 <ul class="new-books">{batch.leftOut.map(placed)}</ul>
               </section>
             )}
-            {batch.groups.length > 0 && !coming.length && <p class="hint">{suggested ? t('Grouped by title and first pages. Tap a book to change its game.') : t('Sort these yourself: tap a book to change its game.')}</p>}
+            {batch.groups.length > 0 && !coming.length && <p class="hint">{suggested ? t('Sorted by game. Tap a book to move it.') : t('Couldn’t sort these. Tap a book to pick its game.')}</p>}
           </div>
         </dialog>
       </div>

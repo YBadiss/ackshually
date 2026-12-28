@@ -15,7 +15,7 @@ struct AskField: View {
 
     @Binding var text: String
     var voice: AskController
-    var placeholder: LocalizedStringKey = "Ask about the rules"
+    var placeholder: LocalizedStringKey = "What are we arguing about?"
     var style: Style = .floating
     var onSend: (String) -> Void
     @Environment(\.theme) private var theme

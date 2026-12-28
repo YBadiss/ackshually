@@ -19,7 +19,7 @@ struct AnswerFooterRow: View {
             : AnyLayout(HStackLayout(spacing: theme.spacing.s))
         layout {
             if showsField {
-                AskField(text: $draft, voice: voice, placeholder: "Ask a follow-up", style: .inline, onSend: onSend)
+                AskField(text: $draft, voice: voice, placeholder: "Yes, but what if…", style: .inline, onSend: onSend)
             } else {
                 Spacer(minLength: 0)
             }

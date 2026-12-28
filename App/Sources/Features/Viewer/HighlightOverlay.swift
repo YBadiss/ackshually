@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Chrome over the PDF for the current evidence (S6): the "Quote 1 of 2 ›" pager when a step cites
 /// several passages, and a note whenever the spotlight isn't the whole quote ("See the diagram,
-/// lower half", "Part of the passage highlighted", "Passage not found · showing the whole page"),
+/// lower half", "Part of the passage highlighted", "Line not found · here's the whole page"),
 /// so a missing or partial spotlight is never silent. Glass, as floating controls over content.
 ///
 /// Note and pager share one row when both fit; otherwise the pager sits on its own row above the

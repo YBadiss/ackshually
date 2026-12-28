@@ -30,7 +30,7 @@ test('a step fills in where its placeholder was', () => {
 test('a step keeps its two quotes in order, and the proof line lists each page once', () => {
   const a = play([...opening, quoteAt(0, 0, 4), quoteAt(0, 1, 6), stepDone(0, [4, 6]), quoteAt(1, 0, 4), stepDone(1, [4])])
   assert.deepEqual(a.steps[0]!.quotes.map((q) => q.page), [4, 6])
-  assert.equal(proofLine(a, a.steps, (p) => `p.${p}`, words('en')), 'Stated in the rules · p.4 · p.6')
+  assert.equal(proofLine(a, a.steps, (p) => `p.${p}`, words('en')), 'It’s in the rules · p.4 · p.6')
 })
 
 test('a branch has its own cards', () => {

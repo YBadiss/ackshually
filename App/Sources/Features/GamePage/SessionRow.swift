@@ -47,7 +47,7 @@ struct SessionRow: View {
     List {
         SessionRow(day: "Tonight", detail: "Riverfolk, Underworld · 6 questions", language: "fr") {}
         SessionRow(day: "Tonight", detail: "Riverfolk · 1 question", isOpening: true) {}
-        SessionRow(day: "Saturday", detail: "No questions yet") {}
+        SessionRow(day: "Saturday", detail: "No arguments yet") {}
         SessionRow(day: "Friday", detail: "Riverfolk · 3 questions", language: "en") {}
     }
     .themed()

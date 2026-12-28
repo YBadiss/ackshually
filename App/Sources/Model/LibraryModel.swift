@@ -50,7 +50,7 @@ final class LibraryModel {
     private(set) var undoBar: Removal?
     /// The window's undo manager the removals were registered with, cleared when they're purged.
     @ObservationIgnored private weak var undoManager: UndoManager?
-    /// A game whose session's books are being joined before its viewer opens (Start Session / Continue show progress).
+    /// A game whose session's books are being joined before its viewer opens (Let's Play / Continue show progress).
     private(set) var opening: String?
     /// A recorded answer to show once a session's viewer opens (a good answer tapped on the game page).
     @ObservationIgnored private var showOnOpen: UUID?
@@ -505,7 +505,7 @@ final class LibraryModel {
 
     // MARK: Sessions (S12)
 
-    /// Start Session on the game page: a new session with the books ticked (the ongoing one ends; the page asked
+    /// Let's Play on the game page: a new session with the books ticked (the ongoing one ends; the page asked
     /// first), then its viewer.
     func startSession(_ gameID: String) {
         guard let saved = index.entry(id: gameID), opening == nil else { return }

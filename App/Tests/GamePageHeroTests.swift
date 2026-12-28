@@ -42,7 +42,7 @@ final class GamePageHeroTests: XCTestCase {
         let c = GamePageContent.Session(s, now: now)
         XCTAssertEqual(c.books, ["root.pdf", "river.pdf"])
         XCTAssertEqual(c.started, "Started yesterday")
-        XCTAssertEqual(c.heroLine, "Started yesterday · No questions yet")
+        XCTAssertEqual(c.heroLine, "Started yesterday · No arguments yet")
         XCTAssertEqual(c.withLine, "With Riverfolk")
     }
 

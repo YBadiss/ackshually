@@ -24,7 +24,7 @@ struct AccountView: View {
                         Button("Sign Out on This Device") { signOut(.here) }
                         Button("Sign Out Everywhere", role: .destructive) { signOut(.everywhere) }
                     } message: {
-                        Text("Your games stay in your account and leave this device. Sign in again to get them back.")
+                        Text("Your games stay in your account. Sign in again to get them back.")
                     }
                     .modifier(LosingChangesDialog(signOut: content.signOutLosesChanges, onSignOut: { signOut($0, losingChanges: true) },
                                                   onCancel: actions.keepSignedIn))

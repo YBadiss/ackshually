@@ -46,7 +46,7 @@ struct AddRulebooksSheet: View {
                     .listRowBackground(theme.colors.card)
                 }
                 if batch.isSorting {
-                    Section("Sorting…") {
+                    Section("Sorting the pile…") {
                         ForEach(batch.sorting) { SortingRow(title: $0.title, isReading: batch.reading.contains($0.fileName)) }
                     }
                     .listRowBackground(theme.colors.card)

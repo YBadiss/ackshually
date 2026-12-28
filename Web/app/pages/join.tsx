@@ -10,7 +10,7 @@ export function JoinPage(handle: Handle<{ language: Language; token: string; ema
     const { language, token, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('You’re invited')} lead={t('You’re invited! Ask about the rules of your board games, and see the page that proves the answer.')}>
+      <SignInLayout language={language} title={t('You’re invited')} lead={t('You’re invited! Ask about any rule, and see the page that proves it.')}>
         <form method="post" action={routes.join.action.href({ token })} data-rmx-document>
           <label for="email">{t('Your email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />
@@ -21,7 +21,7 @@ export function JoinPage(handle: Handle<{ language: Language; token: string; ema
           )}
           <button class="button wide">{t('Continue')}</button>
         </form>
-        <p class="hint">{t('We’ll email you a 6-digit code: there’s no password.')}</p>
+        <p class="hint">{t('We’ll email you a 6-digit code. No password.')}</p>
         <p class="hint">
           <a href="/privacy" data-rmx-document>
             {t('Privacy policy')}
@@ -37,8 +37,8 @@ export function InviteGonePage(handle: Handle<{ language: Language }>) {
     const { language } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('This link doesn’t work anymore')} lead={t('This link doesn’t work anymore')}>
-        <p>{t('An invitation is for one person, and lasts 30 days. Ask your friend for a new one.')}</p>
+      <SignInLayout language={language} title={t('This seat is taken')} lead={t('This seat is taken')}>
+        <p>{t('This invitation was used, or is too old. Ask your friend for a new one.')}</p>
         <p class="hint">{t('Already joined? Sign in with your email.')}</p>
         <a class="button wide" href={routes.signIn.index.href()} data-rmx-document>
           {t('Sign In')}
@@ -54,8 +54,8 @@ export function SignedInAlreadyPage(handle: Handle<{ language: Language; email: 
     const { language, email } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('You’re already in')} lead={t('You’re already in, as %@', email)}>
-        <p>{t('This invitation is for someone else. You didn’t use it up.')}</p>
+      <SignInLayout language={language} title={t('You already have a seat')} lead={t('You already have a seat, as %@', email)}>
+        <p>{t('This invitation still works. Pass it on!')}</p>
         <a class="button wide" href={routes.home.href()} data-rmx-document>
           {t('My Games')}
         </a>

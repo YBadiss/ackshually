@@ -30,13 +30,13 @@ struct AnswerFailure: Equatable {
             return .init(message: String(localized: "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings.", comment: "Answer error"), opensSettings: true)
         case 429:
             if server, e.retryAfter == nil {
-                return .init(message: String(localized: "Today's question limit is reached. Try again tomorrow.", comment: "Answer error: the server's daily cap"))
+                return .init(message: String(localized: "Out of questions for today. Back tomorrow!", comment: "Answer error: the server's daily cap"))
             }
             return .init(message: wait(e.retryAfter))
         case 529, 503:
-            return .init(message: String(localized: "Claude is overloaded. Try again in a moment.", comment: "Answer error"))
+            return .init(message: String(localized: "Busy night! Try again in a moment.", comment: "Answer error"))
         case 502 where server:
-            return .init(message: String(localized: "The server couldn't reach Claude. Try again in a moment.", comment: "Answer error"))
+            return .init(message: String(localized: "No answer came back. Try again in a moment.", comment: "Answer error"))
         case 413:
             return .init(message: String(localized: "This rulebook is too large to send.", comment: "Answer error"))
         case 422 where server:
@@ -49,18 +49,18 @@ struct AnswerFailure: Equatable {
 
     private static func wait(_ seconds: TimeInterval?) -> String {
         guard let s = seconds, s > 0 else {
-            return String(localized: "Too many questions at once. Try again in a moment.", comment: "Answer error: the server's per-minute limit")
+            return String(localized: "One at a time! Try again in a moment.", comment: "Answer error: the server's per-minute limit")
         }
         if s <= 60 {
-            return String(localized: "Too many questions at once. Try again in \(Int(s.rounded(.up))) seconds.", comment: "Answer error: the per-minute limit; seconds to wait")
+            return String(localized: "One at a time! Try again in \(Int(s.rounded(.up))) seconds.", comment: "Answer error: the per-minute limit; seconds to wait")
         }
-        return String(localized: "Too many questions at once. Try again in \(Int((s / 60).rounded(.up))) minutes.", comment: "Answer error: the per-minute limit; minutes to wait")
+        return String(localized: "One at a time! Try again in \(Int((s / 60).rounded(.up))) minutes.", comment: "Answer error: the per-minute limit; minutes to wait")
     }
 
     private static func network(_ u: URLError, route: AnswerRoute.Kind) -> AnswerFailure {
         if u.code == .notConnectedToInternet { return .init(message: String(localized: "No internet connection.", comment: "Answer error")) }
         if route == .server, [.cannotFindHost, .cannotConnectToHost, .timedOut].contains(u.code) {
-            return .init(message: String(localized: "Couldn't reach the ackshually server. Try again in a moment.", comment: "Answer error"))
+            return .init(message: String(localized: "Can't reach ackshually. Try again in a moment.", comment: "Answer error"))
         }
         return .init(message: u.localizedDescription)
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Between send and the first token (≈4–5 s on a full rulebook) the ask field becomes
-/// "Reading the rulebook…" with the question and Stop. The sheet rises on the first token (S4).
+/// "Checking the rulebook…" with the question and Stop. The sheet rises on the first token (S4).
 struct WaitingBar: View {
     var question: String
     var onStop: () -> Void
@@ -11,7 +11,7 @@ struct WaitingBar: View {
         HStack(spacing: theme.spacing.l) {
             ProgressView()
             VStack(alignment: .leading, spacing: theme.spacing.xxs) {
-                Text("Reading the rulebook…").font(theme.font.waiting).foregroundStyle(theme.colors.label)
+                Text("Checking the rulebook…").font(theme.font.waiting).foregroundStyle(theme.colors.label)
                 Text(question).font(theme.font.footnote).foregroundStyle(theme.colors.secondaryLabel).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

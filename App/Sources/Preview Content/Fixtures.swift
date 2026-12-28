@@ -81,7 +81,7 @@ enum Fixtures {
     static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
 
     static let tokenRejected = "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings."
-    static let dailyLimit = "Today's question limit is reached. Try again tomorrow."
+    static let dailyLimit = "Out of questions for today. Back tomorrow!"
     static let headerFailed = HeaderContent(state: .failed(AnswerFailure(message: tokenRejected, opensSettings: true)),
                                             question: "Can I keep energy?")
 
