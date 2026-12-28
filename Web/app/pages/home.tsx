@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { type Clock, coverBook, dayText, type Game, type Library, questionsText, startedText, withText } from '../library.ts'
 import { AddBooks } from '../public/add/add-books.tsx'
+import { FindGame } from '../public/add/find-game.tsx'
 import { Icon } from '../public/icon.tsx'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
@@ -31,15 +32,10 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
           <main class="empty">
             <img src={logo.href} alt="" width="150" height="150" />
             <h1>{t('No Games Yet')}</h1>
-            <p>{t('Hand over a rulebook. We’ll read all of it, so you can quote it at your friends.')}</p>
-            {/* A button on a phone, a place to drop files with a mouse (app.css): dropping works on the whole page. */}
-            <button type="button" class="button first-books" data-add-books>
-              <span class="touch">{t('Choose a PDF')}</span>
-              <span class="mouse">
-                <Icon name="plus" />
-                <strong>{t('Drop your rulebooks here')}</strong>
-                <small>{t('PDFs, or click to choose them')}</small>
-              </span>
+            <p>{t('Name a game. We’ll find its rules and read all of them, so you can quote them at your friends.')}</p>
+            <button type="button" class="button" data-find-game>
+              <Icon name="plus" />
+              {t('Add a Game')}
             </button>
           </main>
         ) : (
@@ -62,9 +58,9 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
             )}
             <div class="heading">
               <h1>{t('My Games')}</h1>
-              <button type="button" class="button" data-add-books>
+              <button type="button" class="button" data-find-game>
                 <Icon name="plus" />
-                {t('Add Rulebooks')}
+                {t('Add a Game')}
               </button>
             </div>
             <ul class="games">
@@ -83,18 +79,19 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
               ))}
               {games.every(isStarter) && (
                 <li class="first">
-                  <button type="button" data-add-books>
+                  <button type="button" data-find-game>
                     <span>
                       <Icon name="plus" />
                     </span>
                     <strong>{t('Add Your First Game')}</strong>
-                    <small>{t('With the PDF of its rules')}</small>
+                    <small>{t('We’ll find its rules')}</small>
                   </button>
                 </li>
               )}
             </ul>
           </main>
         )}
+        <FindGame language={clock.language} games={games.map(({ id, title }) => ({ id, title }))} />
         <AddBooks language={clock.language} games={games.map(({ id, title }) => ({ id, title }))} />
         {removed && <UndoBar text={t('Deleted %@', removed.title)} undo={t('Undo')} action={routes.changeGame.href({ game: removed.id })} fields={{ do: 'restore' }} />}
       </Document>

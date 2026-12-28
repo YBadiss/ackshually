@@ -6,9 +6,10 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { STARTER_GAME } from '../../app/starter.ts'
-import { OWNER, postgres, save, startApi, startWeb, upload } from '../support/api.ts'
+import { hasTool, OWNER, postgres, save, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
+import { startSearch } from '../support/search.ts'
 import { Visitor } from '../support/visitor.ts'
 import { Chrome, type Screen } from './chrome.ts'
 
@@ -33,7 +34,11 @@ const NAMES: Record<string, string> = { azul: 'Azul', powergrid: 'Power Grid', '
 for (const f of Object.keys(NAMES)) if (!existsSync(path.join(folder, `${f}.pdf`))) throw new Error(`${folder}/${f}.pdf is missing: set RULEBOOKS_DIR`)
 
 const model = await startModel(0.15)
-const api = await startApi(model)
+const search = await startSearch(
+  { Lanterns: [{ title: 'Lanterns' }, { title: 'dead', dead: true }, { title: 'Lanterns: Harbour Lights expansion rules', slow: true }, { title: 'Lanterns quick reference', slow: true }], 'Power Plant Rush': [{ title: 'Power Plant Rush: Overload' }] },
+  hasTool,
+)
+const api = await startApi(model, search)
 const web = await startWeb(api)
 const token = (await api.signIn(OWNER)).token
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -203,8 +208,8 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await says(chrome, 'No Games Yet')
       await sleep(200)
       await shot(chrome, `empty-${s.name}`)
-      const label = await chrome.eval<string>(`document.querySelector('.first-books').innerText`)
-      assert.match(label, s.touch ? /^Choose a PDF$/ : /^Drop your rulebooks here/)
+      await click(chrome, '.empty [data-find-game]')
+      await chrome.until(`document.querySelector('.find-game[open]')`)
     },
   },
   join: {
@@ -254,6 +259,66 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, `a[href="?language=fr"], a[href$="language=fr"]`)
       await says(c, 'Règles en français')
       assert.ok(!(await c.eval<string>('document.body.innerText')).includes('Always included\nNight'), 'only the French books')
+    },
+  },
+  finding: {
+    screens: ['iphone', 'small', 'landscape', 'tablet', 'desktop'],
+    async run(c, s) {
+      const phone = s.width <= 640
+      const shown = (selector: string) => c.eval<boolean>(`!!document.querySelector(${JSON.stringify(selector)})?.checkVisibility()`)
+      const look = async (name: string) => {
+        await c.until(`[...document.querySelectorAll('.find-game img')].every((i) => !i.checkVisibility() || (i.complete && i.naturalWidth))`)
+        await fits(c, name)
+        assert.ok(await c.eval(`document.querySelector('.find-game .review').scrollWidth <= document.querySelector('.find-game .review').clientWidth`), `${name} scrolls sideways`)
+        await shot(c, `${name}-${s.name}`)
+      }
+      // An account each, as the server keeps a person's last searches only.
+      const who = `find-${s.name}@example.com`
+      await api.call('POST', '/v1/admin/users', { email: who }, token)
+      c.cookies = [...(await new Visitor(() => web.base).signIn(api, who)).cookies].map(([name, value]) => ({ name, value, url: web.base }))
+      await c.tab(s, web.base)
+      await says(c, 'Chess')
+      await click(c, '.heading [data-find-game]')
+      await c.until(`document.querySelector('.find-game[open]')`)
+      assert.ok(await c.eval(`document.activeElement === document.querySelector('.find-game input')`), 'ready to type')
+      if (phone) assert.equal(await c.eval(`document.querySelector('.find-game').getBoundingClientRect().width`), s.width, 'the whole screen')
+      await look('finding')
+      const type = async (name: string) => {
+        await c.eval(`(() => { const i = document.querySelector('.find-game input'); i.value = ''; i.focus() })()`)
+        await c.type(name)
+        await click(c, '.find-game form .button')
+      }
+      await type('zzz')
+      await says(c, 'No rulebook found')
+      await look('finding-nothing')
+      await type('broken')
+      await says(c, 'The search failed')
+      await type(`lanterns ${s.name}`)
+      await c.until(`document.querySelectorAll('.found').length === 3 && !document.querySelector('.find-game .hint').textContent`)
+      assert.equal(await shown('.page-one'), !phone)
+      await look('finding-results')
+      await click(c, '.find-game li:nth-child(2) .found')
+      await sleep(150)
+      assert.deepEqual([await shown('.page-one'), await shown('.find-game .list')], [true, !phone])
+      await look('finding-page')
+      if (phone) {
+        await click(c, '.find-game .results')
+        await sleep(100)
+        assert.ok(await shown('.find-game .list'), 'back to the results')
+        await click(c, '.find-game li:nth-child(2) .found')
+        await sleep(100)
+      }
+      await click(c, '[data-add-found]')
+      await c.until(`location.pathname.startsWith('/games/') && document.querySelector('h1')`)
+      assert.equal(await c.eval(`document.querySelector('h1').textContent`), `Lanterns ${s.name}`)
+      await says(c, 'Harbour Lights')
+      // From a game's page: its name is there, and Cancel leaves everything as it was.
+      await click(c, '.books [data-find-game]')
+      await c.until(`document.querySelector('.find-game[open]')`)
+      assert.equal(await c.eval(`document.querySelector('.find-game input').value`), `Lanterns ${s.name}`)
+      await c.key('Escape')
+      await c.until(`!document.querySelector('.find-game[open]')`)
+      c.errors.length = 0 // The browser reports the search that failed.
     },
   },
   adding: {
@@ -790,6 +855,7 @@ await Promise.all(Array.from({ length: Math.min(jobs.length, Number(process.env.
 await web.stop()
 await api.stop()
 model.stop()
+search.stop()
 await postgres!.stop()
 await sleep(300)
 process.exit(failed ? 1 : 0)

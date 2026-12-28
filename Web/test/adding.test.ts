@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 
 import { STARTER_GAME } from '../app/starter.ts'
-import { OWNER, postgres, startApi, startWeb } from './support/api.ts'
+import { hasTool, OWNER, postgres, startApi, startWeb } from './support/api.ts'
 import { type Model, startModel } from './support/model.ts'
+import { type Search, startSearch } from './support/search.ts'
 import { Visitor } from './support/visitor.ts'
 
 const fixture = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -15,10 +16,12 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
   let api: Awaited<ReturnType<typeof startApi>>
   let web: Awaited<ReturnType<typeof startWeb>>
   let model: Model
+  let search: Search
   let v: Visitor
   before(async () => {
     model = await startModel()
-    api = await startApi(model)
+    search = await startSearch({ Garden: [{ title: 'gone', dead: true }, { title: 'Garden Party rules' }] }, hasTool)
+    api = await startApi(model, search)
     web = await startWeb(api)
     v = await new Visitor(() => web.base).signIn(api, OWNER)
   })
@@ -26,6 +29,7 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
     await web.stop()
     await api.stop()
     model.stop()
+    search.stop()
     await postgres!.stop()
   })
   const cookie = () => [...v.cookies].map(([k, x]) => `${k}=${x}`).join('; ')
@@ -42,7 +46,7 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
     await v.go('/')
     const empty = (await v.go('/')).html
     assert.match(empty, /No Games Yet/)
-    assert.match(empty, /Choose a PDF/)
+    assert.match(empty, /Add a Game/)
     const [core, night, score] = await Promise.all([1, 2, 3].map((n) => send(copy(n)))) as [Awaited<ReturnType<typeof send>>, Awaited<ReturnType<typeof send>>, Awaited<ReturnType<typeof send>>]
     assert.deepEqual([core.status, core.body.language], [200, 'en'])
     const sorted = await v.json('/books/sort', { books: [{ id: core.body.id, name: 'rush-rules.pdf' }, { id: score.body.id, name: 'rush-score.pdf' }] })
@@ -63,6 +67,23 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
     // Forgetting a book a game has does nothing.
     await v.json('/books/forget', { books: [core.body.id] })
     assert.equal((await v.go(`/books/${core.body.id}/pages/0`)).status, 200)
+  })
+
+  it('finds a game’s rulebook on the web, shows its first page, and adds it', async () => {
+    const post = (path: string, body: object) => fetch(web.base + path, { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookie(), 'accept-language': 'fr' }, body: JSON.stringify(body) })
+    const lines = (await (await post('/books/find', { game: 'garden' })).text()).trim().split('\n').map((l) => JSON.parse(l))
+    assert.deepEqual(lines.map((l) => [l.type, l.title]), [['found', 'Garden Party rules'], ['done', undefined]])
+    assert.match(search.asked[0]!, /^garden règles du jeu/)
+    const { id } = lines[0]
+    assert.equal((await v.go(`/books/found/${id}/1`)).status, 200)
+    assert.equal((await v.go(`/books/found/${id}/2`)).status, 404)
+    const kept = await post(`/books/found/${id}`, {})
+    assert.equal(((await kept.json()) as { id: string }).id, id)
+    const game = randomUUID()
+    assert.equal((await v.json('/books/add', { games: [{ id: game, title: 'Garden', books: [book(id, 'Garden Party rules')] }], leftOut: [] })).body.to, `/games/${game}`)
+    assert.match((await v.go(`/games/${game}`)).html, /Garden Party rules/)
+    assert.equal((await post('/books/find', { game: 'broken' })).status, 502)
+    assert.equal((await post(`/books/found/${'0'.repeat(64)}`, {})).status, 404)
   })
 
   it('says when it isn’t a PDF, or can’t be added', async () => {
