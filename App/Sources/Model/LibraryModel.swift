@@ -1037,15 +1037,24 @@ final class LibraryModel {
         if let c = covers[file], Int(c.size.width * c.scale) >= pixelWidth { return }
         guard storage.hasFile(file) || BookFile.fingerprint(of: file) == nil else {
             coversWanted[file] = (pixelWidth, scale)
-            guard covers[file] == nil, preparation.isAvailable, let id = BookFile.fingerprint(of: file),
-                  let data = try? await preparation.cover(id: id), let small = await UIImage(data: data)?.byPreparingForDisplay(),
-                  covers[file] == nil else { return }
+            guard covers[file] == nil, let small = await smallCover(file), covers[file] == nil else { return }
             covers[file] = small
             return
         }
         guard let img = await storage.cover(for: storage.url(for: file), pixelWidth: pixelWidth),
               let cg = img.cgImage else { return }
         covers[file] = UIImage(cgImage: cg, scale: scale, orientation: .up)
+    }
+
+    /// The server's picture of a book that isn't here: asked for once, then kept on the device.
+    private func smallCover(_ file: String) async -> UIImage? {
+        if let kept = await storage.smallCover(fileName: file) { return kept }
+        guard preparation.isAvailable, let id = BookFile.fingerprint(of: file), let jpeg = try? await preparation.cover(id: id),
+              let image = UIImage(data: jpeg) else { return nil }
+        // Not for a game deleted, or an account signed out, meanwhile.
+        guard index.fileNames.contains(file) else { return nil }
+        await storage.keepSmallCover(jpeg, fileName: file)
+        return image
     }
 
     /// Previews: covers made up front.

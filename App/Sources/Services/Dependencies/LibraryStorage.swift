@@ -53,14 +53,16 @@ protocol LibraryStorage: Sendable {
     func deleteSessions(gameID: String)
     /// The first page `pixelWidth` pixels wide (scale 1), rendered off the main thread.
     func cover(for url: URL, pixelWidth: Int) async -> UIImage?
+    /// The server's small picture of a book whose PDF isn't on this device, once kept.
+    func smallCover(fileName: String) async -> UIImage?
+    func keepSmallCover(_ jpeg: Data, fileName: String) async
 }
 
 struct FileLibraryStorage: LibraryStorage {
     func loadIndex() -> LibraryIndex { Library.loadIndex() }
     func save(_ index: LibraryIndex) { Library.save(index) }
     func reset() -> LibraryIndex {
-        // The covers the server sent.
-        URLCache.shared.removeAllCachedResponses()
+        CoverCache.removeAll()
         return Library.reset()
     }
     func url(for fileName: String) -> URL { Library.url(for: fileName) }
@@ -99,4 +101,7 @@ struct FileLibraryStorage: LibraryStorage {
     func cover(for url: URL, pixelWidth: Int) async -> UIImage? {
         await CoverCache.shared.cover(for: url, pixelWidth: pixelWidth)
     }
+
+    func smallCover(fileName: String) async -> UIImage? { await CoverCache.shared.small(fileName: fileName) }
+    func keepSmallCover(_ jpeg: Data, fileName: String) async { await CoverCache.shared.keepSmall(jpeg, fileName: fileName) }
 }

@@ -82,6 +82,19 @@ final class SyncModelTests: XCTestCase {
         await new.library.resumeDownloads()
         XCTAssertNotNil(new.library.covers[file], "asked again when the app comes back")
         XCTAssertFalse(new.storage.hasFile(file), "the book itself still waits for the game to be opened")
+
+        // The next launch, with no network.
+        new.stop()
+        await until("kept") { new.storage.loadSync() != nil }
+        books.offline = true
+        let again = Phone(nil, books: books, signedIn: me, storage: new.storage)
+        await again.library.load()
+        await again.library.loadCover(for: entry, pixelWidth: 132, scale: 3)
+        XCTAssertNotNil(again.library.covers[file], "kept on the phone")
+
+        await again.sync.signedOut()
+        let kept = await again.storage.smallCover(fileName: file)
+        XCTAssertNil(kept, "signing out leaves no cover behind")
     }
 
     /// The app left while a game's books were downloading.

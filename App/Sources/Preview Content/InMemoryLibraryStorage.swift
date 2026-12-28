@@ -8,6 +8,7 @@ final class InMemoryLibraryStorage: LibraryStorage {
     private let sessions = Mutex<[String: SessionLog]>([:])
     private let sync = Mutex<LibrarySync?>(nil)
     private let aside = Mutex<[String: (LibraryIndex, [String: SessionLog], LibrarySync?)]>([:])
+    private let smallCovers = Mutex<[String: Data]>([:])
     let folder: URL
 
     init(index: LibraryIndex = LibraryIndex(),
@@ -21,6 +22,7 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func save(_ i: LibraryIndex) { index.withLock { $0 = i } }
     func reset() -> LibraryIndex {
         sessions.withLock { $0 = [:] }
+        smallCovers.withLock { $0 = [:] }
         save(nil)
         return index.withLock { $0 = LibraryIndex(); return $0 }
     }
@@ -32,6 +34,8 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func restoreFromPending(fileNames: [String]) -> Bool { Library.restoreFromPending(fileNames, in: folder) }
     func purgePending() async { Library.purgePending(in: folder) }
     func cover(for url: URL, pixelWidth: Int) async -> UIImage? { nil }
+    func smallCover(fileName: String) async -> UIImage? { smallCovers.withLock { $0[fileName] }.flatMap(UIImage.init(data:)) }
+    func keepSmallCover(_ jpeg: Data, fileName: String) async { smallCovers.withLock { $0[fileName] = jpeg } }
     func loadSessions() -> [SessionLog] { sessions.withLock { Array($0.values) } }
     func save(_ log: SessionLog) { sessions.withLock { $0[log.gameID] = log } }
     func deleteSessions(gameID: String) { _ = sessions.withLock { $0.removeValue(forKey: gameID) } }
