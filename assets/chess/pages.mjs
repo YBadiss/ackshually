@@ -1,5 +1,5 @@
 // The pages, the same in every language: the words come from en.mjs and fr.mjs.
-import { coverArt, figures as f, icon } from './drawings.mjs'
+import { coverArt, figures as f } from './drawings.mjs'
 
 const list = (tag, items) => `<${tag}>${items.map((x) => `<li>${x}</li>`).join('')}</${tag}>`
 const ps = (items) => items.map((x) => `<p>${x}</p>`).join('')

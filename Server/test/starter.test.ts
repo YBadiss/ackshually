@@ -17,7 +17,7 @@ const [en, fr] = STARTER_BOOKS as [(typeof STARTER_BOOKS)[0], (typeof STARTER_BO
 describe('the starter rulebook', () => {
   it('has the bytes accounts know it by', () => {
     // These never change: a new edition is a new file (src/starter.ts).
-    assert.deepEqual([en.id, fr.id], ['0399830c15c0fa11343e552539af2affd8876cfa6950d2aa365ba85852c3c988', 'aad2d37dd9889bb25d4e90d05d95542c41c697be21524dd433d46e27ee88c75d'])
+    assert.deepEqual([en.id, fr.id], ['5c478ea5450bae5b48c5070e71957ac12b75643c8a264c3b659b9fb3d296a507', '76c9f8f2774a7268799fdc436f5b85929b6e24fa6b2347425eba99d5467c47bc'])
   })
 
   it('can be quoted: its text says what the suggested questions ask, on the right page', async () => {

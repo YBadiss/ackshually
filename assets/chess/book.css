@@ -1,12 +1,12 @@
 @font-face { font-family: Display; src: url(fonts/Fraunces-Display.ttf) }
 @font-face { font-family: Text; src: url(fonts/Figtree-Regular.ttf); font-weight: 400 }
 @font-face { font-family: Text; src: url(fonts/Figtree-Bold.ttf); font-weight: 700 }
-/* A5, in whole pixels: a fraction leaves a white line along the cover. */
-@page { size: 560px 794px; margin: 0 }
+/* A5 in pixels, both multiples of 8 (whole units for Chrome too): anything else leaves a white line along the cover. */
+@page { size: 560px 792px; margin: 0 }
 * { box-sizing: border-box; margin: 0; padding: 0 }
 /* No ligatures: a quote is found in the page's text letter by letter. */
 html { font: 9.3pt/1.4 Text; color: #1f1a16; font-variant-ligatures: none; -webkit-print-color-adjust: exact; print-color-adjust: exact }
-.page { position: relative; width: 560px; height: 794px; padding: 11.5mm 13mm 15mm; background: #fffdf9; overflow: hidden; break-after: page; display: flex; flex-direction: column }
+.page { position: relative; width: 560px; height: 792px; padding: 11.5mm 13mm 15mm; background: #fffdf9; overflow: hidden; break-after: page; display: flex; flex-direction: column }
 .page:last-child { break-after: auto }
 .page > footer { position: absolute; left: 13mm; right: 13mm; bottom: 7mm; display: flex; justify-content: space-between; font-size: 8pt; color: #6d6258 }
 .page > footer b { color: #a2412b; font-size: 9pt }
@@ -35,7 +35,7 @@ th { text-align: left; font-size: 8.4pt; color: #a2412b; padding: 0 2mm 1mm 0 }
 td { vertical-align: top; padding: 1.7mm 3mm 1.7mm 0; border-top: .25mm solid #e2d3bd; font-size: 8.8pt; line-height: 1.34 }
 td:first-child { width: 21mm; font-weight: 700 }
 td:nth-child(2) { width: 38mm }
-.cover { box-shadow: 0 0 0 2px #8e3825; background: #8e3825; color: #fffdf9; padding: 16mm 13mm }
+.cover { background: #8e3825; color: #fffdf9; padding: 16mm 13mm }
 .cover h1 { color: #fffdf9; font-size: 47pt; line-height: 1; margin: 0; position: relative }
 .cover p { font-size: 12pt; margin-top: 4mm; color: #f3dccf; position: relative }
 .cover .art { position: absolute; left: 0; right: 0; bottom: 0; height: 128mm }
