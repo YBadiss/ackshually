@@ -175,6 +175,13 @@ public struct RulebookServer: Sendable {
         return data
     }
 
+    /// A small picture (JPEG) of the first page.
+    public func cover(id: String) async throws -> Data {
+        let (data, resp) = try await data("v1/rulebooks/\(id)/pages/0", method: "GET")
+        try Self.check(data, resp)
+        return data
+    }
+
     /// The set's glossary terms (the rulebook's terms, then what players say), to prime dictation. Empty until the
     /// server has built the glossary (during the set's first answers), and from a server without the route.
     public func glossary(for r: AnswerRequest) async throws -> [String] {

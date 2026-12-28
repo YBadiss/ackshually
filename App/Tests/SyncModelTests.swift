@@ -63,6 +63,47 @@ final class SyncModelTests: XCTestCase {
         XCTAssertTrue(done(), what)
     }
 
+    /// A phone just signed in: the list has its covers before any book is downloaded.
+    func testCoversShowBeforeTheBooksAreHere() async throws {
+        let old = Phone(server, books: books, signedIn: me)
+        try old.add("Root")
+        old.start()
+        await until("saved") { old.sync.status == .saved && self.books.ids.count == 1 }
+
+        let new = Phone(server, books: books, signedIn: me)
+        new.start()
+        await until("listed") { new.titles == ["Root"] }
+        let entry = try XCTUnwrap(new.library.games.first), file = try XCTUnwrap(entry.coverBook?.fileName)
+        books.offline = true
+        await new.library.loadCover(for: entry, pixelWidth: 132, scale: 3)
+        XCTAssertNil(new.library.covers[file])
+
+        books.offline = false
+        await new.library.resumeDownloads()
+        XCTAssertNotNil(new.library.covers[file], "asked again when the app comes back")
+        XCTAssertFalse(new.storage.hasFile(file), "the book itself still waits for the game to be opened")
+    }
+
+    /// The app left while a game's books were downloading.
+    func testACutDownloadStartsOverWhenTheAppComesBack() async throws {
+        let old = Phone(server, books: books, signedIn: me)
+        let game = try old.add("Root")
+        old.start()
+        await until("saved") { old.sync.status == .saved && self.books.ids.count == 1 }
+
+        let new = Phone(server, books: books, signedIn: me)
+        new.start()
+        await until("listed") { new.titles == ["Root"] }
+        let file = try XCTUnwrap(new.library.games.first?.coverBook?.fileName)
+        books.offline = true
+        new.library.navigationPath = [.game(id: game)]
+        await new.library.resumeDownloads()
+        XCTAssertFalse(new.storage.hasFile(file))
+        books.offline = false
+        await new.library.resumeDownloads()
+        XCTAssertTrue(new.storage.hasFile(file))
+    }
+
     func testGamesFromBeforeTheAccountJoinItAndReachANewPhone() async throws {
         let old = Phone(server, books: books, signedIn: me)
         let game = try old.add("Root")

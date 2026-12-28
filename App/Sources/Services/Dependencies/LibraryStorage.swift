@@ -58,7 +58,11 @@ protocol LibraryStorage: Sendable {
 struct FileLibraryStorage: LibraryStorage {
     func loadIndex() -> LibraryIndex { Library.loadIndex() }
     func save(_ index: LibraryIndex) { Library.save(index) }
-    func reset() -> LibraryIndex { Library.reset() }
+    func reset() -> LibraryIndex {
+        // The covers the server sent.
+        URLCache.shared.removeAllCachedResponses()
+        return Library.reset()
+    }
     func url(for fileName: String) -> URL { Library.url(for: fileName) }
     func importPDF(from picked: URL) throws -> URL { try Library.importPDF(from: picked) }
     func adopt(fileName: String) -> String { Library.adopt(fileName) }

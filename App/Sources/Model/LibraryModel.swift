@@ -91,7 +91,7 @@ final class LibraryModel {
     @ObservationIgnored var onDelete: ([String]) -> Void = { _ in }
     /// Books being downloaded from the account.
     @ObservationIgnored private var fetching: [String: Task<Bool, Never>] = [:]
-    /// Covers asked for before their book was here.
+    /// Covers asked for before their book was here: drawn from it when it comes, the server's small picture until then.
     @ObservationIgnored private var coversWanted: [String: (pixelWidth: Int, scale: CGFloat)] = [:]
 
     var games: [LibraryEntry] { index.entries }
@@ -188,6 +188,20 @@ final class LibraryModel {
             fetching[name] = nil
         }
         return all
+    }
+
+    private func fetchBooks(of gameID: String) async {
+        let names = index.entry(id: gameID)?.books.map(\.fileName) ?? []
+        // Again once: a download from before the app was suspended only fails now.
+        if !(await fetch(names)) { await fetch(names) }
+    }
+
+    /// The app is in front again: what was cut off when it left (the covers on screen, the open game's books) starts over.
+    func resumeDownloads() async {
+        for (name, cover) in coversWanted where covers[name] == nil {
+            await loadCover(fileName: name, pixelWidth: cover.pixelWidth, scale: cover.scale)
+        }
+        if case .game(let id)? = path.last { await fetchBooks(of: id) }
     }
 
     private func download(_ name: String) async -> Bool {
@@ -403,7 +417,7 @@ final class LibraryModel {
             guard index.entry(id: id) != nil else { return false }
             markOpened(id)
             checkLanguages(id)
-            Task { await fetch(index.entry(id: id)?.books.map(\.fileName) ?? []) }
+            Task { await fetchBooks(of: id) }
             opens = true
         case .session(let gameID, let id):
             opens = openSession(gameID: gameID, id: id)
@@ -1023,6 +1037,10 @@ final class LibraryModel {
         if let c = covers[file], Int(c.size.width * c.scale) >= pixelWidth { return }
         guard storage.hasFile(file) || BookFile.fingerprint(of: file) == nil else {
             coversWanted[file] = (pixelWidth, scale)
+            guard covers[file] == nil, preparation.isAvailable, let id = BookFile.fingerprint(of: file),
+                  let data = try? await preparation.cover(id: id), let small = await UIImage(data: data)?.byPreparingForDisplay(),
+                  covers[file] == nil else { return }
+            covers[file] = small
             return
         }
         guard let img = await storage.cover(for: storage.url(for: file), pixelWidth: pixelWidth),

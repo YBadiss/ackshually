@@ -45,6 +45,8 @@ final class EngineStubAPI: URLProtocol {
             guard body == Self.copy, Self.knowsCopyOf.contains(id) else { return reply(409, #"{"type":"error","error":{"type":"invalid_request_error","message":"x","code":"other_book"}}"#) }
             Self.uploaded.insert(id)
             reply(200, #"{"id":"\#(id)","pages":4}"#)
+        case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/pages/0"):
+            reply(200, "small picture", type: "image/jpeg")
         case ("GET", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/pdf"):
             let id = String(p.dropFirst("/v1/rulebooks/".count).dropLast("/pdf".count))
             if Self.uploaded.contains(id) { reply(200, String(decoding: Self.copy, as: UTF8.self), type: "application/pdf") } else { reply(404, "") }
@@ -254,6 +256,8 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(status?.isWorking, true)
         let copy = try await s.copy(id: id)
         XCTAssertEqual(copy, EngineStubAPI.copy)
+        let cover = try await s.cover(id: id)
+        XCTAssertEqual(cover, Data("small picture".utf8))
         try await s.forget(id: id)
         let gone = try await s.status(id: id)
         XCTAssertNil(gone)
