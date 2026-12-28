@@ -12,7 +12,7 @@ struct EmptyLibraryView: View {
             Label("No Games Yet", systemImage: "book.pages")
         } description: {
             VStack(spacing: theme.spacing.s) {
-                Text("Add some, then ask all your questions about their most obscure rules!")
+                Text("Hand over a rulebook. We'll read all of it, so you can quote it at your friends.")
                 Text("No PDF? Find one on the web, then tap Share → Add to My Games.")
                     .font(theme.font.footnote)
                     .foregroundStyle(theme.colors.secondaryLabel)

@@ -8,6 +8,8 @@ short, precise, a bit cheeky. Both say the same thing for the same moment ("What
   An error still says what to do.
 - Plain on purpose: Save, Cancel and the like, deleting an account, losing changes, admin and developer screens, the
   privacy page, VoiceOver hints.
+- Before someone's first question (sign-in, invitation, empty My Games, TestFlight, email), the text says that answers quote
+  the rulebook they add: people wondered where answers come from. It never promises that an answer is right.
 - French keeps "vous".
 
 **Why:** it's an app for games; the texts read like a tool's.

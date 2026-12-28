@@ -459,16 +459,6 @@
         }
       }
     },
-    "Add some, then ask all your questions about their most obscure rules!": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez-en, puis posez toutes vos questions sur leurs règles les plus obscures !"
-          }
-        }
-      }
-    },
     "Add to My Games": {
       "comment": "In-app browser's Share sheet: adds the PDF on screen to the library",
       "localizations": {
@@ -1340,6 +1330,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bonne réponse"
+          }
+        }
+      }
+    },
+    "Hand over a rulebook. We'll read all of it, so you can quote it at your friends.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confiez-nous un livret de règles. On lit tout, et vous le citez à vos amis."
           }
         }
       }
@@ -3359,12 +3359,12 @@
         }
       }
     },
-    "Win the rules argument without leaving the table.": {
+    "Win the rules argument without leaving the table. We quote the rulebook, word for word.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gagnez le débat sans quitter la table."
+            "value": "Gagnez le débat sans quitter la table. On cite les règles, mot pour mot."
           }
         }
       }

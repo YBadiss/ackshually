@@ -2,7 +2,7 @@
 // it has the same words. `%@` is filled in, in order.
 
 const french: Record<string, string> = {
-  'Win the rules argument without leaving the table.': 'Gagnez le débat sans quitter la table.',
+  'Win the rules argument without leaving the table. We quote the rulebook, word for word.': 'Gagnez le débat sans quitter la table. On cite les règles, mot pour mot.',
   Email: 'E-mail',
   'Send Code': 'Envoyer le code',
   'That doesn’t look like an email address.': 'Cela ne ressemble pas à une adresse e-mail.',
@@ -22,7 +22,7 @@ const french: Record<string, string> = {
   'Nothing after a minute? Check your spam.': 'Rien après une minute ? Regardez dans les spams.',
   'Nothing after a minute? Check your spam. Only people who joined get a code.': 'Rien après une minute ? Regardez dans les spams. Seules les personnes inscrites reçoivent un code.',
   'You’re invited': 'Vous êtes invité(e)',
-  'You’re invited! Ask about any rule, and see the page that proves it.': 'Vous êtes invité(e) ! Demandez n’importe quelle règle, et voyez la page qui la prouve.',
+  'You’re invited! Bring the rulebook, ask anything, and get the quote that shuts everyone up.': 'Vous êtes invité(e) ! Apportez les règles, posez vos questions, et sortez la citation qui met tout le monde d’accord.',
   'Your email': 'Votre e-mail',
   'This invitation doesn’t work anymore. Ask for a new link.': 'Cette invitation ne fonctionne plus. Demandez un nouveau lien.',
   'This invitation was used, or is too old. Ask your friend for a new one.': 'Cette invitation a servi, ou est trop ancienne. Demandez-en une autre à votre ami.',
@@ -142,7 +142,7 @@ const french: Record<string, string> = {
   'Yes, but what if…': 'Oui, mais si…',
   'What are we arguing about?': 'On se dispute sur quoi ?',
   Send: 'Envoyer',
-  'Ask about any rule, however obscure. You’ll see the passage that proves it.': 'Demandez n’importe quelle règle, même obscure. Vous verrez le passage qui la prouve.',
+  'Ask about any rule, however obscure. We’ll show you where it’s written.': 'Demandez n’importe quelle règle, même obscure. On vous montre où c’est écrit.',
   'The answer got lost. Try again in a moment.': 'La réponse s’est perdue. Réessayez dans un instant.',
   'The answer got lost. Check your connection and try again.': 'La réponse s’est perdue. Vérifiez votre connexion et réessayez.',
   'Couldn’t draw this rulebook in full detail.': 'Impossible d’afficher ces règles en détail.',
@@ -170,7 +170,7 @@ const french: Record<string, string> = {
   'Is stalemate a win?': 'Est-ce que je gagne s’il y a pat ?',
   'What is en passant?': 'C’est quoi, la prise en passant ?',
   'Choose a PDF': 'Choisir un PDF',
-  'Add some, then ask all your questions about their most obscure rules!': 'Ajoutez-en, puis posez toutes vos questions sur leurs règles les plus obscures !',
+  'Hand over a rulebook. We’ll read all of it, so you can quote it at your friends.': 'Confiez-nous un livret de règles. On lit tout, et vous le citez à vos amis.',
   'Drop your rulebooks here': 'Déposez vos règles ici',
   'PDFs, or click to choose them': 'Des PDF, ou cliquez pour les choisir',
   'Drop the PDFs here': 'Déposez les PDF ici',

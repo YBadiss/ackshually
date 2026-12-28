@@ -49,13 +49,13 @@ export function inviteEmail(to: string, language: EmailLanguage, links: { site: 
   const fr = language === 'fr'
   const parts = fr
     ? [
-        "Ackshually tranche les règles de vos jeux de société, et montre la page qui le prouve.",
+        "À chaque table, il faut quelqu'un qui a lu les règles. Ackshually les a lues, citations à l'appui.",
         links.site && `Sur un téléphone ou un ordinateur : ${links.site}`,
         links.install && `L'app pour iPhone, avec TestFlight d'Apple : ${links.install}`,
         "Connectez-vous avec cette adresse e-mail : vous recevrez un code, il n'y a pas de mot de passe.",
       ]
     : [
-        'Ackshually settles the rules of your board games, and shows the page that proves it.',
+        'Every table needs someone who has read the rules. Ackshually has, and it brings quotes.',
         links.site && `On any phone or computer: ${links.site}`,
         links.install && `The iPhone app, through Apple's TestFlight: ${links.install}`,
         "Sign in with this email address: you'll get a code, there's no password.",

@@ -22,7 +22,7 @@ struct EmailStep: View {
                 .onSubmit(send)
                 .accessibilityIdentifier("signInEmail")
         } header: {
-            Text("Win the rules argument without leaving the table.")
+            Text("Win the rules argument without leaving the table. We quote the rulebook, word for word.")
                 .textCase(nil)
         } footer: {
             Text("We'll email you a 6-digit code. New here? Ask a friend for an invitation.")
