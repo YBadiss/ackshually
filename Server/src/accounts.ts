@@ -144,26 +144,30 @@ export class Accounts {
   async verifyCode(request: string, code: string, platform: Platform): Promise<{ user: User; refreshToken: string } | undefined> {
     const id = hash(request)
     // The attempt is counted (and committed) before the code is compared, so guesses sent together all count.
-    const sent = await this.pg.tx(async (db) => {
+    const email = await this.pg.tx(async (db) => {
       const r = await db.query<{ email: string }>(
         'UPDATE sign_in_codes SET attempts = attempts + 1 WHERE hash = $1 AND expires_at > $2 AND attempts < $3 AND NOT spent RETURNING email',
         [id, this.at(), CODE_ATTEMPTS],
       )
-      if (!r.rows[0]) return []
-      return (await db.query<{ hash: Buffer; code_hash: Buffer }>('SELECT hash, code_hash FROM sign_in_codes WHERE email = $1 AND expires_at > $2 AND NOT $3 = ANY(used_on)', [r.rows[0].email, this.at(), platform])).rows
+      return r.rows[0]?.email
     })
-    const match = sent.find((r) => r.code_hash.equals(codeHash(r.hash, code)))
-    if (!match) return undefined
+    if (email === undefined) return undefined
     return this.pg.tx(async (db) => {
-      // Marking them is what uses them: of two identical requests, one signs in.
-      const used = (
-        await db.query<{ user_id: string | null; email: string; invite: string }>('UPDATE sign_in_codes SET spent = true WHERE hash = $1 AND NOT spent RETURNING user_id, email, invite', [id])
-      ).rows[0]
-      const taken = used && (await db.query('UPDATE sign_in_codes SET used_on = array_append(used_on, $2) WHERE hash = $1 AND NOT $2 = ANY(used_on)', [match.hash, platform])).rowCount
-      if (!taken) return undefined
-      const user = used.user_id ?? (await this.accept(db, used.email, used.invite))
-      // From now on it goes with the account: deleting, disabling or moving that forgets it.
-      await db.query('UPDATE sign_in_codes SET user_id = $2 WHERE hash = ANY($1)', [[id, match.hash], user])
+      // Locked, in one order: of two identical requests, one signs in, and the other finds the code used.
+      const codes = (
+        await db.query<{ hash: Buffer; code_hash: Buffer; user_id: string | null; invite: string; spent: boolean; used_on: string[] }>(
+          'SELECT hash, code_hash, user_id, invite, spent, used_on FROM sign_in_codes WHERE email = $1 AND expires_at > $2 ORDER BY hash FOR UPDATE',
+          [email, this.at()],
+        )
+      ).rows
+      const asked = codes.find((c) => c.hash.equals(id) && !c.spent)
+      const typed = codes.find((c) => c.code_hash.equals(codeHash(c.hash, code)) && !c.used_on.includes(platform))
+      if (!asked || !typed) return undefined
+      const user = asked.user_id ?? (await this.accept(db, email, asked.invite))
+      await db.query('UPDATE sign_in_codes SET spent = true WHERE hash = $1', [id])
+      await db.query('UPDATE sign_in_codes SET used_on = array_append(used_on, $2) WHERE hash = $1', [typed.hash, platform])
+      // Codes sent before the account existed go with it from now on: disabling, moving or deleting it forgets them.
+      await db.query('UPDATE sign_in_codes SET user_id = $2 WHERE email = $1 AND user_id IS NULL', [email, user])
       return this.signInDevice(db, user, platform)
     })
   }

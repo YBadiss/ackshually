@@ -98,13 +98,13 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     assert.equal((await s.call('POST', '/v1/auth/email', { email: OWNER })).status, 200)
   })
 
-  it('takes a code once, for 10 minutes, on the device that asked', async () => {
+  it('takes a code once, for 10 minutes', async () => {
     const a = await s.requestCode(OWNER)
     const b = await s.requestCode(OWNER)
-    if (a.code !== b.code) assert.equal((await verify(a.request, b.code)).status, 401)
     // Asking again didn't break the first.
     assert.equal((await verify(a.request, a.code)).status, 200)
     assert.equal((await verify(a.request, a.code)).status, 401)
+    if (a.code !== b.code) assert.equal((await verify(b.request, a.code)).status, 401, 'nor with another request')
     s.clock += 10 * 60_000
     assert.equal((await verify(b.request, b.code)).body.error.code, 'wrong_code')
   })
@@ -141,6 +141,14 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     assert.deepEqual(all.map((r) => r.status).sort(), [200, 401, 401])
   })
 
+  it('signs in once when two requests come with the same code, and the other can still sign in', async () => {
+    const [a, b] = [await s.requestCode(OWNER), await s.requestCode(OWNER)]
+    if (a.code === b.code) return
+    const [first, second] = await Promise.all([verify(a.request, a.code), verify(b.request, a.code)])
+    assert.deepEqual([first.status, second.status].sort(), [200, 401])
+    assert.equal((await verify(first.status === 200 ? b.request : a.request, b.code)).status, 200)
+  })
+
   it('stops after 5 wrong codes, even sent together', async () => {
     const { request, code } = await s.requestCode(OWNER)
     await Promise.all(Array.from({ length: 5 }, () => verify(request, wrong(code))))
@@ -174,12 +182,18 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     const friend = await s.join(FRIEND)
     const owner = await s.signIn(OWNER)
     const patch = (body: object, id = friend.account.id) => s.call('PATCH', `/v1/admin/users/${id}`, body, owner.token)
+    const used = await s.requestCode(FRIEND)
+    assert.equal((await s.call('POST', '/v1/auth/email/verify', { ...used, platform: 'web' })).status, 200)
     const pending = await s.requestCode(FRIEND)
     assert.equal((await patch({ disabled: true })).status, 200)
     assert.equal((await s.call('GET', '/v1/account', undefined, friend.token)).status, 401)
     assert.equal((await s.call('POST', '/v1/auth/refresh', { refreshToken: friend.refreshToken })).status, 401)
     assert.equal((await verify(pending.request, pending.code)).status, 401)
-    await patch({ disabled: false, email: 'new@example.com', name: null })
+    await patch({ disabled: false })
+    const fresh = await s.requestCode(FRIEND)
+    for (const old of [used, pending]) if (old.code !== fresh.code) assert.equal((await verify(fresh.request, old.code)).status, 401, 'codes from before are forgotten')
+    await patch({ email: 'new@example.com', name: null })
+    assert.equal((await verify(fresh.request, fresh.code)).status, 401, 'sent to the old address')
     assert.equal((await s.signIn('new@example.com')).account.id, friend.account.id)
     assert.equal((await patch({ disabled: true }, owner.account.id)).status, 400)
     assert.equal((await patch({ name: 'x' }, crypto.randomUUID())).status, 404)

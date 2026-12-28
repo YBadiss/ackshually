@@ -38,6 +38,32 @@ final class SignInLayoutTests: XCTestCase {
         }
     }
 
+    /// iOS can fill the code in twice, and each try counts on the server: the same digits go by themselves once.
+    func testACodeFilledInTwiceIsSentOnce() async throws {
+        var sent: [String] = []
+        let h = await show(CGSize(width: 402, height: 874)) {
+            Form { CodeStep(email: "sam@example.com", isWorking: false, onSubmit: { sent.append($0) }, onResend: {}, onChangeEmail: {}) }
+        }
+        let field = try XCTUnwrap(textField(in: h.window))
+        func fill(_ code: String) async {
+            field.text = code
+            field.sendActions(for: .editingChanged)
+            await h.settle()
+        }
+        await fill("123456")
+        XCTAssertEqual(sent, ["123456"])
+        await fill("")
+        await fill("123456")
+        await fill("123 456")
+        XCTAssertEqual(sent, ["123456"], "the same code again")
+        await fill("654321")
+        XCTAssertEqual(sent, ["123456", "654321"], "another code goes by itself")
+    }
+
+    private func textField(in view: UIView) -> UITextField? {
+        (view as? UITextField) ?? view.subviews.lazy.compactMap { self.textField(in: $0) }.first
+    }
+
     func testTheAccountPage() async throws {
         let h = await show(CGSize(width: 375, height: 667), dark: true) { AccountView(account: Fixtures.account, content: AccountContent(library: .waiting), actions: AccountActions()) }
         XCTAssertTrue(h.elements.contains { $0.label.contains("sam@example.com") })
