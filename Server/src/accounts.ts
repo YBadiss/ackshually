@@ -48,6 +48,8 @@ export function normalizeEmail(v: unknown): string | undefined {
 }
 
 const hash = (...parts: string[]): Buffer => createHash('sha256').update(parts.join('\n')).digest()
+/** A code as kept: with its request's hash, so that the same digits never look the same. */
+const codeHash = (request: Buffer, code: string): Buffer => hash(request.toString('hex'), code)
 export const inviteGone = (): HttpError => new HttpError(404, 'not_found_error', 'This invitation was used, cancelled or is too old', { code: 'invite_gone' })
 const newRefreshToken = (): string => `ackr_${randomBytes(32).toString('base64url')}`
 
@@ -118,15 +120,16 @@ export class Accounts {
 
   /** A new code for a request, for an account or for the one an invitation link will make. Earlier ones keep working until
    *  they expire: asking again (or someone else asking) doesn't break the code already in the mailbox. */
-  async createCode(who: { user: string } | { email: string; invite: string }, request: string, fixed?: string): Promise<string> {
+  async createCode(who: { user: string; email: string } | { email: string; invite: string }, request: string, fixed?: string): Promise<string> {
     const code = fixed ?? String(randomInt(1_000_000)).padStart(6, '0')
+    const id = hash(request)
     await this.pg.tx(async (db) => {
       await db.query('DELETE FROM sign_in_codes WHERE expires_at <= $1', [this.at()])
       await db.query('INSERT INTO sign_in_codes (hash, code_hash, user_id, email, invite, expires_at) VALUES ($1, $2, $3, $4, $5, $6)', [
-        hash(request),
-        hash(request, code),
+        id,
+        codeHash(id, code),
         'user' in who ? who.user : null,
-        'user' in who ? null : who.email,
+        who.email,
         'user' in who ? null : who.invite,
         this.at(CODE_MINUTES * 60_000),
       ])
@@ -134,24 +137,38 @@ export class Accounts {
     return code
   }
 
-  /** The code for its request → the person and this device's token; undefined when it's wrong, used or expired. With an
-   *  invitation link, this makes the account and uses the link up (`invite_gone` when someone else just did). */
+  /** A request and a code → the person and this device's token; undefined when it's wrong, used or expired. The code can be
+   *  any sent to the same address in the last minutes, once per platform: an iPhone fills in the one from the website
+   *  while the app's is still on its way. With an invitation link, this makes the account and uses the link up
+   *  (`invite_gone` when someone else just did). */
   async verifyCode(request: string, code: string, platform: Platform): Promise<{ user: User; refreshToken: string } | undefined> {
+    const id = hash(request)
     // The attempt is counted (and committed) before the code is compared, so guesses sent together all count.
-    const row = await this.pg.tx(async (db) => {
-      const r = await db.query<{ code_hash: Buffer }>(
-        'UPDATE sign_in_codes SET attempts = attempts + 1 WHERE hash = $1 AND expires_at > $2 AND attempts < $3 RETURNING code_hash',
-        [hash(request), this.at(), CODE_ATTEMPTS],
+    const email = await this.pg.tx(async (db) => {
+      const r = await db.query<{ email: string }>(
+        'UPDATE sign_in_codes SET attempts = attempts + 1 WHERE hash = $1 AND expires_at > $2 AND attempts < $3 AND NOT spent RETURNING email',
+        [id, this.at(), CODE_ATTEMPTS],
       )
-      return r.rows[0]
+      return r.rows[0]?.email
     })
-    if (!row?.code_hash.equals(hash(request, code))) return undefined
+    if (email === undefined) return undefined
     return this.pg.tx(async (db) => {
-      // Deleting it is what uses it: of two identical requests, one signs in.
-      const used = (
-        await db.query<{ user_id: string | null; email: string; invite: string }>('DELETE FROM sign_in_codes WHERE hash = $1 RETURNING user_id, email, invite', [hash(request)])
-      ).rows[0]
-      return used && this.signInDevice(db, used.user_id ?? (await this.accept(db, used.email, used.invite)), platform)
+      // Locked, in one order: of two identical requests, one signs in, and the other finds the code used.
+      const codes = (
+        await db.query<{ hash: Buffer; code_hash: Buffer; user_id: string | null; invite: string; spent: boolean; used_on: string[] }>(
+          'SELECT hash, code_hash, user_id, invite, spent, used_on FROM sign_in_codes WHERE email = $1 AND expires_at > $2 ORDER BY hash FOR UPDATE',
+          [email, this.at()],
+        )
+      ).rows
+      const asked = codes.find((c) => c.hash.equals(id) && !c.spent)
+      const typed = codes.find((c) => c.code_hash.equals(codeHash(c.hash, code)) && !c.used_on.includes(platform))
+      if (!asked || !typed) return undefined
+      const user = asked.user_id ?? (await this.accept(db, email, asked.invite))
+      await db.query('UPDATE sign_in_codes SET spent = true WHERE hash = $1', [id])
+      await db.query('UPDATE sign_in_codes SET used_on = array_append(used_on, $2) WHERE hash = $1', [typed.hash, platform])
+      // Codes sent before the account existed go with it from now on: disabling, moving or deleting it forgets them.
+      await db.query('UPDATE sign_in_codes SET user_id = $2 WHERE email = $1 AND user_id IS NULL', [email, user])
+      return this.signInDevice(db, user, platform)
     })
   }
 

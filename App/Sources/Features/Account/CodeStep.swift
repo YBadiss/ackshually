@@ -9,6 +9,8 @@ struct CodeStep: View {
     var onResend: () async -> Void
     var onChangeEmail: () -> Void
     @State private var code = ""
+    /// The code that went by itself: autofill can set the field twice, and each try counts.
+    @State private var sent = ""
     @FocusState private var isFocused: Bool
     @Environment(\.theme) private var theme
 
@@ -22,7 +24,7 @@ struct CodeStep: View {
                 .monospacedDigit()
                 .focused($isFocused)
                 .accessibilityIdentifier("signInCode")
-                .onChange(of: code) { old, new in codeChanged(from: old, to: new) }
+                .onChange(of: code) { _, new in codeChanged(to: new) }
         } header: {
             Text("Enter the code sent to \(email)").textCase(nil)
         } footer: {
@@ -47,9 +49,12 @@ struct CodeStep: View {
     }
 
     /// Digits only (a pasted "123 456" works); a full code is sent at once.
-    private func codeChanged(from old: String, to new: String) {
+    private func codeChanged(to new: String) {
         let digits = String(new.filter { $0.isASCII && $0.isNumber }.prefix(Self.length))
-        if digits != new { code = digits } else if digits.count == Self.length, old != new { submit() }
+        guard digits == new else { return code = digits }
+        guard digits.count == Self.length, digits != sent else { return }
+        sent = digits
+        submit()
     }
 
     private func submit() {
@@ -59,6 +64,7 @@ struct CodeStep: View {
 
     private func resend() {
         code = ""
+        sent = ""
         Task { await onResend() }
     }
 }

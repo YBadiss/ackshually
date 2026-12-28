@@ -70,6 +70,24 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
     assert.equal((await list(friend.token)).links[0].joined, false)
   })
 
+  it('forgets the codes sent before the account existed when it is disabled or deleted', async () => {
+    const owner = await s.signIn(OWNER)
+    const invite = await link(owner.token)
+    const [first, second] = [await ask('ann@example.com', invite), await ask('ann@example.com', invite)]
+    const { body: ann } = await verify(first)
+    const patch = (disabled: boolean) => s.call('PATCH', `/v1/admin/users/${ann.account.id}`, { disabled }, owner.token)
+    await patch(true)
+    await patch(false)
+    assert.equal((await verify(second)).status, 401)
+
+    const link2 = await link(owner.token)
+    const bob = [await ask('bob@example.com', link2), await ask('bob@example.com', link2)]
+    const { body } = await verify(bob[0]!)
+    await s.call('DELETE', '/v1/account', undefined, body.token)
+    // Not `invite_gone`: nothing is left of it.
+    assert.equal((await verify(bob[1]!)).status, 401)
+  })
+
   it('lets one person in, even when two type their codes at once', async () => {
     const friend = await s.join(FRIEND)
     const invite = await link(friend.token)

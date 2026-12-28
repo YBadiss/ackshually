@@ -143,7 +143,7 @@ emails, no password. Someone new joins with an invitation link
 |---|---|
 | `POST /v1/auth/invite` | `{invite}` → `{}`: the token of an invitation link still works, or `invite_gone`. Looking uses nothing up |
 | `POST /v1/auth/email` | `{email, language?, invite?}` → `{request}`. The answer is the same when the email has no account. With `invite`, any email gets a code, 10 a day per link. 5 an hour per email (`too_many_codes`) |
-| `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. A code works once, for 10 minutes, with its own `request`, and 5 wrong tries end it (`wrong_code`). With an invite, this makes the account and uses the link up, unless the email already had one |
+| `POST /v1/auth/email/verify` | `{request, code, platform}` → a session, plus `{refreshToken, account}`. The code can be any sent to the same address in the last 10 minutes, once per platform ([decision](../docs/decisions/2026-12-28-recent-codes.md)); a `request` signs in once, and 5 wrong tries end it (`wrong_code`). With an invite, this makes the account and uses the link up, unless the email already had one |
 | `POST /v1/auth/app` | `{pass, platform}` → the same as `verify`: the app, opened from the website. `pass_gone` when it was used or is older than 5 minutes |
 | `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |

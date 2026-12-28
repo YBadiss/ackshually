@@ -12,7 +12,7 @@
   <h3>S17 · Sign In <span class="mtag">M3</span></h3>
   <p>The whole app until someone is signed in (<a href="../../decisions/2026-12-26-sign-in-first.md">decision</a>). No password. New people join with an <a href="../../decisions/2026-12-28-invitation-links.md">invitation link</a>, on the web.</p>
   <ul><li><b>Email:</b> <i>Send Code</i> or the keyboard's Send. The server answers the same whether or not the email is invited, so the next step says what to check when nothing comes.</li>
-  <li><b>Code:</b> iOS suggests it above the keyboard. The sixth digit sends it; a pasted "123 456" works too. <i>Send a New Code</i> and <i>Use Another Email</i> under it.</li>
+  <li><b>Code:</b> iOS suggests it above the keyboard. The sixth digit sends it; a pasted "123 456" works too. A code that went by itself isn't sent twice when iOS fills the field again; <i>Sign In</i> does send it again. iOS can fill in the code from an earlier email, such as the website's: any code sent to that address in the last 10 minutes works, once on the iPhone and once on the web (<a href="../../decisions/2026-12-28-recent-codes.md">decision</a>). <i>Send a New Code</i> and <i>Use Another Email</i> under it.</li>
   <li><b>Privacy Policy</b> is linked at the bottom of both steps.</li>
   <li><b>Errors</b> show under the buttons: wrong or expired code, too many codes (with the minutes to wait), no connection.</li>
   <li><b>Opened from the website</b> (<i>Open ackshually</i>, <a href="../../decisions/2026-12-28-invitation-links.md">decision</a>): signs in by itself. If that link was used or is too old, the error says so and the email still works. Someone already signed in stays who they are.</li>

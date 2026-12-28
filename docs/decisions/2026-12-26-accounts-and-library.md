@@ -13,7 +13,8 @@ sync routes, accounts' books, the server saving answers itself, and daily backup
 
 **Choices made while building:**
 - A code is checked together with a random id that only the device asking for it has. Someone else asking for codes
-  can't break or guess yours, and a copy of the table can't be used to find codes.
+  can't break or guess yours, and a copy of the table can't be used to find codes. (Superseded by
+  [recent codes](2026-12-28-recent-codes.md): any recent code sent to the same address works.)
 - A device sends only the fields that changed. Opening a game on one phone can't undo its new name from another.
 - An item the server can't save is refused by name and the others are saved, so one bad item never blocks a device.
 - An answer that will be saved finishes even if the app or tab is gone. So a stop is said explicitly
