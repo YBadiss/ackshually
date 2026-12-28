@@ -8,8 +8,6 @@ import AckshuallyCore
 struct LibraryScreen: View {
     @Bindable var library: LibraryModel
     var voice: AskController
-    @State private var importing = false
-    @State private var scanning = false
     @State private var settings = false
     @State private var windowSize = CGSize.zero
     /// Long press → Rename…: the game being renamed and the alert's text.
@@ -27,9 +25,7 @@ struct LibraryScreen: View {
                 .navigationTitle("My Games")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    LibraryToolbar(onSearchWeb: { library.links.askToSearch() }, onPasteLink: { library.links.askForLink() },
-                                   onAdd: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil,
-                                   onSettings: { settings = true })
+                    LibraryToolbar(onAdd: { library.addGame() }, onSettings: { settings = true })
                 }
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in
@@ -42,18 +38,14 @@ struct LibraryScreen: View {
                 }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { library.addRulebooks(urls) }
-        }
-        .documentScanner(isPresented: $scanning) { library.addScan($0) }
-        // On a Mac (Designed for iPad), PDFs dropped on My Games go the same way as ＋.
+        // On a Mac (Designed for iPad), PDFs dropped on My Games go to the same review as picked ones.
         .dropDestination(for: URL.self) { urls, _ in library.addRulebooks(urls) }
         .sheet(isPresented: $settings) {
             SettingsSheet { settings = false }
                 .themed()
         }
-        // ＋ → Search the Web / Paste a Link (on My Games and every game page), then S14: ＋ → "Add N Rulebooks".
-        .linkImport(library.links)
+        // S14: Add a Game (from My Games and every game page), and the review of picked PDFs.
+        .addGameSheet(library)
         .addRulebooksSheet(library)
         .alert("Rename Game", isPresented: $isRenaming, presenting: renaming) { game in
             TextField("Name", text: $newName)
@@ -65,8 +57,7 @@ struct LibraryScreen: View {
     }
 
     private var addFirstGame: AddFirstGameRow {
-        AddFirstGameRow(onSearchWeb: { library.links.askToSearch() }, onPasteLink: { library.links.askForLink() },
-                        onChooseFiles: { importing = true }, onScan: DocumentScanner.isSupported ? { scanning = true } : nil)
+        AddFirstGameRow { library.addGame() }
     }
 
     private func rename(_ game: LibraryEntry) {
@@ -79,7 +70,7 @@ struct LibraryScreen: View {
         if !library.isLoaded {
             Color.clear
         } else if library.games.isEmpty {
-            EmptyLibraryView(error: library.error, onAdd: { importing = true }, onSearchWeb: { library.links.askToSearch() })
+            EmptyLibraryView(error: library.error, onAdd: { library.addGame() })
         } else {
             GameList(games: library.games, covers: library.covers,
                      loadCover: { await library.loadCover(for: $0, pixelWidth: $1, scale: $2) },
@@ -118,9 +109,9 @@ struct LibraryScreen: View {
     return LibraryScreen(library: library, voice: AskController()).themed()
 }
 #Preview("French, AX5") { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5).previewInFrench() }
-#Preview("Downloading from a link") {
-    let library = LibraryFixtures.model(downloads: ScriptedDownloader(delay: .seconds(3600)))
-    library.links.add(link: "https://ledergames.com/rules.pdf", gameID: nil)
+#Preview("Add a Game") {
+    let library = LibraryFixtures.model(finder: ScriptedFinder(AddGameFixtures.found))
+    library.addGame()
     return LibraryScreen(library: library, voice: AskController()).themed()
 }
 #Preview("French, empty") { LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController()).themed().previewInFrench() }

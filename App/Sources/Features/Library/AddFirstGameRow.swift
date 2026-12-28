@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// Under Chess in My Games (S1), until there is a game of their own: a dashed cover and "Add Your First Game", with ＋'s
-/// choices.
+/// Under Chess in My Games (S1), until there is a game of their own: a dashed cover and "Add Your First Game", which opens
+/// Add a Game (S14).
 struct AddFirstGameRow: View {
-    var onSearchWeb: () -> Void
-    var onPasteLink: () -> Void
-    var onChooseFiles: () -> Void
-    /// nil without a document camera.
-    var onScan: (() -> Void)? = nil
+    var onAdd: () -> Void
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -19,9 +15,7 @@ struct AddFirstGameRow: View {
     }
 
     var body: some View {
-        Menu {
-            AddRulebooksMenuItems(onSearchWeb: onSearchWeb, onPasteLink: onPasteLink, onChooseFiles: onChooseFiles, onScan: onScan)
-        } label: {
+        Button(action: onAdd) {
             layout {
                 RoundedRectangle(cornerRadius: theme.radius.cover)
                     .strokeBorder(theme.colors.tint, style: StrokeStyle(lineWidth: 1.5, dash: [4]))
@@ -29,7 +23,7 @@ struct AddFirstGameRow: View {
                     .overlay { Image(systemName: "plus").font(theme.font.gameTitle).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: theme.spacing.xxs) {
                     Text("Add Your First Game").font(theme.font.gameTitle)
-                    Text("With the PDF of its rules")
+                    Text("We'll find its rules")
                         .font(theme.font.gameDetail)
                         .foregroundStyle(theme.colors.secondaryLabel)
                 }
@@ -39,7 +33,6 @@ struct AddFirstGameRow: View {
             .foregroundStyle(theme.colors.tint)
             .contentShape(.rect)
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
         .padding(.vertical, theme.spacing.xs)
         .accessibilityIdentifier("addFirstGame")

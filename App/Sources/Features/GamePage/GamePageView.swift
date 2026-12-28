@@ -92,8 +92,7 @@ struct GamePageView: View {
         NewSessionSection(books: content.books, languages: content.languages, language: content.language, onLanguage: actions.setLanguage,
                           covers: covers, startTitle: content.startTitle,
                           isOpening: content.isOpening, startConfirmation: startConfirmation,
-                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks, onScan: actions.scanPages,
-                          onSearchWeb: actions.searchWeb, onPasteLink: actions.pasteLink) { book in
+                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks) { book in
             bookMenu(book)
         }
     }

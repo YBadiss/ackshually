@@ -1,20 +1,13 @@
 import SwiftUI
 
-/// The last tile of the New Session row (S13): a dashed page with ＋, "Add". Opens Add Rulebooks (S14) with this game
-/// suggested.
+/// The last tile of the New Session row (S13): a dashed page with ＋, "Add". Opens Add a Game (S14) with this
+/// game's name.
 struct AddBookTile: View {
-    var onSearchWeb: () -> Void
-    var onPasteLink: () -> Void
-    var onChooseFiles: () -> Void
-    /// nil without a document camera.
-    var onScan: (() -> Void)? = nil
+    var onAdd: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
-        // ＋ is a menu (#56): Search the Web (this game's name pre-filled), Paste a Link, Choose Files, Scan Pages.
-        Menu {
-            AddRulebooksMenuItems(onSearchWeb: onSearchWeb, onPasteLink: onPasteLink, onChooseFiles: onChooseFiles, onScan: onScan)
-        } label: {
+        Button(action: onAdd) {
             VStack(spacing: theme.spacing.s) {
                 RoundedRectangle(cornerRadius: theme.radius.largeCover)
                     .strokeBorder(theme.colors.tint, style: StrokeStyle(lineWidth: 1.5, dash: [5]))
@@ -25,16 +18,15 @@ struct AddBookTile: View {
             .foregroundStyle(theme.colors.tint)
             .contentShape(.rect)
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .accessibilityLabel("Add Rulebooks")
+        .accessibilityLabel("Add a Rulebook")
         .accessibilityIdentifier("addBook")
     }
 }
 
 #Preview {
-    AddBookTile(onSearchWeb: {}, onPasteLink: {}, onChooseFiles: {}, onScan: {}).frame(width: 112).padding().themed()
+    AddBookTile(onAdd: {}).frame(width: 112).padding().themed()
 }
 #Preview("AX5, dark") {
-    AddBookTile(onSearchWeb: {}, onPasteLink: {}, onChooseFiles: {}).frame(width: 170).padding().themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
+    AddBookTile(onAdd: {}).frame(width: 170).padding().themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

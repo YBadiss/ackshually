@@ -16,7 +16,7 @@ extension AppDependencies {
                          providers: (any AnswerProviderFactory)? = nil,
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
-                         downloads: (any PDFDownloading)? = nil,
+                         finder: (any RulebookFinding)? = nil,
                          inviting: (any Inviting)? = nil,
                          requiresAccount: Bool = false) -> AppDependencies {
         AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
@@ -24,7 +24,7 @@ extension AppDependencies {
                         providers: providers ?? LiveAnswerProviders(credentials: credentials, settings: settings),
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
-                        downloads: downloads ?? ScriptedDownloader(),
+                        finder: finder ?? ScriptedFinder(),
                         inviting: inviting ?? ScriptedInviting(),
                         privacyPolicy: URL(string: "https://example.com/privacy")!)
     }
@@ -188,33 +188,5 @@ struct ScriptedSuggestions: RulebookSuggestions {
         if delay > .zero { try await Task.sleep(for: delay) }
         guard let reply else { throw CancellationError() }
         return try reply.get().filter { s in files.contains { $0.fileName == s.fileName } }
-    }
-}
-
-/// Downloads for previews and tests: each link gives a small PDF (or `failure`), after `delay`, reporting half-way
-/// first. Records the links asked for.
-final class ScriptedDownloader: PDFDownloading, @unchecked Sendable {
-    let failure: PDFDownloadError?
-    let delay: Duration
-    let pdf: Data
-    private let state = Mutex<[URL]>([])
-
-    init(failure: PDFDownloadError? = nil, delay: Duration = .zero, pdf: Data = Data("%PDF-1.7 from a link".utf8)) {
-        self.failure = failure
-        self.delay = delay
-        self.pdf = pdf
-    }
-
-    var requested: [URL] { state.withLock { $0 } }
-
-    func download(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        state.withLock { $0.append(url) }
-        progress(0.5)
-        if delay > .zero { try await Task.sleep(for: delay) }
-        try Task.checkCancellation()
-        if let failure { throw failure }
-        let file = URL.temporaryDirectory.appending(path: "scripted-\(UUID().uuidString).pdf")
-        try pdf.write(to: file)
-        return try URLSessionPDFDownloader.keep(file, named: url.lastPathComponent)
     }
 }

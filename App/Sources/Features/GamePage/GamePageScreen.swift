@@ -3,12 +3,10 @@ import AckshuallyCore
 
 /// A game's page (S13) bound to the library (`LibraryModel` from the environment): builds its content from the index
 /// and the game's sessions and forwards each action. Removals register with the window's undo manager and show the
-/// "Removed Riverfolk · Undo" bar; ＋ opens S14 with this game suggested.
+/// "Removed Riverfolk · Undo" bar; ＋ Add opens Add a Game (S14) for this game.
 struct GamePageScreen: View {
     var gameID: String
     @Environment(LibraryModel.self) private var library: LibraryModel?
-    @State private var importing = false
-    @State private var scanning = false
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
@@ -18,11 +16,7 @@ struct GamePageScreen: View {
                                                   preferred: library.preferredLanguages),
                          actions: actions(library), export: GameExport(game: game, sessions: log), covers: library.covers,
                          loadCover: { await library.loadCover(fileName: $0, pixelWidth: $1, scale: $2) })
-                .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { result in
-                    if case .success(let urls) = result { library.addRulebooks(urls, to: gameID) }
-                }
-                .documentScanner(isPresented: $scanning) { library.addScan($0, to: gameID) }
-                // S14 with this game suggested (links and the in-app browser are presented by My Games: `linkImport`).
+                // The review of PDFs picked for this game (My Games presents Add a Game: `addGameSheet`).
                 .addRulebooksSheet(library, from: gameID)
                 // "Removed Riverfolk · Undo" (#29: removing a book doesn't ask).
                 .undoBar(library)
@@ -46,10 +40,7 @@ struct GamePageScreen: View {
             setRole: { library.setRole($0, in: id, to: $1) },
             renameBook: { library.renameBook($0, in: id, to: $1) },
             renameGame: { library.renameGame(id, to: $0) },
-            addBooks: { importing = true },
-            scanPages: DocumentScanner.isSupported ? { scanning = true } : nil,
-            searchWeb: { library.links.askToSearch(game: library.game(id)?.title ?? "", gameID: id) },
-            pasteLink: { library.links.askForLink(gameID: id) },
+            addBooks: { library.addGame(to: id) },
             setLanguage: { library.setPlayLanguage(id, $0) },
             setBookLanguage: { library.setBookLanguage($0, in: id, to: $1) })
     }
