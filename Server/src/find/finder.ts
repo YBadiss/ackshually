@@ -65,6 +65,8 @@ export const MAX_FOUND = 5
 const DOWNLOADS = 4
 const DOWNLOAD_MS = 25_000
 const KEEP_MS = 30 * 60_000
+/** Searches kept per person. */
+export const MAX_SEARCHES = 3
 
 interface Search {
   dir: string
@@ -75,8 +77,8 @@ interface Search {
 
 export class Finder {
   private readonly deps: FinderDeps
-  /** Each person's last search: a new one replaces it. */
-  private readonly searches = new Map<string, Search>()
+  /** Each person's last searches, oldest first: one on the phone doesn't end one on the computer. */
+  private readonly searches = new Map<string, Search[]>()
   private inspecting: Promise<unknown> = Promise.resolve()
 
   constructor(deps: FinderDeps) {
@@ -89,10 +91,11 @@ export class Finder {
    * shown when there are none in the one asked for.
    */
   async find(client: string, game: string, language: string, found: (f: Found) => void, signal: AbortSignal): Promise<number> {
-    this.forget(client)
+    const mine = this.searches.get(client) ?? []
+    for (const old of mine.slice(0, Math.max(0, mine.length - MAX_SEARCHES + 1))) this.drop(client, old)
     const search: Search = { dir: join(this.deps.dir, randomUUID()), abort: new AbortController(), files: new Map() }
-    this.searches.set(client, search)
-    search.timer = setTimeout(() => this.searches.get(client) === search && this.forget(client), this.deps.keepMs ?? KEEP_MS)
+    this.searches.set(client, [...(this.searches.get(client) ?? []), search])
+    search.timer = setTimeout(() => this.drop(client, search), this.deps.keepMs ?? KEEP_MS)
     search.timer.unref()
     const stop = AbortSignal.any([signal, search.abort.signal])
     /** Five are shown: the downloads under way aren't needed. */
@@ -132,8 +135,11 @@ export class Finder {
       }
     }
     this.deps.log({ event: 'find', client, language, results: results.length, shown, otherLanguage: others.length, left, durationMs: Date.now() - started })
-    // Replaced or given up while files were still arriving.
-    if (stop.aborted) await rm(search.dir, { recursive: true, force: true })
+    // Given up while files were still arriving.
+    if (stop.aborted) {
+      this.drop(client, search)
+      await rm(search.dir, { recursive: true, force: true })
+    }
     return shown
   }
 
@@ -159,19 +165,27 @@ export class Finder {
 
   /** The first page of a file this person's search found: small (0) or big (1); undefined when it's gone. */
   async picture(client: string, id: string, size: number): Promise<Buffer | undefined> {
-    const dir = this.searches.get(client)?.files.get(id)
+    const dir = this.folder(client, id)
     return dir ? readFile(join(dir, `${size}.jpg`)).catch(() => undefined) : undefined
   }
 
   async pdf(client: string, id: string): Promise<Buffer | undefined> {
-    const dir = this.searches.get(client)?.files.get(id)
+    const dir = this.folder(client, id)
     return dir ? readFile(join(dir, 'book.pdf')).catch(() => undefined) : undefined
   }
 
   forget(client: string): void {
-    const s = this.searches.get(client)
-    if (!s) return
-    this.searches.delete(client)
+    for (const s of this.searches.get(client) ?? []) this.drop(client, s)
+  }
+
+  private folder(client: string, id: string): string | undefined {
+    return this.searches.get(client)?.findLast((s) => s.files.has(id))?.files.get(id)
+  }
+
+  private drop(client: string, s: Search): void {
+    const left = (this.searches.get(client) ?? []).filter((x) => x !== s)
+    if (left.length) this.searches.set(client, left)
+    else this.searches.delete(client)
     clearTimeout(s.timer)
     s.abort.abort()
     void rm(s.dir, { recursive: true, force: true }).catch(() => {})

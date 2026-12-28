@@ -252,7 +252,7 @@ The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi`
 one Brave Search per request (PDFs only, in the player's language; no model call), then the server downloads what it
 lists, four at a time, and opens each file with `mutool`. Dead links, web pages, unreadable files and second copies are left
 out; at most 5 are shown; another language only when there is nothing in the one asked for. The files stay in a
-temporary folder for 30 minutes or until the person's next search. Clients name a file by its hash, never by an address,
+temporary folder for 30 minutes, for a person's last 3 searches. Clients name a file by its hash, never by an address,
 and downloads never reach a private address ([`src/find/download.ts`](src/find/download.ts)). `BRAVE_API_KEY` turns it on
 (without it, and without `mutool`: 404); each search costs $0.005, is counted in the person's daily spend, and is limited to
 `SEARCHES_PER_DAY` (30) each and `SEARCHES_PER_DAY_TOTAL` (100) in all. Brave's terms don't allow keeping its results.

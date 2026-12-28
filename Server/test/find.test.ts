@@ -176,15 +176,20 @@ describe('finding rulebooks', () => {
     assert.equal((await get(id)).status, 200)
   })
 
-  it('forgets the files at the next search', async () => {
+  it('forgets the files after a few more searches', async () => {
     put('/azul.pdf', pdf(english))
     const { id } = (await lines(await find()))[0]!
     results = []
-    assert.deepEqual((await lines(await find())).map((f) => f.type), ['done'])
+    const again = async () => assert.deepEqual((await lines(await find())).map((f) => f.type), ['done'])
+    await again()
+    await again()
+    assert.equal((await get(`found/${id}/0`)).status, 200)
+    await again()
     assert.equal((await get(`found/${id}/0`)).status, 404)
     const dir = join(tmpdir(), 'ackshually-found-45871')
-    for (let i = 0; i < 100 && existsSync(dir) && readdirSync(dir).length; i++) await new Promise((r) => setTimeout(r, 10))
-    assert.deepEqual(existsSync(dir) ? readdirSync(dir) : [], [])
+    const left = () => (existsSync(dir) ? readdirSync(dir).length : 0)
+    for (let i = 0; i < 100 && left(); i++) await new Promise((r) => setTimeout(r, 10))
+    assert.equal(left(), 0)
   })
 
   it('says when the search itself fails, and checks what is asked', async () => {
