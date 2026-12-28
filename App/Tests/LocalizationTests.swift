@@ -26,9 +26,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(fr("My Games"), "Mes jeux")
         XCTAssertEqual(fr("Let's Play"), "C’est parti")
         XCTAssertEqual(fr("p.\(14)"), "p. 14")
-        XCTAssertEqual(fr("Downloading from \("ledergames.com")…"), "Téléchargement depuis ledergames.com…")
-        XCTAssertEqual(fr("The PDF is too big (over \(150) MB)."), "Le PDF est trop volumineux (plus de 150 Mo).")
-        XCTAssertEqual(fr("Search the Web"), "Chercher sur le Web")
+        XCTAssertEqual(fr("Add a Game"), "Ajouter un jeu")
     }
 
     func testPluralsInEnglish() {

@@ -1,7 +1,7 @@
 import UIKit
 import PDFKit
 
-/// Scan Pages (#56): the scanner's page images as one PDF, each page 612 pt wide (US Letter's width) at the
+/// Scan the Pages (#56): the scanner's page images as one PDF, each page 612 pt wide (US Letter's width) at the
 /// image's own aspect, JPEG-compressed, titled "Scan 28 Nov". It has no text layer: the server reads it (OCR) once
 /// it is uploaded, like any scanned PDF.
 enum ScannedPDF {

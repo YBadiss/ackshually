@@ -19,8 +19,8 @@ struct AppDependencies: Sendable {
     var suggestions: any RulebookSuggestions
     /// Books on the server: upload, OCR progress, the OCR'd copy (#56).
     var preparation: any BookPreparation
-    /// Rulebook PDFs from a link (Search the Web, Paste a Link), downloaded on the device.
-    var downloads: any PDFDownloading
+    /// A game's rulebooks, found on the web by the server (Add a Game, S14).
+    var finder: any RulebookFinding
     /// Inviting people from Settings.
     var inviting: any Inviting
     /// The policy's page.
@@ -36,7 +36,7 @@ struct AppDependencies: Sendable {
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
-                               downloads: URLSessionPDFDownloader(),
+                               finder: LiveRulebookFinder(credentials: credentials),
                                inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))
     }

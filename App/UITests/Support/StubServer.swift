@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 import UIKit
@@ -10,8 +11,8 @@ import UIKit
 ///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
 ///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
 ///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
-///   (the daily cap). Error bodies use Anthropic's shape, like the server. For Paste a Link,
-///   `GET /files/<name>.pdf` is a site serving a small generated PDF (`/files/<name>.html`: a web page).
+///   (the daily cap). Error bodies use Anthropic's shape, like the server. For Add a Game,
+///   it finds one small generated PDF for any name (`/v1/rulebooks/find`, `/v1/rulebooks/found/…`).
 final class StubServer: @unchecked Sendable {
     struct Request { var method: String; var path: String; var headers: [String: String]; var body = "" }
 
@@ -98,7 +99,7 @@ final class StubServer: @unchecked Sendable {
             response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
             return c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
         }
-        if let data = site(req) {
+        if let data = found(req) {
             return c.send(content: data, completion: .contentProcessed { _ in c.cancel() })
         }
         let uploaded = lock.withLock { self.uploaded }
@@ -125,19 +126,33 @@ final class StubServer: @unchecked Sendable {
         c.send(content: Data(response.utf8), completion: .contentProcessed { _ in c.cancel() })
     }
 
-    // MARK: A site (Paste a Link)
+    // MARK: A rulebook found (Add a Game)
 
-    /// The site's files: a PDF titled after its name, or a web page; nil for any other request.
-    private func site(_ req: Request) -> Data? {
-        guard req.method == "GET", req.path.hasPrefix("/files/") else { return nil }
-        let name = String(req.path.dropFirst("/files/".count))
-        if name.hasSuffix(".pdf") {
-            let pdf = Self.pdf(name.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: ".pdf", with: ""))
-            return Data(head(200, ["content-type": "application/pdf", "content-length": "\(pdf.count)"]).utf8) + pdf
+    /// The search, its one result's first page and PDF, and adding it; nil for any other request.
+    private func found(_ req: Request) -> Data? {
+        let pdf = Self.pdf("Woodland Court"), id = Self.sha256(pdf)
+        func reply(_ type: String, _ body: Data) -> Data { Data(head(200, ["content-type": type, "content-length": "\(body.count)"]).utf8) + body }
+        switch (req.method, req.path) {
+        case ("POST", "/v1/rulebooks/find"):
+            let line = #"{"type":"found","id":"\#(id)","title":"Law of Woodland Court","site":"woodland.example","pages":1,"language":"en","rank":0}"#
+            return reply("application/x-ndjson", Data((line + "\n" + #"{"type":"done"}"# + "\n").utf8))
+        case ("GET", "/v1/rulebooks/found/\(id)/0"), ("GET", "/v1/rulebooks/found/\(id)/1"):
+            let size = CGSize(width: 90, height: 120)
+            return reply("image/jpeg", UIGraphicsImageRenderer(size: size).jpegData(withCompressionQuality: 0.8) { ctx in
+                UIColor.brown.setFill()
+                ctx.fill(CGRect(origin: .zero, size: size))
+            })
+        case ("GET", "/v1/rulebooks/found/\(id)/pdf"):
+            return reply("application/pdf", pdf)
+        case ("POST", "/v1/rulebooks/found/\(id)"):
+            lock.withLock { uploaded = true }
+            return reply("application/json", Data(#"{"id":"\#(id)","pages":1,"ocr":{"state":"none","pages":0,"done":0},"language":"en"}"#.utf8))
+        default:
+            return nil
         }
-        let page = "<!doctype html><title>Rules</title><p>Not the PDF"
-        return Data((head(200, ["content-type": "text/html", "content-length": "\(page.utf8.count)"]) + page).utf8)
     }
+
+    private static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
     /// A one-page PDF with the book's title on it, made once (its bytes, so its id, stay the same).
     nonisolated(unsafe) private static var pdfs: [String: Data] = [:]

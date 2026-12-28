@@ -5,7 +5,7 @@ import XCTest
 /// launch, My Games with a cover, a game with an add-on (S13: its page → Let's Play joins both books), Go to Book in
 /// the title menu, back to the game page, the add-on unticked and a new session (ending the first, after the action
 /// sheet), a demo question, ⋯ → Questions, the sheet at each detent, typing in the follow-up field (keyboard up),
-/// ⋯ → End Session (back to the game page, a past session), back to My Games, Settings.
+/// ⋯ → End Session (back to the game page, a past session), back to My Games, Add a Game, Settings.
 final class ConsoleTourUITests: UITestCase {
     private var row: XCUIElement { app.buttons["game-power-plant-rush.pdf"] }
     private var start: XCUIElement { app.buttons["startSession"] }
@@ -93,8 +93,13 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertFalse(app.buttons["continueSession"].exists, "nothing ongoing")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "pastSession-")).firstMatch.exists)
 
-        // Back to My Games, Settings.
+        // Back to My Games, Add a Game (keyboard up), Settings.
         back()
+        XCTAssertTrue(app.buttons["addRulebook"].waitForExistence(timeout: 3))
+        app.buttons["addRulebook"].tap()
+        XCTAssertTrue(app.textFields["gameName"].waitForExistence(timeout: 3))
+        app.buttons["addGameCancel"].tap()
+        XCTAssertTrue(wait(app.textFields["gameName"], "exists == false", timeout: 3))
         XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 3))
         app.buttons["settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 3))

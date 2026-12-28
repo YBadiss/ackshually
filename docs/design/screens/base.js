@@ -25,11 +25,11 @@ const dots = n => `<div class="dots">${[0,1,2].map(i=>`<i${i===n?' class="on"':'
 
 // Render: a gallery into #grid (titles link to data-href + sN.html), or any element with data-screen="s5" (phone only).
 function screenCard(id, s, href) {
-  const title = href ? `<a href="${href}${id}.html">${s.t}</a>` : s.t;
+  const title = href ? `<a href="${href}${id.match(/^s\d+/)[0]}.html">${s.t}</a>` : s.t;
   return `<div class="item" id="${id}"><h3>${title}</h3><div class="ms">${s.ms}</div><div class="phone">${s.h}</div><ul>${s.li.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 document.addEventListener('DOMContentLoaded', () => {
-  const ids = Object.keys(SCREENS).sort((a, b) => +a.slice(1) - +b.slice(1));
+  const ids = Object.keys(SCREENS).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)));
   const g = document.getElementById('grid');
   if (g) g.innerHTML = ids.map(id => screenCard(id, SCREENS[id], g.dataset.href)).join('');
   document.querySelectorAll('[data-screen]').forEach(el => {

@@ -4,6 +4,47 @@
     "": {
       "shouldTranslate": false
     },
+    "%@ · %lld pages": {
+      "comment": "Add a Game: where a rulebook was found and its page count",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$lld pages"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$@ · %2$lld pages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@, page %lld": {
       "comment": "VoiceOver: a book's title or the proof line, then a page number",
       "localizations": {
@@ -419,16 +460,6 @@
         }
       }
     },
-    "Add Rulebooks": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter des règles"
-          }
-        }
-      }
-    },
     "Add Your First Game": {
       "localizations": {
         "fr": {
@@ -439,22 +470,22 @@
         }
       }
     },
+    "Add a Game": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un jeu"
+          }
+        }
+      }
+    },
     "Add a Rulebook": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter des règles"
-          }
-        }
-      }
-    },
-    "Add from a Link": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter depuis un lien"
           }
         }
       }
@@ -643,16 +674,6 @@
         }
       }
     },
-    "Cancel": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler"
-          }
-        }
-      }
-    },
     "Cancel Link": {
       "localizations": {
         "fr": {
@@ -673,12 +694,12 @@
         }
       }
     },
-    "Choose Files": {
+    "Choose a PDF": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisir des fichiers"
+            "value": "Choisir un PDF"
           }
         }
       }
@@ -730,16 +751,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Base"
-          }
-        }
-      }
-    },
-    "Couldn't Add the Rulebook": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d'ajouter les règles"
           }
         }
       }
@@ -805,17 +816,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
-          }
-        }
-      }
-    },
-    "Couldn't reach the site. Check the connection and try again.": {
-      "comment": "Add from a link: no connection or the site is down",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de joindre le site. Vérifiez la connexion et réessayez."
           }
         }
       }
@@ -1121,17 +1121,6 @@
         }
       }
     },
-    "Downloading from %@…": {
-      "comment": "Bar while a rulebook PDF downloads from a link; the site's name",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement depuis %@…"
-          }
-        }
-      }
-    },
     "Email": {
       "localizations": {
         "fr": {
@@ -1244,6 +1233,17 @@
         }
       }
     },
+    "First page of %@": {
+      "comment": "VoiceOver: the picture of a rulebook's first page",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Première page de %@"
+          }
+        }
+      }
+    },
     "Follow-up": {
       "localizations": {
         "fr": {
@@ -1270,16 +1270,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour une personne, jusqu’au %@"
-          }
-        }
-      }
-    },
-    "Game": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeu"
           }
         }
       }
@@ -1334,16 +1324,6 @@
         }
       }
     },
-    "Hand over a rulebook. We'll read all of it, so you can quote it at your friends.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confiez-nous un livret de règles. On lit tout, et vous le citez à vos amis."
-          }
-        }
-      }
-    },
     "Hide Answer": {
       "localizations": {
         "fr": {
@@ -1360,6 +1340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maintenez pour parler, touchez pour dicter"
+          }
+        }
+      }
+    },
+    "I already have the rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’ai déjà les règles"
           }
         }
       }
@@ -1639,6 +1629,16 @@
         }
       }
     },
+    "Looking for rulebooks…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On cherche les règles…"
+          }
+        }
+      }
+    },
     "Main Answer": {
       "comment": "Answer sheet: back from a branch to the main answer",
       "localizations": {
@@ -1802,6 +1802,16 @@
         }
       }
     },
+    "Name a game. We'll find its rules and read all of them, so you can quote them at your friends.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donnez un nom de jeu. On trouve ses règles et on lit tout, et vous les citez à vos amis."
+          }
+        }
+      }
+    },
     "New Game": {
       "localizations": {
         "fr": {
@@ -1864,16 +1874,6 @@
         }
       }
     },
-    "No PDF? Find one on the web, then tap Share → Add to My Games.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de PDF ? Trouvez-en un sur le Web, puis touchez Partager → Ajouter à Mes jeux."
-          }
-        }
-      }
-    },
     "No answer came back. Try again in a moment.": {
       "comment": "Answer error",
       "localizations": {
@@ -1918,12 +1918,33 @@
         }
       }
     },
+    "No more searches today. Back tomorrow!": {
+      "comment": "Add a Game: the daily limit",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de recherches pour aujourd’hui. À demain !"
+          }
+        }
+      }
+    },
     "No passage for this one.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun passage pour ce cas."
+          }
+        }
+      }
+    },
+    "No rulebook found. Try another spelling.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun livret trouvé. Essayez une autre orthographe."
           }
         }
       }
@@ -2112,17 +2133,6 @@
         }
       }
     },
-    "Open the rulebook PDF, then tap Share → Add to My Games.": {
-      "comment": "Search the Web alert: how to bring the PDF back",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrez le PDF des règles, puis touchez Partager → Ajouter à Mes jeux."
-          }
-        }
-      }
-    },
     "Opened %@": {
       "localizations": {
         "fr": {
@@ -2150,6 +2160,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plus de questions pour aujourd’hui. À demain !"
+          }
+        }
+      }
+    },
+    "Page 1 of %lld · %@": {
+      "comment": "Add a Game: under the first page of a rulebook; its page count, then the site",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page 1 of %1$lld · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page 1 sur %1$lld · %2$@"
           }
         }
       }
@@ -2193,27 +2220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parties précédentes"
-          }
-        }
-      }
-    },
-    "Paste a Link": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coller un lien"
-          }
-        }
-      }
-    },
-    "Paste the link to a rulebook PDF.": {
-      "comment": "Paste a Link alert",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collez le lien d'un PDF de règles."
           }
         }
       }
@@ -2287,6 +2293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture des pages scannées…"
+          }
+        }
+      }
+    },
+    "Reading the rules for you…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On lit les règles pour vous…"
           }
         }
       }
@@ -2466,12 +2482,12 @@
         }
       }
     },
-    "Scan Pages": {
+    "Scan the Pages": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanner des pages"
+            "value": "Scanner les pages"
           }
         }
       }
@@ -2482,16 +2498,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chercher"
-          }
-        }
-      }
-    },
-    "Search the Web": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chercher sur le Web"
           }
         }
       }
@@ -3000,39 +3006,6 @@
         }
       }
     },
-    "That link isn't a PDF. Open the rulebook itself, then share it or copy its link.": {
-      "comment": "Add from a link: the page isn't a PDF",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce lien n’est pas un PDF. Ouvrez le livret lui-même, puis partagez-le ou copiez son lien."
-          }
-        }
-      }
-    },
-    "That's not a web address. Copy the PDF's link and try again.": {
-      "comment": "Paste a Link: the text has no link in it",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce n'est pas une adresse web. Copiez le lien du PDF et réessayez."
-          }
-        }
-      }
-    },
-    "The PDF is too big (over %lld MB).": {
-      "comment": "Add from a link: the PDF is over the size cap, in megabytes",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le PDF est trop volumineux (plus de %lld Mo)."
-          }
-        }
-      }
-    },
     "The answer couldn't be read (%@).": {
       "comment": "Answer error: the parser's reason, in English",
       "localizations": {
@@ -3085,6 +3058,17 @@
         }
       }
     },
+    "The rulebook wasn't added. Check your connection and try again.": {
+      "comment": "Add a Game: the PDF found couldn't be downloaded",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le livret n’a pas été ajouté. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "The rules don't say": {
       "comment": "Proof line: the rulebook doesn't say",
       "localizations": {
@@ -3107,6 +3091,17 @@
         }
       }
     },
+    "The search failed. Try again.": {
+      "comment": "Add a Game",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche a échoué. Réessayez."
+          }
+        }
+      }
+    },
     "The server couldn't read this rulebook PDF.": {
       "comment": "Answer error",
       "localizations": {
@@ -3125,17 +3120,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le serveur a refusé votre jeton d’accès. Il est peut-être mal saisi ou révoqué : vérifiez-le dans Réglages."
-          }
-        }
-      }
-    },
-    "The site answered %lld. Try another link.": {
-      "comment": "Add from a link: the site's HTTP status code",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le site a répondu %lld. Essayez un autre lien."
           }
         }
       }
@@ -3327,6 +3311,16 @@
         }
       }
     },
+    "We'll find its rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On trouve ses règles"
+          }
+        }
+      }
+    },
     "What are we arguing about?": {
       "localizations": {
         "fr": {
@@ -3344,6 +3338,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "C’est quoi, la prise en passant ?"
+          }
+        }
+      }
+    },
+    "Which game?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel jeu ?"
           }
         }
       }
@@ -3415,16 +3419,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "With the PDF of its rules": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec le PDF de ses règles"
           }
         }
       }
@@ -3584,16 +3578,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serveur ackshually"
-          }
-        }
-      }
-    },
-    "https://…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "https://…"
           }
         }
       }

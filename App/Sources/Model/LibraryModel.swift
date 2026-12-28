@@ -42,8 +42,10 @@ final class LibraryModel {
         get { review != nil && reviewIsShared }
         set { if !newValue && reviewIsShared { cancelReview() } }
     }
-    /// Search the Web and Paste a Link: the in-app browser, the link alert and the download, which ends in the review.
-    let links: LinkImportModel
+    /// Add a Game (S14) is up, from My Games or a game's page.
+    var adding: AddGameModel? { didSet { if adding !== oldValue { oldValue?.cancel() } } }
+    /// What happens once Add a Game is gone: the review of picked files, or the game's page.
+    @ObservationIgnored private var afterAddGame: (@MainActor () -> Void)?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
     /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
@@ -62,6 +64,7 @@ final class LibraryModel {
     @ObservationIgnored private let suggestions: any RulebookSuggestions
     @ObservationIgnored private let preparation: any BookPreparation
     @ObservationIgnored private let settings: any AppSettings
+    @ObservationIgnored private let finder: any RulebookFinding
     /// Books uploaded (at import, or for a viewer), by file name → their id on the server, so removing one stops its
     /// OCR (#56).
     @ObservationIgnored private var serverIDs: [String: String] = [:]
@@ -114,11 +117,10 @@ final class LibraryModel {
         suggestions = dependencies.suggestions
         preparation = dependencies.preparation
         settings = dependencies.settings
+        finder = dependencies.finder
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
-        links = LinkImportModel(downloader: dependencies.downloads)
         isLoaded = loadIndex
-        links.onDownloaded = { [weak self] file, gameID in self?.addDownloaded(file, to: gameID) }
     }
 
     /// Reads the saved index and sessions in the background, and deletes what the last run left pending deletion.
@@ -644,7 +646,68 @@ final class LibraryModel {
 
     // MARK: Adding
 
-    /// ＋ (My Games, or a game's page with `gameID`), or PDFs dropped on My Games: copy them into the
+    /// ＋ (My Games), or Add on a game's page: Add a Game, with that game's name filled in.
+    func addGame(to gameID: String? = nil) {
+        guard adding == nil, review == nil else { return }
+        error = nil
+        undoBar = nil
+        let model = AddGameModel(finder: finder, name: gameID.flatMap(game)?.title ?? "", gameID: gameID)
+        model.onAdd = { [weak self] book, pdf, name in await self?.addFound(book, pdf: pdf, name: name, to: gameID) ?? false }
+        adding = model
+    }
+
+    /// Choose a PDF or Scan the Pages in Add a Game: it closes, then their review opens (one sheet can't present while
+    /// another leaves).
+    func addInstead(files: [URL]) {
+        let gameID = adding?.gameID
+        afterAddGame = { [weak self] in self?.addRulebooks(files, to: gameID) }
+        adding = nil
+    }
+
+    func addInstead(scan: [UIImage]) {
+        let gameID = adding?.gameID
+        afterAddGame = { [weak self] in self?.addScan(scan, to: gameID) }
+        adding = nil
+    }
+
+    func addGameDismissed() {
+        let next = afterAddGame
+        afterAddGame = nil
+        next?()
+    }
+
+    /// A rulebook found on the web, without a review: into the game it was searched from, or the one with the name typed,
+    /// as an add-on; else a new game. Then the game's page.
+    private func addFound(_ book: FoundRulebook, pdf: Data, name: String, to gameID: String?) async -> Bool {
+        let file = BookFile.name(fingerprint: book.id)
+        let storage = storage
+        let isHere = await Task.detached(priority: .userInitiated) { storage.hasFile(file) || storage.store(pdf, as: file) }.value
+        guard isHere else { return false }
+        let game = gameID.flatMap(game) ?? games.first { Self.sameName($0.title, name) }
+        let title = game.map { Self.bookTitle(book.title, in: $0) } ?? book.title
+        var batch = ImportBatch(files: [(file, title)], preferredGameID: game?.id)
+        batch.apply([RulebookSorter.Suggestion(fileName: file, target: game.map { .existing(id: $0.id) } ?? .new(name: name),
+                                               role: game == nil ? .core : .addOn, title: title, reason: "", notARulebook: false)],
+                    games: games)
+        if let language = book.language { batch.fillLanguage(file, language) }
+        let created = index.add(batch)
+        saveIndex()
+        if let game { restageViewers(of: game.id) }
+        followOCR([file])
+        if let id = game?.id ?? created.first { afterAddGame = { [weak self] in self?.openAdded(id) } }
+        adding = nil
+        return true
+    }
+
+    /// "Tile Garden" and "tile-garden".
+    private static func sameName(_ a: String, _ b: String) -> Bool {
+        func plain(_ s: String) -> String {
+            s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).filter { $0.isLetter || $0.isNumber }
+        }
+        return plain(a) == plain(b)
+    }
+
+    /// PDFs picked in Add a Game (`gameID`: on a game's page), or dropped on My Games: copy them into the
     /// library folder and open the review (S14) at once, every file under "Sorting…". The suggestion then
     /// groups them; with no server route, or when it fails, each file stays its own game ("Sort these yourself").
     func addRulebooks(_ picked: [URL], to gameID: String? = nil) {
@@ -654,7 +717,7 @@ final class LibraryModel {
         startReview(picked, gameID: gameID, shared: false)
     }
 
-    /// Scan Pages (#56): the scanned pages become one PDF ("Scan 28 Nov"), which goes into the same review as picked
+    /// Scan the Pages (#56): the scanned pages become one PDF ("Scan 28 Nov"), which goes into the same review as picked
     /// files (and to the server at once, like them: it reads the pages while the user reviews).
     func addScan(_ images: [UIImage], to gameID: String? = nil) {
         guard !images.isEmpty, review == nil else { return }
@@ -669,13 +732,6 @@ final class LibraryModel {
             addRulebooks([url], to: gameID)
             try? FileManager.default.removeItem(at: url)
         }
-    }
-
-    /// A PDF downloaded from a link (Search the Web, Paste a Link): the same review as picked files; the download goes
-    /// once copied.
-    func addDownloaded(_ file: URL, to gameID: String?) {
-        addRulebooks([file], to: gameID)
-        try? FileManager.default.removeItem(at: file)
     }
 
     private func startReview(_ urls: [URL], gameID: String?, shared: Bool) {

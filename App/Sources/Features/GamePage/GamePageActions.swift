@@ -20,13 +20,8 @@ struct GamePageActions {
     var setRole: (String, BookRole) -> Void
     var renameBook: (String, String) -> Void
     var renameGame: (String) -> Void
+    /// Add a Game (S14), for this game.
     var addBooks: () -> Void
-    /// Scan Pages (#56); nil without a document camera.
-    var scanPages: (() -> Void)? = nil
-    /// Search the Web for this game's rules PDF.
-    var searchWeb: () -> Void = {}
-    /// Paste a Link to a PDF for this game.
-    var pasteLink: () -> Void = {}
     /// The next session's language (#102).
     var setLanguage: (String) -> Void = { _ in }
     /// A book's language, set by hand (nil: unknown).

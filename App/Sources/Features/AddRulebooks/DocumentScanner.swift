@@ -1,13 +1,13 @@
 import SwiftUI
 import VisionKit
 
-/// Scan Pages (#56): the system document scanner (the one in Notes and Files: edge detection, perspective
+/// Scan the Pages (#56): the system document scanner (the one in Notes and Files: edge detection, perspective
 /// correction, several pages, retake and reorder), full screen. Save hands back the pages in order; Cancel nothing.
 struct DocumentScanner: UIViewControllerRepresentable {
     var onFinish: ([UIImage]) -> Void
     var onCancel: () -> Void
 
-    /// False on the Simulator and on a Mac: Scan Pages is disabled there.
+    /// False on the Simulator and on a Mac: Scan the Pages is hidden there.
     static var isSupported: Bool { VNDocumentCameraViewController.isSupported }
 
     func makeUIViewController(context: Context) -> VNDocumentCameraViewController {

@@ -123,32 +123,33 @@ final class ServerRouteUITests: UITestCase {
         assertSentToServer(token: "fake-ok")
     }
 
-    /// Paste a Link (replaces Find Online, 2026-12-05): a link to the stub site's PDF downloads on the device and
-    /// opens the usual review; a link to a web page says it isn't a PDF. Nothing reaches the server before Add.
-    func testPasteALinkOpensTheReview() {
+    /// Add a Game: the name, the rulebook found, its first page, Add. Its page opens, with no review; the server gives the
+    /// PDF and isn't sent it back.
+    func testAddAGameByItsName() {
         app.launchArguments = ["-emptyLibrary", "YES", "-isolatedCredentials", "YES", "-serverURL", stub.url, "-devToken", "fake-ok"]
         app.launch()
-        func paste(_ link: String) {
-            let add = app.buttons["addRulebook"]
-            XCTAssertTrue(add.waitForExistence(timeout: 10))
-            add.tap()
-            app.buttons["pasteLink"].tap()
-            let field = app.alerts.textFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.typeText(link)
-            app.alerts.buttons["Add"].tap()
-        }
-        paste("\(stub.url)/files/rules.html")
-        let error = app.alerts.firstMatch
-        XCTAssertTrue(error.waitForExistence(timeout: 10), "the error alert")
-        error.buttons.firstMatch.tap()
-        XCTAssertTrue(waitGone(error))
+        let add = app.buttons["addRulebook"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let name = app.textFields["gameName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "ready to type")
+        name.typeText("woodland court\n")
+        let found = app.buttons["found-0"]
+        XCTAssertTrue(found.waitForExistence(timeout: 10))
+        found.tap()
+        XCTAssertTrue(app.images["firstPage"].waitForExistence(timeout: 5))
+        app.buttons["addFound"].tap()
+        XCTAssertTrue(app.buttons["startSession"].waitForExistence(timeout: 10), "the game's page")
+        XCTAssertFalse(app.buttons["addRulebooksConfirm"].exists, "no review")
+        XCTAssertFalse(stub.seen.contains { $0.method == "PUT" }, "not uploaded")
 
-        paste("\(stub.url)/files/Woodland-Court.pdf")
-        let addBooks = app.buttons["addRulebooksConfirm"]
-        XCTAssertTrue(addBooks.waitForExistence(timeout: 15), "the review opens")
-        XCTAssertTrue(stub.seen.contains { $0.path == "/files/Woodland-Court.pdf" }, "downloaded from the site, on the device")
-        XCTAssertFalse(stub.seen.contains { $0.path.hasPrefix("/v1/rulebooks/search") || $0.path.hasPrefix("/v1/rulebooks/fetch") })
+        // From its page: the name is there.
+        app.buttons["addBook"].tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "Woodland court")
+        app.buttons["addGameCancel"].tap()
+        XCTAssertTrue(waitGone(name))
     }
 
     private func waitGone(_ e: XCUIElement, timeout: TimeInterval = 5) -> Bool {

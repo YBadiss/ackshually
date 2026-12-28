@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// My Games with no games (everything deleted, Chess too): add a rulebook PDF, or look for it on the web.
+/// My Games with no games (everything deleted, Chess too): name one, and we find its rules.
 struct EmptyLibraryView: View {
     var error: String?
     var onAdd: () -> Void
-    var onSearchWeb: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -12,31 +11,26 @@ struct EmptyLibraryView: View {
             Label("No Games Yet", systemImage: "book.pages")
         } description: {
             VStack(spacing: theme.spacing.s) {
-                Text("Hand over a rulebook. We'll read all of it, so you can quote it at your friends.")
-                Text("No PDF? Find one on the web, then tap Share → Add to My Games.")
-                    .font(theme.font.footnote)
-                    .foregroundStyle(theme.colors.secondaryLabel)
+                Text("Name a game. We'll find its rules and read all of them, so you can quote them at your friends.")
                 if let error {
                     Text(error).foregroundStyle(theme.colors.warning)
                 }
             }
         } actions: {
-            Button("Add a Rulebook", action: onAdd)
+            Button("Add a Game", action: onAdd)
                 .buttonStyle(.glassProminent)
                 .accessibilityIdentifier("emptyAddRulebook")
-            Button("Search the Web", systemImage: "safari", action: onSearchWeb)
-                .accessibilityIdentifier("emptySearchWeb")
         }
     }
 }
 
-#Preview { EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().themeBackground(\.groupedBackground) }
+#Preview { EmptyLibraryView(onAdd: {}).themed().themeBackground(\.groupedBackground) }
 #Preview("Error, AX5") {
-    EmptyLibraryView(error: "Couldn't open notes.txt as a PDF.", onAdd: {}, onSearchWeb: {})
+    EmptyLibraryView(error: "Couldn't open notes.txt as a PDF.", onAdd: {})
         .themed()
         .dynamicTypeSize(.accessibility5)
 }
-#Preview("Dark") { EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().preferredColorScheme(.dark) }
+#Preview("Dark") { EmptyLibraryView(onAdd: {}).themed().preferredColorScheme(.dark) }
 #Preview("French, iPhone SE", traits: .fixedLayout(width: 375, height: 667)) {
-    EmptyLibraryView(onAdd: {}, onSearchWeb: {}).themed().previewInFrench()
+    EmptyLibraryView(onAdd: {}).themed().previewInFrench()
 }

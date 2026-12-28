@@ -26,9 +26,7 @@
   <li>Sessions: a past session whose books were later removed reopens with the books still there; its evidence pages can then point into the wrong book. Store evidence as (book, page) if it bites.</li>
   <li>Languages (#102): the app's own UI isn't localised (String Catalog, dictation and read-aloud languages): still open in #102. Language names in pickers are English for now.</li>
   <li>Languages (#102): OCR reads English only (tesseract.js <code>eng</code>); add <code>fra</code>/<code>deu</code> once a scanned French or German book shows up. App UI localisation stays open in #102.</li>
-  <li>Search the Web (2026-12-05): try Share → Add to My Games on a device with a few publishers' PDFs (a bot check, a PDF that opens in Safari's own viewer); if a site hands Safari a page instead of the PDF, the user gets "That link isn't a PDF".</li>
-  <li>Search the Web: optional curated "official rules page" links for top games on a game page (rulebook sources report §3, item 6), if users struggle to find the PDF.</li>
-  <li>Paste a Link: no clipboard detection on ＋ (it would ask for paste permission); revisit with <code>PasteButton</code> if pasting into the alert proves awkward.</li>
+  <li>Add a Game (2026-12-28): sites that refuse the server's download (Everdell in French, in the 20-game test) are left out of the results; look at how often a search finds nothing once people use it.</li>
   <li>#51: distil an ended session into memories for the game (rulings from 👍 answers, house rules, corrections), shown read-only on the game page.</li>
   <li>Web: the “Reading scanned pages 3/8” line (S2) and adding from a link (S14) are on the iPhone only.</li>
 </ul>
