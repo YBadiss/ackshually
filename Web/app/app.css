@@ -159,7 +159,6 @@ dialog p + .button { margin-bottom: 10px }
 .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 24px }
 .steps li { counter-increment: step; position: relative; padding-left: 42px }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 7px; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--field-fill); font-weight: 600; font-size: 15px }
-.steps li:has(> strong)::before { top: -3px }
 .steps .hint { margin-top: 7px }
 .sign-in .or { margin-top: 28px; text-align: center }
 .sample { flex: 0 1 52%; overflow: hidden; position: relative }

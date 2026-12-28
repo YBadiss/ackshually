@@ -36,4 +36,6 @@ export const routes = route({
   join: form('/join/:token'),
   /** After joining on an iPhone: get the app. */
   welcome: get('/welcome'),
+  /** Opens the iPhone app, signed in. */
+  openApp: get('/open-app'),
 })

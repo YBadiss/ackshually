@@ -35,7 +35,7 @@ const french: Record<string, string> = {
   'Install the App': 'Installer l’app',
   'With TestFlight, Apple’s app for trying apps. It’s free.': 'Avec TestFlight, l’app d’Apple pour essayer des apps. C’est gratuit.',
   'Open ackshually': 'Ouvrir ackshually',
-  'Sign in with %@.': 'Connectez-vous avec %@.',
+  'Once it’s installed, come back here and tap this: it signs you in as %@.': 'Une fois l’app installée, revenez ici et touchez ce bouton : il vous connecte avec %@.',
   'Use It Here Instead': 'L’utiliser plutôt ici',
   'Invite People': 'Inviter des personnes',
   'Invite Someone': 'Inviter quelqu’un',

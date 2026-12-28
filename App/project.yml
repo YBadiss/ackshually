@@ -66,6 +66,11 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.adobe.pdf]
+        # The website's Open ackshually button (`AppLink`). Not a universal link: those don't open the app from their own site.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.ackshually.viewer
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [ackshually]
         UIFileSharingEnabled: true
         AckshuallyServerURL: $(ACKSHUALLY_SERVER_URL)
         AckshuallyDevToken: $(ACKSHUALLY_DEV_TOKEN)

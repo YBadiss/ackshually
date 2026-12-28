@@ -34,8 +34,14 @@ struct AckshuallyApp: App {
                 .themed()
                 .preferredColorScheme(appearance.setting.colorScheme)
                 // PDFs shared from Files, Safari, Mail, Messages or AirDrop (#55): into "Add N Rulebooks" (S14),
-                // over whatever is showing. On a cold launch they wait for the library index.
-                .onOpenURL { library.receiveShared([$0]) }
+                // over whatever is showing. On a cold launch they wait for the library index. Or the website's Open
+                // ackshually button, which signs in.
+                .onOpenURL { url in
+                    switch AppLink(url) {
+                    case .signIn(let pass): Task { await account.signIn(pass: pass) }
+                    case nil: library.receiveShared([url])
+                    }
+                }
                 .task { await account.follow() }
                 .task {
                     await library.load()

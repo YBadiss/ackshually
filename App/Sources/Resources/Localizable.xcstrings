@@ -689,6 +689,16 @@
         }
       }
     },
+    "Cancel Link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler le lien"
+          }
+        }
+      }
+    },
     "Choose Files": {
       "localizations": {
         "fr": {
@@ -1056,6 +1066,16 @@
         }
       }
     },
+    "Deleted account": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte supprimé"
+          }
+        }
+      }
+    },
     "Demo answer: scripted, no API call.": {
       "localizations": {
         "fr": {
@@ -1345,6 +1365,16 @@
         }
       }
     },
+    "For one person, until %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour une personne, jusqu’au %@"
+          }
+        }
+      }
+    },
     "From %@ to %@.": {
       "comment": "Settings › Admin: the cap is out of range",
       "localizations": {
@@ -1530,12 +1560,12 @@
         }
       }
     },
-    "Invitation sent to %@.": {
+    "Invitations": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invitation envoyée à %@."
+            "value": "Invitations"
           }
         }
       }
@@ -1550,22 +1580,22 @@
         }
       }
     },
-    "Invited": {
+    "Invite Someone": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personnes invitées"
+            "value": "Inviter quelqu’un"
           }
         }
       }
     },
-    "It can take a minute. If nothing comes, look in spam and check that this is the email you were invited with.": {
+    "It can take a minute. If nothing comes, look in spam and check that this is the email you joined with.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela peut prendre une minute. Si rien n’arrive, regardez dans les spams et vérifiez que c’est bien l’e-mail avec lequel vous avez été invité."
+            "value": "Cela peut prendre une minute. Si rien n’arrive, regardez dans les spams et vérifiez que c’est bien l’e-mail avec lequel vous vous êtes inscrit(e)."
           }
         }
       }
@@ -1683,6 +1713,16 @@
         }
       }
     },
+    "Link from %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien du %@"
+          }
+        }
+      }
+    },
     "Listening…": {
       "localizations": {
         "fr": {
@@ -1720,6 +1760,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passer en base"
+          }
+        }
+      }
+    },
+    "Makes a link to send to a friend. It lets one person in.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crée un lien à envoyer à un ami. Il permet à une personne de s’inscrire."
           }
         }
       }
@@ -1977,16 +2027,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas tout enregistré"
-          }
-        }
-      }
-    },
-    "Not Yet": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore"
           }
         }
       }
@@ -2542,16 +2582,6 @@
         }
       }
     },
-    "Send Invitation": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoyer l'invitation"
-          }
-        }
-      }
-    },
     "Send a New Code": {
       "localizations": {
         "fr": {
@@ -3087,17 +3117,6 @@
         }
       }
     },
-    "That's enough invitations for today. Try again tomorrow.": {
-      "comment": "Inviting someone by email",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous avez envoyé assez d'invitations pour aujourd'hui. Réessayez demain."
-          }
-        }
-      }
-    },
     "That's not a web address. Copy the PDF's link and try again.": {
       "comment": "Paste a Link: the text has no link in it",
       "localizations": {
@@ -3197,16 +3216,6 @@
         }
       }
     },
-    "They get an email with a link to install the app. Sending it again to the same address doesn't use another invitation.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La personne reçoit un e-mail avec un lien pour installer l'app. Renvoyer l'invitation à la même adresse n'en utilise pas une autre."
-          }
-        }
-      }
-    },
     "This device couldn't send them. Check your connection and try again, or they will be lost.": {
       "localizations": {
         "fr": {
@@ -3228,13 +3237,13 @@
         }
       }
     },
-    "This person already has an account, or an invitation.": {
-      "comment": "Inviting someone by email",
+    "This link was already used, or is too old. Go back to the website and open the app again, or sign in here.": {
+      "comment": "Signing in from the website's Open ackshually button",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette personne a déjà un compte, ou une invitation."
+            "value": "Ce lien a déjà servi, ou il est trop ancien. Retournez sur le site et ouvrez de nouveau l’app, ou connectez-vous ici."
           }
         }
       }
@@ -3597,12 +3606,12 @@
         }
       }
     },
-    "We'll email you a 6-digit code. You need an invitation: use the email it was sent to.": {
+    "We'll email you a 6-digit code. New here? Ask a friend who uses ackshually for an invitation link.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nous vous enverrons un code à 6 chiffres par e-mail. Il faut une invitation : utilisez l’e-mail qui l’a reçue."
+            "value": "Nous vous enverrons un code à 6 chiffres par e-mail. Nouveau ici ? Demandez un lien d’invitation à un ami qui utilise ackshually."
           }
         }
       }
@@ -3701,7 +3710,7 @@
       }
     },
     "You have no invitations left.": {
-      "comment": "Inviting someone by email",
+      "comment": "Inviting someone by email\nMaking an invitation link",
       "localizations": {
         "fr": {
           "stringUnit": {

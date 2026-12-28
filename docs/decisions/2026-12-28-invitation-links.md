@@ -6,13 +6,14 @@
   6-digit code we send, and that makes their account. Nobody approves anything: whoever has the link was chosen.
 - Opening it changes nothing, because mail and chat programs open links by themselves. It's used up when an account is made
   with it. Someone who already has an account is signed in, and the link stays good.
-- **Then**, on an iPhone: a page with the app (TestFlight) and *Use It Here Instead*. Anywhere else: the site.
+- **Then**, on an iPhone: a page with the app (TestFlight), *Open ackshually* and *Use It Here Instead*. Anywhere else: the site.
 - **Invite People** (Settings) makes the links, on the site and on the iPhone. It lists them: who joined, and those nobody
   used yet, to share again or cancel. 5 each (`INVITES_PER_PERSON`); a cancelled or expired one gives its place back. An
   admin has no limit.
 - The person who made the link sees the email of whoever joined with it (the privacy policy says so).
-- **One sign-in:** the site can open the iPhone app already signed in, with a pass that works once, for 5 minutes. The app
-  part comes with its next build; until then people sign in there with their email and a code.
+- **One sign-in:** *Open ackshually* opens the iPhone app already signed in, with a pass made at the tap that works once,
+  for 5 minutes (`ackshually://signin/…`; a universal link doesn't open the app from its own site). Someone who opens the
+  app by themselves signs in there with their email and a code. An app that is already signed in ignores the pass.
 - Kept: an admin can still add an email in the admin settings, which sends an email. So does Apple's review account.
 
 **How it's kept:** links are stored as they are, not as hashes, so they can be shown again. A link only ever makes one new

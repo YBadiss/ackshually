@@ -41,6 +41,26 @@ final class AccountModelTests: XCTestCase {
         XCTAssertTrue(AuthRouteStub.state.withLock { $0.bodies }.contains { $0.contains("123456") && $0.contains("\"r3\"") }, "with the latest request")
     }
 
+    func testOpenedFromTheWebsite() async throws {
+        let m = model()
+        await m.signIn(pass: "old")
+        XCTAssertTrue(m.mustSignIn)
+        XCTAssertTrue(try XCTUnwrap(m.content.error).hasPrefix("This link was already used"))
+        await m.signIn(pass: "good-pass")
+        XCTAssertEqual(m.content, AccountContent(account: AuthRouteStub.signedIn.account))
+        let calls = seen.count
+        await m.signIn(pass: "good-pass")
+        XCTAssertEqual(seen.count, calls, "someone signed in stays who they are")
+    }
+
+    func testOnlyTheWebsitesLinkSignsIn() throws {
+        func link(_ s: String) throws -> AppLink? { AppLink(try XCTUnwrap(URL(string: s))) }
+        XCTAssertEqual(try link("ackshually://signin/a_B-9"), .signIn(pass: "a_B-9"))
+        for other in ["ackshually://signin", "ackshually://signin/", "ackshually://games/1", "https://signin/a", "file:///signin/a.pdf"] {
+            XCTAssertNil(try link(other), other)
+        }
+    }
+
     func testOfflineSaysSoAndStaysOnTheEmail() async {
         AuthRouteStub.state.withLock { $0.offline = true }
         let m = model()

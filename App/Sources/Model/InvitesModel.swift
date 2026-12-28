@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// Settings › Invite People: who was invited, and one more.
+/// Settings › Invite People: links that let one person in each.
 @MainActor
 @Observable
 final class InvitesModel {
@@ -18,29 +18,40 @@ final class InvitesModel {
         content.invites = invites
     }
 
-    /// True once it's sent.
-    func invite(_ email: String, account: String?) async -> Bool {
-        let email = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let account, content.canInvite, !email.isEmpty else { return false }
+    /// A new link, to share.
+    func make(account: String?) async -> InviteLinks.Link? {
+        guard let account, content.canInvite else { return nil }
+        await run { try await self.inviting.make(account: account) }
+        guard content.error == nil, let invites = content.invites else { return nil }
+        return invites.links.first { $0.id == invites.made }
+    }
+
+    func cancel(_ link: InviteLinks.Link, account: String?) async {
+        guard let account, !content.isWorking else { return }
+        await run {
+            do {
+                return try await self.inviting.cancel(link.id, account: account)
+            } catch let e as ClaudeAPIError where e.code == "invite_gone" {
+                // Someone joined with it meanwhile: the list says who.
+                return try await self.inviting.list(account: account)
+            }
+        }
+    }
+
+    private func run(_ work: () async throws -> InviteLinks) async {
         content.isWorking = true
         content.error = nil
-        content.sentTo = nil
-        defer { content.isWorking = false }
         do {
-            content.invites = try await inviting.invite(email, account: account)
-            content.sentTo = email
-            return true
+            content.invites = try await work()
         } catch {
             content.error = Self.text(error)
-            return false
         }
+        content.isWorking = false
     }
 
     static func text(_ error: Error) -> String {
         switch (error as? ClaudeAPIError)?.code {
-        case "email_taken": String(localized: "This person already has an account, or an invitation.", comment: "Inviting someone by email")
-        case "no_invites_left": String(localized: "You have no invitations left.", comment: "Inviting someone by email")
-        case "too_many_invites": String(localized: "That's enough invitations for today. Try again tomorrow.", comment: "Inviting someone by email")
+        case "no_invites_left": String(localized: "You have no invitations left.", comment: "Making an invitation link")
         default: AccountModel.text(error)
         }
     }

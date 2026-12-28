@@ -26,7 +26,7 @@ struct CodeStep: View {
         } header: {
             Text("Enter the code sent to \(email)").textCase(nil)
         } footer: {
-            Text("It can take a minute. If nothing comes, look in spam and check that this is the email you were invited with.")
+            Text("It can take a minute. If nothing comes, look in spam and check that this is the email you joined with.")
         }
         .listRowBackground(theme.colors.card)
         .onAppear { isFocused = true }

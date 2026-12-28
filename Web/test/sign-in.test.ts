@@ -138,6 +138,13 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     const page = (await v.go('/welcome')).html
     assert.match(page, /href="https:\/\/example\.com\/app"/)
     assert.match(page, /phone@example\.com/)
+    assert.match((await v.go('/settings', undefined, IPHONE)).html, /href="\/welcome"/)
+    const open = async () => /^ackshually:\/\/signin\/([\w-]{43})$/.exec((await v.go('/open-app')).to!)![1]!
+    const pass = await open()
+    assert.notEqual(await open(), pass, 'a new one at each tap')
+    const app = await api.call('POST', '/v1/auth/app', { pass, platform: 'ios' })
+    assert.equal(app.body.account.email, 'phone@example.com')
+    assert.equal((await v.go('/open-app', undefined, { 'sec-fetch-site': 'cross-site' })).to, '/welcome')
   })
 
   it('cancels a link, and says so to whoever has it', async () => {

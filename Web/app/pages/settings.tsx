@@ -10,9 +10,9 @@ import { Document } from './document.tsx'
 import { InvitePeople } from './invites.tsx'
 import { Bar, Dialog } from './parts.tsx'
 
-export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; invites?: InviteLinks; made?: string; phone: boolean }>) {
+export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; invites?: InviteLinks; made?: string; phone: boolean; iPhone: boolean }>) {
   return () => {
-    const { clock, account, invites, made, phone } = handle.props
+    const { clock, account, invites, made, phone, iPhone } = handle.props
     const { language } = clock
     const { email, install } = account
     const t = words(language)
@@ -50,7 +50,9 @@ export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; in
           </ul>
           {install && (
             <p class="hint">
-              <a href={install}>{t('Get the iPhone app')}</a>
+              <a href={iPhone ? routes.welcome.href() : install} data-rmx-document>
+                {t('Get the iPhone app')}
+              </a>
             </p>
           )}
           <p class="hint">

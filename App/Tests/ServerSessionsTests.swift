@@ -42,6 +42,9 @@ final class AuthRouteStub: URLProtocol {
             case "/v1/auth/email/verify":
                 guard text.contains("123456") else { return (false, 401, error("wrong_code")) }
                 return (false, 200, session("user:u1", #","refreshToken":"ackr_1","account":{"id":"u1","email":"sam@example.com","name":null}"#))
+            case "/v1/auth/app":
+                guard text.contains("good-pass") else { return (false, 401, error("pass_gone")) }
+                return (false, 200, session("user:u1", #","refreshToken":"ackr_1","account":{"id":"u1","email":"sam@example.com","name":null}"#))
             case "/v1/auth/refresh": return s.signedOut ? (false, 401, error("signed_out")) : (false, 200, session("user:u1"))
             case "/v1/auth/signout", "/v1/account": return (false, 200, "{}")
             case "/v1/auth/dev": return (false, 200, session("dev:bundled"))

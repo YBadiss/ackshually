@@ -78,8 +78,10 @@ export function WelcomePage(handle: Handle<{ language: Language; email: string; 
             <p class="hint">{t('With TestFlight, Apple’s app for trying apps. It’s free.')}</p>
           </li>
           <li>
-            <strong>{t('Open ackshually')}</strong>
-            <p class="hint">{t('Sign in with %@.', email)}</p>
+            <a class="button wide" href={routes.openApp.href()} data-rmx-document>
+              {t('Open ackshually')}
+            </a>
+            <p class="hint">{t('Once it’s installed, come back here and tap this: it signs you in as %@.', email)}</p>
           </li>
         </ol>
         <p class="or">
