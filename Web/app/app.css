@@ -195,6 +195,15 @@ dialog p + .button { margin-bottom: 10px }
 
 /* Adding rulebooks */
 .empty .button { margin-top: 12px }
+.first-books .mouse { display: none }
+@media (hover: hover) and (pointer: fine) {
+  .first-books .touch { display: none }
+  .first-books .mouse { display: grid; justify-items: center; gap: 4px }
+  .first-books.button { width: 100%; padding: 34px 20px; border: 2px dashed color-mix(in srgb, var(--secondary-label) 60%, transparent); border-radius: 18px; background: var(--card); color: var(--label) }
+  .first-books.button:hover { border-color: var(--tint); filter: none }
+  .first-books .icon { width: 28px; height: 28px; color: var(--tint) }
+  .first-books small { color: var(--secondary-label); font-size: 14px; font-weight: 400 }
+}
 .books .add button { display: grid; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--tint); font: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer }
 .books .add button span { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed; border-radius: var(--radius-cover) }
 .drop-here { position: fixed; inset: 10px; z-index: 9; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2.5px dashed var(--tint); border-radius: 20px; background: color-mix(in srgb, var(--sheet) 88%, transparent); color: var(--tint); font-size: 20px; font-weight: 600; pointer-events: none }
