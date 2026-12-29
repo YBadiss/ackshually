@@ -44,7 +44,9 @@ export const jsonSystem =
 export const languageRule = (language: string): string =>
   `\n- Write the answer in ${language}: restated_question, verdict, step titles and texts, branch conditions and ` +
   'verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim ' +
-  'from the rulebook, in its own language: never translate them.'
+  'from the rulebook, in its own language: never translate them.' +
+  // Like the app's own texts.
+  (language === 'French' ? ' Say "tu" to the reader, never "vous".' : '')
 
 /** "fr" → "French"; a code Intl doesn't know is used as is. */
 export function languageName(code: string): string {
@@ -55,9 +57,16 @@ export function languageName(code: string): string {
   }
 }
 
-/** The system prompt for an answer in `language` (ISO 639-1), or the plain one. */
-export const answerSystem = (language: string | null | undefined): string =>
-  language ? jsonSystem + languageRule(languageName(language)) : jsonSystem
+/** Game Night: the verdict is spoken, then `spoken_reason`. Last, so the prompt of an answer to read is unchanged. */
+export const spokenRule =
+  '\n- The answer is read aloud to the table, and nobody looks at the screen. Right after confidence, before steps, ' +
+  'give spoken_reason: one sentence of at most 25 words, heard right after the verdict, with the rule that decides ' +
+  'it. If the verdict depends on a fact the player did not give, use it to say which fact and what changes. Everyday ' +
+  "spoken words in the verdict's language: no page numbers, symbols, brackets or abbreviations, and don't repeat the verdict."
+
+/** The system prompt for an answer in `language` (ISO 639-1), or the plain one; `spoken`: for Game Night. */
+export const answerSystem = (language: string | null | undefined, spoken = false): string =>
+  (language ? jsonSystem + languageRule(languageName(language)) : jsonSystem) + (spoken ? spokenRule : '')
 
 const box = {
   type: 'object',
@@ -98,4 +107,17 @@ export const answerSchema = {
   },
   required: ['restated_question', 'verdict', 'confidence', 'steps', 'branches', 'assumptions', 'needs_web'],
   additionalProperties: false,
+}
+
+/** `answerSchema` with `spoken_reason` right after the confidence, so it streams before the steps. */
+export const spokenAnswerSchema = {
+  ...answerSchema,
+  properties: (({ restated_question, verdict, confidence, ...rest }) => ({
+    restated_question,
+    verdict,
+    confidence,
+    spoken_reason: { type: 'string' },
+    ...rest,
+  }))(answerSchema.properties),
+  required: [...answerSchema.required.slice(0, 3), 'spoken_reason', ...answerSchema.required.slice(3)],
 }

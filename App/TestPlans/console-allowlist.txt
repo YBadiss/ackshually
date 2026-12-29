@@ -52,3 +52,11 @@ UIColor created with component values far outside the expected range   # UIKit's
 Automation type mismatch; legacy system derived element type   # XCTest's accessibility snapshots
 Unknown client: Ackshually   # Accessibility runtime, when XCTest connects as an accessibility client
 Unexpectedly received animationDidStop without a matching animationDidStart   # XCTest's idle-animation monitor
+# The system's voice (Game Night) on the simulator, which has no speaker tuning and few voices.
+Error fetching (voices|locales): DecodingError\..*Using fallback (voices|locales)\. # AVSpeechSynthesizer reading its own voice list
+EnhanceDialogueProcessor # Audio tuning for a real device's speaker
+LoudnessManager\.mm # The same, loudness tables
+AddInstanceForFactory: No factory registered for id .*F8BB1C28-BAE8-11D6-9C31-00039315CD46 # CoreAudio's plug-in lookup, in any app that plays sound
+AVAudioSessionImpl_Simulator\.mm:\d+\s+Unsupported property # Said by the simulator's own audio session
+AURemoteIO\.cpp:\d+\s+failed: -10851 \(enable 1, outf< 2 ch,\s+0 Hz # The simulator's audio output starting before it has a format
+Error in destroying pipe .*anonymousListener or serviceListener was invalidated # The speech service's connection closing

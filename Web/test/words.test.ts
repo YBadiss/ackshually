@@ -13,7 +13,7 @@ it('picks the browser’s first choice between English and French', () => {
 })
 
 it('fills in values', () => {
-  assert.equal(words('fr')('Enter the code sent to %@', 'a@b.fr'), 'Entrez le code envoyé à a@b.fr')
+  assert.equal(words('fr')('Enter the code sent to %@', 'a@b.fr'), 'Entre le code envoyé à a@b.fr')
   assert.equal(words('en')('Edit %@', '$&'), 'Edit $&')
 })
 

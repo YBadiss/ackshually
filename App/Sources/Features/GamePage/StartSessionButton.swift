@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// "▶ Let's Play · 3 books", full width (S13). While the books are being joined it shows progress and can't be
+/// "▶ Let's Play · 3 books", or "🎙 Game Night" under it, full width (S13). While the books are being joined it shows progress and can't be
 /// tapped. With a session ongoing it asks first in an action sheet from the button ("End Tonight's Session?" → End
 /// and Start New), since a game has one ongoing session.
 struct StartSessionButton: View {
     var title: String
+    var symbol = "play.fill"
+    /// Let's Play; Game Night is the quieter one.
+    var isMain = true
+    var identifier = "startSession"
     var isOpening: Bool
     /// The action sheet's title and message when starting ends the ongoing session (nil: starts at once).
     var confirmation: (title: String, message: String)?
@@ -20,19 +24,19 @@ struct StartSessionButton: View {
                 Text(title)
             } icon: {
                 if isOpening {
-                    ProgressView().tint(theme.colors.onCover)
+                    ProgressView().tint(isMain ? theme.colors.onCover : theme.colors.tint)
                 } else {
-                    Image(systemName: "play.fill")
+                    Image(systemName: symbol)
                 }
             }
             .fontWeight(.semibold)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(prominent: isMain)
         .controlSize(.large)
         .disabled(isOpening)
         .accessibilityValue(isOpening ? "Opening the rulebooks" : "")
-        .accessibilityIdentifier("startSession")
+        .accessibilityIdentifier(identifier)
         // Ending something: an action sheet from the button, not an alert (HIG), like "Delete Root…?".
         .confirmationDialog(confirmation?.title ?? "", isPresented: $confirming, titleVisibility: .visible) {
             Button("End and Start New", action: action)
@@ -43,10 +47,17 @@ struct StartSessionButton: View {
     }
 }
 
+private extension View {
+    @ViewBuilder func buttonStyle(prominent: Bool) -> some View {
+        if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+    }
+}
+
 #Preview("States") {
     VStack(spacing: 16) {
         StartSessionButton(title: "Let's Play · 3 books", isOpening: false, confirmation: nil) {}
         StartSessionButton(title: "Let's Play · 3 books", isOpening: true, confirmation: nil) {}
+        StartSessionButton(title: "Game Night", symbol: "mic.fill", isMain: false, isOpening: false, confirmation: nil) {}
         StartSessionButton(title: "Let's Play", isOpening: false,
                            confirmation: ("End Tonight's Session?", "The current one ends. Its 6 questions stay in Past Sessions.")) {}
     }

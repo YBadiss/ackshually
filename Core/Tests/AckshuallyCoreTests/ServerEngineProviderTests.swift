@@ -196,6 +196,15 @@ final class ServerEngineProviderTests: XCTestCase {
         french.answerLanguage = "fr"
         let frenchBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: french)) as? [String: Any])
         XCTAssertEqual(frenchBody["language"] as? String, "fr")
+        XCTAssertNil(body["spoken"], "only Game Night asks for a sentence to say")
+        var spoken = r
+        spoken.spoken = true
+        let spokenBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: spoken)) as? [String: Any])
+        XCTAssertEqual(spokenBody["spoken"] as? Bool, true)
+        var parser = NDJSONEventParser()
+        guard case .spokenReason("Because.")? = try parser.consume(#"{"type":"spoken_reason","text":"Because."}"#).first else {
+            return XCTFail("the spoken reason streams")
+        }
     }
 
     /// A long session (owner's bug: the 21st question got "history: up to 20 turns"): only the most recent

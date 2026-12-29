@@ -34,8 +34,8 @@ export function codeEmail(to: string, code: string, language: EmailLanguage, min
   return language === 'fr'
     ? {
         to,
-        subject: `${code} est votre code Ackshually`,
-        text: `Votre code de connexion : ${code}\n\nIl est valable ${minutes} minutes. Si vous n'avez rien demandé, ignorez cet e-mail et ne donnez ce code à personne.\n`,
+        subject: `${code} est ton code Ackshually`,
+        text: `Ton code de connexion : ${code}\n\nIl est valable ${minutes} minutes. Si tu n'as rien demandé, ignore cet e-mail et ne donne ce code à personne.\n`,
       }
     : {
         to,
@@ -52,7 +52,7 @@ export function inviteEmail(to: string, language: EmailLanguage, links: { site: 
         "À chaque table, il faut quelqu'un qui a lu les règles. Ackshually les a lues, citations à l'appui.",
         links.site && `Sur un téléphone ou un ordinateur : ${links.site}`,
         links.install && `L'app pour iPhone, avec TestFlight d'Apple : ${links.install}`,
-        "Connectez-vous avec cette adresse e-mail : vous recevrez un code, il n'y a pas de mot de passe.",
+        "Connecte-toi avec cette adresse e-mail : tu recevras un code, il n'y a pas de mot de passe.",
       ]
     : [
         'Every table needs someone who has read the rules. Ackshually has, and it brings quotes.',
@@ -60,7 +60,7 @@ export function inviteEmail(to: string, language: EmailLanguage, links: { site: 
         links.install && `The iPhone app, through Apple's TestFlight: ${links.install}`,
         "Sign in with this email address: you'll get a code, there's no password.",
       ]
-  return { to, subject: fr ? 'Vous êtes invité(e) sur Ackshually' : "You're invited to Ackshually", text: `${parts.filter(Boolean).join('\n\n')}\n` }
+  return { to, subject: fr ? 'Tu es invité(e) sur Ackshually' : "You're invited to Ackshually", text: `${parts.filter(Boolean).join('\n\n')}\n` }
 }
 
 /** Someone wrote to the server's own address: Resend keeps the message, the admins are told. */

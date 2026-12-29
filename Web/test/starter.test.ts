@@ -49,7 +49,7 @@ describe('the starter game', { skip: !postgres && 'no Postgres here' }, () => {
     const home = (await fr.go('/')).html
     assert.match(home, /<strong>Échecs<\/strong>/)
     assert.match(home, /Offert par la maison/)
-    assert.match((await fr.go(page)).html, /Lancez le débat/)
+    assert.match((await fr.go(page)).html, /Lance le débat/)
   })
 
   it('asks a question at a tap: a session starts, and the next one stays in it', async () => {

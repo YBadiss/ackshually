@@ -16,6 +16,7 @@ struct NewSessionSection<BookMenu: View>: View {
     var startConfirmation: (title: String, message: String)?
     var onToggle: (String) -> Void
     var onStart: () -> Void
+    var onGameNight: () -> Void = {}
     var onAdd: () -> Void
     @ViewBuilder var bookMenu: (GamePageContent.Book) -> BookMenu
     @Environment(\.theme) private var theme
@@ -41,8 +42,17 @@ struct NewSessionSection<BookMenu: View>: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
             .accessibilityIdentifier("newSessionBooks")
-            StartSessionButton(title: startTitle, isOpening: isOpening, confirmation: startConfirmation, action: onStart)
-                .padding(.horizontal, theme.spacing.sheetMargin)
+            VStack(spacing: theme.spacing.m) {
+                StartSessionButton(title: startTitle, isOpening: isOpening, confirmation: startConfirmation, action: onStart)
+                StartSessionButton(title: String(localized: "Game Night", comment: "Game page button and screen: questions asked and answered out loud"),
+                                   symbol: "mic.fill", isMain: false, identifier: "startGameNight", isOpening: isOpening,
+                                   confirmation: startConfirmation, action: onGameNight)
+                Text("Ask out loud, hear the answer. Nobody has to read.", comment: "Game page, under the Game Night button")
+                    .font(theme.font.footnote)
+                    .foregroundStyle(theme.colors.secondaryLabel)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, theme.spacing.sheetMargin)
         }
     }
 }

@@ -45,7 +45,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez le micro pour poser une question de règles à voix haute."
+            "value": "Maintiens le micro pour poser une question de règles à voix haute."
           }
         }
       }
@@ -63,7 +63,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre question parlée est transcrite pour être envoyée à l’arbitre des règles."
+            "value": "Ta question parlée est transcrite pour être envoyée à l’arbitre des règles."
           }
         }
       }

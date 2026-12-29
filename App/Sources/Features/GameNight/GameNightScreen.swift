@@ -1,0 +1,32 @@
+import SwiftUI
+
+/// S18 · Game Night, in the viewer's place: binds `GameNightModel` to the session, the microphone and the voice. The
+/// screen stays on, and everything goes quiet when it's left.
+struct GameNightScreen: View {
+    var viewer: ViewerModel
+    var cover: UIImage?
+    @State private var model: GameNightModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(viewer: ViewerModel, ear: any SpeechListening, voice: any SpeechOutput = SystemVoice(), cover: UIImage? = nil) {
+        self.viewer = viewer
+        self.cover = cover
+        _model = State(initialValue: GameNightModel(session: viewer.session, ear: ear, voice: voice))
+    }
+
+    var body: some View {
+        GameNightView(content: model.content, level: model.level, tint: CoverTint.backdrop(for: cover),
+                      actions: GameNightActions(press: model.press, release: model.release, cancelPress: model.cancelPress,
+                                                sayAgain: model.sayAgain, retry: model.retry,
+                                                showMe: { model.leave(); viewer.closeGameNight() }))
+            .onChange(of: model.progress) { model.sayNews() }
+            .onChange(of: scenePhase) { _, phase in if phase == .background { model.leave() } }
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
+                model.leave()
+            }
+    }
+}
+
+#Preview { NavigationStack { GameNightScreen(viewer: Fixtures.model(.idle), ear: SpeechInput()) }.themed() }

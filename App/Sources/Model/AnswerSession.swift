@@ -43,6 +43,8 @@ final class AnswerSession {
     private(set) var feedback: [UUID: Bool] = [:]
     /// A past session (S12): its answers can be read and rated, not followed up (Resume Session first).
     var isReadOnly = false
+    /// Questions are asked out loud (Game Night, S18): their answers come with a sentence to say.
+    @ObservationIgnored var spoken = false
 
     /// The document answers use and the viewer shows: the game's books in play.
     private(set) var rulebook: LoadedRulebook
@@ -150,6 +152,7 @@ final class AnswerSession {
                               contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
                               sources: rulebook.sources)
         r.answerLanguage = LanguageDisplay.app()
+        r.spoken = spoken
         return r
     }
 
@@ -214,6 +217,8 @@ final class AnswerSession {
             a.verdict = s
         case .confidence(let c):
             a.confidence = c
+        case .spokenReason(let s):
+            a.spokenReason = s
         case .branch(let b):
             a.branches.append(b)
         case .evidence(_, _, let e):
@@ -249,6 +254,7 @@ final class AnswerSession {
     private static func merged(_ old: LiveAnswer, with new: LiveAnswer) -> LiveAnswer {
         var a = old
         a.restated = new.restated; a.verdict = new.verdict; a.confidence = new.confidence
+        a.spokenReason = new.spokenReason
         a.branches = new.branches; a.assumptions = new.assumptions; a.steps = new.steps
         a.complete = true
         return a

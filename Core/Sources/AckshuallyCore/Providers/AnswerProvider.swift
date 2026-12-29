@@ -7,6 +7,8 @@ public enum AnswerEvent: Sendable {
     case restatedQuestion(String)
     case verdict(String)
     case confidence(Confidence)
+    /// Game Night (`AnswerRequest.spoken`): the why, to say after the verdict.
+    case spokenReason(String)
     case branch(Branch)
     /// A single evidence item became available (step index, evidence index).
     case evidence(step: Int, index: Int, Evidence)
@@ -108,6 +110,8 @@ public struct AnswerRequest: Sendable {
     /// The language the answer is written in (#102): ISO 639-1, the app's language. Quotes stay in the book's
     /// language. nil: no instruction (evals).
     public var answerLanguage: String?
+    /// Asked out loud (Game Night): the answer comes with a sentence to say after the verdict.
+    public var spoken = false
 
     public init(pdf: Data, documentTitle: String, question: String, history: [Turn] = [],
                 contents: RulebookContents? = nil, sources: [RulebookSource]? = nil) {

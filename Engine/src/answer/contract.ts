@@ -33,6 +33,8 @@ export interface Answer {
   restated_question: string
   verdict: string
   confidence: Confidence
+  /** Only when asked out loud (Game Night): the why, said after the verdict. */
+  spoken_reason?: string
   branches: Branch[]
   assumptions: string[]
   steps: Step[]
@@ -104,6 +106,7 @@ export function decodeAnswer(v: unknown): Answer {
     restated_question: str(v, 'restated_question'),
     verdict: str(v, 'verdict'),
     confidence,
+    ...(typeof v.spoken_reason === 'string' && v.spoken_reason.trim() ? { spoken_reason: v.spoken_reason } : {}),
     branches: arr(v, 'branches').map(decodeBranch),
     assumptions: arr(v, 'assumptions').map((a) => {
       if (typeof a !== 'string') throw new DecodeError('assumptions: expected strings')

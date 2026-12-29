@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The ongoing session at the top of a game page (S13): its books as a pile of covers on a backdrop taken from the
-/// top cover, "Started tonight · 6 questions", "With Riverfolk and Underworld", then Continue (▶, white) and End (■) as icons.
+/// top cover, "Started tonight · 6 questions", "With Riverfolk and Underworld", then Continue (▶, white), Game Night (🎙) and End (■) as icons.
 /// The backdrop runs up under the navigation bar. It looks the same in dark mode: its colours come from the cover.
 /// Landscape on a phone puts the pile beside the text.
 struct SessionHero: View {
@@ -9,6 +9,7 @@ struct SessionHero: View {
     var covers: [UIImage?]
     var isOpening: Bool
     var onContinue: () -> Void
+    var onGameNight: () -> Void = {}
     var onEnd: () -> Void
     @Environment(\.theme) private var theme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -62,8 +63,8 @@ struct SessionHero: View {
 
     private var buttons: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: theme.spacing.l) { continueButton; endButton }
-            VStack(spacing: theme.spacing.m) { continueButton; endButton }
+            HStack(spacing: theme.spacing.l) { continueButton; gameNightButton; endButton }
+            VStack(spacing: theme.spacing.m) { continueButton; gameNightButton; endButton }
         }
         .controlSize(.large)
     }
@@ -92,16 +93,26 @@ struct SessionHero: View {
         .accessibilityIdentifier("continueSession")
     }
 
+    private var gameNightButton: some View {
+        quietButton("Game Night", symbol: "mic.fill", action: onGameNight)
+            .disabled(isOpening)
+            .accessibilityIdentifier("continueGameNight")
+    }
+
     private var endButton: some View {
-        Button(action: onEnd) {
-            Label("End Session", systemImage: "stop.fill")
+        quietButton("End Session", symbol: "stop.fill", action: onEnd)
+            .accessibilityIdentifier("endSession")
+    }
+
+    private func quietButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
                 .labelStyle(.iconOnly)
                 .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.circle)
         .tint(theme.colors.onCover)
-        .accessibilityIdentifier("endSession")
     }
 }
 

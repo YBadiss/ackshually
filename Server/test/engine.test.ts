@@ -151,8 +151,22 @@ describe('engine routes', () => {
     const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Quatrième centrale ?', language: 'fr' })
     assert.equal(res.status, 200)
     await res.text()
-    assert.ok((upstreamBodies.at(-1)!.system as string).endsWith("\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them."))
+    assert.ok((upstreamBodies.at(-1)!.system as string).endsWith("\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them. Say \"tu\" to the reader, never \"vous\"."))
     assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
+  })
+
+  it('asks for a sentence to say out loud only in Game Night, with the rest of the prompt unchanged', async () => {
+    await upload()
+    const sent = async (extra: object) => {
+      await (await ask({ books, gameTitle: 'Power Plant Rush', question: 'q', language: 'fr', ...extra })).text()
+      const b = upstreamBodies.at(-1)! as unknown as { system: string; output_config: { format: { schema: { required: string[] } } } }
+      return { system: b.system, keys: b.output_config.format.schema.required }
+    }
+    const [read, heard] = [await sent({}), await sent({ spoken: true })]
+    assert.doesNotMatch(read.system, /spoken_reason/)
+    assert.ok(heard.system.startsWith(read.system) && heard.system.includes('spoken_reason'))
+    assert.deepEqual(heard.keys.filter((k) => !read.keys.includes(k)), ['spoken_reason'])
+    assert.equal(heard.keys.indexOf('spoken_reason'), 3)
   })
 
   it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {

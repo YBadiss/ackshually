@@ -40,28 +40,28 @@ export function privacyPage(contact: string): string {
 <hr>
 <main id="fr" lang="fr">
 <h1>Ackshually : confidentialité</h1>
-<p>Ackshually répond aux questions de règles sur vos jeux de société. Pas de publicité, pas de pistage, et rien n'est vendu.</p>
+<p>Ackshually répond aux questions de règles sur tes jeux de société. Pas de publicité, pas de pistage, et rien n'est vendu.</p>
 <h2>Ce que nous conservons</h2>
 <ul>
-<li><b>Votre compte :</b> votre adresse e-mail, votre nom si la personne qui vous a invité l'a donné, qui vous a invité et quand vous vous êtes connecté. La personne dont vous avez utilisé le lien voit votre adresse e-mail dans la liste de ses invitations.</li>
-<li><b>Votre ludothèque :</b> vos jeux, les livrets de règles que vous ajoutez (les fichiers PDF), vos parties, questions, réponses et évaluations.</li>
-<li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas vos questions ni les réponses.</li>
+<li><b>Ton compte :</b> ton adresse e-mail, ton nom si la personne qui t'a invité l'a donné, qui t'a invité et quand tu t'es connecté. La personne dont tu as utilisé le lien voit ton adresse e-mail dans la liste de ses invitations.</li>
+<li><b>Ta ludothèque :</b> tes jeux, les livrets de règles que tu ajoutes (les fichiers PDF), tes parties, questions, réponses et évaluations.</li>
+<li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas tes questions ni les réponses.</li>
 </ul>
 <p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite. Lire les questions elles-mêmes n'en fait pas partie.</p>
 <p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
 <h2>Qui d'autre les traite</h2>
 <ul>
-<li><b>Anthropic</b> (Claude) reçoit vos questions et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
-<li><b>Brave Search</b> reçoit les noms des jeux que vous cherchez, pas qui les cherche.</li>
+<li><b>Anthropic</b> (Claude) reçoit tes questions et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
+<li><b>Brave Search</b> reçoit les noms des jeux que tu cherches, pas qui les cherche.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>
 </ul>
-<p>Ces entreprises peuvent traiter des données aux États-Unis. La personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à votre demande.</p>
+<p>Ces entreprises peuvent traiter des données aux États-Unis. La personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à ta demande.</p>
 <h2>Combien de temps</h2>
-<p>Tant que vous avez un compte. Supprimer un jeu le masque sans l'effacer. <b>Réglages › Compte › Supprimer le compte</b> efface aussitôt votre compte et votre ludothèque, et les sauvegardes les perdent sous 30 jours. Un livret que quelqu'un d'autre a aussi ajouté reste dans sa ludothèque.</p>
-<h2>Vos droits</h2>
-<p>Vous pouvez demander une copie de vos données, une correction ou leur suppression, et saisir votre autorité de protection des données (la CNIL en France). Écrivez à ${mail}.</p>
+<p>Tant que tu as un compte. Supprimer un jeu le masque sans l'effacer. <b>Réglages › Compte › Supprimer le compte</b> efface aussitôt ton compte et ta ludothèque, et les sauvegardes les perdent sous 30 jours. Un livret que quelqu'un d'autre a aussi ajouté reste dans sa ludothèque.</p>
+<h2>Tes droits</h2>
+<p>Tu peux demander une copie de tes données, une correction ou leur suppression, et saisir ton autorité de protection des données (la CNIL en France). Écris à ${mail}.</p>
 <p><small>Mis à jour le ${UPDATED}</small></p>
 </main>
 </body></html>

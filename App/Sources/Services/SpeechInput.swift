@@ -23,6 +23,7 @@ final class SpeechInput {
     // Created on first use, not at launch: building the engine at startup slowed the first frame and made the
     // system load speech/keyboard language assets before anyone asked.
     @ObservationIgnored private lazy var audio = AVAudioEngine()
+    @ObservationIgnored private let audioID = UUID()
     // SFSpeechRecognizer
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -57,9 +58,7 @@ final class SpeechInput {
                 return
             }
 
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try session.setActive(true, options: .notifyOthersOnDeactivation)
+            try await AudioUse.shared.take(audioID, category: .record, mode: .measurement)
             let feed = try await picked()
 
             let input = audio.inputNode
@@ -111,7 +110,7 @@ final class SpeechInput {
         analyzer = nil
         isRecording = false
         level = 0
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Task { [audioID] in await AudioUse.shared.release(audioID) }
     }
 
     // MARK: SpeechAnalyzer

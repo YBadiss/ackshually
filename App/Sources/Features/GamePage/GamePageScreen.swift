@@ -31,6 +31,8 @@ struct GamePageScreen: View {
             continueSession: { if let s = library.sessions.ongoing(id) { library.open(id, s.id) } },
             endSession: { if let s = library.sessions.ongoing(id) { library.endSession(id, s.id) } },
             startSession: { library.startSession(id) },
+            continueGameNight: { if let s = library.sessions.ongoing(id) { library.open(id, s.id, gameNight: true) } },
+            startGameNight: { library.startSession(id, gameNight: true) },
             ask: { library.ask($0, in: id) },
             openSession: { library.open(id, $0) },
             openAnswer: { library.openAnswer(id, session: $0.sessionID, turn: $0.turnID) },

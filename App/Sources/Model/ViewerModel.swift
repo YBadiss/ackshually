@@ -31,6 +31,8 @@ final class ViewerModel {
     var detent: SheetDetent = .medium
     /// The reader closed the answer (header ✕, Hide Answer). The only stored input of `sheetVisible`.
     private(set) var sheetClosed = false
+    /// Game Night (S18) is on screen instead of the rulebook. Only for an ongoing session.
+    private(set) var isGameNight = false
 
     /// The set of books last handed to `session.stage` (`Library.signature`), so it is staged once.
     @ObservationIgnored var stagedSignature: String?
@@ -63,7 +65,7 @@ final class ViewerModel {
     /// token (the ask bar shows progress), always while streaming (it never hides or jumps under the reader:
     /// closing it stops the answer), and once done or failed until the reader closes it.
     var sheetVisible: Bool {
-        guard session.answer != nil else { return false }
+        guard session.answer != nil, !isGameNight else { return false }
         switch session.phase {
         case .waiting: return false
         case .streaming: return true
@@ -81,6 +83,16 @@ final class ViewerModel {
         guard session.answer != nil else { return }
         sheetClosed = false
         refocus()
+    }
+
+    func openGameNight() {
+        if !session.isReadOnly { isGameNight = true }
+    }
+
+    /// Back to the rulebook, with the last answer if there is one ("Show Me").
+    func closeGameNight() {
+        isGameNight = false
+        showSheet()
     }
 
     /// "More" on a truncated card: the expanded answer, scrolled to that step's full text.
