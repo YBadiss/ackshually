@@ -465,7 +465,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez votre premier jeu"
+            "value": "Ajoute ton premier jeu"
           }
         }
       }
@@ -518,7 +518,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autorisez le micro et la reconnaissance vocale dans Réglages pour poser vos questions à voix haute."
+            "value": "Autorise le micro et la reconnaissance vocale dans Réglages pour poser tes questions à voix haute."
           }
         }
       }
@@ -590,7 +590,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posez la question à voix haute, écoutez la réponse. Rien à lire."
+            "value": "Pose la question à voix haute, écoute la réponse. Rien à lire."
           }
         }
       }
@@ -668,7 +668,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grosse soirée ! Réessayez dans un instant."
+            "value": "Grosse soirée ! Réessaie dans un instant."
           }
         }
       }
@@ -690,7 +690,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de joindre ackshually. Réessayez dans un instant."
+            "value": "Impossible de joindre ackshually. Réessaie dans un instant."
           }
         }
       }
@@ -802,7 +802,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de télécharger les règles de %@. Vérifiez votre connexion et réessayez."
+            "value": "Impossible de télécharger les règles de %@. Vérifie ta connexion et réessaie."
           }
         }
       }
@@ -846,7 +846,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+            "value": "Impossible de joindre le serveur. Vérifie ta connexion et réessaie."
           }
         }
       }
@@ -868,7 +868,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tri impossible. Faites glisser un livret sur son jeu, ou touchez-le longuement → Déplacer vers."
+            "value": "Tri impossible. Fais glisser un livret sur son jeu, ou touche-le longuement → Déplacer vers."
           }
         }
       }
@@ -962,7 +962,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer votre compte ?"
+            "value": "Supprimer ton compte ?"
           }
         }
       }
@@ -1044,7 +1044,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Réponse de démo : écrite d’avance, sans appel à l’API. Ajoutez une clé dans Réglages."
+            "value": "Réponse de démo : écrite d’avance, sans appel à l’API. Ajoute une clé dans Réglages."
           }
         }
       }
@@ -1107,7 +1107,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je n’ai rien entendu. Maintenez le bouton en parlant."
+            "value": "Je n’ai rien entendu. Maintiens le bouton en parlant."
           }
         }
       }
@@ -1168,7 +1168,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "C’est dit, posez la question"
+            "value": "C’est dit, pose la question"
           }
         }
       }
@@ -1228,7 +1228,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrez le code envoyé à %@"
+            "value": "Entre le code envoyé à %@"
           }
         }
       }
@@ -1238,7 +1238,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tout ce que contient votre compte est effacé définitivement. Les jeux de cet appareil y restent."
+            "value": "Tout ce que contient ton compte est effacé définitivement. Les jeux de cet appareil y restent."
           }
         }
       }
@@ -1414,7 +1414,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attendez, celle-là, je la connais."
+            "value": "Attends, celle-là, je la connais."
           }
         }
       }
@@ -1425,7 +1425,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez pour demander"
+            "value": "Maintiens pour demander"
           }
         }
       }
@@ -1435,7 +1435,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez pour parler, touchez pour dicter"
+            "value": "Maintiens pour parler, touche pour dicter"
           }
         }
       }
@@ -1446,7 +1446,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez pour la question suivante"
+            "value": "Maintiens pour la question suivante"
           }
         }
       }
@@ -1660,7 +1660,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relâchez quand c’est dit"
+            "value": "Relâche quand c’est dit"
           }
         }
       }
@@ -1947,7 +1947,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Donnez un nom de jeu. On trouve ses règles et on lit tout, et vous les citez à vos amis."
+            "value": "Donne un nom de jeu. On trouve ses règles et on lit tout, et tu les cites à tes amis."
           }
         }
       }
@@ -2020,7 +2020,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune réponse reçue. Réessayez dans un instant."
+            "value": "Aucune réponse reçue. Réessaie dans un instant."
           }
         }
       }
@@ -2084,7 +2084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun livret trouvé. Essayez une autre orthographe."
+            "value": "Aucun livret trouvé. Essaie une autre orthographe."
           }
         }
       }
@@ -2104,7 +2104,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non ajoutés. Touchez-en un longuement pour l’ajouter à un jeu."
+            "value": "Non ajoutés. Touches-en un longuement pour l’ajouter à un jeu."
           }
         }
       }
@@ -2135,7 +2135,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien après une minute ? Regardez dans les spams, et vérifiez que c’est l’e-mail de votre inscription."
+            "value": "Rien après une minute ? Regarde dans les spams, et vérifie que c’est l’e-mail de ton inscription."
           }
         }
       }
@@ -2177,13 +2177,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Chacun son tour ! Réessayez dans %lld minute."
+                  "value": "Chacun son tour ! Réessaie dans %lld minute."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Chacun son tour ! Réessayez dans %lld minutes."
+                  "value": "Chacun son tour ! Réessaie dans %lld minutes."
                 }
               }
             }
@@ -2218,13 +2218,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Chacun son tour ! Réessayez dans %lld seconde."
+                  "value": "Chacun son tour ! Réessaie dans %lld seconde."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Chacun son tour ! Réessayez dans %lld secondes."
+                  "value": "Chacun son tour ! Réessaie dans %lld secondes."
                 }
               }
             }
@@ -2238,7 +2238,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chacun son tour ! Réessayez dans un instant."
+            "value": "Chacun son tour ! Réessaie dans un instant."
           }
         }
       }
@@ -2248,7 +2248,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un lien, un ami. Choisissez bien."
+            "value": "Un lien, un ami. Choisis bien."
           }
         }
       }
@@ -2442,7 +2442,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "On lit les règles pour vous…"
+            "value": "On lit les règles pour toi…"
           }
         }
       }
@@ -2463,7 +2463,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relâchez pour annuler"
+            "value": "Relâche pour annuler"
           }
         }
       }
@@ -2750,7 +2750,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Montrez-moi"
+            "value": "Montre-moi"
           }
         }
       }
@@ -2860,7 +2860,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glissez pour annuler"
+            "value": "Glisse pour annuler"
           }
         }
       }
@@ -2870,7 +2870,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des modifications ne sont pas encore dans votre compte"
+            "value": "Des modifications ne sont pas encore dans ton compte"
           }
         }
       }
@@ -2909,7 +2909,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un problème est survenu sur le serveur. Réessayez dans un instant."
+            "value": "Un problème est survenu sur le serveur. Réessaie dans un instant."
           }
         }
       }
@@ -2920,7 +2920,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triés par jeu. Jetez un œil avant d’ajouter."
+            "value": "Triés par jeu. Jette un œil avant d’ajouter."
           }
         }
       }
@@ -2973,7 +2973,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancez le débat"
+            "value": "Lance le débat"
           }
         }
       }
@@ -3171,7 +3171,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez pour me faire taire"
+            "value": "Touche pour me faire taire"
           }
         }
       }
@@ -3182,7 +3182,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez quand c’est dit"
+            "value": "Touche quand c’est dit"
           }
         }
       }
@@ -3267,7 +3267,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le livret n’a pas été ajouté. Vérifiez votre connexion et réessayez."
+            "value": "Le livret n’a pas été ajouté. Vérifie ta connexion et réessaie."
           }
         }
       }
@@ -3289,7 +3289,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les règles d’exemple ont toujours des réponses de démo. Vos propres règles demandent un jeton d’accès (Développeur, plus bas)."
+            "value": "Les règles d’exemple ont toujours des réponses de démo. Tes propres règles demandent un jeton d’accès (Développeur, plus bas)."
           }
         }
       }
@@ -3300,7 +3300,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La recherche a échoué. Réessayez."
+            "value": "La recherche a échoué. Réessaie."
           }
         }
       }
@@ -3322,7 +3322,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le serveur a refusé votre jeton d’accès. Il est peut-être mal saisi ou révoqué : vérifiez-le dans Réglages."
+            "value": "Le serveur a refusé ton jeton d’accès. Il est peut-être mal saisi ou révoqué : vérifie-le dans Réglages."
           }
         }
       }
@@ -3332,7 +3332,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cet appareil n'a pas pu les envoyer. Vérifiez votre connexion et réessayez, sinon elles seront perdues."
+            "value": "Cet appareil n'a pas pu les envoyer. Vérifie ta connexion et réessaie, sinon elles seront perdues."
           }
         }
       }
@@ -3343,7 +3343,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce lien a déjà servi, ou il est trop ancien. Retournez sur le site et ouvrez de nouveau l’app, ou connectez-vous ici."
+            "value": "Ce lien a déjà servi, ou il est trop ancien. Retourne sur le site et ouvre de nouveau l’app, ou connecte-toi ici."
           }
         }
       }
@@ -3353,7 +3353,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partie finie. Reprenez-la pour la revanche."
+            "value": "Partie finie. Reprends-la pour la revanche."
           }
         }
       }
@@ -3428,13 +3428,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Trop de codes pour cet e-mail. Réessayez dans %lld minute."
+                  "value": "Trop de codes pour cet e-mail. Réessaie dans %lld minute."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Trop de codes pour cet e-mail. Réessayez dans %lld minutes."
+                  "value": "Trop de codes pour cet e-mail. Réessaie dans %lld minutes."
                 }
               }
             }
@@ -3509,7 +3509,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "On vous envoie un code à 6 chiffres. Nouveau ici ? Demandez une invitation à un ami."
+            "value": "On t’envoie un code à 6 chiffres. Nouveau ici ? Demande une invitation à un ami."
           }
         }
       }
@@ -3582,7 +3582,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gagnez le débat sans quitter la table. On cite les règles, mot pour mot."
+            "value": "Gagne le débat sans quitter la table. On cite les règles, mot pour mot."
           }
         }
       }
@@ -3654,7 +3654,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Code faux ou expiré. Prenez le dernier e-mail, ou un nouveau code."
+            "value": "Code faux ou expiré. Prends le dernier e-mail, ou un nouveau code."
           }
         }
       }
@@ -3685,7 +3685,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre question : %@"
+            "value": "Ta question : %@"
           }
         }
       }
@@ -3696,7 +3696,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il ne vous reste plus d'invitation."
+            "value": "Il ne te reste plus d'invitation."
           }
         }
       }
@@ -3707,7 +3707,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez quitté la table. Reconnectez-vous."
+            "value": "Tu as quitté la table. Reconnecte-toi."
           }
         }
       }
@@ -3718,7 +3718,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre compte · %@"
+            "value": "Ton compte · %@"
           }
         }
       }
@@ -3728,7 +3728,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos modifications des jeux et des noms sont perdues, et les copies sont supprimées."
+            "value": "Tes modifications des jeux et des noms sont perdues, et les copies sont supprimées."
           }
         }
       }
@@ -3738,7 +3738,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos jeux restent dans votre compte. Reconnectez-vous pour les retrouver."
+            "value": "Tes jeux restent dans ton compte. Reconnecte-toi pour les retrouver."
           }
         }
       }
@@ -3748,7 +3748,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos questions et leurs réponses s’affichent ici."
+            "value": "Tes questions et leurs réponses s’affichent ici."
           }
         }
       }
@@ -3759,7 +3759,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos règles sont envoyées au serveur ackshually, qui les garde un temps et interroge Claude pour vous. Il détient la clé Anthropic et une limite quotidienne."
+            "value": "Tes règles sont envoyées au serveur ackshually, qui les garde un temps et interroge Claude pour toi. Il détient la clé Anthropic et une limite quotidienne."
           }
         }
       }
@@ -3769,7 +3769,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos réponses approuvées, pour quand le débat revient."
+            "value": "Tes réponses approuvées, pour quand le débat revient."
           }
         }
       }

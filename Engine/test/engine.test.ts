@@ -120,9 +120,10 @@ test("the answer's language is one line after the rules; quotes stay in the book
     jsonSystem +
       '\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and ' +
       'verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim ' +
-      'from the rulebook, in its own language: never translate them.',
+      'from the rulebook, in its own language: never translate them. Say "tu" to the reader, never "vous".',
   )
   assert.match(answerSystem('de'), /in German:/)
+  assert.doesNotMatch(answerSystem('de'), /"tu"/)
 })
 
 test('Game Night: the sentence to say out loud streams before the steps, and is kept with the answer', () => {

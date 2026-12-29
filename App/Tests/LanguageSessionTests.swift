@@ -66,6 +66,19 @@ final class LanguageSessionTests: XCTestCase {
         XCTAssertEqual(l.game(rootID)?.playing(french).booksInPlay.map(\.fileName), ["loi-de-root.pdf"])
     }
 
+    func testGameNightListensInTheAppsLanguage() async throws {
+        let l = frenchLibrary()
+        l.navigationPath = [.game(id: rootID)]
+        l.startSession(rootID)
+        let viewer = try XCTUnwrap(l.current)
+        let typed = await l.speechContext(for: viewer)
+        XCTAssertEqual(typed.language, "fr", "the session's")
+        viewer.openGameNight()
+        let night = await l.speechContext(for: viewer)
+        XCTAssertEqual(night.language, LanguageDisplay.app(), "the one it answers in")
+        XCTAssertNotEqual(night.language, "fr")
+    }
+
     func testAFirstSessionStartsInTheDevicesLanguage() throws {
         let l = frenchLibrary()
         var index = storage.loadIndex()

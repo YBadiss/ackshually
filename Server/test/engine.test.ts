@@ -151,7 +151,7 @@ describe('engine routes', () => {
     const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Quatrième centrale ?', language: 'fr' })
     assert.equal(res.status, 200)
     await res.text()
-    assert.ok((upstreamBodies.at(-1)!.system as string).endsWith("\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them."))
+    assert.ok((upstreamBodies.at(-1)!.system as string).endsWith("\n- Write the answer in French: restated_question, verdict, step titles and texts, branch conditions and verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim from the rulebook, in its own language: never translate them. Say \"tu\" to the reader, never \"vous\"."))
     assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
   })
 

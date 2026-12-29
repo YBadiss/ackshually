@@ -44,7 +44,9 @@ export const jsonSystem =
 export const languageRule = (language: string): string =>
   `\n- Write the answer in ${language}: restated_question, verdict, step titles and texts, branch conditions and ` +
   'verdicts, and assumptions, whatever the language of the rulebook or the question. Quotes stay copied verbatim ' +
-  'from the rulebook, in its own language: never translate them.'
+  'from the rulebook, in its own language: never translate them.' +
+  // Like the app's own texts.
+  (language === 'French' ? ' Say "tu" to the reader, never "vous".' : '')
 
 /** "fr" → "French"; a code Intl doesn't know is used as is. */
 export function languageName(code: string): string {

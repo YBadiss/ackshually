@@ -291,7 +291,8 @@ final class LibraryModel {
         }
     }
 
-    /// What dictation listens for in this viewer: the session's language, the game's title and the books' glossary
+    /// What dictation listens for in this viewer: the session's language (in Game Night the app's, which is the one
+    /// it answers in: a table can play in French with English rules), the game's title and the books' glossary
     /// (asked once per set of books; the server has it after the game's first answers, so it's asked again until then).
     func speechContext(for viewer: ViewerModel) async -> SpeechContext {
         let rulebook = viewer.session.rulebook
@@ -301,6 +302,7 @@ final class LibraryModel {
             language = sessions.session(gameID, id)?.language ?? game(gameID)?.playLanguage
             title = game(gameID)?.title ?? title
         }
+        if viewer.isGameNight { language = LanguageDisplay.app() }
         var terms = glossaryTerms[rulebook.signature] ?? []
         if terms.isEmpty, preparation.isAvailable, !rulebook.isSample {
             terms = (try? await preparation.glossary(for: viewer.session.setRequest)) ?? []

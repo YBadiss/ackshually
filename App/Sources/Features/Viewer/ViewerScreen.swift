@@ -19,9 +19,9 @@ struct ViewerScreen: View {
                                onEnd: { act(model) { library?.endSession($0, $1) } },
                                onResume: { act(model) { library?.resumeSession($0, $1) } },
                                onRenameGame: { name in if let id = model.route?.gameID { library?.renameGame(id, to: name) } })
-                // Dictation listens in the session's language for the game's words. The glossary arrives with the
+                // Dictation listens in the session's language (Game Night: the app's) for the game's words. The glossary arrives with the
                 // game's first answers, so it's asked again after each one until the server has it.
-                .task(id: "\(model.session.rulebook.signature) \(model.session.turns.count)") {
+                .task(id: "\(model.session.rulebook.signature) \(model.session.turns.count) \(model.isGameNight)") {
                     guard let library else { return }
                     voice.speech.context = await library.speechContext(for: model)
                 }
