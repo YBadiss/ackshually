@@ -3545,23 +3545,23 @@
         }
       }
     },
+    "What's the debate?": {
+      "comment": "Game Night, before the first question",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est quoi, le débat ?"
+          }
+        }
+      }
+    },
     "Which game?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Quel jeu ?"
-          }
-        }
-      }
-    },
-    "Who's arguing?": {
-      "comment": "Game Night, before the first question",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qui n’est pas d’accord ?"
           }
         }
       }

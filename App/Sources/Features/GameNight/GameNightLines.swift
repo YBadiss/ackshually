@@ -27,7 +27,7 @@ struct GameNightLines: View {
         } else if content.isListening, content.question.isEmpty {
             Text("Listening…")
         } else if content.question.isEmpty {
-            Text("Who's arguing?", comment: "Game Night, before the first question")
+            Text("What's the debate?", comment: "Game Night, before the first question")
         } else {
             Text("“\(content.question)”", comment: "Game Night: the question it heard, in quotes")
         }
