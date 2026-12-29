@@ -3,7 +3,7 @@ SCREENS.s18 = {t:'18 · Game Night', ms:'M4 · decision 2026-12-28-game-night-mo
  li:['The phone in the middle of the table: <b>hold</b> the button, ask, let go','The answer is <b>spoken</b>: the verdict, then one sentence of why','While it thinks or talks, the button is the meeple: <b>tap</b> to hush it','<b>Say It Again</b>, or <b>Show Me</b> for the rulebook and the quotes'],
  h:`<div style="position:absolute;inset:0;background:linear-gradient(#2c4a43,#0a100f)"></div>
   <div class="notch"></div><div class="status" style="color:#fff"><span>9:41</span><span>●●● ▮</span></div>
-  <div class="nav" style="background:none;color:#fff"><span>‹</span><b>Power Grid</b><span>⋯</span></div>
+  <div class="nav" style="background:none;color:#fff"><span>‹</span><b>Power Grid</b><span>📖 ⋯</span></div>
   <div style="position:absolute;inset:60px 12px auto;height:62px;display:flex;align-items:flex-end;justify-content:center;text-align:center;color:#fff;font-weight:700;font-size:13px;line-height:1.2">“What happens to my energy if I have a Battery?”</div>
   <div style="position:absolute;top:134px;left:50%;width:112px;height:112px;margin-left:-56px;border-radius:50%;background:#a2412b;border:2px solid #fff;box-sizing:border-box;display:grid;place-items:center;font-size:40px">🎙</div>
   <div style="position:absolute;top:254px;left:0;right:0;text-align:center;color:#fff;opacity:.85">Hold to ask the next one</div>

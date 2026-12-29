@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Game Night's big button. Your turn: a red disc with a microphone. Its turn: the meeple, who is thinking or talking.
-/// Rings grow with the voice it hears; an arc runs around it while it checks. Pure: reports press, release and a touch the system took away.
+/// Rings grow with the voice, theirs or its own; an arc runs around it while it checks. Pure: reports press, release and a touch the system took away.
 struct TalkButton: View {
     var state: GameNightContent.State
     var level: Float
@@ -15,6 +15,7 @@ struct TalkButton: View {
     @State private var ended = false
 
     private var isItsTurn: Bool { state == .checking || state == .speaking }
+    private var pulses: Bool { isListening || state == .speaking }
     private var isListening: Bool { if case .listening = state { true } else { false } }
 
     var body: some View {
@@ -61,11 +62,7 @@ struct TalkButton: View {
                 .symbolEffect(.variableColor.iterative, isActive: isListening && !reduceMotion)
                 .foregroundStyle(theme.colors.onCover)
             if isItsTurn {
-                Image(.meeple).resizable().scaledToFit().clipShape(.circle)
-                    .phaseAnimator([false, true]) { view, up in
-                        view.rotationEffect(.degrees(state == .speaking && !reduceMotion ? (up ? 3 : -3) : 0))
-                    } animation: { _ in .easeInOut(duration: 0.35) }
-                    .transition(.opacity)
+                Image(.meeple).resizable().scaledToFit().clipShape(.circle).transition(.opacity)
             }
         }
         .overlay { Circle().stroke(theme.colors.onCover.opacity(0.9), lineWidth: theme.spacing.xs) }
@@ -76,7 +73,7 @@ struct TalkButton: View {
             if state == .checking { CheckingRing().transition(.opacity) }
             ForEach(1..<3) { i in
                 Circle().fill(theme.colors.onCover.opacity(0.1))
-                    .scaleEffect(isListening ? 1 + CGFloat(max(level, 0.15)) * 0.16 * CGFloat(i) : 1)
+                    .scaleEffect(pulses ? 1 + CGFloat(max(level, 0.15)) * 0.16 * CGFloat(i) : 1)
             }
         }
         .animation(.easeOut(duration: 0.12), value: level)
@@ -96,7 +93,7 @@ struct TalkButton: View {
     VStack(spacing: 40) {
         TalkButton(state: .ready, level: 0, press: {}, release: {}, cancel: {})
         TalkButton(state: .listening(tapToSend: false), level: 0.8, press: {}, release: {}, cancel: {})
-        TalkButton(state: .speaking, level: 0, press: {}, release: {}, cancel: {})
+        TalkButton(state: .speaking, level: 0.8, press: {}, release: {}, cancel: {})
     }
     .padding(40).background(.brown).themed()
 }

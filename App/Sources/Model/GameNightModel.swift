@@ -65,12 +65,13 @@ final class GameNightModel {
     // MARK: Screen
 
     var content: GameNightContent {
-        GameNightContent(state: state, question: isListening ? ear.transcript : (next ?? session.answer?.question ?? ""),
+        GameNightContent(state: state, question: mic != .off ? ear.transcript : (next ?? session.answer?.question ?? ""),
                          note: ear.error ?? (nothingHeard
                             ? String(localized: "Didn't catch that. Hold the button while you talk.", comment: "Game Night: nothing was heard") : nil))
     }
 
-    var level: Float { ear.level }
+    /// The voice heard, theirs or its own.
+    var level: Float { voice.isSpeaking ? voice.level : ear.level }
     var progress: Progress {
         Progress(verdict: session.answer?.verdict, confidence: session.answer?.confidence, reason: session.answer?.spokenReason, phase: session.phase)
     }

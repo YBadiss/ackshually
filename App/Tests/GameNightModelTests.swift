@@ -25,6 +25,7 @@ final class GameNightModelTests: XCTestCase {
 
     private final class Voice: SpeechOutput {
         var isSpeaking = false
+        var level: Float = 0.7
         var said: [String] = []
         func speak(_ text: String, language: String) { said.append(text); isSpeaking = true }
         func stop() { isSpeaking = false }
@@ -97,12 +98,14 @@ final class GameNightModelTests: XCTestCase {
         await arrives(.confidence(.stated))
         XCTAssertEqual(voice.said.dropFirst(), [battery.verdict])
         XCTAssertEqual(night.content.state, .speaking)
+        XCTAssertEqual(night.level, voice.level, "the rings follow its voice")
         await arrives(.spokenReason("Because."))
         XCTAssertEqual(voice.said.dropFirst(), [battery.verdict, "Because."])
         await finish()
         XCTAssertEqual(voice.said.count, 3, "each thing is said once")
         voice.isSpeaking = false
         XCTAssertEqual(night.content.state, .answered)
+        XCTAssertEqual(night.level, ear.level)
         XCTAssertEqual(viewer.session.turns.count, 1, "an ordinary answer of the session")
     }
 
@@ -110,6 +113,15 @@ final class GameNightModelTests: XCTestCase {
         await askOutLoud()
         await arrives(.firstToken, .verdict("Probably not."), .confidence(.notCovered))
         XCTAssertEqual(voice.said.last, "The rulebook doesn't say. Probably not.")
+    }
+
+    func testTheQuestionStaysOnScreenWhenLettingGo() async {
+        tap()
+        await until { ear.isRecording }
+        tap()
+        // The microphone's last moments: neither the opening line nor the question before.
+        XCTAssertEqual(night.content.state, .checking)
+        XCTAssertEqual(night.content.question, batteryQuestion)
     }
 
     func testTapStartsAndAnotherTapAsks() async {

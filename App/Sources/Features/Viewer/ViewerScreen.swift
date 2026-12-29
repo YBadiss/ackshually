@@ -71,10 +71,16 @@ private struct LoadedViewerScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarTitleMenu { titleMenu }
             .toolbar {
-                if info?.isOngoing == true, !model.isGameNight {
+                // One place to switch, both ways.
+                if info?.isOngoing == true {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Game Night", systemImage: "mic") { model.openGameNight() }
-                            .accessibilityIdentifier("openGameNight")
+                        if model.isGameNight {
+                            Button("Rulebook", systemImage: "book") { model.closeGameNight() }
+                                .accessibilityIdentifier("closeGameNight")
+                        } else {
+                            Button("Game Night", systemImage: "mic") { model.openGameNight() }
+                                .accessibilityIdentifier("openGameNight")
+                        }
                     }
                 }
                 ViewerMenu(hasAnswer: model.session.answer != nil, answerShown: model.sheetVisible, isDemo: model.showsDemoNote,

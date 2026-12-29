@@ -78,6 +78,11 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(wait(app.buttons["closeAnswer"], "exists == false", timeout: 3), "the answer's sheet is gone")
         app.buttons["sayAgain"].tap()
         XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
+        // The bar's button switches to the rulebook and back; Show Me does it too.
+        app.buttons["closeGameNight"].tap()
+        XCTAssertTrue(app.buttons["openGameNight"].waitForExistence(timeout: 5), "the rulebook")
+        app.buttons["openGameNight"].tap()
+        XCTAssertTrue(app.buttons["showMe"].waitForExistence(timeout: 3))
         app.buttons["showMe"].tap()
         XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 5), "the answer again")
 

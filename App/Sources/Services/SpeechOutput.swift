@@ -5,6 +5,8 @@ import Observation
 @MainActor
 protocol SpeechOutput: AnyObject {
     var isSpeaking: Bool { get }
+    /// 0...1, like the microphone's: for the rings around Game Night's button.
+    var level: Float { get }
     /// After what is being said; `language`: ISO 639-1.
     func speak(_ text: String, language: String)
     /// At once, dropping what was still to say.
@@ -26,6 +28,8 @@ final class SystemVoice: NSObject, SpeechOutput {
     @ObservationIgnored private var voices: [String: AVSpeechSynthesisVoice] = [:]
 
     var isSpeaking: Bool { !queue.isEmpty }
+    /// The system doesn't give its voice's loudness: a new value at each word, so the rings move with what is heard.
+    private(set) var level: Float = 0
 
     func speak(_ text: String, language: String) {
         let u = AVSpeechUtterance(string: text)
@@ -42,6 +46,7 @@ final class SystemVoice: NSObject, SpeechOutput {
     func stop() {
         guard isSpeaking else { return }
         queue = [:]
+        level = 0
         synthesizer.stopSpeaking(at: .immediate)
         release()
     }
@@ -50,6 +55,7 @@ final class SystemVoice: NSObject, SpeechOutput {
 
     private func finished(_ id: ObjectIdentifier) {
         guard queue.removeValue(forKey: id) != nil, queue.isEmpty else { return }
+        level = 0
         release()
     }
 
@@ -75,6 +81,10 @@ final class SystemVoice: NSObject, SpeechOutput {
 }
 
 extension SystemVoice: AVSpeechSynthesizerDelegate {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange, utterance: AVSpeechUtterance) {
+        Task { @MainActor in if self.isSpeaking { self.level = .random(in: 0.2...1) } }
+    }
+
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor in self.finished(id) }
