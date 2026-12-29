@@ -4,7 +4,7 @@ import XCTest
 /// any app log line that isn't known system noise), so this test only has to visit each screen and state once:
 /// launch, My Games with a cover, a game with an add-on (S13: its page → Let's Play joins both books), Go to Book in
 /// the title menu, back to the game page, the add-on unticked and a new session (ending the first, after the action
-/// sheet), a demo question, ⋯ → Questions, the sheet at each detent, typing in the follow-up field (keyboard up),
+/// sheet), a demo question, ⋯ → Questions, Game Night and back, the sheet at each detent, typing in the follow-up field (keyboard up),
 /// ⋯ → End Session (back to the game page, a past session), back to My Games, Add a Game, Settings.
 final class ConsoleTourUITests: UITestCase {
     private var row: XCUIElement { app.buttons["game-power-plant-rush.pdf"] }
@@ -71,6 +71,15 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(app.buttons["closeQuestions"].waitForExistence(timeout: 3))
         app.buttons["closeQuestions"].tap()
         XCTAssertTrue(wait(app.buttons["closeQuestions"], "exists == false", timeout: 3))
+
+        // Game Night over the answer: say it again (the system's voice), and Show Me brings the answer back.
+        app.buttons["openGameNight"].tap()
+        XCTAssertTrue(app.buttons["talk"].waitForExistence(timeout: 3), "Game Night")
+        XCTAssertTrue(wait(app.buttons["closeAnswer"], "exists == false", timeout: 3), "the answer's sheet is gone")
+        app.buttons["sayAgain"].tap()
+        XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
+        app.buttons["showMe"].tap()
+        XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 5), "the answer again")
 
         // Each detent: collapsed, expanded (type a follow-up there; the keyboard comes up over the sheet).
         func dragUntil(_ y: CGFloat, _ done: () -> Bool) {

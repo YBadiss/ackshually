@@ -62,6 +62,8 @@ struct Theme: Sendable, Equatable {
         var heroFallback: Color
         /// Text, the Continue button and the ring of a ticked add-on, on the hero and on covers.
         var onCover: Color
+        /// Game Night's big button (S18). The same in both appearances: its screen is always dark.
+        var recordButton: Color
         /// An unticked add-on's circle: a white fill with a dark outline, readable on any cover.
         var untickedFill: Color
         var untickedOutline: Color
@@ -165,6 +167,9 @@ struct Theme: Sendable, Equatable {
         /// The hero's two lines: "Started tonight · 6 questions", "With Riverfolk and Underworld".
         var heroLine = Font.headline
         var heroDetail = Font.subheadline
+        /// Game Night (S18), read from across the table: the question, and the lines around the button.
+        var gameNight = Font.title.weight(.bold)
+        var gameNightNote = Font.title3.weight(.medium)
         /// A book's title under its cover, and "Core" under that.
         var tileTitle = Font.footnote.weight(.medium)
         var tileDetail = Font.caption
@@ -242,6 +247,7 @@ extension Theme {
             highlightOutline: DesignTokens.Colors.highlightOutline,
             heroFallback: DesignTokens.Colors.heroFallback,
             onCover: .white,
+            recordButton: Color(uiColor: UIColor(DesignTokens.Colors.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))),
             untickedFill: DesignTokens.Colors.untickedFill,
             untickedOutline: DesignTokens.Colors.untickedOutline,
             coverShadow: DesignTokens.Colors.coverShadow,

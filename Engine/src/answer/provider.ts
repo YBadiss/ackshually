@@ -16,7 +16,7 @@ import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
 import { type GameIndex, routePages } from '../index/gameIndex.ts'
 import { type Answer, type Branch, type Evidence, mapEvidence, type Step, type Turn } from './contract.ts'
 import { ChatCompletionsAnswerParser, type OpenAICompatConfig, toChatCompletions } from './openai.ts'
-import { answerSchema, answerSystem } from './prompts.ts'
+import { answerSchema, answerSystem, spokenAnswerSchema } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
@@ -83,6 +83,8 @@ export interface AnswerRequest {
   /** The language the answer is written in (#102): ISO 639-1, the app's language. Quotes stay in the book's. null:
    *  no instruction (evals, older apps). */
   answerLanguage?: string | null
+  /** Asked out loud (Game Night): the answer has a `spoken_reason`. Its prompt cache is its own. */
+  spoken?: boolean
 }
 
 /** Largest PDF sent whole (32 MB request limit, base64 adds a third). */
@@ -295,13 +297,13 @@ export class ClaudeProvider {
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
     const outputConfig: Record<string, unknown> = { effort: this.config.effort }
-    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: answerSchema }
+    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: r.spoken ? spokenAnswerSchema : answerSchema }
     const body: Record<string, unknown> = {
       model: this.config.model,
       max_tokens: this.config.maxTokens,
       stream: true,
       // The answer language (#102) is the app's: the same for a whole conversation, so it can sit in the prefix.
-      system: answerSystem(r.answerLanguage),
+      system: answerSystem(r.answerLanguage, r.spoken),
       output_config: outputConfig,
       cache_control: cc,
       messages,

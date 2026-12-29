@@ -56,6 +56,8 @@ final class LibraryModel {
     private(set) var opening: String?
     /// A recorded answer to show once a session's viewer opens (a good answer tapped on the game page).
     @ObservationIgnored private var showOnOpen: UUID?
+    /// The session being opened opens in Game Night (S18).
+    @ObservationIgnored private var gameNightOnOpen = false
     /// A question to ask once this game's session opens (one of Chess's, tapped on its page).
     @ObservationIgnored private var askOnOpen: (gameID: String, question: String)?
 
@@ -442,6 +444,7 @@ final class LibraryModel {
             v.session.isReadOnly = !session.isOngoing
             showPending(in: v, session: session)
             askPending(in: v, session: session, gameID: gameID)
+            showGameNight(in: v)
             markOpened(gameID)
             return true
         }
@@ -465,6 +468,7 @@ final class LibraryModel {
         defer {
             opening = nil
             askOnOpen = nil
+            gameNightOnOpen = false
         }
         guard await fetch(game.booksInPlay.map(\.fileName)) else {
             error = String(localized: "Couldn't download the rulebooks of \(game.title). Check your connection and try again.", comment: "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name")
@@ -491,6 +495,12 @@ final class LibraryModel {
         if showOnOpen == nil, let last = session.turns.last { v.show(last) }
         showPending(in: v, session: session)
         askPending(in: v, session: session, gameID: gameID)
+        showGameNight(in: v)
+    }
+
+    private func showGameNight(in v: ViewerModel) {
+        if gameNightOnOpen { v.openGameNight() } else if v.isGameNight { v.closeGameNight() }
+        gameNightOnOpen = false
     }
 
     private func askPending(in v: ViewerModel, session: GameSession, gameID: String) {
@@ -536,7 +546,8 @@ final class LibraryModel {
 
     /// Let's Play on the game page: a new session with the books ticked (the ongoing one ends; the page asked
     /// first), then its viewer.
-    func startSession(_ gameID: String) {
+    /// `gameNight`: it opens in Game Night.
+    func startSession(_ gameID: String, gameNight: Bool = false) {
         guard let saved = index.entry(id: gameID), opening == nil else { return }
         // Played in the language picked (or the device's, for a game whose language was never picked), with only
         // that language's books (#102); the language is remembered for next time, like the ticks.
@@ -547,11 +558,12 @@ final class LibraryModel {
         }
         let session = sessions.start(game)
         for v in viewers where v.route?.gameID == gameID { v.session.isReadOnly = true }
-        open(gameID, session.id)
+        open(gameID, session.id, gameNight: gameNight)
     }
 
     /// Continue, a Playing row, a past session: its viewer, above the game's page.
-    func open(_ gameID: String, _ id: UUID) {
+    func open(_ gameID: String, _ id: UUID, gameNight: Bool = false) {
+        if opening == nil { gameNightOnOpen = gameNight }
         navigationPath = [.game(id: gameID), .session(gameID: gameID, id: id)]
     }
 

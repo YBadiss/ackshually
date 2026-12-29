@@ -574,6 +574,27 @@
         }
       }
     },
+    "Ask out loud": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander à voix haute"
+          }
+        }
+      }
+    },
+    "Ask out loud, hear the answer. Nobody has to read.": {
+      "comment": "Game page, under the Game Night button",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posez la question à voix haute, écoutez la réponse. Rien à lire."
+          }
+        }
+      }
+    },
     "Assumes": {
       "localizations": {
         "fr": {
@@ -670,6 +691,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre ackshually. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
           }
         }
       }
@@ -1070,6 +1101,17 @@
         }
       }
     },
+    "Didn't catch that. Hold the button while you talk.": {
+      "comment": "Game Night: nothing was heard",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je n’ai rien entendu. Maintenez le bouton en parlant."
+          }
+        }
+      }
+    },
     "Discard %lld Rulebooks": {
       "comment": "Add Rulebooks: the destructive button of the discard dialog; the number of picked files",
       "localizations": {
@@ -1117,6 +1159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abandonner ces règles ?"
+          }
+        }
+      }
+    },
+    "Done, ask it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est dit, posez la question"
           }
         }
       }
@@ -1274,6 +1326,17 @@
         }
       }
     },
+    "Game Night": {
+      "comment": "Game page button and screen: questions asked and answered out loud",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soirée jeu"
+          }
+        }
+      }
+    },
     "Game Removed": {
       "localizations": {
         "fr": {
@@ -1290,6 +1353,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeux"
+          }
+        }
+      }
+    },
+    "Give me a second.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une petite seconde."
           }
         }
       }
@@ -1334,12 +1408,45 @@
         }
       }
     },
+    "Hold on, I know this one.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendez, celle-là, je la connais."
+          }
+        }
+      }
+    },
+    "Hold to ask": {
+      "comment": "Game Night, under the button",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez pour demander"
+          }
+        }
+      }
+    },
     "Hold to ask out loud, tap to dictate": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Maintenez pour parler, touchez pour dicter"
+          }
+        }
+      }
+    },
+    "Hold to ask the next one": {
+      "comment": "Game Night, under the button once an answer was said",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez pour la question suivante"
           }
         }
       }
@@ -1494,6 +1601,17 @@
         }
       }
     },
+    "It's not spelled out, but I'd say: %@": {
+      "comment": "Game Night, spoken: the verdict was worked out from the rules, then the verdict",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas écrit noir sur blanc, mais je dirais : %@"
+          }
+        }
+      }
+    },
     "It's this game's only rulebook: the game and its sessions go too.": {
       "localizations": {
         "fr": {
@@ -1532,6 +1650,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langue inconnue"
+          }
+        }
+      }
+    },
+    "Let go when you're done": {
+      "comment": "Game Night, under the button while it is held",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relâchez quand c’est dit"
+          }
+        }
+      }
+    },
+    "Let me check.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vérifie."
           }
         }
       }
@@ -2471,6 +2611,16 @@
         }
       }
     },
+    "Say It Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répéter"
+          }
+        }
+      }
+    },
     "Scan %@": {
       "comment": "Title of a scanned rulebook; the day it was scanned",
       "localizations": {
@@ -2591,6 +2741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher la réponse"
+          }
+        }
+      }
+    },
+    "Show Me": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montrez-moi"
           }
         }
       }
@@ -2975,6 +3135,16 @@
         }
       }
     },
+    "Stop talking": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire taire"
+          }
+        }
+      }
+    },
     "Stopped early": {
       "localizations": {
         "fr": {
@@ -2991,6 +3161,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Système"
+          }
+        }
+      }
+    },
+    "Tap to hush me": {
+      "comment": "Game Night, under the button while the app talks",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez pour me faire taire"
+          }
+        }
+      }
+    },
+    "Tap when you're done": {
+      "comment": "Game Night, under the button after a tap started it",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez quand c’est dit"
           }
         }
       }
@@ -3054,6 +3246,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "The rulebook doesn't say. %@": {
+      "comment": "Game Night, spoken: the rules don't settle it, then the likeliest verdict",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le livret ne le dit pas. %@"
           }
         }
       }
@@ -3352,6 +3555,17 @@
         }
       }
     },
+    "Who's arguing?": {
+      "comment": "Game Night, before the first question",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui n’est pas d’accord ?"
+          }
+        }
+      }
+    },
     "Whole page": {
       "comment": "VoiceOver value of the PDF: zoomed out to the page",
       "localizations": {
@@ -3605,6 +3819,7 @@
       }
     },
     "“%@”": {
+      "comment": "Game Night: the question it heard, in quotes",
       "localizations": {
         "fr": {
           "stringUnit": {

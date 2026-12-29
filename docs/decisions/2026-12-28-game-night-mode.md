@@ -1,0 +1,14 @@
+# Game Night: ask out loud, hear the answer
+
+**Decision (owner, 2026-12-28):** a mode for the phone in the middle of the table (S18, #187): one big button to hold, the
+answer spoken, and the details only on demand (Show Me). iPhone and iPad only: the web has no microphone.
+
+- **Hold, not silence detection:** a table is too noisy to tell when a question ends.
+- **Verdict, then one sentence of why.** The why is its own field, `spoken_reason`, streamed before the steps and only asked
+  for by Game Night (`spoken: true` on `/v1/answer`). Answers to read keep exactly the same prompt, so their evals
+  still hold. The cost: Game Night has its own prompt cache, so using both on the same book within an hour pays for reading
+  the book twice.
+- **The system's voice:** free, on the device, in French too. A paid voice only if it sounds too robotic.
+- **It is an ordinary session:** same books, history and sync. It takes the viewer's place rather than being a screen of its own.
+
+**Replaces:** the "Read-aloud" note in S12 (off by default, toggled in ⋯).

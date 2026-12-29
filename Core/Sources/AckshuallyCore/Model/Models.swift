@@ -25,6 +25,8 @@ public struct Answer: Codable, Sendable, Equatable {
     public var restatedQuestion: String
     public var verdict: String
     public var confidence: Confidence
+    /// The why, said after the verdict (Game Night); nil for an answer asked to be read.
+    public var spokenReason: String?
     public var branches: [Branch]
     public var assumptions: [String]
     public var steps: [Step]
@@ -33,14 +35,16 @@ public struct Answer: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case restatedQuestion = "restated_question"
         case verdict, confidence, branches, assumptions, steps
+        case spokenReason = "spoken_reason"
         case needsWeb = "needs_web"
     }
 
-    public init(restatedQuestion: String, verdict: String, confidence: Confidence,
+    public init(restatedQuestion: String, verdict: String, confidence: Confidence, spokenReason: String? = nil,
                 branches: [Branch] = [], assumptions: [String] = [], steps: [Step] = [], needsWeb: Bool = false) {
         self.restatedQuestion = restatedQuestion
         self.verdict = verdict
         self.confidence = confidence
+        self.spokenReason = spokenReason
         self.branches = branches
         self.assumptions = assumptions
         self.steps = steps
@@ -52,6 +56,7 @@ public struct Answer: Codable, Sendable, Equatable {
         restatedQuestion = try c.decode(String.self, forKey: .restatedQuestion)
         verdict = try c.decode(String.self, forKey: .verdict)
         confidence = try c.decode(Confidence.self, forKey: .confidence)
+        spokenReason = try c.decodeIfPresent(String.self, forKey: .spokenReason)
         branches = try c.decodeIfPresent([Branch].self, forKey: .branches) ?? []
         assumptions = try c.decodeIfPresent([String].self, forKey: .assumptions) ?? []
         steps = try c.decodeIfPresent([Step].self, forKey: .steps) ?? []

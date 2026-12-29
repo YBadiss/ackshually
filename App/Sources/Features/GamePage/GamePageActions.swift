@@ -9,6 +9,9 @@ struct GamePageActions {
     var endSession: () -> Void
     /// Let's Play (the page already asked when it ends the ongoing one).
     var startSession: () -> Void
+    /// The same two, in Game Night (S18).
+    var continueGameNight: () -> Void = {}
+    var startGameNight: () -> Void = {}
     /// One of Chess's questions was tapped.
     var ask: (String) -> Void = { _ in }
     var openSession: (UUID) -> Void

@@ -78,6 +78,7 @@ export type AnswerEvent =
   | { type: 'restated_question'; text: string }
   | { type: 'verdict'; text: string }
   | { type: 'confidence'; confidence: Confidence }
+  | { type: 'spoken_reason'; text: string }
   | { type: 'branch'; branch: Branch }
   | { type: 'evidence'; step: number; index: number; evidence: Evidence }
   | { type: 'step'; index: number; step: Step }
@@ -217,6 +218,7 @@ export class JSONAnswerAssembler {
         if (p.length === 1 && p[0] === 'restated_question' && typeof v === 'string') events.push({ type: 'restated_question', text: v })
         else if (p.length === 1 && p[0] === 'verdict' && typeof v === 'string') events.push({ type: 'verdict', text: v })
         else if (p.length === 1 && p[0] === 'confidence') events.push({ type: 'confidence', confidence: decodeConfidence(v) })
+        else if (p.length === 1 && p[0] === 'spoken_reason' && typeof v === 'string') events.push({ type: 'spoken_reason', text: v })
         else if (p.length === 2 && p[0] === 'branches') events.push({ type: 'branch', branch: decodeBranch(v) })
         else if (p.length === 4 && p[0] === 'steps' && p[2] === 'evidence' && typeof p[1] === 'number' && typeof p[3] === 'number')
           events.push({ type: 'evidence', step: p[1], index: p[3], evidence: decodeEvidence(v) })

@@ -15,7 +15,7 @@ struct ViewerScreen: View {
 
     var body: some View {
         if let model {
-            LoadedViewerScreen(model: model, voice: voice, windowSize: windowSize, info: info(for: model),
+            LoadedViewerScreen(model: model, voice: voice, windowSize: windowSize, info: info(for: model), cover: cover(for: model),
                                onEnd: { act(model) { library?.endSession($0, $1) } },
                                onResume: { act(model) { library?.resumeSession($0, $1) } },
                                onRenameGame: { name in if let id = model.route?.gameID { library?.renameGame(id, to: name) } })
@@ -40,6 +40,10 @@ struct ViewerScreen: View {
         return ViewerSessionInfo(game: game, session: session, log: library.sessions.log(gameID))
     }
 
+    private func cover(for model: ViewerModel) -> UIImage? {
+        model.session.rulebook.fileNames.last.flatMap { library?.covers[$0] }
+    }
+
     private func act(_ model: ViewerModel, _ f: (String, UUID) -> Void) {
         if case .session(let gameID, let id)? = model.route { f(gameID, id) }
     }
@@ -51,6 +55,8 @@ private struct LoadedViewerScreen: View {
     var windowSize: CGSize
     /// nil for a file outside the library: a plain title, no session items.
     var info: ViewerSessionInfo?
+    /// The session's top cover: Game Night takes its colour.
+    var cover: UIImage?
     var onEnd: () -> Void
     var onResume: () -> Void
     var onRenameGame: (String) -> Void
@@ -59,13 +65,18 @@ private struct LoadedViewerScreen: View {
     @State private var newName = ""
 
     var body: some View {
-        AdaptiveViewerLayout(model: model, voice: voice, document: model.rulebook.pdf, windowSize: windowSize,
-                             onResume: info.map { _ in resume })
+        content
             .navigationTitle(info?.gameTitle ?? model.rulebook.title)
             .navigationSubtitle(info?.subtitle ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarTitleMenu { titleMenu }
             .toolbar {
+                if info?.isOngoing == true, !model.isGameNight {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Game Night", systemImage: "mic") { model.openGameNight() }
+                            .accessibilityIdentifier("openGameNight")
+                    }
+                }
                 ViewerMenu(hasAnswer: model.session.answer != nil, answerShown: model.sheetVisible, isDemo: model.showsDemoNote,
                            isSession: info != nil, canEnd: info?.isOngoing == true, canResume: info?.isOngoing == false,
                            onShowAnswer: { withAnimation(.snappy) { model.showSheet() } },
@@ -73,7 +84,6 @@ private struct LoadedViewerScreen: View {
                            onQuestions: { model.presentation.questions = true },
                            onEnd: onEnd, onResume: resume)
             }
-            .viewerChrome()
             .viewerDialogs(model: model, active: !model.presentation.answerSheetPresented)
             .confirmationDialog(resumeTitle, isPresented: $confirmingResume, titleVisibility: .visible) {
                 Button("End and Resume", action: onResume)
@@ -87,6 +97,16 @@ private struct LoadedViewerScreen: View {
                 Button("Rename") { onRenameGame(newName) }
                 Button(role: .cancel) {}
             }
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.isGameNight {
+            GameNightScreen(viewer: model, ear: voice.speech, cover: cover)
+        } else {
+            AdaptiveViewerLayout(model: model, voice: voice, document: model.rulebook.pdf, windowSize: windowSize,
+                                 onResume: info.map { _ in resume })
+                .viewerChrome()
+        }
     }
 
     /// The title menu (#37): Go to Book with several books in play, Rename Game… for a library game.

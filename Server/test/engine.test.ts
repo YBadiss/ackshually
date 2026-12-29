@@ -155,6 +155,20 @@ describe('engine routes', () => {
     assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
   })
 
+  it('asks for a sentence to say out loud only in Game Night, with the rest of the prompt unchanged', async () => {
+    await upload()
+    const sent = async (extra: object) => {
+      await (await ask({ books, gameTitle: 'Power Plant Rush', question: 'q', language: 'fr', ...extra })).text()
+      const b = upstreamBodies.at(-1)! as unknown as { system: string; output_config: { format: { schema: { required: string[] } } } }
+      return { system: b.system, keys: b.output_config.format.schema.required }
+    }
+    const [read, heard] = [await sent({}), await sent({ spoken: true })]
+    assert.doesNotMatch(read.system, /spoken_reason/)
+    assert.ok(heard.system.startsWith(read.system) && heard.system.includes('spoken_reason'))
+    assert.deepEqual(heard.keys.filter((k) => !read.keys.includes(k)), ['spoken_reason'])
+    assert.equal(heard.keys.indexOf('spoken_reason'), 3)
+  })
+
   it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {
     await upload()
     const history = Array.from({ length: 25 }, (_, i) => ({ question: `Q${i + 1}`, rawAssistantText: `{"n":${i + 1}}` }))

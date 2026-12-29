@@ -14,7 +14,7 @@ SCREENS.s13 = {t:'13 · Game page', ms:'Tap a game in My Games · M3', li:['The 
     ${[['La Loi de Root','#efe6d4',null,1],['La Rivière','#c98a3a',true,1],['FAQ 🌐','#2f5e8c',false,0]].map(([t,c,on,full])=>`<div style="flex:none;width:40px;text-align:center"><div style="position:relative;height:53px;border-radius:3px;background:${c};opacity:${full?1:.5};box-shadow:0 2px 5px rgba(0,0,0,.25)">${on===null?'':`<span style="position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;${on?'background:var(--accent);border:1.5px solid #fff;color:#fff;font-size:6px;line-height:7px':'background:#fff;border:1px solid rgba(0,0,0,.45)'}">${on?'✓':''}</span>`}</div><span style="font-size:6.5px;display:block;margin-top:2px;line-height:1.2">${t}${on===null?'<br><span style="color:var(--muted)">Core</span>':''}</span></div>`).join('')}
     <div style="flex:none;width:40px;text-align:center;color:var(--accent)"><div style="height:51px;border:1px dashed var(--accent);border-radius:3px;display:grid;place-items:center">＋</div><span style="font-size:6.5px">Add</span></div>
    </div>
-   <div class="btn" style="display:block;text-align:center;margin:6px 0 2px">▶ Let’s Play · 2 books</div>
+   <div class="btn" style="display:block;text-align:center;margin:6px 0 2px">▶ Let’s Play · 2 books</div><div class="btn" style="display:block;text-align:center;margin:3px 0 2px;background:rgba(162,65,43,.16);color:var(--accent)">🎙 Game Night</div>
    <div class="sect" style="margin:6px 0 2px">Good Answers</div>
    ${crow(two('Yes, during your turn.','Mid-battle? · Tonight'))}
    <div class="sect" style="margin:4px 0 2px">Past Sessions</div>

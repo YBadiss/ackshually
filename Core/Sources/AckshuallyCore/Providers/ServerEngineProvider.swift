@@ -71,6 +71,7 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             },
         ]) { a, _ in a }
         if let language = r.answerLanguage { body["language"] = language }
+        if r.spoken { body["spoken"] = true }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }
 
@@ -175,6 +176,7 @@ public struct NDJSONEventParser: Sendable {
         case "restated_question": return (obj["text"] as? String).map { [.restatedQuestion($0)] } ?? []
         case "verdict": return (obj["text"] as? String).map { [.verdict($0)] } ?? []
         case "confidence": return decode(Confidence.self, "confidence").map { [.confidence($0)] } ?? []
+        case "spoken_reason": return (obj["text"] as? String).map { [.spokenReason($0)] } ?? []
         case "branch": return decode(Branch.self, "branch").map { [.branch($0)] } ?? []
         case "evidence":
             guard let s = obj["step"] as? Int, let i = obj["index"] as? Int, let e = decode(Evidence.self, "evidence") else { return [] }

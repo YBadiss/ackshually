@@ -24,6 +24,16 @@ enum Haptics {
         }
     }
 
+    /// Game Night: the microphone goes on (light impact), the question goes out (success), it can't be answered (error).
+    static func gameNight(from old: GameNightContent.State, to new: GameNightContent.State) -> SensoryFeedback? {
+        switch new {
+        case .listening: { if case .listening = old { nil } else { .impact(weight: .medium) } }()
+        case .checking: .success
+        case .failed: .error
+        case .ready, .speaking, .answered: nil
+        }
+    }
+
     /// The step shelf snapped from one card to another (not the first card appearing, nor the loading card).
     static func cardSnapped(from old: CardID?, to new: CardID?) -> Bool {
         guard let old, let new, old != new else { return false }

@@ -41,7 +41,7 @@ struct GamePageView: View {
             VStack(spacing: theme.spacing.xxl) {
                 if let ongoing = content.ongoing {
                     SessionHero(session: ongoing, covers: ongoing.pileBooks.map { covers[$0] }, isOpening: content.isOpening,
-                                onContinue: actions.continueSession, onEnd: actions.endSession)
+                                onContinue: actions.continueSession, onGameNight: actions.continueGameNight, onEnd: actions.endSession)
                 }
                 VStack(spacing: theme.spacing.xxl) {
                     if !content.toTry.isEmpty {
@@ -92,7 +92,7 @@ struct GamePageView: View {
         NewSessionSection(books: content.books, languages: content.languages, language: content.language, onLanguage: actions.setLanguage,
                           covers: covers, startTitle: content.startTitle,
                           isOpening: content.isOpening, startConfirmation: startConfirmation,
-                          onToggle: actions.toggle, onStart: actions.startSession, onAdd: actions.addBooks) { book in
+                          onToggle: actions.toggle, onStart: actions.startSession, onGameNight: actions.startGameNight, onAdd: actions.addBooks) { book in
             bookMenu(book)
         }
     }
