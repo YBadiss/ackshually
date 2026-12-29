@@ -27,8 +27,9 @@ import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { insights } from './insights.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
+import { speechLine, Voice, VOICE_MODEL } from './speech.ts'
 import { RateLimiter, Store } from './store.ts'
-import { costUSD, UsageTap } from './usage.ts'
+import { costUSD, emptyUsage, UsageTap } from './usage.ts'
 import { filterBetas, validate, ValidationError } from './validate.ts'
 
 // Every API route takes one credential, a session token from an exchange endpoint (/v1/auth/*, auth-routes.ts),
@@ -226,6 +227,10 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     res.end('{}')
   }
 
+  const voice = config.googleTTSApiKey ? new Voice({ apiKey: config.googleTTSApiKey, baseURL: config.googleTTSBaseURL }) : null
+  // An answer is said in two or three lines.
+  const speechLimiter = new RateLimiter(40, now)
+
   // A sync sends several requests in a row, and none of them costs money.
   const libraryLimiter = options.libraryLimiter ?? new RateLimiter(120, now)
 
@@ -382,6 +387,39 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
   }
 
+  /** `POST /v1/speech` (speech.ts): counts in the same daily caps as the answers. Whatever goes wrong, the app has the phone's voice. */
+  async function speech(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const started = Date.now()
+    const session = authorize(req, res)
+    if (!session) return
+    if (!voice) return sendError(res, 404, 'not_found_error', 'Not found')
+    const client = session.subject
+    const wait = speechLimiter.take(client)
+    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
+    try {
+      const line = speechLine(await readJSON(req, 16 * 1024))
+      let audio = voice.known(line)
+      if (!audio) {
+        if (overDailyCap(client)) {
+          log({ event: 'daily_limit', client })
+          return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
+        }
+        // Not stopped when the app hangs up: it is paid for, and kept for the next time.
+        const said = await voice.say(line, AbortSignal.timeout(15_000))
+        audio = said.audio
+        const durationMs = Date.now() - started
+        store.record({ client, status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
+        log({ event: 'speech', client, durationMs, costUSD: said.costUSD, language: line.language, voice: line.voice })
+      }
+      res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': audio.length, 'cache-control': 'no-store' })
+      res.end(audio)
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
+      log({ event: 'speech_error', client, durationMs: Date.now() - started, error: String(e) })
+      sendError(res, 502, 'api_error', 'Could not reach the voice')
+    }
+  }
+
   async function messages(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const started = Date.now()
     const session = authorize(req, res)
@@ -517,6 +555,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
     if (req.method === 'POST' && (AUTH_PATHS.has(path) || ACCOUNT_AUTH_PATHS.has(path))) {
       authRoute(req, res, path).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
+    }
+    if (req.method === 'POST' && path === '/v1/speech') {
+      speech(req, res).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')
       })

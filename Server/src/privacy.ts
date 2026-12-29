@@ -1,6 +1,6 @@
 // GET /privacy: the privacy policy, in English and French. Change it with what the server keeps or who it shares with.
 
-const UPDATED = '2026-12-28'
+const UPDATED = '2026-12-29'
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function privacyPage(contact: string): string {
@@ -26,6 +26,7 @@ export function privacyPage(contact: string): string {
 <ul>
 <li><b>Anthropic</b> (Claude) receives your questions and the rulebooks, to answer. It doesn't train its models on them.</li>
 <li><b>Brave Search</b> receives the names of the games you search for, not who is searching.</li>
+<li><b>Google</b> receives the words Game Night says out loud, to turn them into speech, not who asked.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
 <li><b>Apple</b> distributes the app, with TestFlight.</li>
@@ -53,6 +54,7 @@ export function privacyPage(contact: string): string {
 <ul>
 <li><b>Anthropic</b> (Claude) reçoit tes questions et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
 <li><b>Brave Search</b> reçoit les noms des jeux que tu cherches, pas qui les cherche.</li>
+<li><b>Google</b> reçoit les mots que le mode Soirée jeu dit à voix haute, pour en faire de la parole, pas qui a posé la question.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>

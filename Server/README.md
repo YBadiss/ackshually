@@ -302,7 +302,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   installed).
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
-(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`) come from GitHub's `production` environment: change them there and run
+(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`) come from GitHub's `production` environment: change them there and run
 the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
@@ -355,6 +355,13 @@ then `sudo -u deploy pm2 restart ackshually-server`. The flag comes with the nex
 `SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it away the same way. A reinstall is a new
 key, so a new subject.
 
+### Game Night's voice
+
+`POST /v1/speech` `{text, language: "en"|"fr", voice: "woman"|"man"}` → `audio/wav`, from Google Cloud Text-to-Speech
+([`src/speech.ts`](src/speech.ts), [decision](../docs/decisions/2026-12-29-game-night-google-voice.md)). Same sessions and daily
+caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API_KEY` turns it on; without it, the route is a
+404 and the app speaks with the phone's voice. The text is never logged.
+
 ### Admins: use, spend and daily caps on the website
 
 The website's `/admin` page shows an admin how the app is used, spend per person (today, last 7 days) and the daily caps,
@@ -364,9 +371,9 @@ which it can change without touching the env file ([decision](../docs/decisions/
 - `ADMIN_SUBJECTS` (env): exact subjects, comma-separated. Not `DEVELOPER_SUBJECTS`: no prefixes, and a `dev:`
   subject can never be an admin (the server refuses to start with one), so a leaked developer token can't change caps.
   Every exchange and `GET /v1/me` answer `admin: true|false`.
-- `GET /v1/admin/usage` → `{day, total: {usd, override, envUSD, todayUSD}, defaultCap: {usd, override, envUSD},
-  devCapUSD, maxCapUSD, subjects: [{subject, label, platform, firstSeen, lastSeen, revoked, today: {usd, requests},
-  week: {usd, requests}, capUSD, capOverride}]}` (UTC days; `week` is the last 7 days with today; `capUSD` null for
+- `GET /v1/admin/usage` → `{day, total: {usd, override, envUSD, todayUSD, todayVoiceUSD}, defaultCap: {usd, override, envUSD},
+  devCapUSD, maxCapUSD, subjects: [{subject, label, platform, firstSeen, lastSeen, revoked, today: {usd, requests, voiceUSD},
+  week: {usd, requests, voiceUSD}, capUSD, capOverride}]}` (UTC days; `week` is the last 7 days with today; `capUSD` null for
   `server:*`, the server's own work, which only counts in the total).
 - `PUT /v1/admin/caps` `{defaultCapUSD?, totalCapUSD?, subjects?: [{subject, dailyCapUSD?, label?}]}`: a number
   sets, `null` clears (back to the env value), a missing key leaves it; $0–$100, labels ≤ 60 characters; all or

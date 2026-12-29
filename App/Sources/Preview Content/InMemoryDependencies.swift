@@ -17,6 +17,7 @@ extension AppDependencies {
                          suggestions: (any RulebookSuggestions)? = nil,
                          preparation: (any BookPreparation)? = nil,
                          finder: (any RulebookFinding)? = nil,
+                         speech: any SpokenLines = NoSpokenLines(),
                          inviting: (any Inviting)? = nil,
                          requiresAccount: Bool = false) -> AppDependencies {
         AppDependencies(credentials: credentials, accounts: credentials.sessions.accounts, requiresAccount: requiresAccount, settings: settings, library: library,
@@ -25,6 +26,7 @@ extension AppDependencies {
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
                         finder: finder ?? ScriptedFinder(),
+                        speech: speech,
                         inviting: inviting ?? ScriptedInviting(),
                         privacyPolicy: URL(string: "https://example.com/privacy")!)
     }
@@ -124,6 +126,11 @@ final class ScriptedLibraryRemote: LibraryRemote {
         try reach().changes(since: revision, games: games)
     }
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
+}
+
+/// No server: Game Night speaks with the phone's voice.
+struct NoSpokenLines: SpokenLines {
+    func audio(_ text: String, language: String, voice: VoiceChoice) async throws -> Data { throw URLError(.notConnectedToInternet) }
 }
 
 /// Invitation links for previews and tests: `failure`, or a list that grows.

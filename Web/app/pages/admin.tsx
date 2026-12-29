@@ -8,7 +8,7 @@ import { scaleTop } from '../scale.ts'
 import { Document } from './document.tsx'
 import { Bar, Dialog } from './parts.tsx'
 
-const money = (n: number): string => `$${n.toFixed(2)}`
+const money = (n: number): string => (n > 0 && n < 0.005 ? '<$0.01' : `$${n.toFixed(2)}`)
 const PLATFORMS: Record<string, string> = { ios: 'iPhone', web: 'Web' }
 /** With few answers a share says little: the count alone. */
 const share = (n: number, of: number): string => (of >= 20 ? ` · ${Math.round((n / of) * 100)}%` : '')
@@ -68,7 +68,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
             )}
             <div class="limits">
               <p>
-                <strong>{money(spend.total.todayUSD)}</strong> of {money(spend.total.usd)} today, everyone. Each person: up to {money(spend.defaultCap.usd)} a day.
+                <strong>{money(spend.total.todayUSD)}</strong> of {money(spend.total.usd)} today, everyone ({money(spend.total.todayVoiceUSD)} of it for the voice). Each person: up to {money(spend.defaultCap.usd)} a day.
               </p>
               <button type="button" class="link" commandfor="limits" command="show-modal">
                 Change
@@ -84,6 +84,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                   <th class="n">Questions</th>
                   <th class="n">Today</th>
                   <th class="n wide">7 days</th>
+                  <th class="n wide">of it, voice</th>
                   <th></th>
                 </tr>
               </thead>
@@ -102,6 +103,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                       {p.own && p.cap !== null && <small>of {money(p.cap)}</small>}
                     </td>
                     <td class="n wide">{money(p.week)}</td>
+                    <td class="n wide">{money(p.weekVoice)}</td>
                     <td class="n">
                       <button type="button" class="link" commandfor={`person-${n}`} command="show-modal" aria-label={`Edit ${p.name}`}>
                         Edit
@@ -111,7 +113,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                 ))}
               </tbody>
             </table>
-            <p class="hint">Spend counts days in UTC. Everything here comes from what the library keeps; questions are never shown.</p>
+            <p class="hint">Spend counts days in UTC, answers and voice together. The voice is at Google’s list price: its free allowance isn’t taken off. Everything here comes from what the library keeps; questions are never shown.</p>
           </section>
           <Dialog id="limits" title="Daily limits" cancel="Cancel">
             <LimitForm view={view}>

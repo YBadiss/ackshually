@@ -60,6 +60,7 @@ private struct LoadedViewerScreen: View {
     var onEnd: () -> Void
     var onResume: () -> Void
     var onRenameGame: (String) -> Void
+    @Environment(\.dependencies) private var dependencies
     @State private var confirmingResume = false
     @State private var renaming = false
     @State private var newName = ""
@@ -107,7 +108,8 @@ private struct LoadedViewerScreen: View {
 
     @ViewBuilder private var content: some View {
         if model.isGameNight {
-            GameNightScreen(viewer: model, ear: voice.speech, cover: cover)
+            GameNightScreen(viewer: model, ear: voice.speech,
+                            voice: ServerVoice(lines: dependencies.speech, settings: dependencies.settings), settings: dependencies.settings, cover: cover)
         } else {
             AdaptiveViewerLayout(model: model, voice: voice, document: model.rulebook.pdf, windowSize: windowSize,
                                  onResume: info.map { _ in resume })

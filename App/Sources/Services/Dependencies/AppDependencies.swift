@@ -21,6 +21,8 @@ struct AppDependencies: Sendable {
     var preparation: any BookPreparation
     /// A game's rulebooks, found on the web by the server (Add a Game, S14).
     var finder: any RulebookFinding
+    /// Game Night's voice, from the server.
+    var speech: any SpokenLines
     /// Inviting people from Settings.
     var inviting: any Inviting
     /// The policy's page.
@@ -37,6 +39,7 @@ struct AppDependencies: Sendable {
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
                                finder: LiveRulebookFinder(credentials: credentials),
+                               speech: LiveSpokenLines(credentials: credentials),
                                inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))
     }

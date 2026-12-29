@@ -72,11 +72,16 @@ final class ConsoleTourUITests: UITestCase {
         app.buttons["closeQuestions"].tap()
         XCTAssertTrue(wait(app.buttons["closeQuestions"], "exists == false", timeout: 3))
 
-        // Game Night over the answer: say it again (the system's voice), and Show Me brings the answer back.
+        // Game Night over the answer: say it again (the phone's voice: no server here), and Show Me brings the answer back.
         app.buttons["openGameNight"].tap()
         XCTAssertTrue(app.buttons["talk"].waitForExistence(timeout: 3), "Game Night")
         XCTAssertTrue(wait(app.buttons["closeAnswer"], "exists == false", timeout: 3), "the answer's sheet is gone")
         app.buttons["sayAgain"].tap()
+        XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
+        // Picking another voice says the answer in it.
+        app.buttons["voiceMenu"].tap()
+        XCTAssertTrue(app.buttons["Man"].waitForExistence(timeout: 3), "the voices")
+        app.buttons["Man"].tap()
         XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
         // The bar's button switches to the rulebook and back; Show Me does it too.
         app.buttons["closeGameNight"].tap()

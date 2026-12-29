@@ -1820,6 +1820,17 @@
         }
       }
     },
+    "Man": {
+      "comment": "Game Night: whose voice speaks",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homme"
+          }
+        }
+      }
+    },
     "Matched": {
       "comment": "Answer Details: the quote was found",
       "localizations": {
@@ -3493,6 +3504,16 @@
         }
       }
     },
+    "Voice": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix"
+          }
+        }
+      }
+    },
     "Waiting to read scanned pages": {
       "comment": "Viewer: the server OCRs another book first",
       "localizations": {
@@ -3633,6 +3654,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Woman": {
+      "comment": "Game Night: whose voice speaks",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Femme"
           }
         }
       }

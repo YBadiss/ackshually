@@ -101,6 +101,16 @@ public struct RulebookServer: Sendable {
         return try await send(req)
     }
 
+    /// A line said out loud (`Server/src/speech.ts`), as WAV. `voice`: "woman" or "man".
+    public func speech(_ text: String, language: String, voice: String) async throws -> Data {
+        var req = request("v1/speech", method: "POST")
+        req.setValue("application/json", forHTTPHeaderField: "content-type")
+        req.httpBody = try JSONEncoder().encode(["text": text, "language": language, "voice": voice])
+        let (data, resp) = try await authorized(req) { try await session.data(for: $0) }
+        try Self.check(data, resp)
+        return data
+    }
+
     private func data(_ path: String, method: String) async throws -> (Data, URLResponse) {
         try await authorized(request(path, method: method)) { try await session.data(for: $0) }
     }

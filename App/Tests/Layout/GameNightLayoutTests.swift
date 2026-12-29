@@ -34,7 +34,7 @@ final class GameNightLayoutTests: XCTestCase {
     func testTheAnswerIsOnlyHeard() async {
         let viewer = Fixtures.model()
         viewer.openGameNight()
-        let h = HostedView(size: Self.screens[0]) { NavigationStack { GameNightScreen(viewer: viewer, ear: SpeechInput()) } }
+        let h = HostedView(size: Self.screens[0]) { NavigationStack { GameNightScreen(viewer: viewer, ear: SpeechInput(), settings: InMemorySettings()) } }
         defer { h.close() }
         await h.settle()
         XCTAssertNotNil(h.frame("showMe"))
