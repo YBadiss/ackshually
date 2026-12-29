@@ -81,7 +81,7 @@ final class ConsoleTourUITests: UITestCase {
         // Picking another voice says the answer in it.
         app.buttons["voiceMenu"].tap()
         XCTAssertTrue(app.buttons["Man"].waitForExistence(timeout: 3), "the voices")
-        app.buttons["Man"].tap()
+        app.buttons["Man"].firstMatch.tap()
         XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
         // The bar's button switches to the rulebook and back; Show Me does it too.
         app.buttons["closeGameNight"].tap()

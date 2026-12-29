@@ -18,7 +18,7 @@ final class GameNightLayoutTests: XCTestCase {
                     let what = "\(moment) \(size) \(type)"
                     let talk = try XCTUnwrap(h.frame("talk"), what)
                     XCTAssertGreaterThan(min(talk.width, talk.height), min(size.width, size.height) * 0.35, what)
-                    let ids = moment == .answered ? ["talk", "gameNightLines", "sayAgain", "showMe"] : ["talk", "gameNightLines"]
+                    let ids = moment == .answered ? ["talk", "gameNightLines", "sayAgain", "showMe", "voiceMenu"] : ["talk", "gameNightLines"]
                     let frames = try ids.map { try XCTUnwrap(h.frame($0), "\($0) \(what)") }
                     for (id, f) in zip(ids, frames) {
                         XCTAssertTrue(CGRect(origin: .zero, size: size).insetBy(dx: -1, dy: -1).contains(f), "\(id) \(f) \(what)")

@@ -34,6 +34,7 @@ final class ServerVoice: SpeechOutput {
     var isSpeaking: Bool { !queue.isEmpty }
 
     func prepare(_ texts: [String], language: String) {
+        phone.prepare(texts, language: language)
         for t in texts { _ = audio(t, language) }
     }
 

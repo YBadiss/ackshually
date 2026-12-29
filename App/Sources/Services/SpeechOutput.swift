@@ -40,6 +40,12 @@ final class SystemVoice: NSObject, SpeechOutput {
     /// The system doesn't give its voice's loudness: a new value at each word, so the rings move with what is heard.
     private(set) var level: Float = 0
 
+    /// Looking the voices up waits on the system, which it objects to from inside a task.
+    func prepare(_ lines: [String], language: String) {
+        _ = synthesizer
+        _ = voice(for: language)
+    }
+
     func speak(_ text: String, language: String) {
         let u = AVSpeechUtterance(string: text)
         u.voice = voice(for: language)

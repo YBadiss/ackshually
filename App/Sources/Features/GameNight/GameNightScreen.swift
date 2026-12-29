@@ -19,13 +19,10 @@ struct GameNightScreen: View {
     }
 
     var body: some View {
-        GameNightView(content: model.content, level: model.level, tint: CoverTint.backdrop(for: cover),
+        GameNightView(content: model.content, level: model.level, tint: CoverTint.backdrop(for: cover), voice: $choice,
                       actions: GameNightActions(press: model.press, release: model.release, cancelPress: model.cancelPress,
                                                 sayAgain: model.sayAgain, retry: model.retry,
                                                 showMe: { model.leave(); viewer.closeGameNight() }))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { VoiceMenu(choice: $choice) }
-            }
             .onChange(of: choice) {
                 settings.voice = choice
                 model.voiceChanged()

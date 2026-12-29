@@ -4,7 +4,7 @@
 nobody will. Game Night speaks with Google's Chirp 3 HD voices, through our server (`POST /v1/speech`), so the key stays there
 and another client can use them later.
 
-- **A woman's or a man's voice**, picked on the Game Night screen, where picking one lets you hear it; not in Settings. Kept
+- **A woman's or a man's voice**, picked at the bottom of the Game Night page (its bar has no room: iOS hid it in ⋯), where picking one lets you hear it; not in Settings. Kept
   per device. Aoede and Puck, in both languages; changing them is one line in `Server/src/speech.ts`.
 - **One daily limit per person for everything.** The voice counts in the same limit as the answers; the admin page shows its
   share. It is counted at list price ($30 per million characters, about $0.004 an answer) although the first million
