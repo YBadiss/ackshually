@@ -1,13 +1,14 @@
 import SwiftUI
 
 /// S18 · Game Night: the phone in the middle of the table. A line or two on top (what it heard), the big button, and,
-/// once there is an answer, Say It Again and Show Me. The answer itself is only heard. Dark in both appearances, in the
+/// once there is an answer, Say It Again and Show Me; whose voice it is, under them. The answer itself is only heard. Dark in both appearances, in the
 /// colour of the game's cover, so it doesn't light up the table. In landscape the button is beside the text.
 struct GameNightView: View {
     var content: GameNightContent
     var level: Float = 0
     /// The cover's colour (nil: the theme's).
     var tint: UIColor?
+    @Binding var voice: VoiceChoice
     var actions: GameNightActions
     @Environment(\.theme) private var theme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -49,7 +50,20 @@ struct GameNightView: View {
     }
 
     private var buttons: some View {
+        // Big text on a small screen: the voice's icon goes beside the buttons.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: theme.spacing.m) { answerButtons; voiceMenu }
+            HStack(spacing: theme.spacing.m) { answerButtons; voiceMenu.labelStyle(.iconOnly) }
+        }
+    }
+
+    private var answerButtons: some View {
         GameNightButtons(state: content.state, onSayAgain: actions.sayAgain, onShowMe: actions.showMe, onRetry: actions.retry)
+    }
+
+    /// Not while they talk or wait: it would cut in.
+    @ViewBuilder private var voiceMenu: some View {
+        if !content.isListening, content.state != .checking { VoiceMenu(choice: $voice) }
     }
 
     private var backdrop: some View {

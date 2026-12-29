@@ -34,10 +34,10 @@ interface Limit {
 
 /** `GET /v1/admin/usage` (Server/src/admin.ts). */
 export interface Spend {
-  total: Limit & { todayUSD: number }
+  total: Limit & { todayUSD: number; todayVoiceUSD: number }
   defaultCap: Limit
   maxCapUSD: number
-  subjects: { subject: string; label: string | null; lastSeen: string | null; revoked: boolean; today: { usd: number }; week: { usd: number }; capUSD: number | null; capOverride: boolean }[]
+  subjects: { subject: string; label: string | null; lastSeen: string | null; revoked: boolean; today: { usd: number; voiceUSD: number }; week: { usd: number; voiceUSD: number }; capUSD: number | null; capOverride: boolean }[]
 }
 
 /** `GET /v1/admin/users`. */
@@ -58,6 +58,8 @@ export interface PersonRow {
   questions: number | null
   today: number
   week: number
+  /** Game Night's voice over 7 days, part of `week`. */
+  weekVoice: number
   cap: number | null
   /** Its own limit, not everyone's. */
   own: boolean
@@ -81,6 +83,7 @@ export function peopleRows(insights: Insights, spend: Spend, { users }: Users): 
       questions: u ? (a?.questions ?? 0) : null,
       today: s?.today.usd ?? 0,
       week: s?.week.usd ?? 0,
+      weekVoice: s?.week.voiceUSD ?? 0,
       cap: s ? s.capUSD : spend.defaultCap.usd,
       own: s?.capOverride ?? false,
     }

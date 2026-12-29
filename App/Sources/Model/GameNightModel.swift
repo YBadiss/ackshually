@@ -83,7 +83,7 @@ final class GameNightModel {
         if mic == .ending || next != nil { return .checking }
         guard session.answer != nil else { return .ready }
         if case .failed(let f) = session.phase { return .failed(f.message) }
-        if !said.verdict { return .checking }
+        if !said.verdict || voice.isPending { return .checking }
         // Between the verdict and its reason the voice can pause for a moment.
         return voice.isSpeaking || (session.isBusy && !said.reason) ? .speaking : .answered
     }
@@ -224,6 +224,17 @@ final class GameNightModel {
         if let reason = a.spokenReason { say(reason) }
     }
 
+    /// The waiting words must come at once.
+    func prepare() { voice.prepare(waitingLines, language: language) }
+
+    /// Another voice was picked: hear it, on the answer if there is one.
+    func voiceChanged() {
+        prepare()
+        guard mic == .off, next == nil, !session.isBusy else { return }
+        voice.stop()
+        if session.answer?.verdict != nil { sayAgain() } else { say(waitingLines[1]) }
+    }
+
     private func say(_ text: String) { voice.speak(text, language: language) }
 
     private func verdictLine(_ a: LiveAnswer) -> String? {
@@ -237,11 +248,12 @@ final class GameNightModel {
     }
 
     /// Covers the seconds before an answer. Not the same words each time.
-    private var waitingLine: String {
-        let lines = [String(localized: "Let me check.", comment: "Game Night, spoken while the answer comes"),
-                     String(localized: "Hold on, I know this one.", comment: "Game Night, spoken while the answer comes"),
-                     String(localized: "Give me a second.", comment: "Game Night, spoken while the answer comes")]
-        return lines[asked % lines.count]
+    private var waitingLine: String { waitingLines[asked % waitingLines.count] }
+
+    private var waitingLines: [String] {
+        [String(localized: "Let me check.", comment: "Game Night, spoken while the answer comes"),
+         String(localized: "Hold on, I know this one.", comment: "Game Night, spoken while the answer comes"),
+         String(localized: "Give me a second.", comment: "Game Night, spoken while the answer comes")]
     }
 
     // MARK: Leaving

@@ -92,6 +92,9 @@ export interface Config {
   /** Searches a day, per person and in all: each one is paid for ($5 per 1,000). */
   searchesPerDay: number
   searchesPerDayTotal: number
+  /** Game Night's voice (speech.ts): Google Cloud Text-to-Speech's key. '' = off, the phone's own voice speaks. */
+  googleTTSApiKey: string
+  googleTTSBaseURL: string
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */
   ocrWorkers: number
 }
@@ -224,6 +227,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     braveBaseURL: (env.BRAVE_BASE_URL?.trim() || 'https://api.search.brave.com').replace(/\/+$/, ''),
     searchesPerDay: number('SEARCHES_PER_DAY', 30),
     searchesPerDayTotal: number('SEARCHES_PER_DAY_TOTAL', 100),
+    googleTTSApiKey: env.GOOGLE_TTS_API_KEY?.trim() ?? '',
+    googleTTSBaseURL: (env.GOOGLE_TTS_BASE_URL?.trim() || 'https://texttospeech.googleapis.com').replace(/\/+$/, ''),
     ocrWorkers: Math.floor(number('OCR_WORKERS', 1)),
   }
 }

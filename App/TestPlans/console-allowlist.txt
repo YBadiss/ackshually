@@ -60,3 +60,5 @@ AddInstanceForFactory: No factory registered for id .*F8BB1C28-BAE8-11D6-9C31-00
 AVAudioSessionImpl_Simulator\.mm:\d+\s+Unsupported property # Said by the simulator's own audio session
 AURemoteIO\.cpp:\d+\s+failed: -10851 \(enable 1, outf< 2 ch,\s+0 Hz # The simulator's audio output starting before it has a format
 Error in destroying pipe .*anonymousListener or serviceListener was invalidated # The speech service's connection closing
+AVAudioBuffer\.mm:\d+\s+mBuffers\[0\]\.mDataByteSize \(0\) should be non-zero # AVSpeechSynthesizer's empty last buffer: a bare program that lets one utterance finish logs it each time
+AudioQueue underflow #\d+: nothing pending, emitted silence # the same: AVSpeechSynthesizer at the end of an utterance, in a bare program too

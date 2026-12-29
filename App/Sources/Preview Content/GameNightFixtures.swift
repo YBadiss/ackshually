@@ -21,7 +21,7 @@ enum GameNightFixtures {
 
     static func screen(_ m: Moment, tint: UIColor? = nil) -> some View {
         NavigationStack {
-            GameNightView(content: content(m), level: 0.6, tint: tint, actions: .none)
+            GameNightView(content: content(m), level: 0.6, tint: tint, voice: .constant(.woman), actions: .none)
                 .navigationTitle(Text(verbatim: "Power plant rush"))
                 .navigationBarTitleDisplayMode(.inline)
         }

@@ -8,7 +8,8 @@ answer spoken, and the details only on demand (Show Me). iPhone and iPad only: t
   for by Game Night (`spoken: true` on `/v1/answer`). Answers to read keep exactly the same prompt, so their evals
   still hold. The cost: Game Night has its own prompt cache, so using both on the same book within an hour pays for reading
   the book twice.
-- **The system's voice:** free, on the device, in French too. A paid voice only if it sounds too robotic.
+- **The system's voice:** free, on the device, in French too. A paid voice only if it sounds too robotic. *Superseded by
+  [2026-12-29-game-night-google-voice](2026-12-29-game-night-google-voice.md): it did.*
 - **It listens in the app's language** (2026-12-29), the one it answers in, not the rulebook's: a table can play in French
   with English rules. The recognizers need a language before they start, so it isn't guessed from the question.
 - **It is an ordinary session:** same books, history and sync. It takes the viewer's place rather than being a screen of its own.

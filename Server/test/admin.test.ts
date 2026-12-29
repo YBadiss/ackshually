@@ -122,8 +122,8 @@ describe('admin: usage and daily caps', () => {
     assert.equal(u.maxCapUSD, 100)
     assert.deepEqual(u.subjects.map((s) => s.subject), [other.subject, a.subject, 'server:index'])
     const o = u.subjects[0]!
-    assert.deepEqual(o.today, { usd: 1.75, requests: 2 })
-    assert.deepEqual(o.week, { usd: 3.75, requests: 3 }) // 8 days ago is out
+    assert.deepEqual(o.today, { usd: 1.75, requests: 2, voiceUSD: 0 })
+    assert.deepEqual(o.week, { usd: 3.75, requests: 3, voiceUSD: 0 }) // 8 days ago is out
     assert.equal(o.platform, 'ios')
     assert.equal(o.capUSD, 5)
     assert.equal(o.capOverride, false)

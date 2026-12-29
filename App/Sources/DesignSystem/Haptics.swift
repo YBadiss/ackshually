@@ -28,7 +28,7 @@ enum Haptics {
     static func gameNight(from old: GameNightContent.State, to new: GameNightContent.State) -> SensoryFeedback? {
         switch new {
         case .listening: { if case .listening = old { nil } else { .impact(weight: .medium) } }()
-        case .checking: .success
+        case .checking: old == .speaking || old == .answered ? nil : .success
         case .failed: .error
         case .ready, .speaking, .answered: nil
         }

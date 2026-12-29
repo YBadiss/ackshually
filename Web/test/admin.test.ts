@@ -47,7 +47,7 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     assert.doesNotMatch((await owner.go('/admin')).html, /of \$3\.50/)
 
     await owner.go('/admin/limits', { total: '12', limit: '2' })
-    assert.match((await owner.go('/admin')).html, /of \$12\.00 today, everyone\. Each person: up to \$2\.00 a day/)
+    assert.match((await owner.go('/admin')).html, /of \$12\.00 today, everyone \(\$0\.00 of it for the voice\)\. Each person: up to \$2\.00 a day/)
     const refused = await owner.go('/admin/limits', { total: '1000', limit: '2' })
     assert.match((await owner.go(refused.to!.split('#')[0]!)).html, /Not saved/)
     assert.match((await owner.go('/admin')).html, /of \$12\.00 today/)

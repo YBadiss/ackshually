@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { Config } from './config.ts'
 import { HttpError } from './engine.ts'
+import { VOICE_MODEL } from './speech.ts'
 
 // Admin (decision 2026-12-05-admin-usage-and-caps): spend per subject, and the daily caps set from the app instead
 // of the env file. Only subjects listed in ADMIN_SUBJECTS reach these routes (server.ts); the env caps stay the
@@ -23,9 +24,9 @@ export interface SubjectUsage {
   firstSeen: string | null
   lastSeen: string | null
   revoked: boolean
-  today: { usd: number; requests: number }
-  /** The last 7 UTC days, today included. */
-  week: { usd: number; requests: number }
+  today: { usd: number; requests: number; voiceUSD: number }
+  /** The last 7 UTC days, today included. `voiceUSD`: Game Night's voice, part of `usd`. */
+  week: { usd: number; requests: number; voiceUSD: number }
   /** This subject's daily cap; null: no per-subject cap (the server's own work, `server:*`). */
   capUSD: number | null
   /** The cap is this subject's own (set here), not the default. */
@@ -43,7 +44,7 @@ export interface CapSetting {
 export interface AdminUsage {
   /** Today, UTC (`YYYY-MM-DD`). */
   day: string
-  total: CapSetting & { todayUSD: number }
+  total: CapSetting & { todayUSD: number; todayVoiceUSD: number }
   /** The cap of every device without its own. */
   defaultCap: CapSetting
   /** Developer tokens' cap (`DAILY_LIMIT_USD_PER_DEV`, env only). */
@@ -190,10 +191,12 @@ export class Caps {
         `SELECT client,
                 SUM(CASE WHEN day = date('now') THEN cost_usd ELSE 0 END) AS today_usd,
                 SUM(CASE WHEN day = date('now') THEN 1 ELSE 0 END) AS today_n,
-                SUM(cost_usd) AS week_usd, COUNT(*) AS week_n
+                SUM(cost_usd) AS week_usd, COUNT(*) AS week_n,
+                SUM(CASE WHEN model = ? AND day = date('now') THEN cost_usd ELSE 0 END) AS today_voice,
+                SUM(CASE WHEN model = ? THEN cost_usd ELSE 0 END) AS week_voice
          FROM requests WHERE day >= date('now', '-6 days') GROUP BY client`,
       )
-      .all() as { client: string; today_usd: number; today_n: number; week_usd: number; week_n: number }[]
+      .all(VOICE_MODEL, VOICE_MODEL) as { client: string; today_usd: number; today_n: number; week_usd: number; week_n: number; today_voice: number; week_voice: number }[]
     const seen = this.db.prepare(`SELECT client, MIN(ts) AS first, MAX(ts) AS last FROM requests GROUP BY client`).all() as {
       client: string
       first: string
@@ -222,8 +225,8 @@ export class Caps {
           firstSeen: null,
           lastSeen: null,
           revoked: false,
-          today: { usd: 0, requests: 0 },
-          week: { usd: 0, requests: 0 },
+          today: { usd: 0, requests: 0, voiceUSD: 0 },
+          week: { usd: 0, requests: 0, voiceUSD: 0 },
           capUSD: cap.usd,
           capOverride: cap.override,
         }
@@ -238,8 +241,8 @@ export class Caps {
     // Who's listed: anyone who spent in the last 7 days, every device that isn't revoked, and anyone with a setting.
     for (const r of spend) {
       const e = entry(r.client)
-      e.today = { usd: money(r.today_usd), requests: Number(r.today_n) }
-      e.week = { usd: money(r.week_usd), requests: Number(r.week_n) }
+      e.today = { usd: money(r.today_usd), requests: Number(r.today_n), voiceUSD: money(r.today_voice) }
+      e.week = { usd: money(r.week_usd), requests: Number(r.week_n), voiceUSD: money(r.week_voice) }
     }
     for (const d of devices) {
       if (d.revoked_at && !subjects.has(d.subject)) continue
@@ -261,11 +264,12 @@ export class Caps {
     }
 
     const todayUSD = money((this.db.prepare(`SELECT COALESCE(SUM(cost_usd), 0) AS s FROM requests WHERE day = date('now')`).get() as { s: number }).s)
+    const todayVoiceUSD = money(spend.reduce((n, r) => n + Number(r.today_voice), 0))
     const total = this.setting('total')
     const def = this.setting('default')
     return {
       day,
-      total: { usd: this.totalCap, override: total !== undefined, envUSD: this.config.dailyLimitTotal, todayUSD },
+      total: { usd: this.totalCap, override: total !== undefined, envUSD: this.config.dailyLimitTotal, todayUSD, todayVoiceUSD },
       defaultCap: { usd: this.defaultCap, override: def !== undefined, envUSD: this.config.dailyLimitPerClient },
       devCapUSD: this.config.dailyLimitPerDev,
       maxCapUSD: MAX_CAP_USD,
