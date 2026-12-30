@@ -37,7 +37,7 @@ export interface Turn {
   question: string
   answer: SavedAnswer
   rawText: string
-  /** The id of the photo added to the question on the phone. */
+  /** The id of the photo added to the question. */
   photo?: string | null
   books: string[]
   rating: boolean | null

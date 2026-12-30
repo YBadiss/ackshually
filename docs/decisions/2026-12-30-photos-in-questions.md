@@ -9,11 +9,12 @@ rulebook and in Game Night.
   into a viewfinder and did both in one hold: more code, and no way to retake a blurry photo.
 - **Kept with its question:** in past sessions, on the account's other devices, and for follow-ups. It is stored in the file
   store under the account (`photos/<user>/<sha256>`), a turn only has its id (`turns.photo`), and it goes with the account.
-- **Made small on the phone:** 1568 pixels at most, upright, without the location, date or phone the camera wrote in it.
+- **Made small before it is sent:** 1568 pixels at most, upright, without the location, date or phone the camera wrote in it.
 - **Sent inside the question** (`photo` on `/v1/answer`), so there is no upload to wait for or to clean up: the server keeps
   it only once there is an answer. Follow-ups name earlier photos by id.
 - **Big rulebooks:** the model that picks the pages sees the photo too. For follow-ups it gets the question as the answer
   restated it: "can I do this?" says nothing by itself.
 - **Text questions are unchanged:** what the model is told about the photo travels with the photo, not in the system prompt.
 
-**Later:** the web's question box.
+**The web does the same:** a camera in the question box, the photo made small in the browser, and beside the verdict on the
+answer.

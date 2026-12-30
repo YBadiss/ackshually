@@ -17,7 +17,7 @@ export function privacyPage(contact: string): string {
 <h2>What we keep</h2>
 <ul>
 <li><b>Your account:</b> your email address, your name if whoever invited you gave it, who invited you, and when you signed in. The person whose link you used sees your email address in their list of invitations.</li>
-<li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, the photos you add to them, answers and ratings. A photo loses its location and date before it leaves your phone.</li>
+<li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, the photos you add to them, answers and ratings. A photo loses its location and date before it is sent.</li>
 <li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
 </ul>
 <p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here. Reading the questions themselves isn't part of that.</p>
@@ -45,7 +45,7 @@ export function privacyPage(contact: string): string {
 <h2>Ce que nous conservons</h2>
 <ul>
 <li><b>Ton compte :</b> ton adresse e-mail, ton nom si la personne qui t'a invité l'a donné, qui t'a invité et quand tu t'es connecté. La personne dont tu as utilisé le lien voit ton adresse e-mail dans la liste de ses invitations.</li>
-<li><b>Ta ludothèque :</b> tes jeux, les livrets de règles que tu ajoutes (les fichiers PDF), tes parties, tes questions, les photos que tu y ajoutes, les réponses et tes évaluations. Une photo perd son lieu et sa date avant de quitter ton téléphone.</li>
+<li><b>Ta ludothèque :</b> tes jeux, les livrets de règles que tu ajoutes (les fichiers PDF), tes parties, tes questions, les photos que tu y ajoutes, les réponses et tes évaluations. Une photo perd son lieu et sa date avant d'être envoyée.</li>
 <li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas tes questions ni les réponses.</li>
 </ul>
 <p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite. Lire les questions elles-mêmes n'en fait pas partie.</p>

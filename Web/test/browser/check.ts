@@ -69,9 +69,9 @@ const signedIn = [...(await new Visitor(() => web.base).signIn(api, OWNER)).cook
 /** A game has one session at a time, and the checks run side by side: each gets a game of its own. */
 async function newSession(of: string): Promise<string> {
   const [game, session] = [randomUUID(), randomUUID()]
-  const books = [book(real[Object.keys(NAMES).indexOf(of)]!, NAMES[of]!)]
+  const books = of === 'rush' ? rushBooks : [book(real[Object.keys(NAMES).indexOf(of)]!, NAMES[of]!)]
   await save(api, token, {
-    games: [{ id: game, title: NAMES[of], added: ago(1), lastOpened: ago(30), books, deleted: false }],
+    games: [{ id: game, title: NAMES[of] ?? 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books, deleted: false }],
     sessions: [{ id: session, game, started: ago(0), books }],
   })
   return `/games/${game}/sessions/${session}`
@@ -151,8 +151,8 @@ const fill = async (c: Chrome, selector: string, text: string) => {
 /** As the browser's own file picker does. */
 const picked = mkdtempSync(path.join(tmpdir(), 'ackshually-picked-'))
 process.once('exit', () => rmSync(picked, { recursive: true, force: true }))
-const pickFiles = async (c: Chrome, files: string[]) => {
-  const { result } = (await c.send('Runtime.evaluate', { expression: `document.querySelector('[data-add] input[type=file]')` })) as { result: { objectId: string } }
+const pickFiles = async (c: Chrome, files: string[], into = '[data-add] input[type=file]') => {
+  const { result } = (await c.send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(into)})` })) as { result: { objectId: string } }
   await c.send('DOM.setFileInputFiles', { files, objectId: result.objectId })
 }
 const says = (c: Chrome, text: string) => c.until(`document.body.innerText.includes(${JSON.stringify(text)})`)
@@ -455,6 +455,58 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, '[data-thumbs] button:last-child')
       await c.until(`document.querySelector('[data-thumbs] button:last-child').ariaPressed === 'true'`)
       await shot(c, `question-${s.name}`)
+    },
+  },
+  photo: {
+    screens: ['small', 'iphone', 'landscape', 'desktop'],
+    async run(c, s) {
+      const r = await Reader.open(c, s, 'rush')
+      await shot(c, `photo-0-${s.name}`)
+      const field = '[data-ask-row] input[type=file]'
+      const text = path.join(picked, `${s.name}.jpg`)
+      writeFileSync(text, 'not a picture')
+      await pickFiles(c, [text], field)
+      await says(c, 'Couldn’t read this photo')
+      // Wide, and bigger than what is sent.
+      const table = process.env.TABLE_PHOTO ?? path.join(picked, `table-${s.name}.png`)
+      if (!process.env.TABLE_PHOTO) {
+        const png = await c.eval<string>(`(() => { const p = document.createElement('canvas'); p.width = 2400; p.height = 1600; const d = p.getContext('2d'); d.fillStyle = '#7a5230'; d.fillRect(0, 0, 2400, 1600); d.fillStyle = '#cfe0bd'; d.fillRect(300, 250, 1800, 1100); ['#e5534b', '#3b82f6', '#f2c744'].forEach((x, i) => { d.fillStyle = x; d.beginPath(); d.arc(700 + i * 500, 650 + i * 150, 130, 0, 7); d.fill() }); return p.toDataURL('image/png').split(',')[1] })()`)
+        writeFileSync(table, Buffer.from(png, 'base64'))
+      }
+      await pickFiles(c, [table], field)
+      await c.until(`document.querySelector('[data-added-photo] img')?.naturalWidth`)
+      assert.equal(await c.eval(`document.querySelector('[data-added-photo] img').naturalWidth`), 1568)
+      await click(c, '[data-added-photo] button')
+      await c.until(`!document.querySelector('[data-added-photo]')`)
+      await pickFiles(c, [table], field)
+      await c.until(`document.querySelector('[data-added-photo] img')?.naturalWidth`)
+      await c.eval(`document.querySelector('textarea').focus()`)
+      await c.type(PLANTS.question)
+      await sleep(300)
+      await shot(c, `photo-1-${s.name}`)
+      await r.press('[data-send]')
+      // Stopped before its answer: the question comes back with its photo.
+      await c.until(`document.querySelector('[data-dock] [data-stop]')`)
+      await r.press('[data-dock] [data-stop]')
+      await c.until(`document.querySelector('[data-added-photo] img') && document.querySelector('textarea').value`)
+      await r.press('[data-send]')
+      await c.until(`document.querySelector('[data-close]') && document.querySelector('[data-header] [data-photo] img')?.naturalWidth`)
+      await sleep(700)
+      assert.ok(!(await r.has('[data-added-photo]')))
+      await r.quoteCentred('with a photo')
+      await shot(c, `photo-2-${s.name}`)
+      // From the server now, after a reload.
+      await c.reload()
+      await c.until(`document.querySelector('[data-header] [data-photo] img')?.naturalWidth`)
+      await sleep(500)
+      await r.press('[data-header] [data-photo]')
+      await c.until(`document.querySelector('[data-photo-dialog]').open`)
+      await sleep(300)
+      await shot(c, `photo-3-${s.name}`)
+      const whole = await c.box('[data-photo-dialog] img')
+      assert.ok(whole.w <= s.width && whole.h <= s.height && whole.w > whole.h, 'the whole photo')
+      await click(c, '[data-photo-dialog] button')
+      assert.equal(await r.height(), 'medium')
     },
   },
   lost: {

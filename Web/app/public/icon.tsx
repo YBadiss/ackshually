@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 // The outline icons of the mockups (docs/design/web/kit.js).
 const paths = {
+  camera: 'M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zM12 10a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   send: 'M12 19V5M6 11l6-6 6 6',

@@ -37,6 +37,11 @@
 /* Needed: Stop turns into ✕ without the verdict wrapping again. */
 [data-header-row] > button { width: 68px; min-height: 40px; padding: 0; flex: none; border: 0; border-radius: 11px; background: var(--field-fill); font-size: 14px; font-weight: 600 }
 [data-header-row] > [data-close] { width: 40px; margin-left: 28px; display: grid; place-items: center; color: var(--secondary-label) }
+[data-header-row] > [data-photo] { width: 56px; height: 56px; margin-top: 2px; overflow: hidden }
+[data-photo] img { width: 100%; height: 100%; object-fit: cover }
+[data-photo-dialog] { width: auto; max-width: calc(100vw - 24px); padding: 0; background: none; overflow: hidden }
+[data-photo-dialog] img { max-width: 100%; max-height: calc(100dvh - 24px) }
+[data-photo-dialog] button { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 22px; background: #000a; color: #fff }
 [data-header-text] { flex: 1; min-width: 0 }
 /* Needed: each line has its room before its text arrives. */
 [data-question] { font-size: 14px; color: var(--secondary-label); min-height: 1lh }
@@ -98,6 +103,13 @@
 [data-ask-row] button { display: grid; place-items: center; min-width: 42px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 21px; background: var(--field-fill); font-weight: 600 }
 [data-ask-row] [data-send] { padding: 0; background: var(--tint); color: var(--on-tint) }
 [data-ask-row] [data-send]:disabled { background: var(--separator); color: var(--secondary-label) }
+[data-ask-row] [data-add-photo] { padding: 0; background: none; color: var(--secondary-label) }
+[data-ask-row] [data-add-photo] ~ textarea { padding-left: 2px }
+[data-ask-row]:has([data-added-photo]) { flex-wrap: wrap }
+[data-added-photo] { position: relative; flex: 0 0 100%; padding: 8px 8px 2px }
+[data-added-photo] img { width: 76px; height: 76px; object-fit: cover; border-radius: 14px }
+[data-ask-row] [data-added-photo] button { position: absolute; left: 48px; top: 0; min-width: 44px; min-height: 44px; padding: 0; background: none; color: #fff }
+[data-added-photo] .icon { width: 24px; height: 24px; padding: 5px; border-radius: 12px; background: #000a; stroke-width: 2.6 }
 [data-waiting] { flex: 1; min-width: 0; padding: 2px 14px }
 [data-waiting] small { display: block; color: var(--secondary-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 [data-message] { margin-bottom: 8px; padding: 10px 14px; border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px #0003; color: var(--destructive) }

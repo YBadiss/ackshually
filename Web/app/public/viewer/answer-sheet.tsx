@@ -2,6 +2,7 @@ import { on, ref, type Handle } from 'remix/component'
 
 import { Icon } from '../icon.tsx'
 import type { Words } from '../words.ts'
+import { photoSource } from './photo.ts'
 import { type Answer, type Step, cards, isBusy, proofLine } from './answer-state.ts'
 import type { Height } from './sheet-heights.ts'
 
@@ -13,6 +14,7 @@ export type AnswerActions = {
   rate(rating: boolean): void
   stop(): void
   close(): void
+  photo(): void
   shelf(node: HTMLElement, signal: AbortSignal): void
 }
 
@@ -74,6 +76,11 @@ export function AnswerSheet(handle: Handle<Props>) {
             ]}
           />
           <div data-header-row>
+            {answer.photo && (
+              <button type="button" data-photo aria-label={t('Your photo')} mix={on('click', actions.photo)}>
+                <img src={photoSource(answer.photo)} alt="" />
+              </button>
+            )}
             <div data-header-text>
               <p data-question>{line}</p>
               <h2 data-verdict data-empty={verdict ? undefined : ''}>

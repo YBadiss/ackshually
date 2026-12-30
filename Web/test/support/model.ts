@@ -58,7 +58,7 @@ function sorted(prompt: string) {
 export interface Model {
   base: string
   /** What the server sent, latest last. */
-  readonly asked: { question: string; messages: number }[]
+  readonly asked: { question: string; messages: number; photos: number }[]
   /** Times it was asked to sort new books. */
   sorts: number
   /** 1: as slow as a real answer; 0: at once. */
@@ -83,7 +83,8 @@ export async function startModel(pace = 0): Promise<Model> {
     }
     const last = messages.at(-1)!.content
     const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
-    model.asked.push({ question, messages: messages.length })
+    const photos = messages.flatMap((m) => (typeof m.content === 'string' ? [] : m.content)).filter((c) => c.type === 'image').length
+    model.asked.push({ question, messages: messages.length, photos })
     const text = JSON.stringify(answerOf(pick(question)))
     const send = (e: { type: string } & Record<string, unknown>) => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
     res.writeHead(200, { 'content-type': 'text/event-stream' })
