@@ -4,7 +4,7 @@
 answer spoken, and the details only on demand (Show Me). iPhone and iPad only: the web has no microphone.
 
 - **Hold, not silence detection:** a table is too noisy to tell when a question ends.
-- **Verdict, then one sentence of why.** The why is its own field, `spoken_reason`, streamed before the steps and only asked
+- **Verdict, then one sentence of why.** (Superseded by [2026-12-30-game-night-spoken-answer](2026-12-30-game-night-spoken-answer.md).) The why is its own field, `spoken_reason`, streamed before the steps and only asked
   for by Game Night (`spoken: true` on `/v1/answer`). Answers to read keep exactly the same prompt, so their evals
   still hold. The cost: Game Night has its own prompt cache, so using both on the same book within an hour pays for reading
   the book twice.

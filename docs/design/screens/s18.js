@@ -1,6 +1,6 @@
 // Mockup for spec screen S18 (docs/spec/screens/s18.html). Helpers: base.js.
 SCREENS.s18 = {t:'18 · Game Night', ms:'M4 · decision 2026-12-28-game-night-mode',
- li:['The phone in the middle of the table: <b>hold</b> the button, ask, let go','The answer is <b>spoken</b>: the verdict, then one sentence of why','While it thinks or talks, the button is the meeple: <b>tap</b> to hush it','<b>Say It Again</b>, or <b>Show Me</b> for the rulebook and the quotes'],
+ li:['The phone in the middle of the table: <b>hold</b> the button, ask, let go','The answer is <b>spoken</b>: in words written to be heard, not read','While it thinks or talks, the button is the meeple: <b>tap</b> to hush it','<b>Say It Again</b>, or <b>Show Me</b> for the rulebook and the quotes'],
  h:`<div style="position:absolute;inset:0;background:linear-gradient(#2c4a43,#0a100f)"></div>
   <div class="notch"></div><div class="status" style="color:#fff"><span>9:41</span><span>●●● ▮</span></div>
   <div class="nav" style="background:none;color:#fff"><span>‹</span><b>Power Grid</b><span>📖 ⋯</span></div>

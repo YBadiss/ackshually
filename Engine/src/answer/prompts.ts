@@ -57,12 +57,16 @@ export function languageName(code: string): string {
   }
 }
 
-/** Game Night: the verdict is spoken, then `spoken_reason`. Last, so the prompt of an answer to read is unchanged. */
+/** Game Night: `spoken_answer` is all the table hears, so it is written to be heard. Last, so the prompt of an answer to read is unchanged. */
 export const spokenRule =
-  '\n- The answer is read aloud to the table, and nobody looks at the screen. Right after confidence, before steps, ' +
-  'give spoken_reason: one sentence of at most 25 words, heard right after the verdict, with the rule that decides ' +
-  'it. If the verdict depends on a fact the player did not give, use it to say which fact and what changes. Everyday ' +
-  "spoken words in the verdict's language: no page numbers, symbols, brackets or abbreviations, and don't repeat the verdict."
+  '\n- The answer is said out loud to the table; nobody looks at the screen. Right after confidence, before steps, give ' +
+  'spoken_answer: everything they will hear. It is the friend who knows the rules, talking: start with the ruling, in ' +
+  "the words of the question, then why. One to three short sentences, 40 words at most, the way people really talk: " +
+  'contractions, plain words, a natural rhythm, not a rulebook and not the verdict and steps strung together. Warm and a bit ' +
+  'playful when it comes naturally, never a forced joke, and never at the expense of being clear. It rules exactly like the ' +
+  "verdict. If confidence is \"inferred\", say in passing that the rules don't spell it out; if \"not_covered\", say the rules " +
+  "don't settle it, then what makes most sense. If it depends on a fact the player did not give, say which and what " +
+  'changes. No page numbers, symbols, brackets, lists or abbreviations.'
 
 /** The system prompt for an answer in `language` (ISO 639-1), or the plain one; `spoken`: for Game Night. */
 export const answerSystem = (language: string | null | undefined, spoken = false): string =>
@@ -109,15 +113,15 @@ export const answerSchema = {
   additionalProperties: false,
 }
 
-/** `answerSchema` with `spoken_reason` right after the confidence, so it streams before the steps. */
+/** `answerSchema` with `spoken_answer` right after the confidence, so it streams before the steps. */
 export const spokenAnswerSchema = {
   ...answerSchema,
   properties: (({ restated_question, verdict, confidence, ...rest }) => ({
     restated_question,
     verdict,
     confidence,
-    spoken_reason: { type: 'string' },
+    spoken_answer: { type: 'string' },
     ...rest,
   }))(answerSchema.properties),
-  required: [...answerSchema.required.slice(0, 3), 'spoken_reason', ...answerSchema.required.slice(3)],
+  required: [...answerSchema.required.slice(0, 3), 'spoken_answer', ...answerSchema.required.slice(3)],
 }

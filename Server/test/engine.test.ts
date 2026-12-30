@@ -163,10 +163,10 @@ describe('engine routes', () => {
       return { system: b.system, keys: b.output_config.format.schema.required }
     }
     const [read, heard] = [await sent({}), await sent({ spoken: true })]
-    assert.doesNotMatch(read.system, /spoken_reason/)
-    assert.ok(heard.system.startsWith(read.system) && heard.system.includes('spoken_reason'))
-    assert.deepEqual(heard.keys.filter((k) => !read.keys.includes(k)), ['spoken_reason'])
-    assert.equal(heard.keys.indexOf('spoken_reason'), 3)
+    assert.doesNotMatch(read.system, /spoken_answer/)
+    assert.ok(heard.system.startsWith(read.system) && heard.system.includes('spoken_answer'))
+    assert.deepEqual(heard.keys.filter((k) => !read.keys.includes(k)), ['spoken_answer'])
+    assert.equal(heard.keys.indexOf('spoken_answer'), 3)
   })
 
   it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {

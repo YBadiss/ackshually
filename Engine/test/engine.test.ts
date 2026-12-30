@@ -128,10 +128,10 @@ test("the answer's language is one line after the rules; quotes stay in the book
 
 test('Game Night: the sentence to say out loud streams before the steps, and is kept with the answer', () => {
   const a = new JSONAnswerAssembler()
-  const json = { restated_question: 'r', verdict: 'No.', confidence: 'stated', spoken_reason: 'Three is the limit.', steps: [], branches: [], assumptions: [], needs_web: false }
-  assert.deepEqual(a.feed(JSON.stringify(json)).map((e) => e.type), ['restated_question', 'verdict', 'confidence', 'spoken_reason'])
+  const json = { restated_question: 'r', verdict: 'No.', confidence: 'stated', spoken_answer: 'Three is the limit.', steps: [], branches: [], assumptions: [], needs_web: false }
+  assert.deepEqual(a.feed(JSON.stringify(json)).map((e) => e.type), ['restated_question', 'verdict', 'confidence', 'spoken_answer'])
   const done = a.finish()
-  assert.equal('answer' in done && done.answer.spoken_reason, 'Three is the limit.')
+  assert.equal('answer' in done && done.answer.spoken_answer, 'Three is the limit.')
 })
 
 test('BM25 excerpts: a follow-up repeats the previous request as its prefix (prompt cache), adding only new pages', async () => {
