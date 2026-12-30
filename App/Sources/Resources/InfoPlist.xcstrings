@@ -21,13 +21,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Scan Pages uses the camera to photograph rulebook pages into a PDF."
+            "value": "The camera scans rulebook pages into a PDF, and takes the photos you add to a question."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scanner des pages utilise l’appareil photo pour photographier les pages des règles et en faire un PDF."
+            "value": "L’appareil photo scanne les pages des règles pour en faire un PDF, et prend les photos que tu ajoutes à une question."
           }
         }
       }

@@ -168,7 +168,7 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
   const { p, library, s } = f
   const g = library.game(s.game)!
   const now = clock.now.toISOString()
-  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText }))
+  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photo: x.photo ?? undefined }))
   const r = await p.fetch('/v1/answer', {
     json: {
       books: s.books.map((b) => ({ id: b.id, title: b.title, role: b.role })),

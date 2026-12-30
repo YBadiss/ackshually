@@ -51,6 +51,9 @@ protocol LibraryStorage: Sendable {
     func save(_ sessions: SessionLog)
     /// A game is deleted: its sessions go (Undo saves them again).
     func deleteSessions(gameID: String)
+    /// A question's photo that is on this device.
+    func photo(_ id: String) -> Data?
+    func keep(_ photo: QuestionPhoto)
     /// The first page `pixelWidth` pixels wide (scale 1), rendered off the main thread.
     func cover(for url: URL, pixelWidth: Int) async -> UIImage?
     /// The server's small picture of a book whose PDF isn't on this device, once kept.
@@ -76,6 +79,8 @@ struct FileLibraryStorage: LibraryStorage {
     func loadSessions() -> [SessionLog] { Library.loadSessions() }
     func save(_ sessions: SessionLog) { Library.save(sessions) }
     func deleteSessions(gameID: String) { Library.deleteSessions(gameID: gameID) }
+    func photo(_ id: String) -> Data? { Library.photo(id) }
+    func keep(_ photo: QuestionPhoto) { Library.keep(photo) }
 
     func hasFile(_ fileName: String) -> Bool { FileManager.default.fileExists(atPath: Library.url(for: fileName).path) }
     func store(_ data: Data, as fileName: String) -> Bool { Library.store(data, as: fileName) }

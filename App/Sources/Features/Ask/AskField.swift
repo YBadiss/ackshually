@@ -1,19 +1,16 @@
 import SwiftUI
+import AckshuallyCore
 
 /// S3 ask field: type and send (always available), hold the mic = live transcript (release
-/// sends, slide left cancels), tap the mic = dictation into the field.
+/// sends, slide left cancels), tap the mic = dictation into the field. The camera in front adds a photo (#192).
 /// - `.floating`: the bottom field over the PDF, Liquid Glass (like the iOS 26 bottom search field).
 /// - `.inline`: the follow-up field on the answer sheet (filled, no glass on the sheet).
 struct AskField: View {
-    enum Style {
-        case floating, inline
-
-        /// Both fields ask the rules referee, so both start with the same ask symbol; a magnifying glass reads as
-        /// "search the PDF", which this isn't (#35).
-        var symbol: String { "text.bubble" }
-    }
+    enum Style { case floating, inline }
 
     @Binding var text: String
+    /// Waits in the box for the question.
+    @Binding var photo: QuestionPhoto?
     var voice: AskController
     var placeholder: LocalizedStringKey = "What are we arguing about?"
     var style: Style = .floating
@@ -21,6 +18,7 @@ struct AskField: View {
     @Environment(\.theme) private var theme
     @FocusState private var focused: Bool
     @State private var width: CGFloat = 0
+    @ScaledMetric private var photoSide = 72.0
 
     private var holding: Bool { voice.mode == .holding }
     private var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -28,16 +26,19 @@ struct AskField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.s) {
             if holding { HoldToTalkPanel(transcript: voice.transcript) }
+            if let photo {
+                QuestionPhotoView(photo: photo) { self.photo = nil }
+                    .frame(width: photoSide)
+                    .padding([.leading, .top], theme.spacing.m)
+            }
             // The mic keeps one identity across modes so a hold gesture isn't interrupted.
-            HStack(alignment: .center, spacing: theme.spacing.m) {
+            HStack(alignment: .center, spacing: theme.spacing.xs) {
                 if holding {
                     SlideToCancelHint(cancelArmed: voice.cancelArmed)
                     Spacer()
                     Waveform(level: voice.level)
                 } else {
-                    Image(systemName: style.symbol)
-                        .foregroundStyle(theme.colors.secondaryLabel)
-                        .accessibilityHidden(true)
+                    camera
                     field
                     if voice.mode == .dictating { Waveform(level: voice.level) }
                 }
@@ -48,9 +49,10 @@ struct AskField: View {
             }
         }
         .font(theme.font.field)
-        .padding(.leading, theme.spacing.l).padding(.trailing, theme.spacing.xs)
+        .padding(.horizontal, theme.spacing.xs)
         .padding(.vertical, theme.spacing.xxs)
-        .modifier(AskFieldBackground(style: style, expanded: holding))
+        .modifier(AskFieldBackground(style: style, expanded: holding || photo != nil))
+        .animation(.snappy, value: photo)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onChange(of: text) { _, t in
             // Vertical text fields insert Return as a newline instead of submitting. Send the
@@ -66,6 +68,15 @@ struct AskField: View {
         .sensoryFeedback(.impact(weight: .light), trigger: holding) { _, now in now }
         .sensoryFeedback(.selection, trigger: voice.cancelArmed) { _, _ in holding }
         .sensoryFeedback(trigger: voice.holdEnded) { _, end in Haptics.holdEnded(end) }
+    }
+
+    private var camera: some View {
+        AddPhotoButton { photo = $0 } label: {
+            Image(systemName: "camera")
+                .foregroundStyle(theme.colors.secondaryLabel)
+                .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+                .contentShape(.rect)
+        }
     }
 
     private var field: some View {
@@ -125,10 +136,11 @@ struct AskField: View {
 
 private struct AskFieldPreview: View {
     @State var text: String
+    @State var photo: QuestionPhoto?
     var style: AskField.Style = .floating
     @State private var voice = AskController()
     var body: some View {
-        AskField(text: $text, voice: voice, style: style) { _ in }
+        AskField(text: $text, photo: $photo, voice: voice, style: style) { _ in }
     }
 }
 
@@ -140,6 +152,15 @@ private struct AskFieldPreview: View {
     .padding()
     .frame(maxHeight: .infinity, alignment: .bottom)
     .background(Fixtures.pageBackdrop)
+    .themed()
+}
+
+#Preview("With a photo") {
+    VStack(spacing: 16) {
+        AskFieldPreview(text: "Can red build here?", photo: Fixtures.photo)
+        AskFieldPreview(text: "", photo: Fixtures.photo, style: .inline)
+    }
+    .padding()
     .themed()
 }
 

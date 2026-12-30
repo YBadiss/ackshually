@@ -55,6 +55,7 @@ export interface AccountDeps<Session> {
   endSessions: (subject: string) => void
   /** The account is erased: give up its books. */
   forgetBooks: (subject: string) => void
+  forgetPhotos: (userID: string) => Promise<void>
 }
 
 const wrongCode = (): HttpError => new HttpError(401, 'authentication_error', 'Wrong or expired code', { code: 'wrong_code' })
@@ -193,6 +194,7 @@ export class AccountRoutes<Session extends object> {
       await this.d.accounts.delete(userID)
       this.d.endSessions(subject)
       this.d.forgetBooks(subject)
+      await this.d.forgetPhotos(userID)
       this.d.log({ event: 'account_deleted', client: subject })
       return {}
     }

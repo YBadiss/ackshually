@@ -7,6 +7,8 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var asked: Date
     public var question: String
+    /// Its photo's id (`QuestionPhoto`).
+    public var photo: String?
     public var answer: Answer
     public var rawAssistantText: String
     /// The rulebook files of the document it was asked about, in order. Its evidence pages are pages of that document,
@@ -17,11 +19,12 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var model: String?
     public var usage: TokenUsage?
 
-    public init(id: UUID = UUID(), asked: Date = .now, question: String, answer: Answer, rawAssistantText: String,
+    public init(id: UUID = UUID(), asked: Date = .now, question: String, photo: String? = nil, answer: Answer, rawAssistantText: String,
                 books: [String], rating: Bool? = nil, model: String? = nil, usage: TokenUsage? = nil) {
         self.id = id
         self.asked = asked
         self.question = question
+        self.photo = photo
         self.answer = answer
         self.rawAssistantText = rawAssistantText
         self.books = books
@@ -31,7 +34,7 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// What the provider replays for a follow-up.
-    public var conversationTurn: Turn { Turn(question: question, answer: answer, rawAssistantText: rawAssistantText) }
+    public var conversationTurn: Turn { Turn(question: question, photo: photo, answer: answer, rawAssistantText: rawAssistantText) }
 }
 
 /// One game night (S12): when it started and ended, the books in play, and every answer with its rating. Turns keep

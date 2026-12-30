@@ -15,6 +15,7 @@ struct HeaderContent: Equatable {
     var state: State
     /// Restated question when known, else what the user asked.
     var question: String
+    var photo: QuestionPhoto?
     var verdict: String?
     var confidence: Confidence?
     /// Cited pages ("p.3", or "Riverfolk p.4" with several books).

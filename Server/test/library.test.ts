@@ -17,6 +17,7 @@ const turn = (s: { id: string }, o: object = {}) => ({
   question: 'Can I?',
   answer: { restated_question: 'Q', verdict: 'Yes', confidence: 'stated', branches: [], assumptions: [], steps: [], needs_web: false },
   rawText: '{"verdict":"Yes"}',
+  photo: 'c'.repeat(64),
   books: [A, B],
   ...o,
 })

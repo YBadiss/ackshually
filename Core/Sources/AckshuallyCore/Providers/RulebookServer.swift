@@ -111,6 +111,13 @@ public struct RulebookServer: Sendable {
         return data
     }
 
+    /// The photo of an earlier question of the account's (`Server/src/photos.ts`).
+    public func photo(id: String) async throws -> Data {
+        let (data, resp) = try await data("v1/photos/\(id)", method: "GET")
+        try Self.check(data, resp)
+        return data
+    }
+
     private func data(_ path: String, method: String) async throws -> (Data, URLResponse) {
         try await authorized(request(path, method: method)) { try await session.data(for: $0) }
     }

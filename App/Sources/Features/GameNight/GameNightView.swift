@@ -12,6 +12,7 @@ struct GameNightView: View {
     var actions: GameNightActions
     @Environment(\.theme) private var theme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var isLandscape: Bool { verticalSizeClass == .compact }
 
@@ -19,8 +20,14 @@ struct GameNightView: View {
         let layout = isLandscape ? AnyLayout(HStackLayout(spacing: theme.spacing.xxl)) : AnyLayout(VStackLayout(spacing: theme.spacing.xl))
         layout {
             VStack(spacing: theme.spacing.xl) {
-                GameNightLines(content: content)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLandscape ? .center : .bottom)
+                VStack(spacing: theme.spacing.m) {
+                    if let photo = content.photo, showsPhoto {
+                        QuestionPhotoView(photo: photo, onRemove: content.photoWaits ? { actions.setPhoto(nil) } : nil)
+                            .containerRelativeFrame(.vertical) { length, _ in length * photoShare }
+                    }
+                    GameNightLines(content: content)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLandscape ? .center : .bottom)
                 if isLandscape { buttons }
             }
             VStack(spacing: theme.spacing.xl) {
@@ -49,11 +56,17 @@ struct GameNightView: View {
         .accessibilityIdentifier("gameNight")
     }
 
+    /// With very big text, the buttons under an answer need its room.
+    private var showsPhoto: Bool { content.photoWaits || !typeSize.isAccessibilitySize }
+
+    /// Of the screen's height. Smaller with very big text, for the buttons' sake.
+    private var photoShare: Double { isLandscape ? 0.3 : (typeSize.isAccessibilitySize ? 0.11 : 0.16) }
+
     private var buttons: some View {
-        // Big text on a small screen: the voice's icon goes beside the buttons.
+        // Big text on a small screen: the icons go beside the buttons.
         ViewThatFits(in: .vertical) {
-            VStack(spacing: theme.spacing.m) { answerButtons; voiceMenu }
-            HStack(spacing: theme.spacing.m) { answerButtons; voiceMenu.labelStyle(.iconOnly) }
+            VStack(spacing: theme.spacing.m) { answerButtons; HStack(spacing: theme.spacing.l) { extras } }
+            HStack(spacing: theme.spacing.m) { answerButtons; VStack(spacing: theme.spacing.s) { extras }.labelStyle(.iconOnly) }
         }
     }
 
@@ -62,8 +75,15 @@ struct GameNightView: View {
     }
 
     /// Not while they talk or wait: it would cut in.
-    @ViewBuilder private var voiceMenu: some View {
-        if !content.isListening, content.state != .checking { VoiceMenu(choice: $voice) }
+    @ViewBuilder private var extras: some View {
+        if !content.isListening, content.state != .checking {
+            AddPhotoButton(opensCamera: true, onAdd: actions.setPhoto) {
+                Label("Add a Photo", systemImage: "camera").padding(theme.spacing.s).contentShape(.rect)
+            }
+            .tint(theme.colors.onCover)
+            .lineLimit(1)
+            VoiceMenu(choice: $voice).lineLimit(1)
+        }
     }
 
     private var backdrop: some View {
@@ -79,6 +99,8 @@ struct GameNightView: View {
 #Preview("Speaking") { GameNightFixtures.screen(.speaking) }
 #Preview("Answered") { GameNightFixtures.screen(.answered) }
 #Preview("Nothing heard") { GameNightFixtures.screen(.missed) }
+#Preview("Photo waiting") { GameNightFixtures.screen(.photo) }
+#Preview("Photo answered, landscape", traits: .landscapeLeft) { GameNightFixtures.screen(.photoAnswered) }
 #Preview("Failed") { GameNightFixtures.screen(.failed) }
 #Preview("Answered, landscape", traits: .landscapeLeft) { GameNightFixtures.screen(.answered) }
 #Preview("Answered, AX5") { GameNightFixtures.screen(.answered).dynamicTypeSize(.accessibility5) }

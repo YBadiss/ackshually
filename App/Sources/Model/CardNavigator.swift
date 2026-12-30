@@ -134,7 +134,7 @@ final class CardNavigator {
         let state: HeaderContent.State
         if case .failed(let f) = session.phase { state = .failed(f) } else { state = a.verdict == nil ? .arriving : .answered }
         let branch = activeBranch.flatMap { a.branches[safe: $0] }
-        return HeaderContent(state: state, question: a.restated ?? a.question,
+        return HeaderContent(state: state, question: a.restated ?? a.question, photo: a.photo,
                              verdict: branch?.verdict ?? a.verdict, confidence: a.confidence,
                              pages: (branch.map { LiveAnswer.pages(of: $0.steps) } ?? a.pages).map(reference).uniqued(),
                              condition: branch?.condition, isBusy: session.isBusy, stopped: a.stopped)

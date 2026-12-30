@@ -81,6 +81,7 @@ public struct AnswerRequest: Sendable {
     public var pdf: Data
     public var documentTitle: String
     public var question: String
+    public var photo: QuestionPhoto?
     /// The most recent turns sent with a question; older ones cost tokens and rarely matter, and the server
     /// keeps at most this many (`Server/src/engine.ts` `MAX_HISTORY_TURNS`).
     public static let maxHistoryTurns = 10

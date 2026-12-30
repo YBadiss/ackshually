@@ -480,6 +480,16 @@
         }
       }
     },
+    "Add a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une photo"
+          }
+        }
+      }
+    },
     "Add a Rulebook": {
       "localizations": {
         "fr": {
@@ -731,6 +741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un PDF"
+          }
+        }
+      }
+    },
+    "Choose a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une photo"
           }
         }
       }
@@ -1394,6 +1414,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bonne réponse"
+          }
+        }
+      }
+    },
+    "Got it. Now hold and ask.": {
+      "comment": "Game Night: a photo was added; now hold the button and ask about it",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est noté. Maintiens et demande."
           }
         }
       }
@@ -2478,6 +2509,16 @@
         }
       }
     },
+    "Remove Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la photo"
+          }
+        }
+      }
+    },
     "Remove Rulebook": {
       "comment": "Undo menu action name (“Undo Remove Rulebook”)",
       "localizations": {
@@ -3165,6 +3206,16 @@
         }
       }
     },
+    "Take a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une photo"
+          }
+        }
+      }
+    },
     "Tap to hush me": {
       "comment": "Game Night, under the button while the app talks",
       "localizations": {
@@ -3749,6 +3800,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes jeux restent dans ton compte. Reconnecte-toi pour les retrouver."
+          }
+        }
+      }
+    },
+    "Your photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta photo"
           }
         }
       }

@@ -1,3 +1,4 @@
+import type { Photo } from '../answer/contract.ts'
 import type { TokenUsage } from '../answer/stream.ts'
 import type { BookRole, RulebookContents } from '../books/contents.ts'
 import { PageIndex, words } from '../retrieval/pageIndex.ts'
@@ -234,12 +235,15 @@ export interface RouteResult {
   ms: number
 }
 
+export const imageBlock = (p: Photo): object => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: Buffer.from(p.jpeg).toString('base64') } })
+
 export async function routePages(
   c: ClaudeJSONConfig,
   gi: GameIndex,
   question: string,
   history: string[],
   max: number,
+  photo?: Photo | null,
   model = routerModel,
   signal?: AbortSignal,
 ): Promise<RouteResult> {
@@ -255,7 +259,7 @@ export async function routePages(
         { type: 'text', text: gi.routerText(), cache_control: { type: 'ephemeral', ttl: '1h' } },
       ],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: routeSchema } },
-      messages: [{ role: 'user', content: q }],
+      messages: [{ role: 'user', content: photo ? [{ type: 'text', text: 'The photo sent with the question:' }, imageBlock(photo), { type: 'text', text: q }] : q }],
     },
     signal,
   )

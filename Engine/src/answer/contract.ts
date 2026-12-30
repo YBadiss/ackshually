@@ -41,8 +41,16 @@ export interface Answer {
   needs_web: boolean
 }
 
+/** A photo sent with a question. */
+export interface Photo {
+  /** sha256 of its bytes. */
+  id: string
+  jpeg: Uint8Array
+}
+
 export interface Turn {
   question: string
+  photo?: Photo | null
   answer: Answer | null
   rawAssistantText: string
 }

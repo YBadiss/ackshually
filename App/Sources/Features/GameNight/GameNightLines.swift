@@ -26,6 +26,8 @@ struct GameNightLines: View {
             Text(message)
         } else if content.isListening, content.question.isEmpty {
             Text("Listening…")
+        } else if content.photoWaits {
+            Text("Got it. Now hold and ask.", comment: "Game Night: a photo was added; now hold the button and ask about it")
         } else if content.question.isEmpty {
             Text("What's the debate?", comment: "Game Night, before the first question")
         } else {

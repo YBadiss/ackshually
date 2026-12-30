@@ -134,6 +134,7 @@ const KINDS: Kind[] = [
       { column: 'session_id', name: 'session', check: uuid, required: true, fixed: true },
       { column: 'asked', name: 'asked', check: date, required: true, fixed: true },
       { column: 'question', name: 'question', check: text(4000), required: true },
+      { column: 'photo', name: 'photo', check: orNull(bookID) },
       { column: 'answer', name: 'answer', check: object, required: true, json: true },
       { column: 'raw_text', name: 'rawText', check: text(200_000), required: true },
       { column: 'books', name: 'books', check: list(bookID, 50), required: true, json: true },

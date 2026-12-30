@@ -21,6 +21,8 @@ struct AppDependencies: Sendable {
     var preparation: any BookPreparation
     /// A game's rulebooks, found on the web by the server (Add a Game, S14).
     var finder: any RulebookFinding
+    /// The photos of earlier questions.
+    var photos: any QuestionPhotos
     /// Game Night's voice, from the server.
     var speech: any SpokenLines
     /// Inviting people from Settings.
@@ -33,12 +35,14 @@ struct AppDependencies: Sendable {
         CredentialStore.resetIsolatedIfRequested()
         let accounts = Accounts(client: AuthClient(baseURL: ServerConfig.baseURL), storage: KeychainAccountStorage())
         let credentials = LiveCredentials(accounts: accounts)
-        return AppDependencies(credentials: credentials, accounts: accounts, requiresAccount: ServerConfig.requiresAccount, settings: settings, library: FileLibraryStorage(),
+        let library = FileLibraryStorage()
+        return AppDependencies(credentials: credentials, accounts: accounts, requiresAccount: ServerConfig.requiresAccount, settings: settings, library: library,
                                remote: LiveLibraryRemote(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                providers: LiveAnswerProviders(credentials: credentials, settings: settings),
                                suggestions: LiveRulebookSuggestions(credentials: credentials),
                                preparation: LiveBookPreparation(credentials: credentials),
                                finder: LiveRulebookFinder(credentials: credentials),
+                               photos: LiveQuestionPhotos(storage: library, credentials: credentials),
                                speech: LiveSpokenLines(credentials: credentials),
                                inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
                                privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))

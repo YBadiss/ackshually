@@ -1,3 +1,5 @@
+import AckshuallyCore
+
 /// What the Game Night screen (S18) shows. Plain values: `GameNightModel` makes it, previews and tests write it.
 struct GameNightContent: Equatable {
     enum State: Equatable {
@@ -15,6 +17,9 @@ struct GameNightContent: Equatable {
     var state = State.ready
     /// The question as heard, or being heard.
     var question = ""
+    /// The question's, or the one waiting for its question (`photoWaits`).
+    var photo: QuestionPhoto?
+    var photoWaits = false
     /// The last press heard nothing, or the microphone can't be used: why.
     var note: String?
 

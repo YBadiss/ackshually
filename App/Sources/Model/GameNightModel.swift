@@ -62,7 +62,10 @@ final class GameNightModel {
     // MARK: Screen
 
     var content: GameNightContent {
-        GameNightContent(state: state, question: mic != .off ? ear.transcript : (next ?? session.answer?.question ?? ""),
+        let waiting = session.draftPhoto
+        let isNew = mic != .off || next != nil
+        return GameNightContent(state: state, question: mic != .off ? ear.transcript : (next ?? session.answer?.question ?? ""),
+                         photo: waiting ?? (isNew ? nil : session.answer?.photo), photoWaits: waiting != nil && !isNew,
                          note: ear.error ?? (nothingHeard
                             ? String(localized: "Didn't catch that. Hold the button while you talk.", comment: "Game Night: nothing was heard") : nil))
     }
@@ -182,6 +185,7 @@ final class GameNightModel {
 
     func retry() {
         guard let q = session.answer?.question else { return }
+        session.reusePhoto()
         ask(q)
     }
 
@@ -190,6 +194,12 @@ final class GameNightModel {
         said = Said()
         session.spoken = true
         session.ask(question)
+    }
+
+    /// Goes with the next question; nil: taken away.
+    func setPhoto(_ photo: QuestionPhoto?) {
+        nothingHeard = false
+        session.draftPhoto = photo
     }
 
     // MARK: Saying the answer

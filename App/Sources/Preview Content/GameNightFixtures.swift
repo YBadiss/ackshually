@@ -3,7 +3,7 @@ import SwiftUI
 /// Game Night (S18) in each of its states.
 @MainActor
 enum GameNightFixtures {
-    enum Moment: CaseIterable { case ready, listening, checking, speaking, answered, missed, failed }
+    enum Moment: CaseIterable { case ready, listening, checking, speaking, answered, missed, failed, photo, photoAnswered }
     static let all = Moment.allCases
     static let question = "What happens to my energy at the end of my turn if I have a Battery?"
 
@@ -15,6 +15,8 @@ enum GameNightFixtures {
         case .speaking: GameNightContent(state: .speaking, question: question)
         case .answered: GameNightContent(state: .answered, question: question)
         case .missed: GameNightContent(note: "Didn't catch that. Hold the button while you talk.")
+        case .photo: GameNightContent(photo: Fixtures.photo, photoWaits: true)
+        case .photoAnswered: GameNightContent(state: .answered, question: question, photo: Fixtures.photo)
         case .failed: GameNightContent(state: .failed("No internet connection."), question: question)
         }
     }

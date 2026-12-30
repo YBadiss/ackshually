@@ -44,7 +44,23 @@ enum Fixtures {
             .ignoresSafeArea()
     }
 
+    /// A made-up table: a board and a few pieces.
+    static let photo: QuestionPhoto = {
+        let jpeg = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300)).jpegData(withCompressionQuality: 0.8) { c in
+            func fill(_ color: UIColor, _ path: UIBezierPath) { color.setFill(); path.fill() }
+            fill(UIColor(red: 0.42, green: 0.29, blue: 0.2, alpha: 1), UIBezierPath(rect: c.format.bounds))
+            fill(UIColor(red: 0.8, green: 0.88, blue: 0.72, alpha: 1), UIBezierPath(roundedRect: CGRect(x: 50, y: 35, width: 300, height: 230), cornerRadius: 10))
+            for (i, color) in [UIColor.systemRed, .systemBlue, .systemYellow].enumerated() {
+                fill(color, UIBezierPath(ovalIn: CGRect(x: 90 + i * 85, y: 90 + i * 30, width: 50, height: 50)))
+            }
+        }
+        return QuestionPhoto(jpeg: jpeg)
+    }()
+
     // MARK: Header states
+
+    static let headerPhoto = HeaderContent(state: .answered, question: "Can red build here?", photo: photo, verdict: "No, blue already has a plant there.",
+                                           confidence: .stated, pages: [.page(3)])
 
     static let headerArriving = HeaderContent(state: .arriving, question: answer.restatedQuestion, isBusy: true)
     static let headerStreaming = HeaderContent(state: .answered, question: answer.restatedQuestion, verdict: answer.verdict,
