@@ -19,16 +19,13 @@ final class GameNightModel {
 
     /// What was said of the answer on screen.
     private struct Said: Equatable {
-        var verdict = false
-        var reason = false
+        var answer = false
         var failure = false
     }
 
     /// What the answer has so far: the screen says what's new each time it changes.
     struct Progress: Equatable {
-        var verdict: String?
-        var confidence: Confidence?
-        var reason: String?
+        var spoken: String?
         var phase: AnswerPhase
     }
 
@@ -59,7 +56,7 @@ final class GameNightModel {
         self.tail = tail
         self.now = now
         // An answer from before isn't said by itself: only again, on demand.
-        if session.answer != nil { said = Said(verdict: true, reason: true, failure: true) }
+        if session.answer != nil { said = Said(answer: true, failure: true) }
     }
 
     // MARK: Screen
@@ -73,7 +70,7 @@ final class GameNightModel {
     /// The voice heard, theirs or its own.
     var level: Float { voice.isSpeaking ? voice.level : ear.level }
     var progress: Progress {
-        Progress(verdict: session.answer?.verdict, confidence: session.answer?.confidence, reason: session.answer?.spokenReason, phase: session.phase)
+        Progress(spoken: session.answer?.spokenAnswer, phase: session.phase)
     }
 
     private var isListening: Bool { if case .on = mic { true } else { false } }
@@ -83,9 +80,8 @@ final class GameNightModel {
         if mic == .ending || next != nil { return .checking }
         guard session.answer != nil else { return .ready }
         if case .failed(let f) = session.phase { return .failed(f.message) }
-        if !said.verdict || voice.isPending { return .checking }
-        // Between the verdict and its reason the voice can pause for a moment.
-        return voice.isSpeaking || (session.isBusy && !said.reason) ? .speaking : .answered
+        if !said.answer || voice.isPending { return .checking }
+        return voice.isSpeaking ? .speaking : .answered
     }
 
     // MARK: The button
@@ -130,13 +126,13 @@ final class GameNightModel {
         if next != nil {
             next = nil
             interrupted = true
-        } else if session.isBusy, !said.verdict {
+        } else if session.isBusy, !said.answer {
             session.stop()
             session.draft = ""
             interrupted = true
         }
         // What it hadn't said yet stays unsaid.
-        if session.answer != nil { said = Said(verdict: true, reason: true, failure: true) }
+        if session.answer != nil { said = Said(answer: true, failure: true) }
     }
 
     // MARK: Listening
@@ -198,7 +194,7 @@ final class GameNightModel {
 
     // MARK: Saying the answer
 
-    /// Says what arrived since the last call: the verdict (once its confidence is known), then why.
+    /// Says the answer once it is here, or why there is none.
     func sayNews() {
         if let next, !session.isBusy { return start(next) }
         guard next == nil, let a = session.answer else { return }
@@ -206,22 +202,16 @@ final class GameNightModel {
             said.failure = true
             return say(f.message)
         }
-        if !said.verdict, let line = verdictLine(a) {
-            said.verdict = true
+        if !said.answer, let line = spoken(a) {
+            said.answer = true
             say(line)
         }
-        if said.verdict, !said.reason, let reason = a.spokenReason {
-            said.reason = true
-            say(reason)
-        }
-        if session.phase == .done { said.reason = true }
     }
 
     func sayAgain() {
-        guard let a = session.answer, let line = verdictLine(a) else { return }
+        guard let a = session.answer, let line = spoken(a) else { return }
         voice.stop()
         say(line)
-        if let reason = a.spokenReason { say(reason) }
     }
 
     /// The waiting words must come at once.
@@ -237,14 +227,9 @@ final class GameNightModel {
 
     private func say(_ text: String) { voice.speak(text, language: language) }
 
-    private func verdictLine(_ a: LiveAnswer) -> String? {
-        guard let verdict = a.verdict else { return nil }
-        switch a.confidence {
-        case .stated: return verdict
-        case .inferred: return String(localized: "It's not spelled out, but I'd say: \(verdict)", comment: "Game Night, spoken: the verdict was worked out from the rules, then the verdict")
-        case .notCovered: return String(localized: "The rulebook doesn't say. \(verdict)", comment: "Game Night, spoken: the rules don't settle it, then the likeliest verdict")
-        case nil: return nil
-        }
+    /// The words written to be heard; an answer asked in the rulebook has none: its verdict.
+    private func spoken(_ a: LiveAnswer) -> String? {
+        a.spokenAnswer ?? (session.phase == .done ? a.verdict : nil)
     }
 
     /// Covers the seconds before an answer. Not the same words each time.

@@ -24,7 +24,7 @@ struct LiveAnswer: Identifiable {
     var verdict: String?
     var confidence: Confidence?
     /// The why, to say after the verdict (Game Night).
-    var spokenReason: String?
+    var spokenAnswer: String?
     var branches: [Branch] = []
     var assumptions: [String] = []
     var steps: [Step] = []
@@ -48,7 +48,7 @@ struct LiveAnswer: Identifiable {
         restated = a.restatedQuestion
         verdict = a.verdict
         confidence = a.confidence
-        spokenReason = a.spokenReason
+        spokenAnswer = a.spokenAnswer
         branches = a.branches
         assumptions = a.assumptions
         steps = a.steps

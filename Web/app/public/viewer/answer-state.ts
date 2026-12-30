@@ -45,7 +45,7 @@ export function apply(a: Answer, e: StreamEvent): Answer {
       return { ...a, verdict: e.text }
     case 'confidence':
       return { ...a, confidence: e.confidence }
-    case 'spoken_reason':
+    case 'spoken_answer':
       return a // Game Night's, on the iPhone.
     case 'evidence':
       return a // Its highlight follows at once, with the place on the page.

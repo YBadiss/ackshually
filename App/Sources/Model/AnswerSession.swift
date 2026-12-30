@@ -217,8 +217,8 @@ final class AnswerSession {
             a.verdict = s
         case .confidence(let c):
             a.confidence = c
-        case .spokenReason(let s):
-            a.spokenReason = s
+        case .spokenAnswer(let s):
+            a.spokenAnswer = s
         case .branch(let b):
             a.branches.append(b)
         case .evidence(_, _, let e):
@@ -254,7 +254,7 @@ final class AnswerSession {
     private static func merged(_ old: LiveAnswer, with new: LiveAnswer) -> LiveAnswer {
         var a = old
         a.restated = new.restated; a.verdict = new.verdict; a.confidence = new.confidence
-        a.spokenReason = new.spokenReason
+        a.spokenAnswer = new.spokenAnswer
         a.branches = new.branches; a.assumptions = new.assumptions; a.steps = new.steps
         a.complete = true
         return a

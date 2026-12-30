@@ -31,6 +31,7 @@ final class GameNightModelTests: XCTestCase {
         func stop() { isSpeaking = false }
     }
 
+    private let aloud = "Keep two, toss the third."
     private var providers: ScriptedProviders!
     private var viewer: ViewerModel!
     private var ear: Ear!
@@ -73,13 +74,20 @@ final class GameNightModelTests: XCTestCase {
         }
     }
 
-    private func finish() async {
-        provider.send(contentsOf: ScriptedProvider.events(for: battery))
+    /// What the sheet shows first, which changes nothing here.
+    private func verdictArrives() async {
+        for e: AnswerEvent in [.firstToken, .verdict(battery.verdict), .confidence(.stated)] { provider.send(e) }
+        await until("verdict") { viewer.session.answer?.confidence == .stated }
+        night.sayNews()
+    }
+
+    private func finish(_ answer: Answer = battery) async {
+        provider.send(contentsOf: ScriptedProvider.events(for: answer))
         await until("done") { viewer.session.phase == .done }
         night.sayNews()
     }
 
-    func testHoldAsksAndTheVerdictThenTheReasonAreSaid() async {
+    func testHoldAsksAndTheAnswerWrittenToBeHeardIsSaid() async {
         XCTAssertEqual(night.content.state, .ready)
         night.press()
         await until { ear.isRecording }
@@ -93,26 +101,31 @@ final class GameNightModelTests: XCTestCase {
         XCTAssertTrue(provider.requests[0].spoken)
         XCTAssertEqual(voice.said.count, 1, "something to cover the wait")
 
-        await arrives(.firstToken, .verdict(battery.verdict))
-        XCTAssertEqual(voice.said.count, 1, "not before knowing whether the rules say it")
-        await arrives(.confidence(.stated))
-        XCTAssertEqual(voice.said.dropFirst(), [battery.verdict])
+        await verdictArrives()
+        XCTAssertEqual(voice.said.count, 1, "the verdict is written to be read")
+        voice.isSpeaking = false
+        XCTAssertEqual(night.content.state, .checking)
+        await arrives(.spokenAnswer(aloud))
+        XCTAssertEqual(voice.said.dropFirst(), [aloud])
         XCTAssertEqual(night.content.state, .speaking)
         XCTAssertEqual(night.level, voice.level, "the rings follow its voice")
-        await arrives(.spokenReason("Because."))
-        XCTAssertEqual(voice.said.dropFirst(), [battery.verdict, "Because."])
         await finish()
-        XCTAssertEqual(voice.said.count, 3, "each thing is said once")
+        XCTAssertEqual(voice.said.count, 2, "said once")
         voice.isSpeaking = false
         XCTAssertEqual(night.content.state, .answered)
         XCTAssertEqual(night.level, ear.level)
         XCTAssertEqual(viewer.session.turns.count, 1, "an ordinary answer of the session")
     }
 
-    func testAnAnswerTheRulesDontSettleSaysSo() async {
+    /// An answer asked in the rulebook, or one that came without it.
+    func testWithoutWordsToSayTheVerdictIsSaidAtTheEnd() async {
         await askOutLoud()
-        await arrives(.firstToken, .verdict("Probably not."), .confidence(.notCovered))
-        XCTAssertEqual(voice.said.last, "The rulebook doesn't say. Probably not.")
+        await verdictArrives()
+        XCTAssertEqual(voice.said.count, 1)
+        var silent = battery
+        silent.spokenAnswer = nil
+        await finish(silent)
+        XCTAssertEqual(voice.said.dropFirst(), [battery.verdict])
     }
 
     func testTheQuestionStaysOnScreenWhenLettingGo() async {
@@ -134,7 +147,7 @@ final class GameNightModelTests: XCTestCase {
 
     func testTapOnlyHushesTheVoiceAndTheAnswerIsKept() async {
         await askOutLoud()
-        await arrives(.firstToken, .verdict(battery.verdict), .confidence(.stated))
+        await arrives(.firstToken, .spokenAnswer(aloud))
         tap()
         XCTAssertFalse(voice.isSpeaking)
         XCTAssertFalse(night.content.isListening, "a tap on the voice doesn't start the microphone")
@@ -143,7 +156,7 @@ final class GameNightModelTests: XCTestCase {
         XCTAssertEqual(voice.said.count, n, "hushed: the rest stays unsaid")
         XCTAssertEqual(viewer.session.turns.count, 1)
         night.sayAgain()
-        XCTAssertEqual(voice.said.suffix(2), [battery.verdict, battery.spokenReason])
+        XCTAssertEqual(voice.said.last, battery.spokenAnswer)
     }
 
     func testTapWhileCheckingCancelsTheQuestion() async {
@@ -157,7 +170,7 @@ final class GameNightModelTests: XCTestCase {
     /// The next question waits for the answer being written, so it can follow up on it.
     func testAskingOverTheAnswerFollowsUpOnIt() async {
         await askOutLoud()
-        await arrives(.firstToken, .verdict(battery.verdict), .confidence(.stated))
+        await arrives(.firstToken, .spokenAnswer(aloud))
         ear.hears = "and with two?"
         await hold()
         await until("heard") { night.content.question == "and with two?" }

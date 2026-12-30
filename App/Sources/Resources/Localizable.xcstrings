@@ -1601,17 +1601,6 @@
         }
       }
     },
-    "It's not spelled out, but I'd say: %@": {
-      "comment": "Game Night, spoken: the verdict was worked out from the rules, then the verdict",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce n’est pas écrit noir sur blanc, mais je dirais : %@"
-          }
-        }
-      }
-    },
     "It's this game's only rulebook: the game and its sessions go too.": {
       "localizations": {
         "fr": {
@@ -3257,17 +3246,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "The rulebook doesn't say. %@": {
-      "comment": "Game Night, spoken: the rules don't settle it, then the likeliest verdict",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le livret ne le dit pas. %@"
           }
         }
       }

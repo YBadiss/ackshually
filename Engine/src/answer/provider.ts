@@ -83,7 +83,7 @@ export interface AnswerRequest {
   /** The language the answer is written in (#102): ISO 639-1, the app's language. Quotes stay in the book's. null:
    *  no instruction (evals, older apps). */
   answerLanguage?: string | null
-  /** Asked out loud (Game Night): the answer has a `spoken_reason`. Its prompt cache is its own. */
+  /** Asked out loud (Game Night): the answer has a `spoken_answer`. Its prompt cache is its own. */
   spoken?: boolean
 }
 

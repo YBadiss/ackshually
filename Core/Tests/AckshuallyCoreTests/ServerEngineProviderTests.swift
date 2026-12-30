@@ -202,7 +202,7 @@ final class ServerEngineProviderTests: XCTestCase {
         let spokenBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: spoken)) as? [String: Any])
         XCTAssertEqual(spokenBody["spoken"] as? Bool, true)
         var parser = NDJSONEventParser()
-        guard case .spokenReason("Because.")? = try parser.consume(#"{"type":"spoken_reason","text":"Because."}"#).first else {
+        guard case .spokenAnswer("Because.")? = try parser.consume(#"{"type":"spoken_answer","text":"Because."}"#).first else {
             return XCTFail("the spoken reason streams")
         }
     }

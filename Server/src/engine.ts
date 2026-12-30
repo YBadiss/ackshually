@@ -64,7 +64,7 @@ import { SEARCH_USD } from './find/search.ts'
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, history? (last 10 kept), model?,
-//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_reason" too)} → NDJSON, one engine event per line ("highlight" after each
+//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
 //                                 table talk) for the app's voice input; [] until they are built (no model call)
