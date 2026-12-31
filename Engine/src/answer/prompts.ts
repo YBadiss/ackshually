@@ -68,9 +68,53 @@ export const spokenRule =
   "don't settle it, then what makes most sense. If it depends on a fact the player did not give, say which and what " +
   'changes. No page numbers, symbols, brackets, lists or abbreviations.'
 
-/** The system prompt for an answer in `language` (ISO 639-1), or the plain one; `spoken`: for Game Night. */
-export const answerSystem = (language: string | null | undefined, spoken = false): string =>
-  (language ? jsonSystem + languageRule(languageName(language)) : jsonSystem) + (spoken ? spokenRule : '')
+/** What is said out loud for the other kinds. */
+const spokenKindsRule =
+  ' For setting up, say how many steps there are, the first thing to do, and that the rest is on the screen; for points, the total in digits and what brought the ' +
+  'most; for "needs_more", ask for what is missing.'
+
+/** Questions that don't ask for a ruling (decision 2026-12-31-setup-points-needs-more): same JSON, other contents. The model
+ *  lists `scores` before it says the total, and the total shown is their sum (`scores.ts`). */
+export const kindsRule =
+  '\n- Not every question asks for a ruling. These use the same JSON, with other contents, and where they differ from the ' +
+  'rules above, they win:\n' +
+  '- SETTING UP the game ("how do we set up for 3?"): the verdict says how many steps, for whom ("Ready in 8 steps, for 3 ' +
+  'players."). The steps are everything to do, in the order to do it, from the open box to the first turn: as many as ' +
+  'it takes, nothing skipped, one action or one small group of pieces per step, with the exact numbers for this number of ' +
+  'players. Look through the whole book for what changes with the number of players, first-game advice, how to choose the ' +
+  'first player, and what each player starts with. The title names the thing ("Factory displays"), the text says what to ' +
+  'do with it. No step explains how to play, and the last one says who starts. If the number of players was not given, ' +
+  'assume the most common one, say so in assumptions, and say what changes for the others. branches is empty.\n' +
+  '- COUNTING one player\'s POINTS, from a photo or a description ("how many points do I have?"): first find in the rulebook ' +
+  'everything that scores in this game, then go through it one by one. scores has one entry per thing that scores, zeros ' +
+  'included, and points already on the score track if they count: its name and its points. The verdict is their total and starts with it, in digits ("75 points."). Then one ' +
+  'step per entry of scores, in the same order: the title names it, the text says what you see, piece by piece, then the ' +
+  'sum ("5 blue tokens in a row: 11"), and the evidence is the rule that gives the points. Look closely: count twice, use ' +
+  'what the photo shows elsewhere (cards, cubes, patterns) to settle what is hidden, and leave out what the rules do not ' +
+  'count. Never invent a piece. assumptions lists only what could change the total, one per thing you could not see for ' +
+  'sure, and each one ends with the total if it is otherwise ("The tree at the back is 3 high; if it is 2: 71 points."). ' +
+  'branches is empty. When the player corrects one thing in a follow-up, change that and keep the rest of the count.\n' +
+  '- For setting up and counting points, confidence is "stated": the rules behind them are written, and what you assumed is in assumptions.\n' +
+  '- NOT ENOUGH TO ANSWER: set confidence to "needs_more" when any answer would be made up: points with no photo and ' +
+  'no description of what is on the table, a photo that does not show what is asked, "can I do that?" with nothing saying what ' +
+  '"that" is, words that are no question, or a question about something that is not in this game. The verdict is then one ' +
+  'or two short sentences, 25 words at most, to the player: what is missing and how to give it ("Show me your board: add a ' +
+  'photo, or tell me what\'s on it."), or what does not fit ("No rooks or hotels in Azul. Wrong game, or did I mishear?"). ' +
+  'Friendly, a bit playful. steps, branches and assumptions are empty. This is the exception: whenever a sensible guess is ' +
+  'possible, answer and say in assumptions what you took for granted. A clear question about this game that its rules do not ' +
+  'settle is "not_covered", not "needs_more".\n' +
+  '- scores is empty in every answer that does not count one player\'s points, also when the question is about what ' +
+  'something is worth.\n' +
+  '- needs_web is false for setting up, for counting points and for "needs_more".\n' +
+  '- scores comes right after restated_question, before verdict; the other keys keep their order.'
+
+/** The system prompt for an answer in `language` (ISO 639-1), or the plain one; `spoken`: for Game Night; `kinds`: setting
+ *  up, points and "I need more" too. */
+export const answerSystem = (language: string | null | undefined, spoken = false, kinds = false): string =>
+  jsonSystem +
+  (kinds ? kindsRule : '') +
+  (language ? languageRule(languageName(language)) : '') +
+  (spoken ? spokenRule + (kinds ? spokenKindsRule : '') : '')
 
 const box = {
   type: 'object',
@@ -113,17 +157,26 @@ export const answerSchema = {
   additionalProperties: false,
 }
 
-/** `answerSchema` with `spoken_answer` right after the confidence, so it streams before the steps. */
-export const spokenAnswerSchema = {
-  ...answerSchema,
-  properties: (({ restated_question, verdict, confidence, ...rest }) => ({
+const score = {
+  type: 'object',
+  properties: { name: { type: 'string' }, points: { type: 'integer' } },
+  required: ['name', 'points'],
+  additionalProperties: false,
+}
+
+/** `answerSchema`, with `spoken_answer` right after the confidence (so it streams before the steps) when `spoken`, and, for
+ *  `kinds`, `scores` before the verdict and "needs_more". */
+export function schemaFor({ spoken = false, kinds = false } = {}): typeof answerSchema {
+  const { restated_question, verdict, confidence, ...rest } = answerSchema.properties
+  const properties = {
     restated_question,
+    ...(kinds ? { scores: { type: 'array', items: score } } : {}),
     verdict,
-    confidence,
-    spoken_answer: { type: 'string' },
+    confidence: kinds ? { ...confidence, enum: [...confidence.enum, 'needs_more'] } : confidence,
+    ...(spoken ? { spoken_answer: { type: 'string' } } : {}),
     ...rest,
-  }))(answerSchema.properties),
-  required: [...answerSchema.required.slice(0, 3), 'spoken_answer', ...answerSchema.required.slice(3)],
+  }
+  return { ...answerSchema, properties, required: Object.keys(properties) }
 }
 
 /** Before a question's photos. With them and not in the system prompt: questions without one keep the same prompt. */

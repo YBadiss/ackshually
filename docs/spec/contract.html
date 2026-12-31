@@ -12,7 +12,7 @@
 <pre>{
   "restated_question": "You have 3 energy and a Battery at end of turn.",
   "verdict": "Keep 2 energy, discard 1.",
-  "confidence": "stated | inferred | not_covered",
+  "confidence": "stated | inferred | not_covered | needs_more",
   "steps": [
     {
       "title": "General rule",
@@ -31,6 +31,7 @@
   "needs_web": false
 }</pre>
 <p><b>Lengths:</b> the verdict is one sentence of at most ~12 words (no reasons or pages; those are the steps); each step is one or two short sentences; the last step applies the rules to the player's situation and never restates the verdict, and no step is titled "Result". The app also caps the verdict at 3 lines and card text at 5 lines (More).</p>
+<p><b>Other kinds of questions</b> (<a href="../decisions/2026-12-31-setup-points-needs-more.md">decision</a>), same JSON. <b>Setting up:</b> the verdict says how many steps, for whom; the steps are everything to do, in order. <b>Counting points:</b> the model first gives <code>scores</code> (<code>[{name, points}]</code>, after <code>restated_question</code>); the server adds them up, corrects the total in the verdict if needed, and puts each number on its step (<code>points</code>). <b><code>needs_more</code>:</b> no answer; the verdict says what is missing, and there are no steps. Only for clients that send <code>kinds</code>.</p>
 <p><code>page</code> is a page of the document that was sent. For a game with several rulebooks (S13) that is the session's books one after another; the app maps it back to a book and its own page number. The JSON stays the same.</p>
 <p><code>box</code> is <code>{x, y, w, h}</code> normalized 0–1, used for figures. <code>title</code> (2–4 words) is the card caption. A branch carries its own <code>steps</code> (usually one) so the cards can switch to it (S9). Both are required by the structured-output schema and optional when decoding, so older answers still load (no title → "Step N"; a branch without steps → one card).</p>
 <h4>Placing a highlight, in order</h4>

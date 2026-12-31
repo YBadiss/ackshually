@@ -179,6 +179,8 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
       photos,
       history,
       language: clock.language,
+      // The page shows `needs_more` and steps' points.
+      kinds: true,
       save: { id, asked: now, session: { id: s.id }, game: { id: g.id, lastOpened: now } },
     },
     signal: c.request.signal,

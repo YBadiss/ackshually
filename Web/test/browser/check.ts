@@ -475,7 +475,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       }
       await pickFiles(c, [table], field)
       await c.until(`document.querySelector('[data-added-photos] img')?.naturalWidth`)
-      assert.equal(await c.eval(`document.querySelector('[data-added-photos] img').naturalWidth`), 1568)
+      assert.equal(await c.eval(`document.querySelector('[data-added-photos] img').naturalWidth`), 2324)
       await click(c, '[data-added-photos] button')
       await c.until(`!document.querySelector('[data-added-photos]')`)
       await pickFiles(c, [table], field)

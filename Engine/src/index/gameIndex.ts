@@ -226,7 +226,8 @@ const routeSystem = (max: number): string =>
   'rule on it, most relevant first: the page with the general rule AND the pages with exceptions or ' +
   'faction-specific rules that change it (prefer the rules reference over a learning guide or walkthrough, but ' +
   `include the add-on's own page when the question is about an add-on). Return at most ${max} pages; fewer when ` +
-  'fewer suffice.'
+  'fewer suffice. For setting up the game: every page that says what to set up, for any number of players or faction ' +
+  'named. For counting points: every page that says what scores.'
 
 export interface RouteResult {
   pages: number[]

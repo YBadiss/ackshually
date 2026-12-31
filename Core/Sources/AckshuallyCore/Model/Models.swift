@@ -22,6 +22,8 @@ public enum Confidence: String, Codable, Sendable {
     case stated
     case inferred
     case notCovered = "not_covered"
+    /// No answer yet: the verdict says what is missing.
+    case needsMore = "needs_more"
 }
 
 public struct Answer: Codable, Sendable, Equatable {
@@ -63,7 +65,7 @@ public struct Answer: Codable, Sendable, Equatable {
         branches = try c.decodeIfPresent([Branch].self, forKey: .branches) ?? []
         assumptions = try c.decodeIfPresent([String].self, forKey: .assumptions) ?? []
         steps = try c.decodeIfPresent([Step].self, forKey: .steps) ?? []
-        needsWeb = try c.decodeIfPresent(Bool.self, forKey: .needsWeb) ?? (confidence != .stated)
+        needsWeb = try c.decodeIfPresent(Bool.self, forKey: .needsWeb) ?? (confidence == .inferred || confidence == .notCovered)
     }
 }
 
@@ -94,11 +96,14 @@ public struct Step: Codable, Sendable, Equatable {
     /// answers and the citations mode have none.
     public var title: String?
     public var text: String
+    /// What it scores, when the question was to count points.
+    public var points: Int?
     public var evidence: [Evidence]
 
-    public init(title: String? = nil, text: String, evidence: [Evidence]) {
+    public init(title: String? = nil, text: String, points: Int? = nil, evidence: [Evidence]) {
         self.title = title
         self.text = text
+        self.points = points
         self.evidence = evidence
     }
 
@@ -107,6 +112,7 @@ public struct Step: Codable, Sendable, Equatable {
         let t = try c.decodeIfPresent(String.self, forKey: .title)?.trimmingCharacters(in: .whitespacesAndNewlines)
         title = (t?.isEmpty ?? true) ? nil : t
         text = try c.decode(String.self, forKey: .text)
+        points = try c.decodeIfPresent(Int.self, forKey: .points)
         evidence = try c.decodeIfPresent([Evidence].self, forKey: .evidence) ?? []
     }
 

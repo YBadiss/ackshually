@@ -23,19 +23,22 @@ public struct QuestionPhoto: Equatable, Sendable, Identifiable {
 
     /// How many a question can have.
     public static let most = 4
-    /// The most the model sees of a picture.
-    static let longestSide = 1568
+    /// The most the model sees of a picture, in pixels.
+    static let longestSide = 2576.0
+    static let mostPixels = 3_600_000.0
     /// Under the server's limit (`Server/src/photos.ts`).
-    static let maxBytes = 950_000
+    static let maxBytes = 1_350_000
 
     /// A picture from the camera, the photo library or a file, made small and upright, without what the camera wrote in it (the
     /// place, the date, the phone). nil: not a picture. Slow: call it off the main thread.
     public init?(reducing picture: Data) {
         guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
+              let size = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = size[kCGImagePropertyPixelWidth] as? Double, let height = size[kCGImagePropertyPixelHeight] as? Double,
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: Self.longestSide,
+                  kCGImageSourceThumbnailMaxPixelSize: Self.side(width: width, height: height),
               ] as CFDictionary) else { return nil }
         for quality in [0.75, 0.5, 0.25] {
             let out = NSMutableData()
@@ -48,6 +51,14 @@ public struct QuestionPhoto: Equatable, Sendable, Identifiable {
             }
         }
         return nil
+    }
+}
+
+extension QuestionPhoto {
+    /// The longest side of a picture of this size once small enough.
+    static func side(width: Double, height: Double) -> Int {
+        let scale = min(1, longestSide / max(width, height), (mostPixels / (width * height)).squareRoot())
+        return Int(max(width, height) * scale)
     }
 }
 

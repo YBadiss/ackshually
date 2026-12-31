@@ -16,8 +16,9 @@ import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
 import { type GameIndex, imageBlock, routePages } from '../index/gameIndex.ts'
 import { type Answer, type Branch, type Evidence, mapEvidence, type Photo, type Step, type Turn } from './contract.ts'
 import { ChatCompletionsAnswerParser, type OpenAICompatConfig, toChatCompletions } from './openai.ts'
-import { answerSchema, answerSystem, photoNote, spokenAnswerSchema } from './prompts.ts'
+import { answerSystem, photoNote, schemaFor } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
+import { ZoomingCall, type Zoomer, zoomTool } from './zoom.ts'
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
 // page *text* (to rank pages and to check excerpt page numbers) but no geometry: highlights are a separate step
@@ -47,6 +48,8 @@ export interface ClaudeConfig {
    *  trips one of `on` before its first step is shown: not_covered, inferred, or a quote in step 1 that isn't on
    *  the page it names. Its retries (wider pages, whole PDF) go to this model too. */
   escalation?: Escalation | null
+  /** Cuts a piece out of a photo: with it, questions of the wider kinds can look at their photos up close. */
+  zoom?: Zoomer | null
 }
 
 export type EscalationTrigger = 'not_covered' | 'inferred' | 'quote'
@@ -87,6 +90,8 @@ export interface AnswerRequest {
   answerLanguage?: string | null
   /** Asked out loud (Game Night): the answer has a `spoken_answer`. Its prompt cache is its own. */
   spoken?: boolean
+  /** The client knows the other kinds of answer (setting up, points, `needs_more`). Its prompt cache is its own. */
+  kinds?: boolean
 }
 
 /** Largest PDF sent whole (32 MB request limit, base64 adds a third). */
@@ -304,18 +309,20 @@ export class ClaudeProvider {
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
     const outputConfig: Record<string, unknown> = { effort: this.config.effort }
-    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: r.spoken ? spokenAnswerSchema : answerSchema }
+    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: schemaFor(r) }
     const body: Record<string, unknown> = {
       model: this.config.model,
       max_tokens: this.config.maxTokens,
       stream: true,
       // The answer language (#102) is the app's: the same for a whole conversation, so it can sit in the prefix.
-      system: answerSystem(r.answerLanguage, r.spoken),
+      system: answerSystem(r.answerLanguage, r.spoken, r.kinds),
       output_config: outputConfig,
       cache_control: cc,
       messages,
     }
     if (this.useFallbacks) body.fallbacks = 'default'
+    // Only in a conversation with photos: a tool changes the start of the request, and so its prompt cache.
+    if (this.config.zoom && r.kinds && turns.some(([, photos]) => photos?.length)) body.tools = [zoomTool]
     return JSON.stringify(body)
   }
 
@@ -330,14 +337,16 @@ export class ClaudeProvider {
   // MARK: Streaming
 
   /** One streamed request. Breaking out of the loop drops the connection; `usage` holds what was seen. */
-  call(body: string, model = this.config.model): StreamCall {
+  call(body: string, model = this.config.model): Pick<StreamCall, 'events' | 'usage'> {
     const o = this.config.openai
     if (o) {
       const url = `${o.baseURL.replace(/\/+$/, '')}/chat/completions`
       const headers = { 'content-type': 'application/json', authorization: `Bearer ${o.apiKey}` }
       return new StreamCall(url, headers, toChatCompletions(body, this.config.model, o.extraBody), this.config.model, this.config.requestTimeout, new ChatCompletionsAnswerParser(this.config.model))
     }
-    return new StreamCall(`${this.config.baseURL.replace(/\/+$/, '')}/v1/messages`, this.headers(model), body, model, this.config.requestTimeout)
+    const send = (b: string, parser: SSEAnswerParser): StreamCall =>
+      new StreamCall(`${this.config.baseURL.replace(/\/+$/, '')}/v1/messages`, this.headers(model), b, model, this.config.requestTimeout, parser)
+    return this.config.zoom ? new ZoomingCall(body, model, this.config.zoom, send) : send(body, new SSEAnswerParser(model))
   }
 
   /** The answer for `original`: the full PDF, or (page selection, or a document too large to send whole) an

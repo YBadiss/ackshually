@@ -10,8 +10,8 @@ import type { Postgres } from './postgres.ts'
 //   GET /v1/photos/<sha256> → image/jpeg, one of the caller's own
 
 export const MAX_PHOTOS = 4
-/** The apps send about 300 KB. */
-export const MAX_PHOTO_BYTES = 1_000_000
+/** The apps send up to 1.35 MB; `MAX_PHOTOS` of them in base64 have to fit nginx's 8 MB. */
+export const MAX_PHOTO_BYTES = 1_400_000
 export const PHOTO_ID = /^[0-9a-f]{64}$/
 
 const prefix = (user: string): string => `photos/${user}/`

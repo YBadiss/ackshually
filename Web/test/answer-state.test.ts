@@ -33,6 +33,17 @@ test('a step keeps its two quotes in order, and the proof line lists each page o
   assert.equal(proofLine(a, a.steps, (p) => `p.${p}`, words('en')), 'It’s in the rules · p.4 · p.6')
 })
 
+test('needing more is one sentence, with no card to wait for', () => {
+  const a = play([...opening.slice(0, 3), { type: 'confidence', confidence: 'needs_more' }])
+  assert.deepEqual(cards(a, null), [])
+  assert.equal(proofLine(a, [], String, words('en')), '')
+})
+
+test('counted points show after what scores', () => {
+  const a = play([...opening, { type: 'step', index: 0, step: { title: 'Trees', text: 'Text', points: 18, evidence: [] } }])
+  assert.equal(a.steps[0]!.title, 'Trees: 18')
+})
+
 test('a branch has its own cards', () => {
   const branch = { condition: 'C', verdict: 'Yes', steps: [{ title: 'B', text: 'Text', evidence: [evidence(3)] }] }
   const a = play([

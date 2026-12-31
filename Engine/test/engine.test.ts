@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { answerSystem, jsonSystem } from '../src/answer/prompts.ts'
+import { answerSchema, answerSystem, jsonSystem, kindsRule, schemaFor } from '../src/answer/prompts.ts'
 import { IncrementalJSONScanner, JSONAnswerAssembler, SSEAnswerParser } from '../src/answer/stream.ts'
 import { bestSubstring } from '../src/match/quoteMatcher.ts'
 import { PageIndex, stem, terms } from '../src/retrieval/pageIndex.ts'
@@ -132,6 +132,51 @@ test('Game Night: the sentence to say out loud streams before the steps, and is 
   assert.deepEqual(a.feed(JSON.stringify(json)).map((e) => e.type), ['restated_question', 'verdict', 'confidence', 'spoken_answer'])
   const done = a.finish()
   assert.equal('answer' in done && done.answer.spoken_answer, 'Three is the limit.')
+})
+
+test('the wider kinds are for clients that know them: nothing changes for the others', () => {
+  assert.deepEqual(schemaFor({}), answerSchema)
+  assert.ok(!answerSystem('fr', true).includes('needs_more'))
+  assert.ok(answerSystem(null, false, true).startsWith(jsonSystem + kindsRule))
+  const s = schemaFor({ kinds: true, spoken: true })
+  assert.deepEqual(s.required, ['restated_question', 'scores', 'verdict', 'confidence', 'spoken_answer', 'steps', 'branches', 'assumptions', 'needs_web'])
+  assert.deepEqual(s.properties.confidence.enum, ['stated', 'inferred', 'not_covered', 'needs_more'])
+})
+
+const count = (verdict: string, spoken: string, points: number[]) => ({
+  restated_question: 'r',
+  scores: points.map((p, i) => ({ name: `S${i}`, points: p })),
+  verdict,
+  confidence: 'stated',
+  spoken_answer: spoken,
+  steps: points.map((_, i) => ({ title: `S${i}`, text: 'T', evidence: [] })),
+  branches: [],
+  assumptions: [],
+  needs_web: false,
+})
+
+test('counting points: the total shown, said and remembered is the sum of what scores', () => {
+  const a = new JSONAnswerAssembler()
+  const events = a.feed(JSON.stringify(count('71 points.', 'You have 71 points, 18 from trees.', [11, 18, 0, 46])))
+  assert.deepEqual(events.filter((e) => e.type === 'verdict' || e.type === 'spoken_answer').map((e) => e.text), ['75 points.', 'You have 75 points, 18 from trees.'])
+  assert.deepEqual(events.filter((e) => e.type === 'step').map((e) => e.step.points), [11, 18, 0, 46])
+  const done = a.finish()
+  assert.ok('answer' in done)
+  assert.equal(done.answer.verdict, '75 points.')
+  assert.equal(done.answer.spoken_answer, 'You have 75 points, 18 from trees.')
+  assert.deepEqual(done.answer.steps.map((s) => s.points), [11, 18, 0, 46])
+  assert.equal(JSON.parse(a.text).verdict, '75 points.')
+})
+
+test('a total that is right, or an answer that counts nothing, is left as written', () => {
+  const written = [count('1,250 points.', 'You have 1,250.', [1000, 250]), count('-3 points.', 'Minus 3.', [2, -5]), count('Draw 2 cards.', 'Draw 2.', [])]
+  for (const json of written) {
+    const a = new JSONAnswerAssembler()
+    a.feed(JSON.stringify(json))
+    const done = a.finish()
+    assert.equal('answer' in done && done.answer.verdict, json.verdict)
+    assert.equal(a.text, JSON.stringify(json))
+  }
 })
 
 test('BM25 excerpts: a follow-up repeats the previous request as its prefix (prompt cache), adding only new pages', async () => {

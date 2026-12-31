@@ -25,6 +25,7 @@ import { costUSD, emptyUsage, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
 import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sort.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
+import { zoom } from './zoom.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 import type { Finder } from './find/finder.ts'
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, type Photos, sentPhotos } from './photos.ts'
@@ -65,7 +66,8 @@ import { SEARCH_USD } from './find/search.ts'
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids), model?,
-//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too)} → NDJSON, one engine event per line ("highlight" after each
+//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too), kinds?: true (the client knows
+//                                  "needs_more" and steps' points)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
 //                                 table talk) for the app's voice input; [] until they are built (no model call)
@@ -604,7 +606,7 @@ export class EngineRoutes {
     if (!p) {
       const c = this.deps.config
       p = new ClaudeProvider(
-        defaultConfig({ kind: 'apiKey', key: c.anthropicApiKey }, { model, baseURL: c.anthropicBaseURL, maxTokens: Math.min(16000, c.maxTokens) }),
+        defaultConfig({ kind: 'apiKey', key: c.anthropicApiKey }, { model, baseURL: c.anthropicBaseURL, maxTokens: Math.min(16000, c.maxTokens), zoom }),
         this.parsed,
       )
       this.providers.set(model, p)
@@ -1041,6 +1043,7 @@ export class EngineRoutes {
       index,
       answerLanguage,
       spoken: b.spoken === true,
+      kinds: b.kinds === true,
     })
     let closed = false
     res.on('close', () => (closed = true))
@@ -1053,6 +1056,7 @@ export class EngineRoutes {
     let opened = false
     let retrieval: Record<string, unknown> = {}
     let routeUsage: Usage | null = null
+    let zooms: number | undefined
     const matcher = matcherHighlighter(d.rulebook.matcher)
     const highlighter = {
       highlight: (e: Parameters<typeof matcher.highlight>[0]) => {
@@ -1096,6 +1100,7 @@ export class EngineRoutes {
         if (e.type === 'completed') {
           usage = engineUsage(e.result.usage, e.result.model)
           result = e.result
+          zooms = e.result.zooms
         }
         // Nobody's there: stop paying for it, unless it's to be saved.
         if (run.stopped || (closed && !save)) break
@@ -1135,6 +1140,7 @@ export class EngineRoutes {
         costUSD: cost,
         ...u,
         photos: photos.length || undefined,
+        zooms,
         books: refs.length,
         pageCount: d.rulebook.pageCount,
         documentBytes: d.pdf.length,

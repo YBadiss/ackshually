@@ -5,10 +5,11 @@ export type Photo = { id: string; base64: string }
 
 /** How many a question can have. */
 export const MOST = 4
-/** The most the model sees of a picture. */
-const LONGEST_SIDE = 1568
+/** The most the model sees of a picture, in pixels. */
+const LONGEST_SIDE = 2576
+const MOST_PIXELS = 3_600_000
 /** Under the server's limit (`Server/src/photos.ts`). */
-const MAX_BYTES = 950_000
+const MAX_BYTES = 1_350_000
 
 /** The ones added on this page: shown from here, as the server has them only after the answer. */
 const here = new Map<string, string>()
@@ -17,7 +18,7 @@ export const photoSource = (id: string): string => here.get(id) ?? `/photos/${id
 /** Small and upright, without what the camera wrote in it (the place, the date): drawing it again keeps only the picture. */
 export async function readPhoto(file: Blob): Promise<Photo> {
   const picture = await createImageBitmap(file)
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height))
+  const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height), Math.sqrt(MOST_PIXELS / (picture.width * picture.height)))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(picture.width * scale)
   canvas.height = Math.round(picture.height * scale)

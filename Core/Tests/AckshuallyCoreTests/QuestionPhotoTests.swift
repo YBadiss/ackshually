@@ -29,9 +29,15 @@ final class QuestionPhotoTests: XCTestCase {
         XCTAssertNotNil(properties(from)[kCGImagePropertyGPSDictionary])
         let p = properties(try XCTUnwrap(QuestionPhoto(reducing: from)?.jpeg))
         XCTAssertNil(p[kCGImagePropertyGPSDictionary])
-        XCTAssertEqual(p[kCGImagePropertyPixelWidth] as? Int, 1176)
-        XCTAssertEqual(p[kCGImagePropertyPixelHeight] as? Int, 1568)
+        XCTAssertEqual(p[kCGImagePropertyPixelWidth] as? Int, 1643)
+        XCTAssertEqual(p[kCGImagePropertyPixelHeight] as? Int, 2190)
         XCTAssertEqual(p[kCGImagePropertyOrientation] as? Int ?? 1, 1)
+    }
+
+    func testAsBigAsTheModelSees() {
+        XCTAssertEqual(QuestionPhoto.side(width: 4032, height: 3024), 2190)
+        XCTAssertEqual(QuestionPhoto.side(width: 8000, height: 2000), 2576, "a wide one")
+        XCTAssertEqual(QuestionPhoto.side(width: 800, height: 600), 800, "never made bigger")
     }
 
     func testNotAPicture() { XCTAssertNil(QuestionPhoto(reducing: Data("hello".utf8))) }

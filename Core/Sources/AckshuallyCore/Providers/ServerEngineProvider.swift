@@ -64,6 +64,8 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             "notInPlay": r.contents?.notInPlay ?? [],
             "question": r.question,
             "model": config.model,
+            // This version shows `needs_more` and steps' points.
+            "kinds": true,
             "history": r.history.map { t -> [String: Any] in
                 var h: [String: Any] = ["question": t.question, "rawAssistantText": t.rawAssistantText]
                 if let photos = t.photos { h["photos"] = photos }

@@ -10,6 +10,7 @@ import {
   type Evidence,
   type Step,
 } from './contract.ts'
+import { Total } from './scores.ts'
 
 // Ports of Core's IncrementalJSONScanner, JSONAnswerAssembler and SSEAnswerParser (json evidence mode; the
 // citations mode was parked after M1 and is not ported).
@@ -46,6 +47,8 @@ export interface AnswerResult {
   stopReason: string | null
   parseError: string | null
   retrieval: RetrievalInfo | null
+  /** Closer looks at the photos it took (`zoom.ts`). */
+  zooms?: number
 }
 
 export interface RetrievalInfo {
@@ -199,9 +202,12 @@ export class JSONAnswerAssembler {
   private scanner = new IncrementalJSONScanner()
   private final: Answer | null = null
   private decodeError: string | null = null
+  private total = new Total()
+  private corrected: string | null = null
 
+  /** What the model wrote, with the total it should have written. */
   get text(): string {
-    return this.scanner.text
+    return this.corrected ?? this.scanner.text
   }
 
   feed(chunk: string): AnswerEvent[] {
@@ -216,16 +222,24 @@ export class JSONAnswerAssembler {
       const p = c.path
       try {
         if (p.length === 1 && p[0] === 'restated_question' && typeof v === 'string') events.push({ type: 'restated_question', text: v })
-        else if (p.length === 1 && p[0] === 'verdict' && typeof v === 'string') events.push({ type: 'verdict', text: v })
+        else if (p.length === 1 && p[0] === 'scores') this.total = new Total(v)
+        else if (p.length === 1 && p[0] === 'verdict' && typeof v === 'string') events.push({ type: 'verdict', text: this.total.verdict(v) })
         else if (p.length === 1 && p[0] === 'confidence') events.push({ type: 'confidence', confidence: decodeConfidence(v) })
-        else if (p.length === 1 && p[0] === 'spoken_answer' && typeof v === 'string') events.push({ type: 'spoken_answer', text: v })
+        else if (p.length === 1 && p[0] === 'spoken_answer' && typeof v === 'string') events.push({ type: 'spoken_answer', text: this.total.spoken(v) })
         else if (p.length === 2 && p[0] === 'branches') events.push({ type: 'branch', branch: decodeBranch(v) })
         else if (p.length === 4 && p[0] === 'steps' && p[2] === 'evidence' && typeof p[1] === 'number' && typeof p[3] === 'number')
           events.push({ type: 'evidence', step: p[1], index: p[3], evidence: decodeEvidence(v) })
-        else if (p.length === 2 && p[0] === 'steps' && typeof p[1] === 'number') events.push({ type: 'step', index: p[1], step: decodeStep(v) })
+        else if (p.length === 2 && p[0] === 'steps' && typeof p[1] === 'number') events.push({ type: 'step', index: p[1], step: this.total.step(decodeStep(v), p[1]) })
         else if (p.length === 0) {
           try {
-            this.final = decodeAnswer(v)
+            const a = decodeAnswer(v)
+            this.final = { ...a, verdict: this.total.verdict(a.verdict), steps: a.steps.map((s, i) => this.total.step(s, i)) }
+            if (a.spoken_answer) this.final.spoken_answer = this.total.spoken(a.spoken_answer)
+            // The next question reads it: it has to say what was shown.
+            if (this.final.verdict !== a.verdict) {
+              const { verdict, spoken_answer } = this.final
+              this.corrected = JSON.stringify({ ...(v as object), verdict, ...(spoken_answer ? { spoken_answer } : {}) })
+            }
           } catch (e) {
             this.decodeError = `decode: ${(e as Error).message}`
           }
@@ -244,6 +258,24 @@ export class JSONAnswerAssembler {
   }
 }
 
+/** A block of the model's reply, as the API sent it; `partial`: a tool call's input, still text. */
+export type ReplyBlock = { type: string; partial?: string; [k: string]: unknown }
+
+function grow(b: ReplyBlock, d: Record<string, unknown> | undefined): void {
+  if (d?.type === 'text_delta') b.text = `${b.text ?? ''}${d.text}`
+  else if (d?.type === 'thinking_delta') b.thinking = `${b.thinking ?? ''}${d.thinking}`
+  else if (d?.type === 'signature_delta') b.signature = d.signature
+  else if (d?.type === 'input_json_delta') b.partial = `${b.partial ?? ''}${d.partial_json}`
+}
+
+const parsed = (json: string): unknown => {
+  try {
+    return JSON.parse(json || '{}')
+  } catch {
+    return {}
+  }
+}
+
 /** Server-sent events → AnswerEvents. */
 export class SSEAnswerParser {
   model: string
@@ -252,10 +284,16 @@ export class SSEAnswerParser {
   private stopReason: string | null = null
   private sawText = false
   private textBlocks = new Set<number>()
+  private blocks: ReplyBlock[] = []
   private finished = false
 
   constructor(model: string) {
     this.model = model
+  }
+
+  /** The reply as it goes back to the model when it asked for a tool. */
+  get content(): ReplyBlock[] {
+    return this.blocks.filter((b) => b && !(b.type === 'text' && !b.text)).map(({ partial, ...b }) => (partial === undefined ? b : { ...b, input: parsed(partial) }))
   }
 
   consume(line: string): AnswerEvent[] {
@@ -276,11 +314,15 @@ export class SSEAnswerParser {
       }
       case 'content_block_start': {
         const cb = obj.content_block as Record<string, unknown> | undefined
-        if (typeof obj.index === 'number' && cb?.type === 'text') this.textBlocks.add(obj.index)
+        if (typeof obj.index === 'number' && typeof cb?.type === 'string') {
+          this.blocks[obj.index] = { ...cb, type: cb.type }
+          if (cb.type === 'text') this.textBlocks.add(obj.index)
+        }
         break
       }
       case 'content_block_delta': {
         const d = obj.delta as Record<string, unknown> | undefined
+        if (typeof obj.index === 'number' && this.blocks[obj.index]) grow(this.blocks[obj.index]!, d)
         if (typeof obj.index !== 'number' || !this.textBlocks.has(obj.index) || d?.type !== 'text_delta' || typeof d.text !== 'string') return []
         const events: AnswerEvent[] = []
         if (!this.sawText) {

@@ -107,6 +107,23 @@
         }
       }
     },
+    "%@: %lld": {
+      "comment": "Counting points, step card title: what scores, then its points (Trees: 18)",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : %2$lld"
+          }
+        }
+      }
+    },
     "%lld invitations left.": {
       "localizations": {
         "en": {
@@ -3454,6 +3471,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Touche quand c’est dit"
+          }
+        }
+      }
+    },
+    "Tell me a bit more": {
+      "comment": "Answer Details: no answer yet, something is missing from the question",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dis-m’en un peu plus"
           }
         }
       }
