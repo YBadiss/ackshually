@@ -410,6 +410,7 @@
       }
     },
     "Add": {
+      "comment": "Game Night: the tile that adds a photo",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1414,17 +1415,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bonne réponse"
-          }
-        }
-      }
-    },
-    "Got it. Now hold and ask.": {
-      "comment": "Game Night: a photo was added; now hold the button and ask about it",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C’est noté. Maintiens et demande."
           }
         }
       }
@@ -3769,6 +3759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu as quitté la table. Reconnecte-toi."
+          }
+        }
+      }
+    },
+    "Your %lld photos": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes %lld photos"
           }
         }
       }

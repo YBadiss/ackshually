@@ -133,7 +133,7 @@ describe('answers saved by the server', { skip: !db && 'no Postgres here' }, () 
     assert.deepEqual([all.games[0].title, all.sessions[0].game], ['Root', t.game.id])
     const { usage, ...turn } = all.turns[0]
     assert.deepEqual(turn, {
-      id: t.id, session: t.session.id, asked: t.asked, question: 'How many cards?', photo: null, answer: done.result.answer,
+      id: t.id, session: t.session.id, asked: t.asked, question: 'How many cards?', photos: null, answer: done.result.answer,
       rawText: done.result.rawText, books: [book], rating: null, model: 'claude-sonnet-5-5', deleted: false,
     })
     assert.deepEqual(usage, done.result.usage)

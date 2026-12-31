@@ -39,20 +39,20 @@ final class QuestionPhotoTests: XCTestCase {
     func testSentWithItsQuestionAndNamedInTheNext() throws {
         let photo = QuestionPhoto(jpeg: Data([0xFF, 0xD8, 0xFF]))
         var r = AnswerRequest(pdf: Data("%PDF".utf8), documentTitle: "Root", question: "Can I?",
-                              history: [Turn(question: "Before", photo: photo.id, answer: nil, rawAssistantText: "{}")])
-        r.photo = photo
+                              history: [Turn(question: "Before", photos: [photo.id], answer: nil, rawAssistantText: "{}")])
+        r.photos = [photo, photo]
         let provider = ServerEngineProvider(config: .init(baseURL: URL(string: "https://x.test")!, token: "t"))
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: r)) as? [String: Any])
-        XCTAssertEqual(body["photo"] as? String, "/9j/")
-        XCTAssertEqual((body["history"] as? [[String: Any]])?.first?["photo"] as? String, photo.id)
+        XCTAssertEqual(body["photos"] as? [String], ["/9j/", "/9j/"])
+        XCTAssertEqual((body["history"] as? [[String: Any]])?.first?["photos"] as? [String], [photo.id])
     }
 
     func testATurnKeepsItsPhotoThroughTheServer() throws {
         let answer = Answer(restatedQuestion: "", verdict: "Yes", confidence: .stated, branches: [], assumptions: [], steps: [], needsWeb: false)
-        let turn = SessionTurn(question: "Q", photo: String(repeating: "a", count: 64), answer: answer, rawAssistantText: "{}",
+        let turn = SessionTurn(question: "Q", photos: [String(repeating: "a", count: 64)], answer: answer, rawAssistantText: "{}",
                                books: [BookFile.name(fingerprint: String(repeating: "b", count: 64))])
         let synced = try XCTUnwrap(SyncedTurn(turn, session: "s"))
-        XCTAssertEqual(synced.turn?.photo, turn.photo)
-        XCTAssertEqual(turn.conversationTurn.photo, turn.photo)
+        XCTAssertEqual(synced.turn?.photos, turn.photos)
+        XCTAssertEqual(turn.conversationTurn.photos, turn.photos)
     }
 }

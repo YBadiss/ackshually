@@ -14,7 +14,7 @@ export type AnswerActions = {
   rate(rating: boolean): void
   stop(): void
   close(): void
-  photo(): void
+  photos(): void
   shelf(node: HTMLElement, signal: AbortSignal): void
 }
 
@@ -76,9 +76,10 @@ export function AnswerSheet(handle: Handle<Props>) {
             ]}
           />
           <div data-header-row>
-            {answer.photo && (
-              <button type="button" data-photo aria-label={t('Your photo')} mix={on('click', actions.photo)}>
-                <img src={photoSource(answer.photo)} alt="" />
+            {answer.photos.length > 0 && (
+              <button type="button" data-photo aria-label={answer.photos.length > 1 ? t('Your %@ photos', answer.photos.length) : t('Your photo')} mix={on('click', actions.photos)}>
+                <img src={photoSource(answer.photos[0]!)} alt="" />
+                {answer.photos.length > 1 && <small>{answer.photos.length}</small>}
               </button>
             )}
             <div data-header-text>

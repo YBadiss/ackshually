@@ -73,7 +73,7 @@ export interface AnswerRequest {
   documentTitle: string
   question: string
   /** Goes with the question: the table, a card… */
-  photo?: Photo | null
+  photos?: Photo[]
   history: Turn[]
   pageSelection: PageSelectionMode
   /** Prebuilt index of `pdf`; built and cached when absent. */
@@ -132,8 +132,10 @@ export interface ConversationPlan {
   seen: PageSelection
 }
 
-/** What picks pages for later questions: "can I do this?" says nothing without its photo, its restatement does. */
-const asSearch = (t: Turn): string => (t.photo && t.answer?.restated_question) || t.question
+const ids = (photos: Photo[] = []): string[] => photos.map((p) => p.id)
+
+/** What picks pages for later questions: "can I do this?" says nothing without its photos, its restatement does. */
+const asSearch = (t: Turn): string => (t.photos?.length && t.answer?.restated_question) || t.question
 const excerptBytes = (e: Excerpt): number => e.pdf?.length ?? Buffer.byteLength(e.text ?? '', 'utf8')
 const planBytes = (p: ConversationPlan): number => p.attachments.reduce((n, e) => n + (e ? excerptBytes(e) : 0), 0)
 const uniqueSorted = (pages: number[]): number[] => [...new Set(pages)].sort((a, b) => a - b)
@@ -158,8 +160,8 @@ export class ConversationMemory {
     this.capacity = capacity
   }
 
-  static key(scope: string, history: Turn[], question: string, photo?: Photo | null): string {
-    return createHash('sha256').update(JSON.stringify([scope, history.map((t) => [t.question, t.rawAssistantText, t.photo?.id]), question, photo?.id])).digest('hex')
+  static key(scope: string, history: Turn[], question: string, photos: Photo[] = []): string {
+    return createHash('sha256').update(JSON.stringify([scope, history.map((t) => [t.question, t.rawAssistantText, ids(t.photos)]), question, ids(photos)])).digest('hex')
   }
 
   get(book: object, key: string): number[][] | undefined {
@@ -279,8 +281,8 @@ export class ClaudeProvider {
       return out
     }
     const messages: unknown[] = []
-    const turns: [string, Photo | null | undefined, string | null][] = [...r.history.map((t) => [t.question, t.photo, t.rawAssistantText] as [string, Photo | null | undefined, string]), [r.question, r.photo, null]]
-    turns.forEach(([q, photo, a], i) => {
+    const turns: [string, Photo[] | undefined, string | null][] = [...r.history.map((t) => [t.question, t.photos, t.rawAssistantText] as [string, Photo[] | undefined, string]), [r.question, r.photos, null]]
+    turns.forEach(([q, photos, a], i) => {
       const content: unknown[] = []
       if (i === 0) {
         if (r.contents?.needsPromptNote) content.push({ type: 'text', text: r.contents.promptNote })
@@ -297,7 +299,7 @@ export class ClaudeProvider {
       // request, which is what the next follow-up reads (2 breakpoints of the 4 allowed, one TTL).
       const added = attachments?.[i]
       if (added) content.push(...blocks(added, i === 0))
-      if (photo) content.push({ type: 'text', text: photoNote }, imageBlock(photo))
+      if (photos?.length) content.push({ type: 'text', text: photoNote }, ...photos.map(imageBlock))
       messages.push({ role: 'user', content: content.length === 0 ? q : [...content, { type: 'text', text: q }] })
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
@@ -645,7 +647,7 @@ export class ClaudeProvider {
     let routed: number[] = []
     if (!whole) {
       try {
-        const res = await routePages(this.jsonConfig, gi, r.question, history, o.routedPages, r.photo)
+        const res = await routePages(this.jsonConfig, gi, r.question, history, o.routedPages, r.photos)
         routed = res.pages
         route = { seconds: res.ms / 1000, usage: res.usage, model: res.model, pages: res.pages }
       } catch {
@@ -659,10 +661,10 @@ export class ClaudeProvider {
     // recomputed), else rebuilt with BM25; then this question's new pages.
     const scope = JSON.stringify(['index', title, o, r.contents?.needsPromptNote ? r.contents.promptNote : null])
     const last = r.history.length - 1
-    const remembered = last >= 0 ? this.conversations.get(book, ConversationMemory.key(scope, r.history.slice(0, last), r.history[last]!.question, r.history[last]!.photo)) : undefined
+    const remembered = last >= 0 ? this.conversations.get(book, ConversationMemory.key(scope, r.history.slice(0, last), r.history[last]!.question, r.history[last]!.photos)) : undefined
     const earlier = remembered?.length === r.history.length ? remembered : r.history.map((t, i) => turnPages(t.question, r.history.slice(0, i), []))
     const { added, seen } = addedPages([...earlier, pages])
-    this.conversations.set(book, ConversationMemory.key(scope, r.history, r.question, r.photo), added)
+    this.conversations.set(book, ConversationMemory.key(scope, r.history, r.question, r.photos), added)
 
     // As plain text, a rulebook's worked examples ("I move my warriors…") read like the player asking: without the
     // layout, the model took "my guys" for the faction in the example (docs/index-report.md, rt-03).

@@ -50,7 +50,7 @@ export interface Photo {
 
 export interface Turn {
   question: string
-  photo?: Photo | null
+  photos?: Photo[]
   answer: Answer | null
   rawAssistantText: string
 }

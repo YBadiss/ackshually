@@ -88,7 +88,7 @@ describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
   })
 
   it('shows it to the model, keeps it, and shows it again in a follow-up', async () => {
-    await ask({ photo: jpeg.toString('base64') })
+    await ask({ photos: [jpeg.toString('base64')] })
     assert.deepEqual(images(sent[0]), [[jpeg.toString('base64')]])
     assert.equal(sent[0].messages[0].content.at(-1).text, 'Can I do this?')
     await s.idle()
@@ -96,26 +96,37 @@ describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
     assert.equal(r.headers.get('content-type'), 'image/jpeg')
     assert.deepEqual(Buffer.from(await r.arrayBuffer()), jpeg)
 
-    await ask({ question: 'And here?', history: [{ question: 'Can I do this?', photo: photoID, rawAssistantText: ANSWER }] })
+    await ask({ question: 'And here?', history: [{ question: 'Can I do this?', photos: [photoID], rawAssistantText: ANSWER }] })
     // The same start, so it's read from the prompt cache.
     assert.deepEqual(sent[1].messages[0], sent[0].messages[0])
     assert.deepEqual(images(sent[1]), [[jpeg.toString('base64')], []])
   })
 
+  it('takes several, and the same one twice as one', async () => {
+    const other = Buffer.concat([jpeg, Buffer.from([1])]).toString('base64')
+    await ask({ photos: [jpeg.toString('base64'), other, other] })
+    assert.deepEqual(images(sent[0]), [[jpeg.toString('base64'), other]])
+    await s.idle()
+    const ids = [jpeg, Buffer.from(other, 'base64')].map((b) => createHash('sha256').update(b).digest('hex'))
+    for (const id of ids) assert.equal((await get(id)).status, 200)
+    await ask({ history: [{ question: 'Q', photos: ids, rawAssistantText: ANSWER }] })
+    assert.deepEqual(images(sent[1])[0], [jpeg.toString('base64'), other])
+  })
+
   it('is only its owner’s', async () => {
-    await ask({ photo: jpeg.toString('base64') })
+    await ask({ photos: [jpeg.toString('base64')] })
     await s.idle()
     assert.equal((await get(photoID, 'acks_nobody')).status, 401)
     assert.equal((await get('..%2f' + photoID)).status, 404)
     const friend = await s.join('friend@example.com')
     assert.equal((await get(photoID, friend.token)).status, 404)
     await upload(friend.token)
-    await ask({ history: [{ question: 'Q', photo: photoID, rawAssistantText: ANSWER }] }, friend.token)
+    await ask({ history: [{ question: 'Q', photos: [photoID], rawAssistantText: ANSWER }] }, friend.token)
     assert.deepEqual(images(sent.at(-1)).flat(), [])
   })
 
   it('goes with the account', async () => {
-    await ask({ photo: jpeg.toString('base64') })
+    await ask({ photos: [jpeg.toString('base64')] })
     await s.idle()
     const pg = new Postgres(url, () => {})
     const count = async () => (await pg.tx((q) => q.query(`SELECT 1 FROM files WHERE key LIKE 'photos/%'`))).rowCount
@@ -127,21 +138,22 @@ describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
 
   it('is not kept when there is no answer', async () => {
     fails = true
-    await ask({ photo: jpeg.toString('base64') })
+    await ask({ photos: [jpeg.toString('base64')] })
     await s.idle()
     assert.equal((await get(photoID)).status, 404)
   })
 
   it('refuses what is not a photo, or too big, before asking', async () => {
     const big = Buffer.concat([jpeg.subarray(0, 4), Buffer.alloc(MAX_PHOTO_BYTES)])
-    for (const photo of ['', 'aGVsbG8=', 7, big.toString('base64')]) assert.equal(await ask({ photo }), 400)
+    for (const photo of ['', 'aGVsbG8=', 7, big.toString('base64')]) assert.equal(await ask({ photos: [photo] }), 400)
+    assert.equal(await ask({ photos: Array(5).fill(jpeg.toString('base64')) }), 400)
     assert.equal(sent.length, 0)
   })
 
   it('is used without an account, and not kept', async () => {
     const token = (await s.call('POST', '/v1/auth/dev', { token: DEV_TOKEN })).body.token
     await upload(token)
-    await ask({ photo: jpeg.toString('base64') }, token)
+    await ask({ photos: [jpeg.toString('base64')] }, token)
     assert.equal(images(sent[0]).flat().length, 1)
     assert.equal((await get(photoID, token)).status, 403)
   })

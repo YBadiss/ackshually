@@ -17,9 +17,10 @@ struct GameNightContent: Equatable {
     var state = State.ready
     /// The question as heard, or being heard.
     var question = ""
-    /// The question's, or the one waiting for its question (`photoWaits`).
-    var photo: QuestionPhoto?
-    var photoWaits = false
+    /// The question's.
+    var photos: [QuestionPhoto] = []
+    /// Added for the next question.
+    var waiting: [QuestionPhoto] = []
     /// The last press heard nothing, or the microphone can't be used: why.
     var note: String?
 

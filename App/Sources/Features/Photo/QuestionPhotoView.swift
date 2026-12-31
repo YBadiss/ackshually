@@ -1,31 +1,38 @@
 import SwiftUI
 import AckshuallyCore
 
-/// A question's photo, small and square; a tap shows it whole. An earlier question's is read, or downloaded, when shown.
+/// A question's photos, small and square: the first, and how many there are. A tap shows them whole.
 /// `onRemove`: an ✕ on its corner, while it waits for its question.
 struct QuestionPhotoView: View {
-    var photo: QuestionPhoto
+    var photos: [QuestionPhoto]
     var onRemove: (() -> Void)?
-    @State private var image: UIImage?
     @State private var isOpen = false
     @Environment(\.theme) private var theme
-    @Environment(\.dependencies) private var dependencies
 
     var body: some View {
         Button { isOpen = true } label: {
             Rectangle().fill(theme.colors.fieldFill)
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { if let image { Image(uiImage: image).resizable().scaledToFill() } }
+                .overlay { if let first = photos.first { PhotoImage(photo: first, contentMode: .fill) } }
                 .clipShape(.rect(cornerRadius: theme.radius.largeCover))
+                .overlay(alignment: .bottomTrailing) { if photos.count > 1 { count } }
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(image == nil)
-        .accessibilityLabel(Text("Your photo"))
+        .accessibilityLabel(photos.count > 1 ? Text("Your \(photos.count) photos") : Text("Your photo"))
         .accessibilityIdentifier("questionPhoto")
         .overlay(alignment: .topTrailing) { if let onRemove { removeButton(onRemove) } }
-        .task(id: photo.id) { image = await load() }
-        .fullScreenCover(isPresented: $isOpen) { if let image { PhotoPage(image: image) } }
+        .fullScreenCover(isPresented: $isOpen) { PhotoPage(photos: photos) }
+    }
+
+    private var count: some View {
+        Text(photos.count, format: .number)
+            .font(.caption.bold())
+            .foregroundStyle(.white)
+            .padding(.horizontal, theme.spacing.s).padding(.vertical, theme.spacing.xxs)
+            .background(.black.opacity(0.65), in: .capsule)
+            .padding(theme.spacing.xxs)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private func removeButton(_ remove: @escaping () -> Void) -> some View {
@@ -33,6 +40,7 @@ struct QuestionPhotoView: View {
             Label("Remove Photo", systemImage: "xmark.circle.fill")
                 .labelStyle(.iconOnly)
                 .font(.title2)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.white, .black.opacity(0.6))
                 .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget, alignment: .topTrailing)
@@ -42,19 +50,15 @@ struct QuestionPhotoView: View {
         .padding(theme.spacing.xxs)
         .accessibilityIdentifier("removePhoto")
     }
-
-    private func load() async -> UIImage? {
-        let jpeg = if let jpeg = photo.jpeg { jpeg } else { await dependencies.photos.jpeg(photo.id) }
-        return await jpeg.flatMap(UIImage.init(data:))?.byPreparingForDisplay()
-    }
 }
 
 #Preview {
     HStack(spacing: 24) {
-        QuestionPhotoView(photo: Fixtures.photo).frame(width: 60)
-        QuestionPhotoView(photo: Fixtures.photo) {}.frame(width: 90)
-        QuestionPhotoView(photo: QuestionPhoto(id: "missing")).frame(width: 60)
+        QuestionPhotoView(photos: [Fixtures.photo]).frame(width: 60)
+        QuestionPhotoView(photos: Fixtures.photos).frame(width: 60)
+        QuestionPhotoView(photos: [Fixtures.photo]) {}.frame(width: 90)
+        QuestionPhotoView(photos: [QuestionPhoto(id: "missing")]).frame(width: 60)
     }
     .padding().themed()
 }
-#Preview("Dark") { QuestionPhotoView(photo: Fixtures.photo) {}.frame(width: 90).padding().themed().preferredColorScheme(.dark) }
+#Preview("Dark") { QuestionPhotoView(photos: [Fixtures.photo]) {}.frame(width: 90).padding().themed().preferredColorScheme(.dark) }

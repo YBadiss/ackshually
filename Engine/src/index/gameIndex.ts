@@ -243,7 +243,7 @@ export async function routePages(
   question: string,
   history: string[],
   max: number,
-  photo?: Photo | null,
+  photos: Photo[] = [],
   model = routerModel,
   signal?: AbortSignal,
 ): Promise<RouteResult> {
@@ -259,7 +259,7 @@ export async function routePages(
         { type: 'text', text: gi.routerText(), cache_control: { type: 'ephemeral', ttl: '1h' } },
       ],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: routeSchema } },
-      messages: [{ role: 'user', content: photo ? [{ type: 'text', text: 'The photo sent with the question:' }, imageBlock(photo), { type: 'text', text: q }] : q }],
+      messages: [{ role: 'user', content: photos.length ? [{ type: 'text', text: 'The photos sent with the question:' }, ...photos.map(imageBlock), { type: 'text', text: q }] : q }],
     },
     signal,
   )

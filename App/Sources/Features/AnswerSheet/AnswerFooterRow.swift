@@ -6,7 +6,7 @@ import AckshuallyCore
 /// but has no follow-up field (Resume Session first).
 struct AnswerFooterRow: View {
     @Binding var draft: String
-    @Binding var photo: QuestionPhoto?
+    @Binding var photos: [QuestionPhoto]
     var voice: AskController
     var rating: Bool?
     var showsField = true
@@ -21,7 +21,7 @@ struct AnswerFooterRow: View {
             : AnyLayout(HStackLayout(spacing: theme.spacing.s))
         layout {
             if showsField {
-                AskField(text: $draft, photo: $photo, voice: voice, placeholder: "Yes, but what if…", style: .inline, onSend: onSend)
+                AskField(text: $draft, photos: $photos, voice: voice, placeholder: "Yes, but what if…", style: .inline, onSend: onSend)
             } else {
                 Spacer(minLength: 0)
             }
@@ -37,7 +37,7 @@ private struct FooterPreview: View {
     @State private var draft = ""
     var rating: Bool?
     var body: some View {
-        AnswerFooterRow(draft: $draft, photo: .constant(nil), voice: AskController(), rating: rating, onRate: { _ in }, onSend: { _ in })
+        AnswerFooterRow(draft: $draft, photos: .constant([]), voice: AskController(), rating: rating, onRate: { _ in }, onSend: { _ in })
     }
 }
 

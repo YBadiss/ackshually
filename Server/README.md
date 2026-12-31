@@ -364,10 +364,10 @@ caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API
 
 ### Photos in questions
 
-`photo` in `POST /v1/answer` is a JPEG in base64, up to 1.5 MB ([`src/photos.ts`](src/photos.ts),
-[decision](../docs/decisions/2026-12-30-photos-in-questions.md)). Once there is an answer it is kept in the file store under
-the account, by its sha256: a later question's `history` names it by that, and `GET /v1/photos/<sha256>` gives it back to
-that account only. Deleting the account deletes them. nginx lets 3 MB through for this.
+`photos` in `POST /v1/answer`: up to 4 JPEGs in base64, 1 MB each ([`src/photos.ts`](src/photos.ts),
+[decision](../docs/decisions/2026-12-30-photos-in-questions.md)). Once there is an answer they are kept in the file store
+under the account, each by its sha256: a later question's `history` names them by that, and `GET /v1/photos/<sha256>` gives
+one back to that account only. Deleting the account deletes them. nginx lets 8 MB through for this.
 
 ### Admins: use, spend and daily caps on the website
 

@@ -143,22 +143,22 @@ test('routed: the router picks pages, the excerpt goes as text with figure notes
   assert.equal(result.retrieval?.fallbackAfterSeconds, null)
 })
 
-test('a photo goes to the router and the answer; a follow-up finds its pages with the restated question', async () => {
+test('photos go to the router and the answer; a follow-up finds its pages with the restated question', async () => {
   const { rb, gi, provider } = await setup()
-  const photo = { id: 'p', jpeg: new Uint8Array([1, 2, 3]) }
+  const photos = [{ id: 'p', jpeg: new Uint8Array([1, 2, 3]) }, { id: 'q', jpeg: new Uint8Array([4, 5, 6]) }]
   const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, widerRetryPages: 0 })
-  const ask = async (question: string, history: Turn[], photo?: Photo) => {
+  const ask = async (question: string, history: Turn[], photos?: Photo[]) => {
     bodies = []
     let result: AnswerResult | undefined
-    for await (const e of provider.answer({ pdf, documentTitle: 'P', question, photo, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi })) if (e.type === 'completed') result = e.result
+    for await (const e of provider.answer({ pdf, documentTitle: 'P', question, photos, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi })) if (e.type === 'completed') result = e.result
     return { router: bodies.find((b) => !b.stream)!, answer: bodies.find((b) => b.stream)!, result: result! }
   }
-  const first = await ask('Can I do this?', [], photo)
-  const image = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AQID' } }
-  assert.deepEqual(first.router.messages[0].content[1], image)
-  assert.deepEqual(first.answer.messages[0].content.slice(-2), [image, { type: 'text', text: 'Can I do this?' }])
+  const first = await ask('Can I do this?', [], photos)
+  const images = ['AQID', 'BAUG'].map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }))
+  assert.deepEqual(first.router.messages[0].content.slice(1, 3), images)
+  assert.deepEqual(first.answer.messages[0].content.slice(-3), [...images, { type: 'text', text: 'Can I do this?' }])
 
-  const next = await ask('And now?', [{ question: 'Can I do this?', photo, answer: first.result.answer, rawAssistantText: first.result.rawText }])
+  const next = await ask('And now?', [{ question: 'Can I do this?', photos, answer: first.result.answer, rawAssistantText: first.result.rawText }])
   assert.match(next.router.messages[0].content, /"Q\?"/)
   assert.deepEqual(next.answer.messages[0], first.answer.messages[0])
   assert.ok(!JSON.stringify(next.answer.messages.at(-1)).includes('image'))

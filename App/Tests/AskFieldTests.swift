@@ -3,17 +3,17 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// The ask fields (S3): both start with the camera (#192), and a photo waits inside the box.
+/// The ask fields (S3): both start with the camera (#192), and photos wait inside the box.
 @MainActor
 final class AskFieldTests: XCTestCase {
-    func testThePhotoWaitsInTheBox() async throws {
+    func testThePhotosWaitInTheBox() async throws {
         for style in [AskField.Style.floating, .inline] {
             for type in [DynamicTypeSize.large, .accessibility3] {
                 let size = CGSize(width: 375, height: 500)
-                func field(_ photo: QuestionPhoto?) -> HostedView {
-                    HostedView(size: size, typeSize: type) { AskField(text: .constant("Can red build here?"), photo: .constant(photo), voice: AskController(), style: style) { _ in } }
+                func field(_ photos: [QuestionPhoto]) -> HostedView {
+                    HostedView(size: size, typeSize: type) { AskField(text: .constant("Can red build here?"), photos: .constant(photos), voice: AskController(), style: style) { _ in } }
                 }
-                let empty = field(nil), h = field(Fixtures.photo)
+                let empty = field([]), h = field(Fixtures.photos)
                 defer { empty.close(); h.close() }
                 await empty.settle()
                 await h.settle()

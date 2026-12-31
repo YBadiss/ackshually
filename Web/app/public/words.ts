@@ -141,6 +141,7 @@ const french: Record<string, string> = {
   'Well, ackshually…': 'Alors, en fait…',
   'Add a Photo': 'Ajouter une photo',
   'Your photo': 'Ta photo',
+  'Your %@ photos': 'Tes %@ photos',
   'Remove Photo': 'Retirer la photo',
   'Couldn’t read this photo. Try another one.': 'Impossible de lire cette photo. Essaies-en une autre.',
   'Yes, but what if…': 'Oui, mais si…',

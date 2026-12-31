@@ -2,7 +2,7 @@ import SwiftUI
 import AckshuallyCore
 
 /// Answer header (S4/S5): bold verdict, then one proof line. Text hierarchy, no chips.
-/// The restated question shows only while arriving, when `showsQuestion` (expanded / inspector) and beside its photo;
+/// The restated question shows only while arriving, when `showsQuestion` (expanded / inspector) and beside its photos;
 /// otherwise the verdict is capped at `layout.verdictMaxLines`.
 /// Trailing: Stop while streaming, otherwise the standard close button.
 struct AnswerHeader: View {
@@ -33,7 +33,7 @@ struct AnswerHeader: View {
 
     private var question: some View {
         HStack(spacing: theme.spacing.m) {
-            if let photo = content.photo { QuestionPhotoView(photo: photo).frame(width: photoSide) }
+            if !content.photos.isEmpty { QuestionPhotoView(photos: content.photos).frame(width: photoSide) }
             Text(content.question)
                 .font(theme.font.question)
                 .foregroundStyle(theme.colors.secondaryLabel)
@@ -55,7 +55,7 @@ struct AnswerHeader: View {
     }
 
     @ViewBuilder private var answered: some View {
-        if showsQuestion || content.photo != nil { question.padding(.bottom, theme.spacing.xxs) }
+        if showsQuestion || !content.photos.isEmpty { question.padding(.bottom, theme.spacing.xxs) }
         if let condition = content.condition {
             Label("If \(condition.lowercasedFirst)", systemImage: "arrow.triangle.branch")
                 .font(theme.font.footnote.weight(.semibold))

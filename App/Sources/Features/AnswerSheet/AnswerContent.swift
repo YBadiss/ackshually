@@ -50,7 +50,7 @@ struct AnswerContent: View {
                     // detent (the inspector has them in the full sections below). Shown, disabled,
                     // while streaming.
                     if model.session.canFollowUp || model.session.isBusy || readOnlyAnswered, placement != .inspector {
-                        AnswerFooterRow(draft: Bindable(model.session).draft, photo: Bindable(model.session).draftPhoto, voice: voice, rating: model.session.currentRating,
+                        AnswerFooterRow(draft: Bindable(model.session).draft, photos: Bindable(model.session).draftPhotos, voice: voice, rating: model.session.currentRating,
                                         showsField: !model.session.isReadOnly, onRate: model.session.rate, onSend: model.session.ask)
                             .disabled(!model.session.canFollowUp && !readOnlyAnswered)
                             .revealed(!placement.isCollapsed)

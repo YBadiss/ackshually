@@ -9,6 +9,7 @@ final class QuestionPhotoTests: XCTestCase {
     private var viewer: ViewerModel!
     private var session: AnswerSession { viewer.session }
     private let photo = QuestionPhoto(jpeg: Data("photo".utf8))
+    private let other = QuestionPhoto(jpeg: Data("other".utf8))
 
     override func setUp() async throws {
         providers = ScriptedProviders()
@@ -23,32 +24,32 @@ final class QuestionPhotoTests: XCTestCase {
     func testGoesWithItsQuestionAndIsNamedInTheNext() async {
         var events: [SessionEvent] = []
         session.onRecord = { events.append($0) }
-        session.draftPhoto = photo
+        session.draftPhotos = [photo, other]
         await ask(viewer, "Can I?", providers.provider)
-        XCTAssertNil(session.draftPhoto)
-        XCTAssertEqual(providers.provider.requests[0].photo, photo)
-        XCTAssertEqual(viewer.navigator.header?.photo, photo)
+        XCTAssertEqual(session.draftPhotos, [])
+        XCTAssertEqual(providers.provider.requests[0].photos, [photo, other])
+        XCTAssertEqual(viewer.navigator.header?.photos, [photo, other])
         await finish()
-        XCTAssertEqual(events.first, .photo(photo))
+        XCTAssertEqual(Array(events.prefix(2)), [.photo(photo), .photo(other)])
         guard case .answered(let turn)? = events.last else { return XCTFail("not recorded") }
-        XCTAssertEqual(turn.photo, photo.id)
+        XCTAssertEqual(turn.photos, [photo.id, other.id])
 
         await ask(viewer, "And now?", providers.provider)
-        XCTAssertNil(providers.provider.requests[1].photo)
-        XCTAssertEqual(providers.provider.requests[1].history.map(\.photo), [photo.id])
+        XCTAssertEqual(providers.provider.requests[1].photos, [])
+        XCTAssertEqual(providers.provider.requests[1].history.map(\.photos), [[photo.id, other.id]])
     }
 
     func testStoppingGivesItBackAndRetryingSendsItAgain() async {
-        session.draftPhoto = photo
+        session.draftPhotos = [photo, other]
         await ask(viewer, "Can I?", providers.provider)
         session.stop()
-        XCTAssertEqual(session.draftPhoto, photo)
+        XCTAssertEqual(session.draftPhotos, [photo, other])
         await ask(viewer, "Can I?", providers.provider)
         providers.provider.fail(URLError(.notConnectedToInternet))
         await until("failed") { if case .failed = session.phase { true } else { false } }
         session.retry()
         await until("asked again") { providers.provider.requests.count == 3 }
-        XCTAssertEqual(providers.provider.requests[2].photo, photo)
+        XCTAssertEqual(providers.provider.requests[2].photos, [photo, other])
     }
 
     func testKeptOnTheDeviceAndGoneWithTheLibrary() {
@@ -61,8 +62,14 @@ final class QuestionPhotoTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "Photos/\(photo.id).jpg").path))
     }
 
+    func testAQuestionHasFourAtMostAndNoneTwice() {
+        var photos: [QuestionPhoto] = []
+        for name in ["a", "a", "b", "c", "d", "e"] { photos.add(QuestionPhoto(jpeg: Data(name.utf8))) }
+        XCTAssertEqual(photos, ["a", "b", "c", "d"].map { QuestionPhoto(jpeg: Data($0.utf8)) })
+    }
+
     func testAPastAnswerShowsIt() {
-        let turn = SessionTurn(question: "Can I?", photo: photo.id, answer: battery, rawAssistantText: "", books: [])
-        XCTAssertEqual(LiveAnswer(turn).photo, QuestionPhoto(id: photo.id))
+        let turn = SessionTurn(question: "Can I?", photos: [photo.id], answer: battery, rawAssistantText: "", books: [])
+        XCTAssertEqual(LiveAnswer(turn).photos, [QuestionPhoto(id: photo.id)])
     }
 }

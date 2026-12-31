@@ -27,7 +27,7 @@ import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sor
 import { type Shrinker, shrinkPDF } from './shrink.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 import type { Finder } from './find/finder.ts'
-import { MAX_PHOTO_BYTES, type Photos, sentPhoto } from './photos.ts'
+import { MAX_PHOTO_BYTES, MAX_PHOTOS, type Photos, sentPhotos } from './photos.ts'
 import { SEARCH_USD } from './find/search.ts'
 
 // The answer engine (Engine/) behind the app token: the app uploads a rulebook once and then asks by reference;
@@ -64,7 +64,7 @@ import { SEARCH_USD } from './find/search.ts'
 //                                 found on the web, as it's ready, then {type: "done"} (find/finder.ts)
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
-//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photo? (a JPEG in base64), history? (last 10 kept; `photo`: an earlier one's id), model?,
+//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids), model?,
 //                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
@@ -254,8 +254,9 @@ async function history(v: unknown, photo: (id: string) => Promise<Photo | undefi
     } catch {
       answer = null
     }
-    const seen = typeof t.photo === 'string' ? await photo(t.photo) : undefined
-    return { question: t.question, ...(seen ? { photo: seen } : {}), answer, rawAssistantText: t.rawAssistantText }
+    const ids = Array.isArray(t.photos) ? t.photos.slice(0, MAX_PHOTOS).filter((id) => typeof id === 'string') : []
+    const photos = (await Promise.all(ids.map(photo))).filter((p) => p !== undefined)
+    return { question: t.question, photos, answer, rawAssistantText: t.rawAssistantText }
   }))
 }
 
@@ -346,7 +347,7 @@ export interface EngineDeps {
   archive?: (disk: BookDisk) => BookArchive
   /** Saves an answer to the account's library; absent: no accounts. */
   saveAnswer?: (client: string, changes: AnswerSave) => Promise<void>
-  /** Keeps questions' photos; null or absent: no accounts, a photo is used once. */
+  /** Keeps questions' photos; null or absent: no accounts, photos are used once. */
   photos?: Photos | null
   /** Shrinks big rulebooks on arrival (shrink.ts); null or absent: kept as they come. */
   shrinker?: Shrinker | null
@@ -993,10 +994,10 @@ export class EngineRoutes {
 
   private async answer(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
     const started = Date.now()
-    // Its photo, and what a question without one can hold.
-    const b = await readJSON(req, 2 * MAX_PHOTO_BYTES)
+    // Its photos in base64, and what a question without any can hold.
+    const b = await readJSON(req, 2 * MAX_PHOTOS * MAX_PHOTO_BYTES)
     const c = this.deps.config
-    const photo = sentPhoto(b.photo)
+    const photos = sentPhotos(b.photos)
     const user = subjectUser(client)
     if (typeof b.question !== 'string' || !b.question.trim() || b.question.length > 2000) throw new HttpError(400, 'invalid_request_error', 'question: 1 to 2000 characters')
     const save = this.deps.saveAnswer && subjectUser(client) ? saveTarget(b.save) : null
@@ -1032,7 +1033,7 @@ export class EngineRoutes {
       pdf: d.pdf,
       documentTitle: d.contents.gameTitle || refs[0]!.title,
       question: b.question,
-      photo,
+      photos,
       history: turns,
       pageSelection: pages,
       rulebook: d.rulebook,
@@ -1133,7 +1134,7 @@ export class EngineRoutes {
         durationMs,
         costUSD: cost,
         ...u,
-        photo: photo !== null || undefined,
+        photos: photos.length || undefined,
         books: refs.length,
         pageCount: d.rulebook.pageCount,
         documentBytes: d.pdf.length,
@@ -1145,12 +1146,12 @@ export class EngineRoutes {
         pagesSent: d.rulebook.pageCount,
         ...retrieval,
       })
-      if (photo && user && this.deps.photos && result?.answer && !run.stopped) {
-        await this.deps.photos.keep(user, photo).catch((e: unknown) => this.deps.log({ event: 'photo_save_failed', client, error: String((e as Error).message ?? e).slice(0, 300) }))
+      if (photos.length && user && this.deps.photos && result?.answer && !run.stopped) {
+        await this.deps.photos.keep(user, photos).catch((e: unknown) => this.deps.log({ event: 'photo_save_failed', client, error: String((e as Error).message ?? e).slice(0, 300) }))
       }
       // After the reply: a slow or missing database never delays an answer. The device has it too, and sends it if this fails.
       if (save && result?.answer && !run.stopped) {
-        const turn = { id: save.id, session: save.session.id, asked: save.asked, question: b.question, photo: photo?.id ?? null, answer: result.answer, rawText: result.rawText, books: refs.map((r) => r.id), model: result.model, usage: result.usage }
+        const turn = { id: save.id, session: save.session.id, asked: save.asked, question: b.question, photos: photos.length ? photos.map((p) => p.id) : null, answer: result.answer, rawText: result.rawText, books: refs.map((r) => r.id), model: result.model, usage: result.usage }
         await this.deps.saveAnswer!(client, { games: save.game ? [save.game] : [], sessions: [save.session], turns: [turn] }).catch((e: unknown) =>
           this.deps.log({ event: 'answer_save_failed', client, error: String((e as Error).message ?? e).slice(0, 300) }),
         )

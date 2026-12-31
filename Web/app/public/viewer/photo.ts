@@ -1,12 +1,14 @@
-// A photo that goes with a question (decision 2026-12-30-photos-in-questions): made small here, sent inside the question,
+// The photos that go with a question (decision 2026-12-30-photos-in-questions): made small here, sent inside the question,
 // and kept by the server once there is an answer.
 
 export type Photo = { id: string; base64: string }
 
+/** How many a question can have. */
+export const MOST = 4
 /** The most the model sees of a picture. */
 const LONGEST_SIDE = 1568
 /** Under the server's limit (`Server/src/photos.ts`). */
-const MAX_BYTES = 1_400_000
+const MAX_BYTES = 950_000
 
 /** The ones added on this page: shown from here, as the server has them only after the answer. */
 const here = new Map<string, string>()

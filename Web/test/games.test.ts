@@ -137,14 +137,14 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.match((await v.go(s)).html, /Resume Session/)
   })
 
-  it('asks with a photo, which stays with its question', async () => {
+  it('asks with photos, which stay with their question', async () => {
     const s = await begin(expansion)
     const [id, jpeg] = [randomUUID(), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])]
-    assert.equal((await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?', photo: jpeg.toString('base64') })).status, 200)
+    assert.equal((await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?', photos: [jpeg.toString('base64')] })).status, 200)
     assert.equal(model.asked.at(-1)!.photos, 1)
     // The server saves it just after it has sent it; rating waits for that.
     await v.json(`${s}/answers/${id}/rating`, { rating: true })
-    const { photo } = (await v.json(`${s}/answers/${id}`)).body
+    const [photo] = (await v.json(`${s}/answers/${id}`)).body.photos
     assert.equal(photo, createHash('sha256').update(jpeg).digest('hex'))
     const r = await v.go(`/photos/${photo}`)
     assert.deepEqual([r.status, r.headers.get('content-type')], [200, 'image/jpeg'])

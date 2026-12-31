@@ -3,14 +3,14 @@ import Foundation
 /// A question plus what came back. `rawAssistantText` is what gets replayed as conversation context.
 public struct Turn: Codable, Sendable {
     public var question: String
-    /// Its photo's id (`QuestionPhoto`).
-    public var photo: String?
+    /// Its photos' ids (`QuestionPhoto`); nil: none.
+    public var photos: [String]?
     public var answer: Answer?
     public var rawAssistantText: String
 
-    public init(question: String, photo: String? = nil, answer: Answer?, rawAssistantText: String) {
+    public init(question: String, photos: [String]? = nil, answer: Answer?, rawAssistantText: String) {
         self.question = question
-        self.photo = photo
+        self.photos = photos
         self.answer = answer
         self.rawAssistantText = rawAssistantText
     }

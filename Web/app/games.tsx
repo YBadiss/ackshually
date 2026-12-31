@@ -124,7 +124,7 @@ async function placed(p: Person, s: Session, turn: Turn) {
   const { outcomes } = r.ok ? ((await r.json()) as { outcomes: Parameters<typeof quoteFrom>[1][] }) : { outcomes: evidence.map(() => null) }
   const quotes = evidence.map((e, i) => quoteFrom(e, outcomes[i] ?? null))
   const same = turn.books.length === s.books.length && turn.books.every((b, i) => b === s.books[i]!.id)
-  return fromSaved(turn.question, turn.answer, same && r.ok ? quotes : await moved(p, s, turn, quotes), turn.photo ?? null)
+  return fromSaved(turn.question, turn.answer, same && r.ok ? quotes : await moved(p, s, turn, quotes), turn.photos ?? [])
 }
 
 /** Asked with other books than the session's: its pages, counted through the books on screen. */
@@ -159,7 +159,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 /** A question. The server answers it and saves the answer, even if the reader's connection goes meanwhile. */
 export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
-  const { id, question, photo } = (await c.request.json()) as { id?: unknown; question?: unknown; photo?: unknown }
+  const { id, question, photos } = (await c.request.json()) as { id?: unknown; question?: unknown; photos?: unknown }
   if (typeof id !== 'string' || !UUID.test(id) || typeof question !== 'string' || !question.trim() || question.length > 2000) return Response.json({}, { status: 400 })
   const clock = clockOf(c)
   const t = words(clock.language)
@@ -168,15 +168,15 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
   const { p, library, s } = f
   const g = library.game(s.game)!
   const now = clock.now.toISOString()
-  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photo: x.photo ?? undefined }))
+  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photos: x.photos ?? undefined }))
   const r = await p.fetch('/v1/answer', {
     json: {
       books: s.books.map((b) => ({ id: b.id, title: b.title, role: b.role })),
       gameTitle: g.title,
       notInPlay: notInPlay(g, s),
       question,
-      // The server checks it.
-      photo,
+      // The server checks them.
+      photos,
       history,
       language: clock.language,
       save: { id, asked: now, session: { id: s.id }, game: { id: g.id, lastOpened: now } },

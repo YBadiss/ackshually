@@ -189,7 +189,7 @@ struct AdaptiveViewerLayout: View {
         } else if model.session.phase == .waiting, let q = model.session.answer?.question {
             WaitingBar(question: q) { model.session.stop() }
         } else {
-            AskField(text: Bindable(model.session).draft, photo: Bindable(model.session).draftPhoto, voice: voice) { model.session.ask($0) }
+            AskField(text: Bindable(model.session).draft, photos: Bindable(model.session).draftPhotos, voice: voice) { model.session.ask($0) }
         }
     }
 }

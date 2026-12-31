@@ -37,8 +37,8 @@ export interface Turn {
   question: string
   answer: SavedAnswer
   rawText: string
-  /** The id of the photo added to the question. */
-  photo?: string | null
+  /** The ids of the photos asked with. */
+  photos?: string[] | null
   books: string[]
   rating: boolean | null
   deleted: boolean

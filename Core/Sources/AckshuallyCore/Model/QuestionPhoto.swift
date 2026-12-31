@@ -3,7 +3,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// The photo that goes with a question (#192): the table, a card.
+/// A photo that goes with a question (#192): the table, a card.
 public struct QuestionPhoto: Equatable, Sendable, Identifiable {
     /// sha256 of its bytes: what a turn, and the server, name it by.
     public let id: String
@@ -21,10 +21,12 @@ public struct QuestionPhoto: Equatable, Sendable, Identifiable {
         self.jpeg = jpeg
     }
 
+    /// How many a question can have.
+    public static let most = 4
     /// The most the model sees of a picture.
     static let longestSide = 1568
     /// Under the server's limit (`Server/src/photos.ts`).
-    static let maxBytes = 1_400_000
+    static let maxBytes = 950_000
 
     /// A picture from the camera or the photo library, made small and upright, without what the camera wrote in it (the
     /// place, the date, the phone). nil: not a picture. Slow: call it off the main thread.
@@ -46,5 +48,12 @@ public struct QuestionPhoto: Equatable, Sendable, Identifiable {
             }
         }
         return nil
+    }
+}
+
+extension [QuestionPhoto] {
+    /// Another one for the question: not twice the same, nor more than it can have.
+    public mutating func add(_ photo: QuestionPhoto) {
+        if count < QuestionPhoto.most, !contains(where: { $0.id == photo.id }) { append(photo) }
     }
 }

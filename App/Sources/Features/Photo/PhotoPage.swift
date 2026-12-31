@@ -1,25 +1,29 @@
 import SwiftUI
+import AckshuallyCore
 
-/// A question's photo, whole.
+/// A question's photos, whole; a swipe goes to the next.
 struct PhotoPage: View {
-    var image: UIImage
+    var photos: [QuestionPhoto]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            Image(uiImage: image).resizable().scaledToFit()
-                .accessibilityLabel(Text("Your photo"))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.black, ignoresSafeAreaEdges: .all)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .close) { dismiss() }.accessibilityIdentifier("closePhoto")
-                    }
+            TabView {
+                ForEach(photos) { photo in
+                    PhotoImage(photo: photo).accessibilityElement().accessibilityLabel(Text("Your photo")).accessibilityAddTraits(.isImage)
                 }
-                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            }
+            .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .always : .never))
+            .background(.black, ignoresSafeAreaEdges: .all)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }.accessibilityIdentifier("closePhoto")
+                }
+            }
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .preferredColorScheme(.dark)
     }
 }
 
-#Preview { PhotoPage(image: UIImage(data: Fixtures.photo.jpeg!)!).themed() }
+#Preview { PhotoPage(photos: Fixtures.photos).themed() }
