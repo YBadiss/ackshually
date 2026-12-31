@@ -80,7 +80,11 @@ struct BranchRow: Identifiable, Equatable {
 
 extension Step {
     /// Caption title: the contract's `title`, else "Step N" (older answers, citations mode).
-    func displayTitle(number: Int) -> String { title ?? String(localized: "Step \(number)", comment: "Step card title when the answer gave none") }
+    /// With what it scores, when points were counted.
+    func displayTitle(number: Int) -> String {
+        let name = title ?? String(localized: "Step \(number)", comment: "Step card title when the answer gave none")
+        return points.map { String(localized: "\(name): \($0)", comment: "Counting points, step card title: what scores, then its points (Trees: 18)") } ?? name
+    }
 
     var citedPages: [Int] { evidence.map(\.page).uniqued() }
 }

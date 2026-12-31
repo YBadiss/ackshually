@@ -188,6 +188,15 @@ test('not_covered from the text: asked again with the PDF', async () => {
   assert.equal(events.filter((e) => e.type === 'verdict').length, 1)
 })
 
+test('needs_more: something is missing from the question, not from the pages, so it is not asked again', async () => {
+  const { rb, gi, provider } = await setup()
+  bodies = []
+  script = ['needs_more']
+  const { result } = await run(provider, rb, gi, 0)
+  assert.equal(bodies.filter((b) => b.stream).length, 1)
+  assert.equal(result.answer?.confidence, 'needs_more')
+})
+
 test('router failure: BM25 picks the pages instead', async () => {
   const { rb, gi, provider } = await setup()
   bodies = []

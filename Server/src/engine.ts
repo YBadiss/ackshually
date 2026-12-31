@@ -64,8 +64,9 @@ import { SEARCH_USD } from './find/search.ts'
 //                                 found on the web, as it's ready, then {type: "done"} (find/finder.ts)
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
-//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids), model?,
-//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too)} → NDJSON, one engine event per line ("highlight" after each
+//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids),
+//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too), kinds?: true (the client knows
+//                                  "needs_more" and steps' points)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
 //                                 table talk) for the app's voice input; [] until they are built (no model call)
@@ -1001,10 +1002,10 @@ export class EngineRoutes {
     const user = subjectUser(client)
     if (typeof b.question !== 'string' || !b.question.trim() || b.question.length > 2000) throw new HttpError(400, 'invalid_request_error', 'question: 1 to 2000 characters')
     const save = this.deps.saveAnswer && subjectUser(client) ? saveTarget(b.save) : null
-    const model = typeof b.model === 'string' ? b.model : 'claude-sonnet-5-5'
+    // Ours to choose: the `model` older apps send is ignored.
+    const model = c.answerModel
     const answerLanguage = b.language === undefined || b.language === null ? null : languageCode(b.language)
     if (b.language != null && !answerLanguage) throw new HttpError(400, 'invalid_request_error', 'language: an ISO 639-1 code ("fr")')
-    if (!c.allowedModels.has(model)) throw new HttpError(400, 'invalid_request_error', `model ${model} is not allowed`)
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
     const t0 = Date.now()
@@ -1041,6 +1042,7 @@ export class EngineRoutes {
       index,
       answerLanguage,
       spoken: b.spoken === true,
+      kinds: b.kinds === true,
     })
     let closed = false
     res.on('close', () => (closed = true))

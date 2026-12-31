@@ -10,12 +10,17 @@ struct CardDots: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: theme.spacing.s) {
-            ForEach(0..<count, id: \.self) { i in
-                Circle()
-                    .fill(i == index ? theme.colors.dotActive : theme.colors.dot)
-                    .frame(width: theme.size.dot, height: theme.size.dot)
+        // Setting up a game can take more steps than there is room for dots.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: theme.spacing.s) {
+                ForEach(0..<count, id: \.self) { i in
+                    Circle()
+                        .fill(i == index ? theme.colors.dotActive : theme.colors.dot)
+                        .frame(width: theme.size.dot, height: theme.size.dot)
+                }
             }
+            Text(verbatim: "\(index + 1) / \(count)")
+                .font(theme.font.footnote.monospacedDigit()).foregroundStyle(theme.colors.secondaryLabel)
         }
         .frame(maxWidth: .infinity)
         .animation(.snappy, value: index)
@@ -37,6 +42,7 @@ struct CardDots: View {
     VStack(spacing: 12) {
         CardDots(count: 4, index: 0)
         CardDots(count: 4, index: 2)
+        CardDots(count: 60, index: 2)
     }
     .padding()
     .themeBackground(\.sheet)

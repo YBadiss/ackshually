@@ -10,6 +10,7 @@ import {
   type Evidence,
   type Step,
 } from './contract.ts'
+import { Total } from './scores.ts'
 
 // Ports of Core's IncrementalJSONScanner, JSONAnswerAssembler and SSEAnswerParser (json evidence mode; the
 // citations mode was parked after M1 and is not ported).
@@ -199,9 +200,12 @@ export class JSONAnswerAssembler {
   private scanner = new IncrementalJSONScanner()
   private final: Answer | null = null
   private decodeError: string | null = null
+  private total = new Total()
+  private corrected: string | null = null
 
+  /** What the model wrote, with the total it should have written. */
   get text(): string {
-    return this.scanner.text
+    return this.corrected ?? this.scanner.text
   }
 
   feed(chunk: string): AnswerEvent[] {
@@ -216,16 +220,24 @@ export class JSONAnswerAssembler {
       const p = c.path
       try {
         if (p.length === 1 && p[0] === 'restated_question' && typeof v === 'string') events.push({ type: 'restated_question', text: v })
-        else if (p.length === 1 && p[0] === 'verdict' && typeof v === 'string') events.push({ type: 'verdict', text: v })
+        else if (p.length === 1 && p[0] === 'scores') this.total = new Total(v)
+        else if (p.length === 1 && p[0] === 'verdict' && typeof v === 'string') events.push({ type: 'verdict', text: this.total.verdict(v) })
         else if (p.length === 1 && p[0] === 'confidence') events.push({ type: 'confidence', confidence: decodeConfidence(v) })
-        else if (p.length === 1 && p[0] === 'spoken_answer' && typeof v === 'string') events.push({ type: 'spoken_answer', text: v })
+        else if (p.length === 1 && p[0] === 'spoken_answer' && typeof v === 'string') events.push({ type: 'spoken_answer', text: this.total.spoken(v) })
         else if (p.length === 2 && p[0] === 'branches') events.push({ type: 'branch', branch: decodeBranch(v) })
         else if (p.length === 4 && p[0] === 'steps' && p[2] === 'evidence' && typeof p[1] === 'number' && typeof p[3] === 'number')
           events.push({ type: 'evidence', step: p[1], index: p[3], evidence: decodeEvidence(v) })
-        else if (p.length === 2 && p[0] === 'steps' && typeof p[1] === 'number') events.push({ type: 'step', index: p[1], step: decodeStep(v) })
+        else if (p.length === 2 && p[0] === 'steps' && typeof p[1] === 'number') events.push({ type: 'step', index: p[1], step: this.total.step(decodeStep(v), p[1]) })
         else if (p.length === 0) {
           try {
-            this.final = decodeAnswer(v)
+            const a = decodeAnswer(v)
+            this.final = { ...a, verdict: this.total.verdict(a.verdict), steps: a.steps.map((s, i) => this.total.step(s, i)) }
+            if (a.spoken_answer) this.final.spoken_answer = this.total.spoken(a.spoken_answer)
+            // The next question reads it: it has to say what was shown.
+            if (this.final.verdict !== a.verdict) {
+              const { verdict, spoken_answer } = this.final
+              this.corrected = JSON.stringify({ ...(v as object), verdict, ...(spoken_answer ? { spoken_answer } : {}) })
+            }
           } catch (e) {
             this.decodeError = `decode: ${(e as Error).message}`
           }

@@ -419,7 +419,7 @@ export async function convEval(root: string, args: string[]): Promise<void> {
     console.error('ANTHROPIC_API_KEY is not set')
     process.exit(2)
   }
-  const model = option('--model') ?? 'claude-sonnet-5-5'
+  const model = option('--model') ?? 'claude-sonnet-5-6'
   const effort = option('--effort') ?? 'low'
   const answererName = option('--answerer') ?? 'anthropic'
   const make = answerers[answererName]

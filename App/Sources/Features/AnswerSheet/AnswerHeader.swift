@@ -65,12 +65,13 @@ struct AnswerHeader: View {
             .font(theme.font.verdict)
             .foregroundStyle(theme.colors.label)
             // At most 3 lines on the sheet's smaller detents; the full verdict when expanded.
-            .lineLimit(showsQuestion ? nil : theme.layout.verdictMaxLines)
+            .lineLimit(showsQuestion || content.confidence == .needsMore ? nil : theme.layout.verdictMaxLines)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(content.verdict ?? "")
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("verdict")
-        if let c = content.confidence {
+        // Not an answer: nothing to prove.
+        if let c = content.confidence, c != .needsMore {
             ProofLine(confidence: c, pages: content.pages)
         }
         if content.stopped {
@@ -109,6 +110,7 @@ struct AnswerHeader: View {
             AnswerHeader(content: Fixtures.headerPhoto)
             AnswerHeader(content: Fixtures.headerInferred)
             AnswerHeader(content: Fixtures.headerNotCovered)
+            AnswerHeader(content: Fixtures.headerNeedsMore)
             AnswerHeader(content: Fixtures.headerBranchActive)
             AnswerHeader(content: Fixtures.headerLongVerdict)
             AnswerHeader(content: Fixtures.headerLongVerdict, showsQuestion: true)

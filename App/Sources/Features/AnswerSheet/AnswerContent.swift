@@ -36,7 +36,7 @@ struct AnswerContent: View {
                             }
                     }
                     if showsShelf {
-                        if listsSteps {
+                        if listsSteps, !model.navigator.stepRows.isEmpty {
                             // The expanded sheet unfolds the cards into the full step list, in place.
                             StepListRows(rows: model.navigator.stepRows, current: model.navigator.focusedRow, onSelect: selectStep)
                         } else {

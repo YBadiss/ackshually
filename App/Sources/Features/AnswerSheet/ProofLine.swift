@@ -25,7 +25,7 @@ struct ProofLine: View {
         switch confidence {
         case .stated: theme.colors.stated
         case .inferred: theme.colors.inferred
-        case .notCovered: theme.colors.notCovered
+        case .notCovered, .needsMore: theme.colors.notCovered
         }
     }
 

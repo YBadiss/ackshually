@@ -16,7 +16,7 @@ import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
 import { type GameIndex, imageBlock, routePages } from '../index/gameIndex.ts'
 import { type Answer, type Branch, type Evidence, mapEvidence, type Photo, type Step, type Turn } from './contract.ts'
 import { ChatCompletionsAnswerParser, type OpenAICompatConfig, toChatCompletions } from './openai.ts'
-import { answerSchema, answerSystem, photoNote, spokenAnswerSchema } from './prompts.ts'
+import { answerSystem, photoNote, schemaFor } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
@@ -57,7 +57,7 @@ export interface Escalation {
 
 export const defaultConfig = (credential: Credential, c: Partial<ClaudeConfig> = {}): ClaudeConfig => ({
   credential,
-  model: 'claude-sonnet-5-5',
+  model: 'claude-sonnet-5-6',
   effort: 'low',
   maxTokens: 16000,
   useSchema: true,
@@ -87,11 +87,13 @@ export interface AnswerRequest {
   answerLanguage?: string | null
   /** Asked out loud (Game Night): the answer has a `spoken_answer`. Its prompt cache is its own. */
   spoken?: boolean
+  /** The client knows the other kinds of answer (setting up, points, `needs_more`). Its prompt cache is its own. */
+  kinds?: boolean
 }
 
 /** Largest PDF sent whole (32 MB request limit, base64 adds a third). */
 export const maxDocumentBytes = 22_000_000
-const fallbackModels = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-fable-5-2', 'claude-fable-5-1'])
+const fallbackModels = new Set(['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-opus-5', 'claude-fable-5-2', 'claude-fable-5-1'])
 
 /** What goes with one turn's question: a note, then the pages (a PDF excerpt, or their text; neither: the note
  *  alone). */
@@ -304,13 +306,13 @@ export class ClaudeProvider {
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
     const outputConfig: Record<string, unknown> = { effort: this.config.effort }
-    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: r.spoken ? spokenAnswerSchema : answerSchema }
+    if (this.config.useSchema) outputConfig.format = { type: 'json_schema', schema: schemaFor(r) }
     const body: Record<string, unknown> = {
       model: this.config.model,
       max_tokens: this.config.maxTokens,
       stream: true,
       // The answer language (#102) is the app's: the same for a whole conversation, so it can sit in the prefix.
-      system: answerSystem(r.answerLanguage, r.spoken),
+      system: answerSystem(r.answerLanguage, r.spoken, r.kinds),
       output_config: outputConfig,
       cache_control: cc,
       messages,

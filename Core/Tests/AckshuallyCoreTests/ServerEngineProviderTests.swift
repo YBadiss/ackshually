@@ -192,6 +192,7 @@ final class ServerEngineProviderTests: XCTestCase {
         XCTAssertEqual(body["notInPlay"] as? [String], ["Underworld"])
         XCTAssertEqual(body["model"] as? String, "claude-sonnet-5-5")
         XCTAssertNil(body["language"])
+        XCTAssertEqual(body["kinds"] as? Bool, true, "it can show needs_more and points")
         var french = r
         french.answerLanguage = "fr"
         let frenchBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: french)) as? [String: Any])
@@ -202,6 +203,11 @@ final class ServerEngineProviderTests: XCTestCase {
         let spokenBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: spoken)) as? [String: Any])
         XCTAssertEqual(spokenBody["spoken"] as? Bool, true)
         var parser = NDJSONEventParser()
+        guard case .confidence(.needsMore)? = try parser.consume(#"{"type":"confidence","confidence":"needs_more"}"#).first,
+              case .step(0, let step)? = try parser.consume(#"{"type":"step","index":0,"step":{"title":"Trees","text":"","points":18,"evidence":[]}}"#).first else {
+            return XCTFail("needs_more and a step's points stream")
+        }
+        XCTAssertEqual(step.points, 18)
         guard case .spokenAnswer("Because.")? = try parser.consume(#"{"type":"spoken_answer","text":"Because."}"#).first else {
             return XCTFail("the spoken reason streams")
         }

@@ -48,6 +48,8 @@ export interface Config {
   maxNewDevicesPerDay: number
   /** Exchange requests (/v1/auth/*) per minute per IP address: they come before any session. */
   authRequestsPerMinute: number
+  /** Answers every question. */
+  answerModel: string
   allowedModels: Set<string>
   maxTokens: number
   /** Rulebook sorting (S14): its own models and a small output cap. */
@@ -198,6 +200,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     attestEnvironments: environments as Set<AttestEnvironment>,
     maxNewDevicesPerDay: number('MAX_NEW_DEVICES_PER_DAY', 50),
     authRequestsPerMinute: number('AUTH_REQUESTS_PER_MINUTE', 20),
+    answerModel: env.ANSWER_MODEL?.trim() || 'claude-sonnet-5-6',
     allowedModels: new Set(list(env.ALLOWED_MODELS ?? 'claude-sonnet-5-5,claude-opus-5-5')),
     maxTokens: number('MAX_TOKENS', 16000),
     sortModels: new Set(list(env.SORT_MODELS ?? 'claude-haiku-5-5')),
@@ -222,7 +225,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     backupDays: number('BACKUP_DAYS', 30),
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
     indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
-    indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 90_000),
+    indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 110_000),
     braveApiKey: env.BRAVE_API_KEY?.trim() ?? '',
     braveBaseURL: (env.BRAVE_BASE_URL?.trim() || 'https://api.search.brave.com').replace(/\/+$/, ''),
     searchesPerDay: number('SEARCHES_PER_DAY', 30),

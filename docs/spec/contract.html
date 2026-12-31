@@ -8,11 +8,33 @@
 <script src="nav.js"></script>
 
 <h2 id="contract">4 · Answer contract</h2>
-<p>What the model returns. <b>Field order is streaming order</b>: it is what lets S4 show the restated question, then the verdict, then step 1. Branches and assumptions come <i>after</i> the main steps so they never delay step 1.</p>
+<h3 id="flow">From a question to an answer</h3>
+<p>There is no chain of agents: <b>one model call</b> reads the rulebook and writes the answer, and plain code does everything around it. Code: <code>Engine/src/answer/</code> (called by <code>Server/src/engine.ts</code>).</p>
+<div class="tbl"><table>
+<tr><th>Step</th><th>What happens</th><th>Who</th></tr>
+<tr><td><b>1 · Asked</b></td><td>The app sends the question, its photos, the books in play, the conversation so far, the app's language, and whether it was asked in Game Night.</td><td>app</td></tr>
+<tr><td><b>2 · Pages</b></td><td>What the model gets to read. <b>One book:</b> the whole PDF. <b>Several books, up to 110,000 tokens:</b> all their text. <b>More than that:</b> a small model (Haiku) reads the question and an index of the pages and picks up to 5; a keyword search adds 2, and the pages cited earlier in the conversation stay.</td><td>code, Haiku only for big sets</td></tr>
+<tr><td><b>3 · Question and answer</b></td><td>The same call understands the question and answers it. It writes, in this order: the question in its own words; the points, if it is counting; the verdict; how sure it is; the steps, each with its exact quote and page; the other cases; what it assumed. There is no separate step that sorts questions: the instructions describe each kind (below) and the model follows the one that fits.</td><td>Claude (Sonnet 5.6)</td></tr>
+<tr><td><b>4 · Checks</b></td><td>While it streams: the JSON has to fit the schema (enforced by the API); each quote is looked up on its page and gets its highlight; the points are added up by code, which corrects the total in the verdict. If the books don't seem to answer it (<code>not_covered</code>) and only text or some pages were sent, it is asked once more with more of the book.</td><td>code</td></tr>
+<tr><td><b>5 · Shown</b></td><td>Each piece goes to the app as soon as it is complete: the verdict first, then the steps. In Game Night the answer also carries what to say out loud.</td><td>app</td></tr>
+</table></div>
+<h4>The kinds of questions</h4>
+<div class="tbl"><table>
+<tr><th>Kind</th><th>Verdict</th><th>Steps</th><th><code>confidence</code></th></tr>
+<tr><td><b>A ruling</b> ("can I move through a clearing they rule?")</td><td>The ruling</td><td>The rules behind it, the last one applied to this case</td><td><code>stated</code> when a rule says it, <code>inferred</code> when it follows from the rules</td></tr>
+<tr><td><b>Setting up</b> ("how do we set up for 3?")</td><td>How many steps, for whom</td><td>Everything to do, in order</td><td><code>stated</code></td></tr>
+<tr><td><b>Counting points</b> ("how many points do I have?", with a photo or a description)</td><td>The total</td><td>One per thing that scores, with its points</td><td><code>stated</code>; what it could not see for sure is in <code>assumptions</code>, with the total if it is otherwise</td></tr>
+<tr><td><b>Not enough to answer</b> (points with nothing to count, "can I do that?", another game)</td><td>What is missing, and how to give it</td><td>None</td><td><code>needs_more</code>: asks the player, never tries more pages</td></tr>
+<tr><td><b>The rules don't say</b></td><td>That they don't</td><td>What comes closest</td><td><code>not_covered</code>: tries more pages first, when there are more</td></tr>
+</table></div>
+<p>A sensible guess beats a question back: when something small is missing, the model answers and says in <code>assumptions</code> what it took for granted. The player corrects it with a follow-up.</p>
+<p>How we know it works: <a href="../../evals/README.md">the evals</a>.</p>
+<h3>What the model returns</h3>
+<p><b>Field order is streaming order</b>: it is what lets S4 show the restated question, then the verdict, then step 1. Branches and assumptions come <i>after</i> the main steps so they never delay step 1.</p>
 <pre>{
   "restated_question": "You have 3 energy and a Battery at end of turn.",
   "verdict": "Keep 2 energy, discard 1.",
-  "confidence": "stated | inferred | not_covered",
+  "confidence": "stated | inferred | not_covered | needs_more",
   "steps": [
     {
       "title": "General rule",
@@ -31,6 +53,7 @@
   "needs_web": false
 }</pre>
 <p><b>Lengths:</b> the verdict is one sentence of at most ~12 words (no reasons or pages; those are the steps); each step is one or two short sentences; the last step applies the rules to the player's situation and never restates the verdict, and no step is titled "Result". The app also caps the verdict at 3 lines and card text at 5 lines (More).</p>
+<p><b>Other kinds of questions</b> (<a href="../decisions/2026-12-31-setup-points-needs-more.md">decision</a>), same JSON. <b>Setting up:</b> the verdict says how many steps, for whom; the steps are everything to do, in order. <b>Counting points:</b> the model first gives <code>scores</code> (<code>[{name, points}]</code>, after <code>restated_question</code>); the server adds them up, corrects the total in the verdict if needed, and puts each number on its step (<code>points</code>). <b><code>needs_more</code>:</b> no answer; the verdict says what is missing, and there are no steps. Only for clients that send <code>kinds</code>.</p>
 <p><code>page</code> is a page of the document that was sent. For a game with several rulebooks (S13) that is the session's books one after another; the app maps it back to a book and its own page number. The JSON stays the same.</p>
 <p><code>box</code> is <code>{x, y, w, h}</code> normalized 0–1, used for figures. <code>title</code> (2–4 words) is the card caption. A branch carries its own <code>steps</code> (usually one) so the cards can switch to it (S9). Both are required by the structured-output schema and optional when decoding, so older answers still load (no title → "Step N"; a branch without steps → one card).</p>
 <h4>Placing a highlight, in order</h4>

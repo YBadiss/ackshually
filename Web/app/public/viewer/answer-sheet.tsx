@@ -18,6 +18,9 @@ export type AnswerActions = {
   shelf(node: HTMLElement, signal: AbortSignal): void
 }
 
+/** More steps than this (setting up a game) are counted instead. */
+const MOST_DOTS = 12
+
 type Props = {
   answer: Answer | null
   branch: number | null
@@ -88,7 +91,7 @@ export function AnswerSheet(handle: Handle<Props>) {
                 {verdict}
               </h2>
               <p data-proof={answer.confidence ?? ''}>
-                {answer.confidence && answer.phase !== 'stopped' && <Icon name={answer.confidence === 'not_covered' ? 'search' : 'seal'} />}
+                {answer.confidence && answer.confidence !== 'needs_more' && answer.phase !== 'stopped' && <Icon name={answer.confidence === 'not_covered' ? 'search' : 'seal'} />}
                 <span>{answer.phase === 'stopped' ? t('Stopped early') : proofLine(answer, steps, label, t)}</span>
               </p>
             </div>
@@ -128,7 +131,7 @@ export function AnswerSheet(handle: Handle<Props>) {
             )}
             <div data-foot>
               <span data-dots aria-hidden="true">
-                {!list && steps.length > 1 && steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />)}
+                {!list && steps.length > 1 && (steps.length > MOST_DOTS ? `${card + 1} / ${steps.length}` : steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />))}
               </span>
               {!busy && rating !== undefined && (
                 <span data-thumbs>

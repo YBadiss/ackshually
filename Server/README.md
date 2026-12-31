@@ -215,7 +215,7 @@ a call) and writes, for each page, its topics and what its pictures show that th
 writes the book's table-talk glossary (from what it knows of the game: "rats" → Lord of the Hundreds), kept in the same
 file; books played together have theirs merged ([decision](../docs/decisions/2026-12-26-glossary-per-book.md)). When every book in play has an index, `/v1/answer` goes through it: one book that fits whole still
 goes as the PDF (`INDEX_WHOLE_TEXT=1` sends its text instead: faster, but see the report's accuracy section);
-several books whose text is at most `INDEX_WHOLE_TOKENS` (90,000; 0 turns it off) go whole, as one cached block of text
+several books whose text is at most `INDEX_WHOLE_TOKENS` (110,000; 0 turns it off) go whole, as one cached block of text
 with the figure notes, and a `not_covered` answer is asked again with 6 pages as PDF (their pictures); larger sets send
 the pages a Haiku router picks from the index and glossary, plus BM25's best two, as text, and a `not_covered` answer is
 asked again with up to 28 pages of text, then the PDF (the whole book, or a 12-page excerpt when the set is too big to
@@ -364,7 +364,7 @@ caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API
 
 ### Photos in questions
 
-`photos` in `POST /v1/answer`: up to 4 JPEGs in base64, 1 MB each ([`src/photos.ts`](src/photos.ts),
+`photos` in `POST /v1/answer`: up to 4 JPEGs in base64, 1.4 MB each ([`src/photos.ts`](src/photos.ts),
 [decision](../docs/decisions/2026-12-30-photos-in-questions.md)). Once there is an answer they are kept in the file store
 under the account, each by its sha256: a later question's `history` names them by that, and `GET /v1/photos/<sha256>` gives
 one back to that account only. Deleting the account deletes them. nginx lets 8 MB through for this.

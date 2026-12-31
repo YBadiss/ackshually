@@ -43,7 +43,8 @@ final class CardNavigator {
         // While streaming, a loading card holds the shelf's place from the first token on, so the
         // sheet is sized once and content fills in place.
         var c: [CardID] = a.steps.indices.map { .step($0) }
-        if session.isBusy, !(a.complete || a.stopped) { c.append(.loading) }
+        // "I need more" has no steps to wait for.
+        if session.isBusy, !(a.complete || a.stopped), a.confidence != .needsMore { c.append(.loading) }
         return c
     }
 

@@ -21,6 +21,8 @@ The app keeps Core's `QuoteMatcher` (`src/match/` follows it) to place evidence 
 | `src/convEval.ts` | `npm run engine -- conv-eval check\|run\|judge\|report`: conversations with follow-ups, turn by turn as the server answers a session; cost, cache reads/writes, fallbacks and step 1 per turn; an `Answerer` interface for other providers ([evals/README](../evals/README.md#conversations-questionsroot-followupsjson-engine-conv-eval)) |
 | `src/highlights.ts` | The one place that combines answering and highlighting into a single stream |
 
+How a question becomes an answer, step by step: [the spec](../docs/spec/contract.html) › From a question to an answer.
+
 Answering and highlighting are kept apart. Answering needs page *text*, for retrieval and for fixing a misnumbered
 excerpt page, but no geometry. Highlighting is deterministic and makes no network calls.
 

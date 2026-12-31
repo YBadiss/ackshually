@@ -76,6 +76,9 @@ enum Fixtures {
     static let headerNotCovered = HeaderContent(state: .answered, question: "Can a Windmill be sold back?",
                                                 verdict: "Probably not; the rules don't mention selling plants.",
                                                 confidence: .notCovered, pages: [])
+    static let headerNeedsMore = HeaderContent(state: .answered, question: "How many points do you have?",
+                                               verdict: "Show me your board: add a photo, or tell me what's on it.",
+                                               confidence: .needsMore, pages: [])
     static let headerBranchActive = HeaderContent(state: .answered, question: answer.restatedQuestion, verdict: "Discard all 3.",
                                                   confidence: .stated, pages: [.page(3)], condition: "Without a Battery")
     /// Longer than the 3-line cap (old prompts produced verdicts like this).

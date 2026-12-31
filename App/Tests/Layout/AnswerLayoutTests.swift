@@ -44,6 +44,28 @@ final class AnswerLayoutTests: XCTestCase {
         try XCTUnwrap(h.frame(id), "\(id) not on screen", file: file, line: line)
     }
 
+    // MARK: Other kinds of answers
+
+    /// What is missing, whole, then the row to answer it: nothing to prove, no steps.
+    func testNeedingMoreShowsOnlyItsSentence() async throws {
+        let more = Answer(restatedQuestion: "How many points do you have?",
+                          verdict: String(repeating: "Show me your board: add a photo, or tell me what's on it. ", count: 4), confidence: .needsMore)
+        for placement in [AnswerPlacement.sheet(.medium), .sheet(.expanded), .inspector] {
+            let h = await column(presented(more), placement)
+            let verdict = try unwrap(h, "verdict")
+            XCTAssertGreaterThan(verdict.height, 90, "more than the 3 lines a verdict gets (\(placement))")
+            for id in ["proofLine", "stepCard", "stepRow-0", "cardDots"] { XCTAssertNil(h.frame(id), "\(id) (\(placement))") }
+            h.close()
+        }
+    }
+
+    func testManyStepsStayOnTheScreen() async throws {
+        let h = await column(presented(answer(steps: (1...40).map { ("Thing \($0)", "Put it on the table.") })), .sheet(.medium))
+        let dots = try unwrap(h, "cardDots")
+        XCTAssertGreaterThanOrEqual(dots.minX, 0)
+        XCTAssertLessThanOrEqual(dots.maxX, h.window.bounds.width)
+    }
+
     // MARK: Margins
 
     /// Spec §3: content keeps `sheetMargin` (20 pt) off the sheet's sides and `sheetTop` (28 pt) under

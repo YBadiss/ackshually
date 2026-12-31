@@ -126,7 +126,8 @@ describe('engine routes', () => {
     assert.equal(uploaded.ocr.state, 'checking')
     assert.equal((await fetch(`${base}/v1/rulebooks/${fixtureID}`, { method: 'HEAD', headers: auth })).status, 200)
 
-    const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Fourth plant?' })
+    // The model an older app names is ignored: the server chooses.
+    const res = await ask({ books, gameTitle: 'Power Plant Rush', question: 'Fourth plant?', model: 'claude-fable-5-2' })
     assert.equal(res.status, 200)
     assert.equal(res.headers.get('content-type'), 'application/x-ndjson')
     const events = (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
@@ -137,7 +138,7 @@ describe('engine routes', () => {
 
     // The real key goes upstream, with the PDF unchanged (one book) and Core's request shape.
     const sent = upstreamBodies[0]!
-    assert.equal(sent.model, 'claude-sonnet-5-5')
+    assert.equal(sent.model, 'claude-sonnet-5-6')
     const first = (sent.messages as { content: { type: string; source?: { data: string } }[] }[])[0]!
     assert.equal(first.content[0]!.source!.data, Buffer.from(fixture).toString('base64'))
     // Usage is recorded against the client's daily spend.
@@ -208,13 +209,12 @@ describe('engine routes', () => {
     }
   })
 
-  it('refuses unknown rulebooks, bad PDFs, disallowed models and bad bodies', async () => {
+  it('refuses unknown rulebooks, bad PDFs and bad bodies', async () => {
     const unknown = await ask({ books, question: 'q' })
     assert.equal(unknown.status, 404)
     assert.equal((await unknown.json()).error.type, 'not_found_error')
     assert.equal((await fetch(`${base}/v1/rulebooks`, { method: 'PUT', headers: auth, body: 'hello' })).status, 422)
     await upload()
-    assert.equal((await ask({ books, question: 'q', model: 'claude-fable-5-2' })).status, 400)
     assert.equal((await ask({ books, question: '' })).status, 400)
     assert.equal((await ask({ books: [{ id: 'x', title: 't', role: 'core' }], question: 'q' })).status, 400)
   })

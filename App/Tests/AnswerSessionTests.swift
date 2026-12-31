@@ -55,6 +55,25 @@ final class AnswerSessionTests: XCTestCase {
         XCTAssertEqual(session.route, .server)
     }
 
+    func testNeedingMoreIsOneSentenceToFollowUp() async {
+        await ask(viewer, "How many points do I have?", provider)
+        let more = Answer(restatedQuestion: "Your score.", verdict: "Show me your board: add a photo.", confidence: .needsMore)
+        XCTAssertFalse(more.needsWeb)
+        provider.send(.firstToken, .verdict(more.verdict), .confidence(.needsMore))
+        await until("what is missing") { session.answer?.confidence == .needsMore }
+        XCTAssertEqual(viewer.navigator.cards, [], "no step to wait for")
+        provider.send(.completed(AnswerResult(answer: more, rawText: "{more}", usage: TokenUsage(), model: "scripted", stopReason: "end_turn", parseError: nil)))
+        await until("done") { session.phase == .done }
+        XCTAssertEqual(viewer.navigator.header?.verdict, more.verdict)
+        XCTAssertTrue(session.canFollowUp)
+        XCTAssertEqual(session.turns.first?.rawAssistantText, "{more}", "the next question knows what was asked for")
+    }
+
+    func testCountedPointsShowInTheStepTitle() {
+        XCTAssertEqual(Step(title: "Trees", text: "", points: 18, evidence: []).displayTitle(number: 1), "Trees: 18")
+        XCTAssertEqual(Step(title: "Trees", text: "", evidence: []).displayTitle(number: 1), "Trees")
+    }
+
     func testStopBeforeFirstStepPutsTheQuestionBack() async {
         await ask(viewer, batteryQuestion, provider)
         provider.send(.firstToken, .verdict(battery.verdict))

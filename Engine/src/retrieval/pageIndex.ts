@@ -263,7 +263,7 @@ export interface IndexAnswerOptions {
 }
 
 export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexAnswerOptions => ({
-  wholeTextTokens: 90_000,
+  wholeTextTokens: 110_000,
   routedPages: 5,
   keywordPages: 2,
   fallbackOnNotCovered: true,

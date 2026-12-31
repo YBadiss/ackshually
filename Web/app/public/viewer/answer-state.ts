@@ -37,6 +37,9 @@ const withStep = (steps: Step[], index: number, change: (s: Step) => Step): Step
   return next
 }
 
+/** What scores, with its points when they were counted ("Trees: 18"). */
+const titleOf = (s: Saved['steps'][number]): string => (s.points === undefined ? (s.title ?? '') : [s.title, s.points].filter((x) => x !== null).join(': '))
+
 export function apply(a: Answer, e: StreamEvent): Answer {
   switch (e.type) {
     case 'first_token':
@@ -62,7 +65,7 @@ export function apply(a: Answer, e: StreamEvent): Answer {
       return { ...a, branches: a.branches.map((b, i) => (i === target.branch ? { ...b, steps: withStep(b.steps, target.step, place) } : b)) }
     }
     case 'step':
-      return { ...a, steps: withStep(a.steps, e.index, (s) => ({ ...s, title: e.step.title ?? '', text: e.step.text, ready: true })) }
+      return { ...a, steps: withStep(a.steps, e.index, (s) => ({ ...s, title: titleOf(e.step), text: e.step.text, ready: true })) }
     case 'branch': {
       const steps = e.branch.steps.map((s) => ({ title: s.title ?? '', text: s.text, quotes: [], ready: true }))
       return { ...a, branches: [...a.branches, { condition: e.branch.condition, verdict: e.branch.verdict, steps }] }
@@ -85,7 +88,7 @@ export const evidenceOf = (a: Saved): Evidence[] => [...a.steps, ...a.branches.f
 
 export function fromSaved(question: string, a: Saved, places: Quote[], photos: string[] = []): Answer {
   let n = 0
-  const steps = (all: Saved['steps']): Step[] => all.map((s) => ({ title: s.title ?? '', text: s.text, quotes: s.evidence.map(() => places[n++]!), ready: true }))
+  const steps = (all: Saved['steps']): Step[] => all.map((s) => ({ title: titleOf(s), text: s.text, quotes: s.evidence.map(() => places[n++]!), ready: true }))
   return {
     question,
     photos,
@@ -108,12 +111,13 @@ export function stop(a: Answer): Answer | null {
 /** The cards on the shelf. While more may come, the last one is the next step loading, so a step fills in where its placeholder was. */
 export function cards(a: Answer, branch: number | null): Step[] {
   if (branch !== null) return a.branches[branch]?.steps ?? []
-  if (a.phase !== 'streaming' && a.phase !== 'waiting') return a.steps
+  // "I need more" has no steps to wait for.
+  if (!isBusy(a) || a.confidence === 'needs_more') return a.steps
   return a.steps.some((s) => !s.ready) ? a.steps : [...a.steps, blank()]
 }
 
 export function proofLine(a: Answer, steps: Step[], label: (page: number) => string, t: Words): string {
-  if (!a.confidence) return ''
+  if (!a.confidence || a.confidence === 'needs_more') return ''
   const pages = [...new Set(steps.flatMap((s) => s.quotes.map((q) => q.page)))]
   const how = { stated: t('It’s in the rules'), inferred: t('Worked out from the rules'), not_covered: t('The rules don’t say') }[a.confidence]
   return [how, ...(a.confidence === 'not_covered' ? [] : pages.map(label))].join(' · ')

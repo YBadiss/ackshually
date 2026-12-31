@@ -1,6 +1,7 @@
 // The answer contract (SPEC §3), as in Core's Models.swift. Property order == streaming order.
 
-export type Confidence = 'stated' | 'inferred' | 'not_covered'
+/** `needs_more`: no answer yet, the verdict says what is missing (only for clients that know the other kinds, `kinds`). */
+export type Confidence = 'stated' | 'inferred' | 'not_covered' | 'needs_more'
 
 export interface NormalizedBox {
   x: number
@@ -20,6 +21,8 @@ export interface Evidence {
 export interface Step {
   title: string | null
   text: string
+  /** What it scores, when the question was to count points. */
+  points?: number
   evidence: Evidence[]
 }
 
@@ -94,7 +97,8 @@ export function decodeEvidence(v: unknown): Evidence {
 export function decodeStep(v: unknown): Step {
   if (!isObj(v)) throw new DecodeError('step: expected an object')
   const t = typeof v.title === 'string' ? v.title.trim() : null
-  return { title: t ? t : null, text: str(v, 'text'), evidence: arr(v, 'evidence').map(decodeEvidence) }
+  const points = typeof v.points === 'number' && Number.isInteger(v.points) ? { points: v.points } : {}
+  return { title: t ? t : null, text: str(v, 'text'), ...points, evidence: arr(v, 'evidence').map(decodeEvidence) }
 }
 
 export function decodeBranch(v: unknown): Branch {
@@ -103,7 +107,7 @@ export function decodeBranch(v: unknown): Branch {
 }
 
 export function decodeConfidence(v: unknown): Confidence {
-  if (v === 'stated' || v === 'inferred' || v === 'not_covered') return v
+  if (v === 'stated' || v === 'inferred' || v === 'not_covered' || v === 'needs_more') return v
   throw new DecodeError(`confidence: unknown value ${JSON.stringify(v)}`)
 }
 
@@ -121,7 +125,7 @@ export function decodeAnswer(v: unknown): Answer {
       return a
     }),
     steps: arr(v, 'steps').map(decodeStep),
-    needs_web: typeof v.needs_web === 'boolean' ? v.needs_web : confidence !== 'stated',
+    needs_web: typeof v.needs_web === 'boolean' ? v.needs_web : confidence === 'inferred' || confidence === 'not_covered',
   }
 }
 

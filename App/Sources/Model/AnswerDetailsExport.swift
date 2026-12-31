@@ -23,7 +23,7 @@ struct AnswerDetailsExport: Encodable {
         self.route = route
         answer = a.verdict.map {
             Answer(restatedQuestion: a.restated ?? a.question, verdict: $0, confidence: a.confidence ?? .notCovered,
-                   branches: a.branches, assumptions: a.assumptions, steps: a.steps, needsWeb: a.confidence != .stated)
+                   branches: a.branches, assumptions: a.assumptions, steps: a.steps, needsWeb: a.confidence == .inferred || a.confidence == .notCovered)
         }
         rawText = turns.last { $0.question == a.question }?.rawAssistantText
         evidence = EvidenceReport.reports(for: a, highlights: highlights, contents: contents)

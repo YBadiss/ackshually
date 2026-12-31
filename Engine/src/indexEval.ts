@@ -404,6 +404,7 @@ export async function buildEngineGameIndex(
   const g = { name: gameName }
   {
     const dir = join(root, 'evals/out/index-cache')
+    mkdirSync(dir, { recursive: true })
     const c = { apiKey: key, baseURL: 'https://api.anthropic.com', anthropicVersion }
     const books = []
     for (const [i, b] of doc.books.entries()) {
