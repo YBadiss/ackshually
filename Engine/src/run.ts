@@ -78,6 +78,7 @@ export async function run(root: string, args: string[]): Promise<void> {
     process.exit(2)
   }
   const openaiKey = process.env.OPENAI_COMPAT_API_KEY
+  // Also without --provider: something that speaks Claude's API, such as a translator to another model.
   const baseURL = option('--base-url')
   const price: FlatPrice | null = option('--price') ? parsePrice(option('--price')!) : null
   if (providerKind === 'openai' && (!openaiKey || !baseURL || !price)) {
@@ -140,7 +141,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const provider = new ClaudeProvider(
     defaultConfig(
       { kind: 'apiKey', key },
-      { model, effort, requestTimeout: timeout, router, openai: providerKind === 'openai' ? { baseURL: baseURL!, apiKey: openaiKey!, extraBody } : null },
+      { model, effort, requestTimeout: timeout, router, ...(baseURL ? { baseURL } : {}), openai: providerKind === 'openai' ? { baseURL: baseURL!, apiKey: openaiKey!, extraBody } : null },
     ),
   )
   const cost = (m: string, u: TokenUsage): number | null => (price ? flatCostUSD(price, u) : costUSD(m, u))
