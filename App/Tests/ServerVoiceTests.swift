@@ -9,8 +9,8 @@ final class ServerVoiceTests: XCTestCase {
         let asked = Mutex<[String]>([])
         let audio: Data?
         init(_ audio: Data?) { self.audio = audio }
-        func audio(_ text: String, language: String, voice: VoiceChoice) async throws -> Data {
-            asked.withLock { $0.append("\(voice.rawValue) \(text)") }
+        func audio(_ text: String, language: String) async throws -> Data {
+            asked.withLock { $0.append(text) }
             guard let audio else { throw URLError(.notConnectedToInternet) }
             return audio
         }
@@ -46,7 +46,7 @@ final class ServerVoiceTests: XCTestCase {
 
     func testThePhonesVoiceSpeaksInOrderWhenTheServersCannot() async {
         let phone = Phone()
-        let voice = ServerVoice(lines: Lines(nil), settings: InMemorySettings(), phone: phone)
+        let voice = ServerVoice(lines: Lines(nil), phone: phone)
         voice.speak("No.", language: "en")
         voice.speak("Because.", language: "en")
         XCTAssertTrue(voice.isSpeaking)
@@ -61,25 +61,21 @@ final class ServerVoiceTests: XCTestCase {
         XCTAssertEqual(voice.level, 0)
     }
 
-    func testAPreparedLineIsNotAskedForAgainUntilTheVoiceChanges() async {
-        let lines = Lines(Self.tone), phone = Phone(), settings = InMemorySettings()
-        let voice = ServerVoice(lines: lines, settings: settings, phone: phone)
+    func testAPreparedLineIsNotAskedForAgain() async {
+        let lines = Lines(Self.tone), phone = Phone()
+        let voice = ServerVoice(lines: lines, phone: phone)
         voice.prepare(["Let me check."], language: "en")
         for _ in 0..<2 {
             voice.speak("Let me check.", language: "en")
             await soon { !voice.isSpeaking }
         }
-        XCTAssertEqual(lines.all, ["woman Let me check."])
+        XCTAssertEqual(lines.all, ["Let me check."])
         XCTAssertEqual(phone.said, [], "the server's voice was heard")
-        settings.voice = .man
-        voice.speak("Let me check.", language: "en")
-        await soon { !voice.isSpeaking }
-        XCTAssertEqual(lines.all.last, "man Let me check.")
     }
 
     func testStopDropsWhatWasStillToSay() async {
         let phone = Phone()
-        let voice = ServerVoice(lines: Lines(nil), settings: InMemorySettings(), phone: phone)
+        let voice = ServerVoice(lines: Lines(nil), phone: phone)
         voice.speak("No.", language: "en")
         voice.speak("Because.", language: "en")
         await soon { phone.said == ["No."] }

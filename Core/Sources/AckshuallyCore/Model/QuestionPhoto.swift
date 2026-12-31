@@ -28,7 +28,7 @@ public struct QuestionPhoto: Equatable, Sendable, Identifiable {
     /// Under the server's limit (`Server/src/photos.ts`).
     static let maxBytes = 950_000
 
-    /// A picture from the camera or the photo library, made small and upright, without what the camera wrote in it (the
+    /// A picture from the camera, the photo library or a file, made small and upright, without what the camera wrote in it (the
     /// place, the date, the phone). nil: not a picture. Slow: call it off the main thread.
     public init?(reducing picture: Data) {
         guard let source = CGImageSourceCreateWithData(picture as CFData, nil),

@@ -21,7 +21,7 @@ struct PhotoTray: View {
     }
 
     private var add: some View {
-        AddPhotoButton(photos: $photos, opensCamera: true) {
+        AddPhotoButton(photos: $photos) {
             RoundedRectangle(cornerRadius: theme.radius.largeCover)
                 .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                 .opacity(0.6)

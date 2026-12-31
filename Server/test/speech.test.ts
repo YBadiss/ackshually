@@ -34,7 +34,7 @@ describe('Game Night voice', () => {
     session = ((await res.json()) as { token: string }).token
   }
   const say = (body: object, token = session) => fetch(`${base}/v1/speech`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
-  const line = { text: 'No. Not while in check.', language: 'fr', voice: 'man' }
+  const line = { text: 'No. Not while in check.', language: 'fr' }
 
   beforeEach(async () => {
     asked = []
@@ -53,7 +53,7 @@ describe('Game Night voice', () => {
     google.close()
   })
 
-  it('says a line in the voice and language asked for, counts what it costs, and says it again for free', async () => {
+  it('says a line in the language asked for, counts what it costs, and says it again for free', async () => {
     const res = await say(line)
     assert.equal(res.status, 200)
     assert.equal(res.headers.get('content-type'), 'audio/wav')
@@ -62,7 +62,8 @@ describe('Game Night voice', () => {
     assert.deepEqual(asked[0]!.body.voice, { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-Puck' })
     const spent = (23 * 30) / 1e6
     assert.ok(Math.abs(store.spentToday('dev:phone') - spent) < 1e-9)
-    assert.equal(await (await say(line)).text(), 'sound')
+    // An older app still picks a voice: same one.
+    assert.equal(await (await say({ ...line, voice: 'woman' })).text(), 'sound')
     assert.equal(asked.length, 1)
     assert.ok(Math.abs(store.spentToday('dev:phone') - spent) < 1e-9)
     // Apart from the answers for the admin, together for the limit.
@@ -83,7 +84,7 @@ describe('Game Night voice', () => {
   })
 
   it('refuses what it cannot say, and strangers', async () => {
-    for (const bad of [{ text: '' }, { text: 'x'.repeat(801) }, { language: 'xx' }, { language: 'constructor' }, { voice: 'robot' }]) assert.equal((await say({ ...line, ...bad })).status, 400)
+    for (const bad of [{ text: '' }, { text: 'x'.repeat(801) }, { language: 'xx' }, { language: 'constructor' }]) assert.equal((await say({ ...line, ...bad })).status, 400)
     assert.equal((await say(line, 'acks_no')).status, 401)
     assert.equal(asked.length, 0)
   })

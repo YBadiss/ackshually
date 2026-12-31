@@ -13,6 +13,9 @@ server {
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
 
+    # The API's address is /api/v1/…, beside the website. /v1/… is the same thing: app builds up to 81 call it.
+    rewrite ^/api(/v1/.*)$ $1 last;
+
     location = /v1/messages {
         limit_except POST { deny all; }
         limit_req zone=ackshually_api burst=10 nodelay;

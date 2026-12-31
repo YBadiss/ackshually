@@ -40,7 +40,7 @@ final class GameNightModel {
     private var nothingHeard = false
     /// Asked while the last answer was still being written: it goes once that one is done, so it can follow up on it.
     private var next: String?
-    private var asked = 0
+    @ObservationIgnored private var waiting = WaitingLines()
     @ObservationIgnored private var pressedAt: ContinuousClock.Instant?
     /// This press hushed the voice or cancelled the question: a tap does nothing more.
     @ObservationIgnored private var interrupted = false
@@ -177,8 +177,8 @@ final class GameNightModel {
 
     func ask(_ question: String) {
         nothingHeard = false
-        say(waitingLine)
-        asked += 1
+        say(waiting.next())
+        prepare()
         if session.isBusy { next = question } else { start(question) }
     }
 
@@ -224,30 +224,13 @@ final class GameNightModel {
     }
 
     /// The waiting words must come at once.
-    func prepare() { voice.prepare(waitingLines, language: language) }
-
-    /// Another voice was picked: hear it, on the answer if there is one.
-    func voiceChanged() {
-        prepare()
-        guard mic == .off, next == nil, !session.isBusy else { return }
-        voice.stop()
-        if session.answer?.verdict != nil { sayAgain() } else { say(waitingLines[1]) }
-    }
+    func prepare() { voice.prepare(waiting.upcoming, language: language) }
 
     private func say(_ text: String) { voice.speak(text, language: language) }
 
     /// The words written to be heard; an answer asked in the rulebook has none: its verdict.
     private func spoken(_ a: LiveAnswer) -> String? {
         a.spokenAnswer ?? (session.phase == .done ? a.verdict : nil)
-    }
-
-    /// Covers the seconds before an answer. Not the same words each time.
-    private var waitingLine: String { waitingLines[asked % waitingLines.count] }
-
-    private var waitingLines: [String] {
-        [String(localized: "Let me check.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Hold on, I know this one.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Give me a second.", comment: "Game Night, spoken while the answer comes")]
     }
 
     // MARK: Leaving

@@ -78,11 +78,12 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(wait(app.buttons["closeAnswer"], "exists == false", timeout: 3), "the answer's sheet is gone")
         app.buttons["sayAgain"].tap()
         XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
-        // Picking another voice says the answer in it.
-        app.buttons["voiceMenu"].tap()
-        XCTAssertTrue(app.buttons["Man"].waitForExistence(timeout: 3), "the voices")
-        app.buttons["Man"].firstMatch.tap()
-        XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop talking"))
+        // Adding a photo offers where from (no camera on the Simulator).
+        app.buttons["addPhoto"].tap()
+        XCTAssertTrue(app.buttons["Choose a File"].waitForExistence(timeout: 3), "the photo menu")
+        app.buttons["Choose a Photo"].tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 10), "the photo library")
+        app.buttons["Cancel"].firstMatch.tap()
         // The bar's button switches to the rulebook and back; Show Me does it too.
         app.buttons["closeGameNight"].tap()
         XCTAssertTrue(app.buttons["openGameNight"].waitForExistence(timeout: 5), "the rulebook")

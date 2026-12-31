@@ -419,7 +419,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
         audio = said.audio
         const durationMs = Date.now() - started
         store.record({ client, status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
-        log({ event: 'speech', client, durationMs, costUSD: said.costUSD, language: line.language, voice: line.voice })
+        log({ event: 'speech', client, durationMs, costUSD: said.costUSD, language: line.language })
       }
       res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': audio.length, 'cache-control': 'no-store' })
       res.end(audio)

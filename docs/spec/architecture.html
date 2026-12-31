@@ -16,7 +16,7 @@ Core/    Swift package, no UI (macOS + iOS)
          quote matcher (on-device: demo, past answers) · box checks
 evals/   question sets, runs, kept results; Engine's runners answer, bench (Swift, on Core) judges and runs the sorter / matcher sets
 App/     SwiftUI app: PDFKit viewer, answer sheet; project generated from App/project.yml (XcodeGen)
-Server/  Node 24 service at ackshually.badyass.xyz: holds the API key, issues session tokens (accounts, developer tokens),
+Server/  Node 24 service at ackshually.badyass.xyz/api: holds the API key, issues session tokens (accounts, developer tokens),
          runs Engine (answers + highlights), OCRs scanned pages on upload (Engine/src/ocr: tesseract.js →
          invisible text layer), forwards sorting requests</pre>
 <ul>
