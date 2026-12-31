@@ -59,7 +59,7 @@ export interface AnswererOptions {
 
 /** Index options an answerer needs (the OpenAI-compatible path reads text only: no PDF, no PDF retry). */
 export const answererIndexOptions: Record<string, Partial<IndexAnswerOptions>> = {
-  openai: { singleBookAsPDF: false, fallbackOnNotCovered: false },
+  openai: { singleBookAsPDF: 'never', fallbackOnNotCovered: false },
 }
 
 /** Answerers by name. A hosted open-weight model plugs in here: map `AnswerRequest` (question, history, the

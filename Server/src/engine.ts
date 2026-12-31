@@ -1025,7 +1025,7 @@ export class EngineRoutes {
       b.pages === 'auto'
         ? { kind: 'automatic', options: defaultSelectionOptions() }
         : index
-          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: !c.indexWholeText, wholeTextTokens: c.indexWholeTokens }) }
+          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: c.indexWholeText ? 'photos' : 'always', wholeTextTokens: c.indexWholeTokens }) }
           : { kind: 'full' }
     timing.indexMs = Date.now() - started - timing.documentMs! - timing.readMs!
     // One that can't be read back is left out: its question still has the words.

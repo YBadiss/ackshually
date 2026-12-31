@@ -83,7 +83,8 @@ export interface Config {
   /** Each book's rule index, built at upload, and answers through it (docs/index-report.md). Needs the disk
    *  store; on by default with it. */
   indexBooks: boolean
-  /** A single book that fits whole goes as text too, not as the PDF (off: see docs/index-report.md). */
+  /** A single book goes as text, like several do, unless there's a photo; off (`INDEX_WHOLE_TEXT=0`): as its PDF
+   *  (docs/decisions/2026-12-31-books-as-text.md). */
   indexWholeText: boolean
   /** Several books whose text is at most this many tokens go whole, as one cached block; 0: always the router's
    *  pages (docs/decisions/2026-12-06-whole-books-cached.md). */
@@ -224,7 +225,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     backupDir: folder(env, 'BACKUP_DIR', 'backups'),
     backupDays: number('BACKUP_DAYS', 30),
     indexBooks: rulebookDir(env) !== '' && (env.INDEX_BOOKS?.trim() ?? '1') !== '0',
-    indexWholeText: env.INDEX_WHOLE_TEXT?.trim() === '1',
+    indexWholeText: env.INDEX_WHOLE_TEXT?.trim() !== '0',
     indexWholeTokens: env.INDEX_WHOLE_TOKENS?.trim() === '0' ? 0 : number('INDEX_WHOLE_TOKENS', 110_000),
     braveApiKey: env.BRAVE_API_KEY?.trim() ?? '',
     braveBaseURL: (env.BRAVE_BASE_URL?.trim() || 'https://api.search.brave.com').replace(/\/+$/, ''),

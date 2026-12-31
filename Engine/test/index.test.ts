@@ -93,7 +93,7 @@ async function run(provider: ClaudeProvider, rb: RulebookIndex, gi: GameIndex, w
     documentTitle: 'Power Plant Rush',
     question: 'Do I keep my juice at the end of my turn?',
     history: [],
-    pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false, widerRetryPages: 0 }) },
+    pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: 'never', widerRetryPages: 0 }) },
     rulebook: rb,
     index: gi,
   })) events.push(e)
@@ -146,7 +146,7 @@ test('routed: the router picks pages, the excerpt goes as text with figure notes
 test('photos go to the router and the answer; a follow-up finds its pages with the restated question', async () => {
   const { rb, gi, provider } = await setup()
   const photos = [{ id: 'p', jpeg: new Uint8Array([1, 2, 3]) }, { id: 'q', jpeg: new Uint8Array([4, 5, 6]) }]
-  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, widerRetryPages: 0 })
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: 'never', widerRetryPages: 0 })
   const ask = async (question: string, history: Turn[], photos?: Photo[]) => {
     bodies = []
     let result: AnswerResult | undefined
@@ -206,11 +206,26 @@ test('router failure: BM25 picks the pages instead', async () => {
   assert.ok(result.retrieval!.selection.pages.length > 0)
 })
 
-test('one book that fits whole: the PDF, as before (no router)', async () => {
+test('one book: its text; its PDF once the conversation has a photo, or when asked for', async () => {
+  const { rb, gi, provider } = await setup()
+  const photo = { id: 'p1', jpeg: new Uint8Array([1]) }
+  const answered = { question: 'Before', answer: null, rawAssistantText: '{}' }
+  const pdfSent = async (o: object, singleBookAsPDF?: 'always'): Promise<boolean> => {
+    bodies = []
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'q', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions(singleBookAsPDF ? { singleBookAsPDF } : {}) }, rulebook: rb, index: gi, ...o })) void _
+    return JSON.stringify(bodies[0]!.messages).includes('"type":"document"')
+  }
+  assert.equal(await pdfSent({}), false)
+  assert.equal(await pdfSent({ photos: [photo] }), true)
+  assert.equal(await pdfSent({ history: [{ ...answered, photos: [photo] }] }), true)
+  assert.equal(await pdfSent({}, 'always'), true)
+})
+
+test('one book as its PDF: no router, one call', async () => {
   const { rb, gi, provider } = await setup()
   bodies = []
   const events: AnswerEvent[] = []
-  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'q', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions() }, rulebook: rb, index: gi })) events.push(e)
+  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'q', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: 'always' }) }, rulebook: rb, index: gi })) events.push(e)
   assert.equal(bodies.length, 1)
   assert.ok(bodies[0]!.messages[0].content.some((c: { type: string }) => c.type === 'document'))
   const done = events.find((e) => e.type === 'completed')
@@ -219,7 +234,7 @@ test('one book that fits whole: the PDF, as before (no router)', async () => {
 
 test('routed conversation: a follow-up repeats the previous request as its prefix, even though the router picks differently', async () => {
   const { rb, gi, provider } = await setup()
-  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, keywordPages: 0 })
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: 'never', keywordPages: 0 })
   const ask = async (question: string, history: { question: string; answer: null; rawAssistantText: string }[]) => {
     bodies = []
     for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi, answerLanguage: 'fr' })) void _
@@ -247,7 +262,7 @@ test('routed conversation: a follow-up repeats the previous request as its prefi
 
 test('routed conversation after a restart (no memory): one rebuild, then the prefix holds again', async () => {
   const { rb, gi } = await setup()
-  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false })
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: 'never' })
   const h = [{ question: 'Do I keep my juice at the end of my turn?', answer: null, rawAssistantText: '{"verdict":"No"}' }]
   const ask = async (provider: ClaudeProvider, question: string, history: typeof h) => {
     bodies = []
@@ -268,7 +283,7 @@ test('whole text: the books are one cached block, the same for every conversatio
   const { rb, gi, provider } = await setup()
   const ask = async (question: string) => {
     bodies = []
-    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 20_000, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) void _
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question, history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 20_000, singleBookAsPDF: 'never' }) }, rulebook: rb, index: gi })) void _
     return bodies.find((b) => b.stream)!
   }
   const a = (await ask('Do I keep my juice at the end of my turn?')).messages[0].content as Record<string, unknown>[]
@@ -276,7 +291,7 @@ test('whole text: the books are one cached block, the same for every conversatio
   const cached = (c: Record<string, unknown>[]) => c.slice(0, c.findIndex((x) => x.cache_control) + 1)
   assert.ok(cached(a).length > 0)
   assert.equal(JSON.stringify(cached(a)), JSON.stringify(cached(b)))
-  assert.match(String(a[cached(a).length]!.text), /"juice" = energy/)
+  assert.match(String(a[cached(a).length]!.text), /probably: "juice" = energy.*guesses/)
 })
 
 test('not_covered from the whole text: a few pages as PDF for their pictures, never the whole book', async () => {
@@ -284,7 +299,7 @@ test('not_covered from the whole text: a few pages as PDF for their pictures, ne
   bodies = []
   script = ['not_covered', 'not_covered']
   const events: AnswerEvent[] = []
-  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my energy?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: false, figurePages: 1 }) }, rulebook: rb, index: gi })) events.push(e)
+  for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my energy?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: 'never', figurePages: 1 }) }, rulebook: rb, index: gi })) events.push(e)
   const answers = bodies.filter((b) => b.stream)
   assert.equal(answers.length, 2)
   const doc = answers[1]!.messages[0].content.find((c: { type: string }) => c.type === 'document')
@@ -301,7 +316,7 @@ test('a follow-up carries the reminder to keep the situation, next to its questi
   for (const wholeTextTokens of [0, 20_000]) {
     bodies = []
     const history = [{ question: 'Can I buy a plant?', answer: null, rawAssistantText: '{}' }]
-    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'And two?', history, pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) void _
+    for await (const _ of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'And two?', history, pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens, singleBookAsPDF: 'never' }) }, rulebook: rb, index: gi })) void _
     const [first, , last] = bodies.find((b) => b.stream)!.messages
     assert.match(last.content.at(-2).text, /^This is a follow-up/)
     assert.doesNotMatch(JSON.stringify(first), /This is a follow-up/)
@@ -310,7 +325,7 @@ test('a follow-up carries the reminder to keep the situation, next to its questi
 
 test('not_covered: first more pages as text after the conversation, then the PDF', async () => {
   const { rb, gi, provider } = await setup()
-  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, keywordPages: 0, widerRetryPages: 4 })
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: 'never', keywordPages: 0, widerRetryPages: 4 })
   const ask = async () => {
     bodies = []
     const events: AnswerEvent[] = []
@@ -342,7 +357,7 @@ test('escalation: the cheap model answers; a quote not on its page sends the sam
   const ask = async () => {
     bodies = []
     const events: AnswerEvent[] = []
-    for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my juice?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false }) }, rulebook: rb, index: gi })) events.push(e)
+    for await (const e of provider.answer({ pdf, documentTitle: 'Power Plant Rush', question: 'Do I keep my juice?', history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: 'never' }) }, rulebook: rb, index: gi })) events.push(e)
     const done = events.find((e) => e.type === 'completed')
     assert.ok(done?.type === 'completed')
     return { answers: bodies.filter((b) => b.stream), result: done.result, events }

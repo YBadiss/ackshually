@@ -213,9 +213,8 @@ back; a `HEAD`, an upload or a question does. A book on disk with no recorded ow
 on by default with the disk store): once a book's OCR is over, Haiku reads the PDF (page images included, 20 pages
 a call) and writes, for each page, its topics and what its pictures show that the text doesn't. Then Sonnet
 writes the book's table-talk glossary (from what it knows of the game: "rats" → Lord of the Hundreds), kept in the same
-file; books played together have theirs merged ([decision](../docs/decisions/2026-12-26-glossary-per-book.md)). When every book in play has an index, `/v1/answer` goes through it: one book that fits whole still
-goes as the PDF (`INDEX_WHOLE_TEXT=1` sends its text instead: faster, but see the report's accuracy section);
-several books whose text is at most `INDEX_WHOLE_TOKENS` (110,000; 0 turns it off) go whole, as one cached block of text
+file; books played together have theirs merged ([decision](../docs/decisions/2026-12-26-glossary-per-book.md)). When every book in play has an index, `/v1/answer` goes through it. One book
+goes as its PDF when the conversation has a photo (`INDEX_WHOLE_TEXT=0`: always). Otherwise books whose text is at most `INDEX_WHOLE_TOKENS` (110,000; 0 turns it off) go whole, as one cached block of text
 with the figure notes, and a `not_covered` answer is asked again with 6 pages as PDF (their pictures); larger sets send
 the pages a Haiku router picks from the index and glossary, plus BM25's best two, as text, and a `not_covered` answer is
 asked again with up to 28 pages of text, then the PDF (the whole book, or a 12-page excerpt when the set is too big to

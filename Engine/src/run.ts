@@ -108,7 +108,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   let checked = 0
   const onlyGames = new Set((option('--game') ?? '').split(',').filter(Boolean))
   const onlyIDs = new Set((option('--id') ?? '').split(',').filter(Boolean))
-  // --pages index (the default): as in production (one book as its PDF, several as text, PDF retry on not_covered).
+  // --pages index (the default): as in production (text, one book as its PDF with a photo, PDF retry on not_covered).
   // full: every book as PDF, always. index-text: the
   // same with text only (no PDF anywhere), for a model that can't read PDFs. text: every page's text, no index and no router.
   const pages: PageSelectionMode =
@@ -117,7 +117,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       : pagesOption === 'index'
         ? { kind: 'index', options: defaultIndexOptions() }
         : pagesOption === 'index-text'
-          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: false, fallbackOnNotCovered: false }) }
+          ? { kind: 'index', options: defaultIndexOptions({ singleBookAsPDF: 'never', fallbackOnNotCovered: false }) }
           : { kind: 'full' }
   const wholeText = pagesOption === 'text'
   if (providerKind === 'openai' && !wholeText && pagesOption !== 'index-text') {
@@ -169,7 +169,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       if (!joined) throw new Error(`cannot join ${g.name}`)
       const rulebook = await RulebookIndex.open(joined.pdf)
       let index: GameIndex | null = null
-      if (pages.kind === 'index' && (inPlay.length > 1 || pagesOption !== 'index')) {
+      if (pages.kind === 'index') {
         const { buildEngineGameIndex } = await import('./indexEval.ts')
         index = await buildEngineGameIndex(root, key, g.name, { books: inPlay, joined, rulebook })
       }
@@ -207,9 +207,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       console.error(`  → ${q.id} [${position}] ${q.question.slice(0, 70)}`)
       const sent: PageSelectionMode = wholeText
         ? { kind: 'pages', pages: Array.from({ length: doc.rulebook.pageCount }, (_, i) => i + 1), representation: 'text' }
-        : pages.kind === 'index' && !doc.index
-          ? { kind: 'full' } // one book goes whole, index or not
-          : pages
+        : pages
       const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, q.language ?? answerLanguage, cost, kinds, photos)
       spent += ((rec.costUSD as number) ?? 0) + ((rec.routerCostUSD as number) ?? 0)
       turnsByID.set(q.id, [...history, { question: q.question, photos, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])

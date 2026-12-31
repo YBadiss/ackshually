@@ -257,9 +257,10 @@ export interface IndexAnswerOptions {
   widerRetryPages: number
   /** The same, when the whole text was sent: this many pages as PDF, for their pictures. */
   figurePages: number
-  /** One book that can be sent whole goes as the PDF (images and layout), not as text. On by default: as text,
-   *  Root's "can my guys walk from a spot the cats own…" was read as asked by the cats, every time (index report). */
-  singleBookAsPDF: boolean
+  /** When one book that can be sent whole goes as its PDF (pictures and layout) rather than as text. `photos`: when
+   *  the conversation has a photo, to compare it with the book's pictures; otherwise text, half the cost of a first
+   *  question and as right (docs/decisions/2026-12-31-books-as-text.md). */
+  singleBookAsPDF: 'always' | 'photos' | 'never'
 }
 
 export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexAnswerOptions => ({
@@ -270,7 +271,7 @@ export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexA
   fallbackPages: 12,
   widerRetryPages: 28,
   figurePages: 6,
-  singleBookAsPDF: true,
+  singleBookAsPDF: 'photos',
   ...o,
 })
 
