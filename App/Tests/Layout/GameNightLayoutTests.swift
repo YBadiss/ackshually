@@ -19,8 +19,8 @@ final class GameNightLayoutTests: XCTestCase {
                     let talk = try XCTUnwrap(h.frame("talk"), what)
                     XCTAssertGreaterThan(min(talk.width, talk.height), min(size.width, size.height) * 0.35, what)
                     let extra: [String] = switch moment {
-                    case .answered: ["sayAgain", "showMe", "addPhoto", "voiceMenu"]
-                    case .photosAnswered: (type.isAccessibilitySize ? [] : ["questionPhoto"]) + ["sayAgain", "showMe", "addPhoto", "voiceMenu"]
+                    case .answered: ["sayAgain", "showMe", "addPhoto"]
+                    case .photosAnswered: (type.isAccessibilitySize ? [] : ["questionPhoto"]) + ["sayAgain", "showMe", "addPhoto"]
                     case .photos: ["questionPhoto", "removePhoto", "addPhoto"]
                     case .photosNext: ["questionPhoto", "addPhoto"] + (size.height > 800 && !type.isAccessibilitySize ? ["sayAgain", "showMe"] : [])
                     default: []
@@ -55,7 +55,7 @@ final class GameNightLayoutTests: XCTestCase {
     func testTheAnswerIsOnlyHeard() async {
         let viewer = Fixtures.model()
         viewer.openGameNight()
-        let h = HostedView(size: Self.screens[0]) { NavigationStack { GameNightScreen(viewer: viewer, ear: SpeechInput(), settings: InMemorySettings()) } }
+        let h = HostedView(size: Self.screens[0]) { NavigationStack { GameNightScreen(viewer: viewer, ear: SpeechInput()) } }
         defer { h.close() }
         await h.settle()
         XCTAssertNotNil(h.frame("showMe"))

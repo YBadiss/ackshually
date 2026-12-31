@@ -17,7 +17,6 @@ final class ServerVoice: SpeechOutput {
     private(set) var isPending = false
     private(set) var level: Float = 0
     @ObservationIgnored private let lines: any SpokenLines
-    @ObservationIgnored private let settings: any AppSettings
     @ObservationIgnored private let phone: any SpeechOutput
     @ObservationIgnored private let audioID = UUID()
     /// Lines already here or on their way: the waiting words, and Say It Again.
@@ -25,9 +24,8 @@ final class ServerVoice: SpeechOutput {
     @ObservationIgnored private var talking: Task<Void, Never>?
     @ObservationIgnored private var player: AVAudioPlayer?
 
-    init(lines: any SpokenLines, settings: any AppSettings, phone: any SpeechOutput = SystemVoice()) {
+    init(lines: any SpokenLines, phone: any SpeechOutput = SystemVoice()) {
         self.lines = lines
-        self.settings = settings
         self.phone = phone
     }
 
@@ -63,11 +61,10 @@ final class ServerVoice: SpeechOutput {
 
     /// A line that failed is asked for again the next time.
     private func audio(_ text: String, _ language: String) -> Task<Data?, Never> {
-        let voice = settings.voice
-        let key = "\(voice.rawValue) \(language) \(text)"
+        let key = "\(language) \(text)"
         if let t = kept[key] { return t }
         let t = Task { [lines] in
-            let data = try? await lines.audio(text, language: language, voice: voice)
+            let data = try? await lines.audio(text, language: language)
             if data == nil { kept[key] = nil }
             return data
         }

@@ -2,20 +2,25 @@ import SwiftUI
 import PhotosUI
 import AckshuallyCore
 
-/// Adds photos to the question, as many as it can have: takes one or picks some. `opensCamera`: a tap goes straight to the camera and holding it
-/// offers the choice (Game Night). Without a camera, a tap picks.
+/// Adds photos to the question, as many as it can have. A tap offers what iPhone apps offer everywhere: the camera, the photo
+/// library, or a file.
 struct AddPhotoButton<Name: View>: View {
     @Binding var photos: [QuestionPhoto]
-    var opensCamera = false
     @ViewBuilder var label: Name
     @State private var takes = false
     @State private var picks = false
+    @State private var browses = false
     @State private var picked: [PhotosPickerItem] = []
 
     private var room: Int { QuestionPhoto.most - photos.count }
 
     var body: some View {
-        button
+        Menu {
+            // Not on the Simulator.
+            if CameraPicker.isSupported { Button("Take a Photo", systemImage: "camera") { takes = true } }
+            Button("Choose a Photo", systemImage: "photo.on.rectangle") { picks = true }
+            Button("Choose a File", systemImage: "folder") { browses = true }
+        } label: { label }
             .disabled(room <= 0)
             .accessibilityLabel(Text("Add a Photo"))
             .accessibilityIdentifier("addPhoto")
@@ -38,21 +43,17 @@ struct AddPhotoButton<Name: View>: View {
                     }
                 }
             }
+            .fileImporter(isPresented: $browses, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
+                guard case .success(let files) = result else { return }
+                Task { for file in files where room > 0 { await add { Self.read(file) } } }
+            }
     }
 
-    @ViewBuilder private var button: some View {
-        if !CameraPicker.isSupported {
-            Button { picks = true } label: { label }
-        } else if opensCamera {
-            Menu { choices } label: { label } primaryAction: { takes = true }
-        } else {
-            Menu { choices } label: { label }
-        }
-    }
-
-    @ViewBuilder private var choices: some View {
-        Button("Take a Photo", systemImage: "camera") { takes = true }
-        Button("Choose a Photo", systemImage: "photo.on.rectangle") { picks = true }
+    /// A file from outside the app: only readable while we say we use it.
+    nonisolated private static func read(_ file: URL) -> Data? {
+        let isOurs = file.startAccessingSecurityScopedResource()
+        defer { if isOurs { file.stopAccessingSecurityScopedResource() } }
+        return try? Data(contentsOf: file)
     }
 
     private func add(_ picture: @escaping @Sendable () -> Data?) async {
@@ -65,7 +66,7 @@ struct AddPhotoButton<Name: View>: View {
     @Previewable @State var photos: [QuestionPhoto] = []
     VStack(spacing: 24) {
         AddPhotoButton(photos: $photos) { Image(systemName: "camera") }
-        AddPhotoButton(photos: $photos, opensCamera: true) { Label("Add a Photo", systemImage: "camera") }
+        AddPhotoButton(photos: $photos) { Label("Add a Photo", systemImage: "camera") }
     }
     .padding().themed()
 }

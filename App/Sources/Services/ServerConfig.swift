@@ -26,6 +26,9 @@ enum ServerConfig {
         #endif
     }
 
+    /// The site beside the API: its pages for people.
+    static var website: URL { URL(string: "/", relativeTo: baseURL)!.absoluteURL }
+
     static var host: String { baseURL.host() ?? baseURL.absoluteString }
 
     /// The developer token built into a Debug build; always nil in Release.

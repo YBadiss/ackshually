@@ -4,7 +4,7 @@ import { HttpError } from './engine.ts'
 // Game Night's voice (decision 2026-12-29-game-night-google-voice): Google's text-to-speech, behind the same session,
 // daily caps and usage log as the answers.
 //
-//   POST /v1/speech {text, language: "en"|"fr", voice: "woman"|"man"} → audio/wav
+//   POST /v1/speech {text, language: "en"|"fr"} → audio/wav
 //
 // The text is a line of an answer: it is never logged.
 
@@ -15,20 +15,20 @@ const USD_PER_CHARACTER = 30 / 1_000_000
 export const MAX_SPEECH_CHARACTERS = 800
 
 const LANGUAGES: Record<string, string> = { en: 'en-US', fr: 'fr-FR' }
-const VOICES: Record<string, string> = { woman: 'Aoede', man: 'Puck' }
+/** A man's, in every language. */
+const VOICE = 'Puck'
 
 export interface Line {
   text: string
   language: string
-  voice: string
 }
 
 export function speechLine(body: Record<string, unknown>): Line {
   const text = typeof body.text === 'string' ? body.text.trim() : ''
   if (!text || text.length > MAX_SPEECH_CHARACTERS) throw new HttpError(400, 'invalid_request_error', `text must be 1 to ${MAX_SPEECH_CHARACTERS} characters`)
   if (typeof body.language !== 'string' || !Object.hasOwn(LANGUAGES, body.language)) throw new HttpError(400, 'invalid_request_error', 'language is not one we speak')
-  if (typeof body.voice !== 'string' || !Object.hasOwn(VOICES, body.voice)) throw new HttpError(400, 'invalid_request_error', 'voice must be woman or man')
-  return { text, language: body.language, voice: body.voice }
+  // Apps up to build 81 also send a `voice`: it no longer changes anything.
+  return { text, language: body.language }
 }
 
 export interface Spoken {
@@ -67,7 +67,7 @@ export class Voice {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': this.google.apiKey },
       body: JSON.stringify({
         input: { text: line.text },
-        voice: { languageCode, name: `${languageCode}-Chirp3-HD-${VOICES[line.voice]!}` },
+        voice: { languageCode, name: `${languageCode}-Chirp3-HD-${VOICE}` },
         // WAV, 24 kHz: these voices' MP3 is only 32 kbps, and a sentence is a few hundred KB.
         audioConfig: { audioEncoding: 'LINEAR16' },
       }),
@@ -94,4 +94,4 @@ export class Voice {
   }
 }
 
-const keyOf = (l: Line): string => createHash('sha256').update(JSON.stringify([l.voice, l.language, l.text])).digest('hex')
+const keyOf = (l: Line): string => createHash('sha256').update(JSON.stringify([l.language, l.text])).digest('hex')

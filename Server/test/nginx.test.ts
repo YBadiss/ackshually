@@ -102,11 +102,16 @@ describe('nginx', { skip }, () => {
       ['PUT', '/v1/admin/caps'],
       ['POST', '/v1/not/written/yet'],
     ]
-    for (const [method, path] of routes) assert.deepEqual(await call(method, path), { status: 200, reached: `${method} ${path} 0` })
+    for (const [method, path] of routes) {
+      const reached = { status: 200, reached: `${method} ${path} 0` }
+      assert.deepEqual(await call(method, `/api${path}`), reached)
+      // Where the first app builds look for it.
+      assert.deepEqual(await call(method, path), reached)
+    }
   })
 
   it('gives everything outside /v1/ to the web version', async () => {
-    for (const path of ['/', '/admin', '/v2/answer']) assert.deepEqual(await call('GET', path), { status: 200, reached: `web: GET ${path} 0` })
+    for (const path of ['/', '/admin', '/v2/answer', '/api/answer']) assert.deepEqual(await call('GET', path), { status: 200, reached: `web: GET ${path} 0` })
     for (const path of ['/health', '/privacy']) assert.deepEqual(await call('GET', path), { status: 200, reached: `GET ${path} 0` })
     assert.equal((await call('POST', '/books', 40 * 1024 * 1024)).status, 200)
   })
@@ -116,7 +121,7 @@ describe('nginx', { skip }, () => {
     assert.equal((await call('PUT', '/v1/rulebooks', 40 * mb)).status, 200)
     assert.equal((await call('POST', '/v1/messages', 20 * mb)).status, 200)
     // A question with photos.
-    assert.equal((await call('POST', '/v1/answer', 6 * mb)).status, 200)
+    for (const path of ['/v1/answer', '/api/v1/answer']) assert.equal((await call('POST', path, 6 * mb)).status, 200)
     for (const [path, bytes] of [['/v1/answer', 9 * mb], ['/v1/auth/apple', 100 * 1024]] as const) {
       // nginx may close the connection while the body is still on its way.
       const r = await call('POST', path, bytes).catch(() => ({ status: 413, reached: null }))

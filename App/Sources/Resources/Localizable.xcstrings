@@ -523,6 +523,17 @@
         }
       }
     },
+    "Ah, a classic.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ah, un grand classique."
+          }
+        }
+      }
+    },
     "Allow Microphone and Speech Recognition in Settings to ask by voice.": {
       "comment": "Dictation error",
       "localizations": {
@@ -726,12 +737,33 @@
         }
       }
     },
+    "Checking the fine print.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je relis les petites lignes."
+          }
+        }
+      }
+    },
     "Checking the rulebook…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "On vérifie dans le livret…"
+          }
+        }
+      }
+    },
+    "Choose a File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un fichier"
           }
         }
       }
@@ -1184,12 +1216,34 @@
         }
       }
     },
+    "Don't flip the table just yet.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On ne renverse pas la table tout de suite."
+          }
+        }
+      }
+    },
     "Done, ask it": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "C’est dit, pose la question"
+          }
+        }
+      }
+    },
+    "Drumroll, please.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roulement de tambour."
           }
         }
       }
@@ -1317,6 +1371,17 @@
         }
       }
     },
+    "Flipping through the rulebook.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je feuillette la règle."
+          }
+        }
+      }
+    },
     "Follow-up": {
       "localizations": {
         "fr": {
@@ -1419,12 +1484,34 @@
         }
       }
     },
+    "Hands off the board, I'm checking.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas touche au plateau, je vérifie."
+          }
+        }
+      }
+    },
     "Hide Answer": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Masquer la réponse"
+          }
+        }
+      }
+    },
+    "Hmm, let me think.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hmm, laisse-moi réfléchir."
           }
         }
       }
@@ -1478,6 +1565,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "J’ai déjà les règles"
+          }
+        }
+      }
+    },
+    "I live for this.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'adore ces moments-là."
+          }
+        }
+      }
+    },
+    "I read the rulebook so you don't have to.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'ai lu la règle pour que tu n'aies pas à le faire."
+          }
+        }
+      }
+    },
+    "I was hoping someone would ask.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'espérais qu'on me pose la question."
           }
         }
       }
@@ -1686,6 +1806,28 @@
         }
       }
     },
+    "Let me find the right page.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je cherche la bonne page."
+          }
+        }
+      }
+    },
+    "Let me settle this.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vais régler ça."
+          }
+        }
+      }
+    },
     "Let's Play": {
       "comment": "Game page: the main button",
       "localizations": {
@@ -1734,6 +1876,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Let's see what the rules say.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyons ce que dit la règle."
           }
         }
       }
@@ -1826,17 +1979,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En fait la partie en cours du jeu, pour poser d’autres questions"
-          }
-        }
-      }
-    },
-    "Man": {
-      "comment": "Game Night: whose voice speaks",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Homme"
           }
         }
       }
@@ -2068,6 +2210,17 @@
         }
       }
     },
+    "No cheating while I look.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On ne triche pas pendant que je cherche."
+          }
+        }
+      }
+    },
     "No internet connection.": {
       "comment": "Answer error",
       "localizations": {
@@ -2106,6 +2259,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun livret trouvé. Essaie une autre orthographe."
+          }
+        }
+      }
+    },
+    "Nobody touch anything.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que personne ne touche à rien."
           }
         }
       }
@@ -2157,6 +2321,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien après une minute ? Regarde dans les spams, et vérifie que c’est l’e-mail de ton inscription."
+          }
+        }
+      }
+    },
+    "Okay, everybody breathe.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allez, on respire."
           }
         }
       }
@@ -2274,6 +2449,28 @@
         }
       }
     },
+    "One moment, this is serious.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un instant, c'est du sérieux."
+          }
+        }
+      }
+    },
+    "Ooh, good question.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oh, bonne question."
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "fr": {
@@ -2381,6 +2578,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parties précédentes"
+          }
+        }
+      }
+    },
+    "Place your bets.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les paris sont ouverts."
           }
         }
       }
@@ -2906,6 +3114,17 @@
         }
       }
     },
+    "Someone's about to be right.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu'un va avoir raison."
+          }
+        }
+      }
+    },
     "Something went wrong (HTTP %lld).": {
       "comment": "Answer error: the HTTP status",
       "localizations": {
@@ -3060,6 +3279,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Commencée hier"
+          }
+        }
+      }
+    },
+    "Stay friends, I'm on it.": {
+      "comment": "Game Night, spoken while the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On reste amis, je m'en occupe."
           }
         }
       }
@@ -3523,16 +3753,6 @@
         }
       }
     },
-    "Voice": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voix"
-          }
-        }
-      }
-    },
     "Waiting to read scanned pages": {
       "comment": "Viewer: the server OCRs another book first",
       "localizations": {
@@ -3673,17 +3893,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Woman": {
-      "comment": "Game Night: whose voice speaks",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Femme"
           }
         }
       }

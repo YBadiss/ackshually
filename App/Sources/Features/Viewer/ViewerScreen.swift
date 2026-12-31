@@ -109,7 +109,7 @@ private struct LoadedViewerScreen: View {
     @ViewBuilder private var content: some View {
         if model.isGameNight {
             GameNightScreen(viewer: model, ear: voice.speech,
-                            voice: ServerVoice(lines: dependencies.speech, settings: dependencies.settings), settings: dependencies.settings, cover: cover)
+                            voice: ServerVoice(lines: dependencies.speech), cover: cover)
         } else {
             AdaptiveViewerLayout(model: model, voice: voice, document: model.rulebook.pdf, windowSize: windowSize,
                                  onResume: info.map { _ in resume })

@@ -45,7 +45,7 @@ struct AppDependencies: Sendable {
                                photos: LiveQuestionPhotos(storage: library, credentials: credentials),
                                speech: LiveSpokenLines(credentials: credentials),
                                inviting: LiveInviting(sessions: credentials.sessions, url: ServerConfig.baseURL),
-                               privacyPolicy: ServerConfig.baseURL.appending(path: "privacy"))
+                               privacyPolicy: ServerConfig.website.appending(path: "privacy"))
     }
 }
 

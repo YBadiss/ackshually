@@ -131,7 +131,7 @@ final class ScriptedLibraryRemote: LibraryRemote {
 
 /// No server: Game Night speaks with the phone's voice.
 struct NoSpokenLines: SpokenLines {
-    func audio(_ text: String, language: String, voice: VoiceChoice) async throws -> Data { throw URLError(.notConnectedToInternet) }
+    func audio(_ text: String, language: String) async throws -> Data { throw URLError(.notConnectedToInternet) }
 }
 
 /// Invitation links for previews and tests: `failure`, or a list that grows.

@@ -84,14 +84,17 @@ final class SystemVoice: NSObject, SpeechOutput {
         return v
     }
 
-    /// An enhanced or premium voice someone downloaded, in their region's accent if there is one; nil: the system's own pick.
+    /// A man's, like the server's, then the best one here (enhanced and premium ones are downloads), then their region's
+    /// accent. Only Apple's natural voices: the others are robots and jokes. nil: the system's own pick.
     private static func best(_ voices: [AVSpeechSynthesisVoice], language: String, region: String?) -> AVSpeechSynthesisVoice? {
-        voices.filter { $0.quality != .default && $0.language.hasPrefix(language + "-") }
+        voices.filter { $0.identifier.hasPrefix("com.apple.voice.") && $0.language.hasPrefix(language + "-") }
             .max { rank($0, region) < rank($1, region) }
     }
 
     private static func rank(_ v: AVSpeechSynthesisVoice, _ region: String?) -> Int {
-        v.quality.rawValue * 2 + (region.map(v.language.hasSuffix) == true ? 1 : 0)
+        // Where no voice is from their region: British or from France, which everyone is used to.
+        let accent = region.map(v.language.hasSuffix) == true ? 2 : ["en-GB", "fr-FR"].contains(v.language) ? 1 : 0
+        return (v.gender == .male ? 100 : 0) + v.quality.rawValue * 3 + accent
     }
 }
 

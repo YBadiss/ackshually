@@ -6,6 +6,7 @@ and another client can use them later.
 
 - **A woman's or a man's voice**, picked at the bottom of the Game Night page (its bar has no room: iOS hid it in ⋯), where picking one lets you hear it; not in Settings. Kept
   per device. Aoede and Puck, in both languages; changing them is one line in `Server/src/speech.ts`.
+  *Superseded by [2026-12-31](2026-12-31-one-voice-photo-menu-api-address.md): always a man's.*
 - **One daily limit per person for everything.** The voice counts in the same limit as the answers; the admin page shows its
   share. It is counted at list price ($30 per million characters, about $0.004 an answer) although the first million
   characters of a month are free, so the page can say more than the bill.

@@ -219,6 +219,19 @@ final class GameNightModelTests: XCTestCase {
         XCTAssertNil(night.content.note)
     }
 
+    func testEveryWaitingLineIsHeardBeforeOneComesBack() async {
+        var lines = WaitingLines()
+        XCTAssertGreaterThan(WaitingLines.all.count, 20)
+        var heard: [String] = []
+        for _ in WaitingLines.all {
+            let ready = lines.upcoming
+            heard.append(lines.next())
+            XCTAssertEqual(heard.last, ready.first, "it was fetched ahead")
+            XCTAssertFalse(lines.upcoming.contains(heard.last!))
+        }
+        XCTAssertEqual(Set(heard).count, heard.count)
+    }
+
     func testFailureIsSaidOnceAndRetryAsksAgain() async {
         await askOutLoud()
         provider.fail(URLError(.notConnectedToInternet))
