@@ -14,7 +14,9 @@ Gemini 4 Neon only got the hard Root rulings and some of the photos. Thinking `l
 | Harmonies photos (11) | **11** | 9: two miscounts, wrong again on a second try | 4 of 4 tried |
 | Cost of these 68 questions | $3.61 | **$1.45** | |
 
-- **A book already in Claude's cache makes Sonnet the cheaper one**: about $0.011 a ruling, against $0.022 on Helium. Helium is cheaper on the first question, and when a photo or a lot of text comes along.
+- **Helium costs 60% less over these 68 questions**, and a third less on the plain rulings ($0.61 against $0.91 for 28, about 7 per book).
+- Sonnet's next ruling on a cached book is cheaper ($0.011 against $0.022), but the first one pays for the caching (estimated at $0.15). So Sonnet only
+  catches up after roughly 12 questions on the same book while it stays cached (1 hour after the last question). Most game nights won't get there.
 - Gemini's automatic cache never matched on Helium or Neon. We didn't try creating a cache ourselves.
 - Neon costs about $0.06 per photo question, more than Sonnet ($0.04).
 - Times include sending the PDF from a home connection, so they aren't the app's speed. No clear gain for Gemini.
@@ -32,4 +34,4 @@ Gemini 4 Neon only got the hard Root rulings and some of the photos. Thinking `l
 
 One run each: a difference of one question is noise. One Flash-Lite index call timed out, and the retry took nearly 3 minutes.
 
-**Conclusion:** stay on Claude. Gemini is no better where it matters, and the savings don't pay for a second provider.
+**Conclusion:** stay on Claude for the quality (68/68 against 63/68), not for the price. Worth another look if the bill grows.
