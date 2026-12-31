@@ -6,7 +6,6 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test'
-import sharp from 'sharp'
 import { MAX_PHOTO_BYTES } from '../src/photos.ts'
 import { Postgres } from '../src/postgres.ts'
 import { AccountServer, DEV_TOKEN, OWNER, type SignedIn } from './support/account-server.ts'
@@ -21,33 +20,18 @@ const BOOK = { id: createHash('sha256').update(pdf).digest('hex'), title: 'Rules
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300_000, 7)])
 const photoID = createHash('sha256').update(jpeg).digest('hex')
 const ANSWER = '{"restated_question": "Q?", "verdict": "Two.", "confidence": "stated", "steps": [], "branches": [], "assumptions": [], "needs_web": false}'
-const stream = (events: { type: string; [k: string]: unknown }[]): string => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('')
-const REPLY = stream([
+const REPLY = [
   { type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 10 } } },
   { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
   { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: ANSWER } },
   { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 5 } },
   { type: 'message_stop' },
-])
-/** It wants to look closer first. */
-const LOOK = stream([
-  { type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 7 } } },
-  { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } },
-  { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: 'Too small.' } },
-  { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'sig' } },
-  { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'look1', name: 'zoom', input: {} } },
-  { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '{"photo": 1, "x": 10, "y": 10,' } },
-  { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: ' "w": 50, "h": 25, "rotate": 0}' } },
-  { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 3 } },
-  { type: 'message_stop' },
-])
+].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('')
 
 describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
   let upstream: Server
   let sent: any[]
   let fails = false
-  /** How many times it looks closer before it answers. */
-  let looks = 0
   let dir: string
   let url: string
   let s: AccountServer
@@ -77,14 +61,13 @@ describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
       for await (const c of req) chunks.push(c as Buffer)
       sent.push(JSON.parse(Buffer.concat(chunks).toString()))
       if (fails) return void res.writeHead(500, { 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"api_error","message":"no"}}')
-      res.writeHead(200, { 'content-type': 'text/event-stream' }).end(looks-- > 0 ? LOOK : REPLY)
+      res.writeHead(200, { 'content-type': 'text/event-stream' }).end(REPLY)
     })
     await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
   })
   beforeEach(async () => {
     sent = []
     fails = false
-    looks = 0
     dir = mkdtempSync(join(tmpdir(), 'ackshually-photos-'))
     url = await db!.create()
     s = await new AccountServer(url, {
@@ -117,36 +100,6 @@ describe('photos in questions', { skip: !db && 'no Postgres here' }, () => {
     // The same start, so it's read from the prompt cache.
     assert.deepEqual(sent[1].messages[0], sent[0].messages[0])
     assert.deepEqual(images(sent[1]), [[jpeg.toString('base64')], []])
-  })
-
-  it('lets the model look closer, only with a photo and a client that knows the wider kinds', async () => {
-    const real = (await sharp({ create: { width: 200, height: 100, channels: 3, background: 'red' } }).jpeg().toBuffer()).toString('base64')
-    await ask({ kinds: true })
-    await ask({ photos: [real] })
-    assert.deepEqual(sent.map((b) => b.tools), [undefined, undefined])
-
-    sent = []
-    looks = 1
-    assert.equal(await ask({ photos: [real], kinds: true }), 200)
-    assert.equal(sent.length, 2)
-    assert.deepEqual(sent[0].tools.map((t: any) => t.name), ['zoom'])
-    // The same request, then what the model said as it said it, then the piece.
-    assert.deepEqual(sent[1].messages.slice(0, -2), sent[0].messages)
-    const [said, got] = sent[1].messages.slice(-2)
-    assert.deepEqual(said.content, [
-      { type: 'thinking', thinking: 'Too small.', signature: 'sig' },
-      { type: 'tool_use', id: 'look1', name: 'zoom', input: { photo: 1, x: 10, y: 10, w: 50, h: 25, rotate: 0 } },
-    ])
-    assert.equal(got.content[0].tool_use_id, 'look1')
-    const piece = await sharp(Buffer.from(got.content[0].content[0].source.data, 'base64')).metadata()
-    assert.deepEqual([piece.width, piece.height], [300, 150])
-  })
-
-  it('stops looking after a few rounds', async () => {
-    const real = (await sharp({ create: { width: 200, height: 100, channels: 3, background: 'red' } }).jpeg().toBuffer()).toString('base64')
-    looks = 4
-    assert.equal(await ask({ photos: [real], kinds: true }), 200)
-    assert.deepEqual(sent.map((b) => b.tool_choice?.type), [undefined, undefined, undefined, undefined, 'none'])
   })
 
   it('takes several, and the same one twice as one', async () => {

@@ -1,12 +1,14 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import type { Answer, Turn } from './answer/contract.ts'
+import { createHash } from 'node:crypto'
+import type { Answer, Photo, Turn } from './answer/contract.ts'
 import { ClaudeProvider, defaultConfig } from './answer/provider.ts'
 import { costUSD, type FlatPrice, flatCostUSD, parsePrice } from './answer/pricing.ts'
 import type { TokenUsage } from './answer/stream.ts'
 import type { GameIndex } from './index/gameIndex.ts'
 import type { AnswerResult } from './answer/stream.ts'
 import { type BookRole, joinRulebooks, type JoinedRulebook } from './books/contents.ts'
+import { check, type Expect } from './evalChecks.ts'
 import { matcherHighlighter, withHighlights } from './highlights.ts'
 import { type MatchOutcome, QuoteMatcher } from './match/quoteMatcher.ts'
 import { defaultIndexOptions, defaultSelectionOptions, type PageSelectionMode } from './retrieval/pageIndex.ts'
@@ -30,6 +32,14 @@ interface Question {
   expected_book_pages?: { book: string; page: number }[]
   follows?: string
   add_ons?: string[]
+  /** From the repository's root; not committed (assets/photos). */
+  photos?: string[]
+  /** Asked in Game Night. */
+  spoken?: boolean
+  /** The app's language, when not `--answer-language`. */
+  language?: string
+  /** Checked by code, right away (`evalChecks.ts`). */
+  expect?: Expect
 }
 interface Game {
   id: string
@@ -61,7 +71,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   // --reasoning-effort. Text paths only: --pages text, or --pages index-text, which still needs ANTHROPIC_API_KEY
   // for the index (page router, Haiku).
   const providerKind = option('--provider') ?? 'claude'
-  const pagesOption = option('--pages')
+  const pagesOption = option('--pages') ?? 'index'
   const key = process.env.ANTHROPIC_API_KEY ?? ''
   if (!key && !(providerKind === 'openai' && pagesOption === 'text')) {
     console.error('ANTHROPIC_API_KEY is not set (Claude answers, and the rulebook index and router)')
@@ -84,14 +94,21 @@ export async function run(root: string, args: string[]): Promise<void> {
     const alt = pdfDir ? join(resolve(pdfDir), p.split('/').pop()!) : null
     return alt && existsSync(alt) ? alt : join(root, p)
   }
-  const model = option('--model') ?? 'claude-sonnet-5-5'
+  const model = option('--model') ?? 'claude-sonnet-5-6'
   const effort = option('--effort') ?? 'low'
   const timeout = Number(option('--timeout') ?? 120)
   // --answer-language fr: the app's language (#102), as the app sends it.
   const answerLanguage = option('--answer-language') ?? null
+  // --old-client: asked as by builds that don't know setting up, points and needs_more.
+  const kinds = !args.includes('--old-client')
+  // --repeat 3: each question that many times (an answer isn't the same twice).
+  const repeat = Number(option('--repeat') ?? 1)
+  const failed: string[] = []
+  let checked = 0
   const onlyGames = new Set((option('--game') ?? '').split(',').filter(Boolean))
   const onlyIDs = new Set((option('--id') ?? '').split(',').filter(Boolean))
-  // --pages index: the rule index as in production (single books as PDF, PDF retry on not_covered). index-text: the
+  // --pages index (the default): as in production (one book as its PDF, several as text, PDF retry on not_covered).
+  // full: every book as PDF, always. index-text: the
   // same with text only (no PDF anywhere), for a model that can't read PDFs. text: every page's text, no index and no router.
   const pages: PageSelectionMode =
     pagesOption === 'auto'
@@ -114,11 +131,12 @@ export async function run(root: string, args: string[]): Promise<void> {
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}\nreasoning effort: ${reasoningEffort ?? '(provider default)'}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${wholeText ? 'whole book as text' : JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}\nreasoning effort: ${reasoningEffort ?? '(provider default)'}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nclient: ${kinds ? 'knows the other kinds' : 'old'}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${wholeText ? 'whole book as text' : JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
   const router = { apiKey: key, baseURL: 'https://api.anthropic.com', anthropicVersion: '2026-10-21', timeoutMs: 20_000 }
+  const set = JSON.parse(readFileSync(questionsFile, 'utf8')) as { games: Game[] }
   const provider = new ClaudeProvider(
     defaultConfig(
       { kind: 'apiKey', key },
@@ -126,7 +144,6 @@ export async function run(root: string, args: string[]): Promise<void> {
     ),
   )
   const cost = (m: string, u: TokenUsage): number | null => (price ? flatCostUSD(price, u) : costUSD(m, u))
-  const set = JSON.parse(readFileSync(questionsFile, 'utf8')) as { games: Game[] }
   for (const g of set.games) {
     if (onlyGames.size && !onlyGames.has(g.id)) continue
     const specs: BookSpec[] = g.books ?? [{ id: g.id, title: g.name, role: 'core', pdf: g.pdf! }]
@@ -151,7 +168,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       if (!joined) throw new Error(`cannot join ${g.name}`)
       const rulebook = await RulebookIndex.open(joined.pdf)
       let index: GameIndex | null = null
-      if (pages.kind === 'index') {
+      if (pages.kind === 'index' && (inPlay.length > 1 || pagesOption !== 'index')) {
         const { buildEngineGameIndex } = await import('./indexEval.ts')
         index = await buildEngineGameIndex(root, key, g.name, { books: inPlay, joined, rulebook })
       }
@@ -162,12 +179,18 @@ export async function run(root: string, args: string[]): Promise<void> {
     }
     const turnsByID = new Map<string, Turn[]>()
     const seen = new Set<string>()
-    for (const q of g.questions) {
+    for (const q of g.questions.flatMap((q) => Array.from({ length: repeat }, () => q))) {
       if (onlyIDs.size && !onlyIDs.has(q.id)) continue
       if (spent >= budget) {
         console.error(`🛑 budget: $${spent.toFixed(4)} spent of $${budget}, stopping before ${q.id}`)
         break
       }
+      const absent = (q.photos ?? []).filter((p) => !existsSync(join(root, p)))
+      if (absent.length) {
+        console.error(`⚠️  ${q.id}: ${absent.join(', ')} not found, skipping`)
+        continue
+      }
+      const photos: Photo[] = (q.photos ?? []).map((p) => new Uint8Array(readFileSync(join(root, p)))).map((jpeg) => ({ id: createHash('sha256').update(jpeg).digest('hex'), jpeg }))
       const doc = await document(q)
       const k = [...new Set(q.add_ons ?? [])].sort().join('+')
       const history = (q.follows && turnsByID.get(q.follows)) || []
@@ -183,19 +206,31 @@ export async function run(root: string, args: string[]): Promise<void> {
       console.error(`  → ${q.id} [${position}] ${q.question.slice(0, 70)}`)
       const sent: PageSelectionMode = wholeText
         ? { kind: 'pages', pages: Array.from({ length: doc.rulebook.pageCount }, (_, i) => i + 1), representation: 'text' }
-        : pages
-      const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, answerLanguage, cost)
+        : pages.kind === 'index' && !doc.index
+          ? { kind: 'full' } // one book goes whole, index or not
+          : pages
+      const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, q.language ?? answerLanguage, cost, kinds, photos)
       spent += ((rec.costUSD as number) ?? 0) + ((rec.routerCostUSD as number) ?? 0)
-      turnsByID.set(q.id, [...history, { question: q.question, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
+      turnsByID.set(q.id, [...history, { question: q.question, photos, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
       const hl = (rec.highlights as { quote: string | null; outcome: string }[]).filter((h) => h.quote)
       const f = (x: unknown): string => (typeof x === 'number' ? `${x.toFixed(1)}s` : '–')
       console.error(
         `    ${rec.status} verdict@${f(rec.tVerdict)} step1@${f(rec.tFirstStep)} highlight1@${f(rec.tFirstHighlight)} total@${f(rec.tTotal)} highlights ${hl.filter((h) => h.outcome === 'matched').length}/${hl.length} cost=$${((rec.costUSD as number) ?? 0).toFixed(4)} (run $${spent.toFixed(4)})${rec.error ? ` err=${String(rec.error).slice(0, 160)}` : ''}`,
       )
+      if (q.expect) {
+        const checks = check(rec.answer as Answer | null, q.expect)
+        rec.checks = checks
+        checked++
+        const wrong = checks.filter((c) => !c.ok)
+        if (wrong.length) failed.push(q.id)
+        for (const c of wrong) console.error(`    ❌ ${c.name}${c.got === undefined ? '' : `; got: ${c.got.replaceAll('\n', ' / ')}`}`)
+        if (!wrong.length) console.error(`    ✅ ${(rec.answer as Answer).verdict}`)
+      }
       appendFileSync(jsonl, JSON.stringify(rec) + '\n')
     }
   }
   console.error(`💵 answers${pages.kind === 'index' ? ' + router' : ''}: $${spent.toFixed(4)}`)
+  if (checked) console.error(`${failed.length ? '❌' : '✅'} ${checked - failed.length} of ${checked} pass${failed.length ? `; not: ${failed.join(', ')}` : ''}`)
   console.log(outDir)
 }
 
@@ -213,6 +248,8 @@ async function ask(
   effort: string,
   answerLanguage: string | null,
   cost: (model: string, u: TokenUsage) => number | null,
+  kinds: boolean,
+  photos: Photo[],
 ): Promise<Record<string, unknown>> {
   const rec: Record<string, unknown> = {
     id: q.id,
@@ -246,6 +283,9 @@ async function ask(
     contents: c.needsPromptNote ? c : null,
     index: doc.index,
     answerLanguage,
+    kinds,
+    photos,
+    spoken: q.spoken,
   })
   let result: AnswerResult | null = null
   const deadline = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), timeout * 1000).unref())

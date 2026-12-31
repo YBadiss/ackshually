@@ -10,6 +10,8 @@ public struct ModelPricing: Sendable {
 
     public static func forModel(_ model: String) -> ModelPricing? {
         switch model {
+        case "claude-opus-5-6": return .init(input: 4, output: 20, cacheRead: 0.20, cacheWrite: 5)
+        case "claude-sonnet-5-6": return .init(input: 2, output: 10, cacheRead: 0.10, cacheWrite: 2.5)
         case "claude-opus-5-5": return .init(input: 4, output: 20, cacheRead: 0.20, cacheWrite: 5)
         case "claude-sonnet-5-5": return .init(input: 2, output: 10, cacheRead: 0.10, cacheWrite: 2.5)
         // Haiku 5.5: prompts ≤100K tokens. Above that $0.50/$2.50 (see cost(…)).

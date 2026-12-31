@@ -47,8 +47,6 @@ export interface AnswerResult {
   stopReason: string | null
   parseError: string | null
   retrieval: RetrievalInfo | null
-  /** Closer looks at the photos it took (`zoom.ts`). */
-  zooms?: number
 }
 
 export interface RetrievalInfo {
@@ -258,24 +256,6 @@ export class JSONAnswerAssembler {
   }
 }
 
-/** A block of the model's reply, as the API sent it; `partial`: a tool call's input, still text. */
-export type ReplyBlock = { type: string; partial?: string; [k: string]: unknown }
-
-function grow(b: ReplyBlock, d: Record<string, unknown> | undefined): void {
-  if (d?.type === 'text_delta') b.text = `${b.text ?? ''}${d.text}`
-  else if (d?.type === 'thinking_delta') b.thinking = `${b.thinking ?? ''}${d.thinking}`
-  else if (d?.type === 'signature_delta') b.signature = d.signature
-  else if (d?.type === 'input_json_delta') b.partial = `${b.partial ?? ''}${d.partial_json}`
-}
-
-const parsed = (json: string): unknown => {
-  try {
-    return JSON.parse(json || '{}')
-  } catch {
-    return {}
-  }
-}
-
 /** Server-sent events → AnswerEvents. */
 export class SSEAnswerParser {
   model: string
@@ -284,16 +264,10 @@ export class SSEAnswerParser {
   private stopReason: string | null = null
   private sawText = false
   private textBlocks = new Set<number>()
-  private blocks: ReplyBlock[] = []
   private finished = false
 
   constructor(model: string) {
     this.model = model
-  }
-
-  /** The reply as it goes back to the model when it asked for a tool. */
-  get content(): ReplyBlock[] {
-    return this.blocks.filter((b) => b && !(b.type === 'text' && !b.text)).map(({ partial, ...b }) => (partial === undefined ? b : { ...b, input: parsed(partial) }))
   }
 
   consume(line: string): AnswerEvent[] {
@@ -314,15 +288,11 @@ export class SSEAnswerParser {
       }
       case 'content_block_start': {
         const cb = obj.content_block as Record<string, unknown> | undefined
-        if (typeof obj.index === 'number' && typeof cb?.type === 'string') {
-          this.blocks[obj.index] = { ...cb, type: cb.type }
-          if (cb.type === 'text') this.textBlocks.add(obj.index)
-        }
+        if (typeof obj.index === 'number' && cb?.type === 'text') this.textBlocks.add(obj.index)
         break
       }
       case 'content_block_delta': {
         const d = obj.delta as Record<string, unknown> | undefined
-        if (typeof obj.index === 'number' && this.blocks[obj.index]) grow(this.blocks[obj.index]!, d)
         if (typeof obj.index !== 'number' || !this.textBlocks.has(obj.index) || d?.type !== 'text_delta' || typeof d.text !== 'string') return []
         const events: AnswerEvent[] = []
         if (!this.sawText) {

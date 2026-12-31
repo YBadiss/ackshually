@@ -17,13 +17,14 @@ question first. The model tells the kind from the question.
   say". It never starts the second, wider search that "The rules don't say" does: the pages aren't what's missing.
 - **Bigger photos:** up to 2576 pixels and 3.6 megapixels (was 1568), the most the model sees. On the owner's table, 1568 pixels
   gave the wrong total 3 times out of 3.
-- **Closer looks:** in a conversation with photos the model can ask for pieces of them, bigger (`zoom`, up to 8, cut by the server with
-  `sharp`). Only there: a tool changes the start of the request, so photo questions have their own prompt cache.
 - **Older apps see nothing new:** a client says it knows these kinds (`kinds` on `/v1/answer`). Without it the request to the model is
   what it was.
 
 **Not chosen:** own screens for setup and points (the answer already has the right shape), and questions back with buttons
 (assumptions and follow-ups do it).
+
+**Tried and dropped:** letting the model ask for bigger pieces of a photo. Each look sends the book again: the count took two minutes
+and was no better. A newer model reads the photo right the first time ([decision](2026-12-31-sonnet-5-6.md)).
 
 **Later, if wanted:** Game Night reading a setup one step at a time.
 

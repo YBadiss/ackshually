@@ -25,7 +25,6 @@ import { costUSD, emptyUsage, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
 import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sort.ts'
 import { type Shrinker, shrinkPDF } from './shrink.ts'
-import { zoom } from './zoom.ts'
 import { type BookLanguage, detectLanguage, languageCode } from './language.ts'
 import type { Finder } from './find/finder.ts'
 import { MAX_PHOTO_BYTES, MAX_PHOTOS, type Photos, sentPhotos } from './photos.ts'
@@ -65,7 +64,7 @@ import { SEARCH_USD } from './find/search.ts'
 //                                 found on the web, as it's ready, then {type: "done"} (find/finder.ts)
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
-//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids), model?,
+//   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids),
 //                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too), kinds?: true (the client knows
 //                                  "needs_more" and steps' points)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
@@ -606,7 +605,7 @@ export class EngineRoutes {
     if (!p) {
       const c = this.deps.config
       p = new ClaudeProvider(
-        defaultConfig({ kind: 'apiKey', key: c.anthropicApiKey }, { model, baseURL: c.anthropicBaseURL, maxTokens: Math.min(16000, c.maxTokens), zoom }),
+        defaultConfig({ kind: 'apiKey', key: c.anthropicApiKey }, { model, baseURL: c.anthropicBaseURL, maxTokens: Math.min(16000, c.maxTokens) }),
         this.parsed,
       )
       this.providers.set(model, p)
@@ -1003,10 +1002,10 @@ export class EngineRoutes {
     const user = subjectUser(client)
     if (typeof b.question !== 'string' || !b.question.trim() || b.question.length > 2000) throw new HttpError(400, 'invalid_request_error', 'question: 1 to 2000 characters')
     const save = this.deps.saveAnswer && subjectUser(client) ? saveTarget(b.save) : null
-    const model = typeof b.model === 'string' ? b.model : 'claude-sonnet-5-5'
+    // Ours to choose: the `model` older apps send is ignored.
+    const model = c.answerModel
     const answerLanguage = b.language === undefined || b.language === null ? null : languageCode(b.language)
     if (b.language != null && !answerLanguage) throw new HttpError(400, 'invalid_request_error', 'language: an ISO 639-1 code ("fr")')
-    if (!c.allowedModels.has(model)) throw new HttpError(400, 'invalid_request_error', `model ${model} is not allowed`)
     const refs = books(b.books)
     const gameTitle = typeof b.gameTitle === 'string' ? b.gameTitle.slice(0, 200) : ''
     const t0 = Date.now()
@@ -1056,7 +1055,6 @@ export class EngineRoutes {
     let opened = false
     let retrieval: Record<string, unknown> = {}
     let routeUsage: Usage | null = null
-    let zooms: number | undefined
     const matcher = matcherHighlighter(d.rulebook.matcher)
     const highlighter = {
       highlight: (e: Parameters<typeof matcher.highlight>[0]) => {
@@ -1100,7 +1098,6 @@ export class EngineRoutes {
         if (e.type === 'completed') {
           usage = engineUsage(e.result.usage, e.result.model)
           result = e.result
-          zooms = e.result.zooms
         }
         // Nobody's there: stop paying for it, unless it's to be saved.
         if (run.stopped || (closed && !save)) break
@@ -1140,7 +1137,6 @@ export class EngineRoutes {
         costUSD: cost,
         ...u,
         photos: photos.length || undefined,
-        zooms,
         books: refs.length,
         pageCount: d.rulebook.pageCount,
         documentBytes: d.pdf.length,

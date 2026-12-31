@@ -4,6 +4,7 @@
 evals/out/
 assets/chess/out/
 assets/rulebooks/*.pdf
+assets/photos/
 **/xcuserdata/
 docs/feedback/
 App/Config/Secrets.xcconfig

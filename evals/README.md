@@ -11,6 +11,22 @@ Core's Swift answer engine (`ClaudeProvider`, `PageSelectingProvider`) and `benc
 ([decision](../docs/decisions/2026-12-11-remove-swift-answer-engine.md)); runs they made stay in `results/` and
 still load in `bench report` / `bench rescore`. The code is in git history before that date.
 
+## Which evals when
+
+Answers vary and cost money, so run the smallest set that can show the problem. The first two are graded by code (`expect` in the
+question sets, `Engine/src/evalChecks.ts`): free, instant, the same every time.
+
+| When | Run | Costs |
+|---|---|---|
+| A change to the prompt or the schema | `questions/kinds.json`: setting up, points told in words, "I need more", spoken, French, and plain rulings that must stay rulings | $0.60 |
+| …that touches points or photos, or a new model | `questions/photos.json`: 17 questions on photos whose right answer is known. First `node evals/photos.mjs` (downloads them; they aren't in the repo) | $0.72 |
+| …that touches rulings or page picking | the hard ones: `questions/root-all.json --id ra-rt-02,ra-rt-03,ra-rt-06,ra-n2,ra-n3,ra-n4,ra-n5,ra-rs-02` (table talk, 8 books), then the judge | $0.90 + judge |
+| A new model, or before a big release | `questions/m1.json`, all 28, then the judge | $0.90 + judge |
+
+**Adding a case** pays off when it can fail. 13 of the 28 M1 questions have never failed in over 20 runs; another easy ruling
+teaches nothing. Worth adding: every answer a player reports as wrong (with the owner's OK), a photo from a real game night with the score the table agreed on,
+and games we have no case for. Give it an `expect` when the answer is a number or a kind; keep the judge for rulings.
+
 ## Prerequisites
 
 1. **Rulebook PDFs** in `assets/rulebooks/` (repo root). Expected names — anything containing the
@@ -41,8 +57,8 @@ cd Engine
 # 0. smoke test on the generated fake rulebook (~5 cheap questions)
 npm run engine -- run --questions questions/fixture.json
 
-# 1. the M1 set (28 questions), default: claude-sonnet-5-5, effort low
-npm run engine -- run [--game azul] [--id az-01] [--model claude-opus-5-5] [--pages auto|index|index-text|text] [--budget 3]
+# 1. the M1 set (28 questions), default: claude-sonnet-5-6, effort low, pages picked as in production
+npm run engine -- run [--game azul] [--id az-01] [--model claude-opus-5-5] [--pages full|auto|index-text|text] [--repeat 3] [--old-client] [--budget 3]
 
 # 2. grade it (LLM judge, claude-sonnet-5-5) and write report.md
 cd ../evals && swift run -c release bench judge out/<that run>
@@ -96,7 +112,9 @@ native PDF citations) with the removed Swift engine; its runs are in `results/20
       "expected_pages": [6],              // physical PDF pages, 1-based; [] = TODO
       "expected_quote": "...",            // optional
       "expected_box": {"x":0.1,"y":0.5,"w":0.4,"h":0.3},  // optional, figures (top-left origin)
-      "follows": "az-03"                  // optional: follow-up in the same session
+      "follows": "az-03",                 // optional: follow-up in the same session
+      "photos": ["assets/photos/azul-end.jpg"], "spoken": true, "language": "fr",  // optional: as the app sends them
+      "expect": { "confidence": ["stated"], "verdict": ["\\b26\\b"], "total": 26, "steps": [3, 8] }  // optional: checked by code
 } ] } ] }
 ```
 

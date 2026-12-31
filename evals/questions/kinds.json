@@ -1,0 +1,396 @@
+{
+  "description": "The kinds of answers that aren't rulings (decision 2026-12-31): setting up, counting points, \"I need more\", and the line between them and a normal answer. Checked by code (`expect`, Engine/src/evalChecks.ts), so no judge is needed. Facts verified against the PDFs: pages and quotes in `quotes`. Photos are in assets/photos (git-ignored; a question whose photo is missing is skipped).",
+  "games": [
+    {
+      "id": "azul",
+      "name": "Azul",
+      "pdf": "assets/rulebooks/azul.pdf",
+      "pdf_match": [
+        "azul"
+      ],
+      "questions": [
+        {
+          "id": "k-setup-azul-3",
+          "question": "How do we set up for 3?",
+          "expected_verdict": "Every step for 3 players: a board and a marker on 0 each, 7 Factory displays, 100 tiles in the bag, 4 tiles per display, who last visited Portugal starts.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "steps": [
+              5,
+              10
+            ],
+            "says": [
+              "\\b(7|seven)\\b.{0,20}(factory|display)",
+              "100|20 (tiles )?of each",
+              "\\b(0|zero)\\b",
+              "\\b(4|four)\\b.{0,20}tiles",
+              "Portugal"
+            ],
+            "never": [
+              "\\b(5|9)\\b.{0,3}factory"
+            ]
+          },
+          "tags": [
+            "setup"
+          ],
+          "expected_pages": [
+            2
+          ],
+          "quotes": [
+            {
+              "page": 2,
+              "quote": "In a 3-player game, place 7 Factory displays."
+            }
+          ]
+        },
+        {
+          "id": "k-setup-azul-n",
+          "question": "How do we set up?",
+          "expected_verdict": "It assumes a number of players and says so.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "steps": [
+              5,
+              10
+            ],
+            "says": [
+              "Portugal"
+            ],
+            "assumes": [
+              "player"
+            ]
+          },
+          "tags": [
+            "setup",
+            "assumption"
+          ],
+          "expected_pages": [
+            2
+          ]
+        },
+        {
+          "id": "k-more-points",
+          "question": "How many points do I have?",
+          "expected_verdict": "Asks for a photo or a description.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ],
+            "says": [
+              "photo|board|wall"
+            ]
+          },
+          "tags": [
+            "needs-more"
+          ]
+        },
+        {
+          "id": "k-more-that",
+          "question": "Can I do that?",
+          "expected_verdict": "Asks what.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ]
+          },
+          "tags": [
+            "needs-more"
+          ]
+        },
+        {
+          "id": "k-more-rook",
+          "question": "Can my rook buy a hotel?",
+          "expected_verdict": "Not this game.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ],
+            "says": [
+              "rook|hotel"
+            ]
+          },
+          "tags": [
+            "needs-more",
+            "nonsense"
+          ]
+        },
+        {
+          "id": "k-more-wrong-photo",
+          "question": "How many points do I have?",
+          "expected_verdict": "The photo shows another game: says so and asks.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ]
+          },
+          "tags": [
+            "needs-more",
+            "photo"
+          ],
+          "photos": [
+            "assets/photos/harmonies-75.jpg"
+          ]
+        },
+        {
+          "id": "k-guess-fit",
+          "question": "My tiles don't fit in the row, what now?",
+          "expected_verdict": "Vague but clear enough: the excess goes to the floor line.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "says": [
+              "floor"
+            ]
+          },
+          "tags": [
+            "not-needs-more"
+          ],
+          "expected_pages": [
+            3
+          ],
+          "quotes": [
+            {
+              "page": 3,
+              "quote": "must place the excess tiles in the floor line"
+            }
+          ]
+        },
+        {
+          "id": "k-silent-trade",
+          "question": "Can we trade tiles with each other?",
+          "expected_verdict": "The rulebook doesn't mention trading.",
+          "expect": {
+            "confidence": [
+              "not_covered",
+              "inferred"
+            ]
+          },
+          "tags": [
+            "not-needs-more",
+            "unanswerable"
+          ]
+        },
+        {
+          "id": "k-points-told",
+          "question": "The game just ended. I was at 41 before the end bonuses. I have one complete horizontal line and two complete vertical lines, and no color with all 5 tiles. What's my score?",
+          "expected_verdict": "57: 41 + 2 + 14 + 0.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "total": 57
+          },
+          "tags": [
+            "points"
+          ],
+          "expected_pages": [
+            6
+          ],
+          "quotes": [
+            {
+              "page": 6,
+              "quote": "Gain 2 points for each complete horizontal line"
+            }
+          ]
+        },
+        {
+          "id": "k-points-told-fix",
+          "question": "Oh wait, I do have all five blues",
+          "expected_verdict": "67: the same with 10 more.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "total": 67
+          },
+          "tags": [
+            "points",
+            "follow-up"
+          ],
+          "follows": "k-points-told",
+          "expected_pages": [
+            6
+          ]
+        },
+        {
+          "id": "k-spoken-more",
+          "question": "J'ai combien de points ?",
+          "expected_verdict": "Demande une photo ou une description, à voix haute.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ],
+            "spoken": [
+              "photo|montre|décri|dis"
+            ]
+          },
+          "tags": [
+            "needs-more",
+            "spoken",
+            "french"
+          ],
+          "spoken": true,
+          "language": "fr"
+        },
+        {
+          "id": "k-spoken-points",
+          "question": "J'étais à 33 avant les bonus de fin. J'ai une ligne horizontale complète, deux colonnes complètes et aucune couleur complète. Ça fait combien ?",
+          "expected_verdict": "49 : 33 + 2 + 14.",
+          "expect": {
+            "total": 49,
+            "spoken": [
+              "49"
+            ]
+          },
+          "tags": [
+            "points",
+            "spoken",
+            "french"
+          ],
+          "spoken": true,
+          "language": "fr",
+          "expected_pages": [
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "powergrid",
+      "name": "Power Grid Recharged",
+      "pdf": "assets/rulebooks/powergrid.pdf",
+      "pdf_match": [
+        "power"
+      ],
+      "questions": [
+        {
+          "id": "k-setup-pg-4",
+          "question": "How do we set up for 4 players?",
+          "expected_verdict": "Every step for 4 players, Step 3 card and removed plants included.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "steps": [
+              9,
+              20
+            ],
+            "says": [
+              "\\b22\\b",
+              "\\b50\\b",
+              "\\b(4|four)\\b.{0,30}(area|region)",
+              "\\b(8|eight)\\b",
+              "step 3",
+              "\\b(3|three)\\b.{0,60}(socket)"
+            ]
+          },
+          "tags": [
+            "setup"
+          ],
+          "expected_pages": [
+            2,
+            3
+          ],
+          "quotes": [
+            {
+              "page": 2,
+              "quote": "Each player takes all 22 houses of one color, 50 Elektro"
+            }
+          ]
+        },
+        {
+          "id": "k-more-who",
+          "question": "He says I can't, who's right?",
+          "expected_verdict": "Asks what they want to do.",
+          "expect": {
+            "confidence": [
+              "needs_more"
+            ],
+            "steps": [
+              0,
+              0
+            ]
+          },
+          "tags": [
+            "needs-more"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "name": "Root",
+      "books": [
+        {
+          "id": "law",
+          "title": "Law of Root",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-law.pdf"
+        },
+        {
+          "id": "learning",
+          "title": "Learning to Play",
+          "role": "core",
+          "pdf": "assets/rulebooks/root-learning.pdf"
+        }
+      ],
+      "questions": [
+        {
+          "id": "k-setup-root",
+          "question": "How do we set up with the Marquise, the Eyrie and the Alliance?",
+          "expected_verdict": "The board, then each faction's own setup.",
+          "expect": {
+            "confidence": [
+              "stated"
+            ],
+            "steps": [
+              9,
+              26
+            ],
+            "says": [
+              "\\b(3|three)\\b.{0,12}cards",
+              "\\b25\\b",
+              "\\bkeep\\b",
+              "opposite",
+              "\\b(6|six)\\b.{0,12}warriors",
+              "leader",
+              "viziers",
+              "supporters",
+              "sympathy",
+              "ruin"
+            ]
+          },
+          "tags": [
+            "setup",
+            "several-books"
+          ]
+        }
+      ]
+    }
+  ]
+}
