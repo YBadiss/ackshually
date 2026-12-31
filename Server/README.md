@@ -362,6 +362,13 @@ key, so a new subject.
 caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API_KEY` turns it on; without it, the route is a
 404 and the app speaks with the phone's voice. The text is never logged.
 
+### Photos in questions
+
+`photos` in `POST /v1/answer`: up to 4 JPEGs in base64, 1 MB each ([`src/photos.ts`](src/photos.ts),
+[decision](../docs/decisions/2026-12-30-photos-in-questions.md)). Once there is an answer they are kept in the file store
+under the account, each by its sha256: a later question's `history` names them by that, and `GET /v1/photos/<sha256>` gives
+one back to that account only. Deleting the account deletes them. nginx lets 8 MB through for this.
+
 ### Admins: use, spend and daily caps on the website
 
 The website's `/admin` page shows an admin how the app is used, spend per person (today, last 7 days) and the daily caps,

@@ -112,6 +112,8 @@ struct Theme: Sendable, Equatable {
     struct Sizes: Sendable, Equatable {
         /// HIG minimum tap area.
         var minTapTarget: CGFloat = 44
+        /// Game Night: a photo in the row, at most.
+        var photoTile: CGFloat = 84
         var cardMinHeight: CGFloat = 92
         var dot: CGFloat = 7
         var waveHeight: CGFloat = 18

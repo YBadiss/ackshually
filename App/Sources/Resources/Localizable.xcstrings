@@ -410,6 +410,7 @@
       }
     },
     "Add": {
+      "comment": "Game Night: the tile that adds a photo",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -476,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un jeu"
+          }
+        }
+      }
+    },
+    "Add a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une photo"
           }
         }
       }
@@ -731,6 +742,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un PDF"
+          }
+        }
+      }
+    },
+    "Choose a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une photo"
           }
         }
       }
@@ -2478,6 +2499,16 @@
         }
       }
     },
+    "Remove Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la photo"
+          }
+        }
+      }
+    },
     "Remove Rulebook": {
       "comment": "Undo menu action name (“Undo Remove Rulebook”)",
       "localizations": {
@@ -3165,6 +3196,16 @@
         }
       }
     },
+    "Take a Photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendre une photo"
+          }
+        }
+      }
+    },
     "Tap to hush me": {
       "comment": "Game Night, under the button while the app talks",
       "localizations": {
@@ -3722,6 +3763,16 @@
         }
       }
     },
+    "Your %lld photos": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes %lld photos"
+          }
+        }
+      }
+    },
     "Your account · %@": {
       "comment": "Settings: answers go through the account; the server's host",
       "localizations": {
@@ -3749,6 +3800,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes jeux restent dans ton compte. Reconnecte-toi pour les retrouver."
+          }
+        }
+      }
+    },
+    "Your photo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta photo"
           }
         }
       }

@@ -182,6 +182,32 @@ final class GameNightModelTests: XCTestCase {
         XCTAssertEqual(provider.requests[1].history.count, 1)
     }
 
+    func testAPhotoWaitsForTheQuestionThenStaysWithIt() async {
+        let photo = QuestionPhoto(jpeg: Data("photo".utf8))
+        night.setPhotos([photo])
+        XCTAssertEqual(night.content.waiting, [photo])
+        XCTAssertEqual(night.content.photos, [])
+        await askOutLoud()
+        XCTAssertEqual(provider.requests[0].photos, [photo])
+        await finish()
+        XCTAssertEqual(night.content.photos, [photo])
+        XCTAssertEqual(night.content.waiting, [])
+        // The next question isn't about it.
+        await askOutLoud()
+        XCTAssertEqual(provider.requests[1].photos, [])
+        XCTAssertEqual(night.content.photos, [])
+    }
+
+    func testCancellingAQuestionKeepsItsPhoto() async {
+        let photo = QuestionPhoto(jpeg: Data("photo".utf8))
+        night.setPhotos([photo])
+        await askOutLoud()
+        tap()
+        XCTAssertEqual(night.content.waiting, [photo])
+        night.setPhotos([])
+        XCTAssertEqual(night.content.waiting, [])
+    }
+
     func testNothingHeardSaysSoAndAsksNothing() async {
         ear.hears = " "
         await hold()

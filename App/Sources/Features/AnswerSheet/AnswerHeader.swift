@@ -2,7 +2,7 @@ import SwiftUI
 import AckshuallyCore
 
 /// Answer header (S4/S5): bold verdict, then one proof line. Text hierarchy, no chips.
-/// The restated question shows only while arriving and when `showsQuestion` (expanded / inspector);
+/// The restated question shows only while arriving, when `showsQuestion` (expanded / inspector) and beside its photos;
 /// otherwise the verdict is capped at `layout.verdictMaxLines`.
 /// Trailing: Stop while streaming, otherwise the standard close button.
 struct AnswerHeader: View {
@@ -14,6 +14,7 @@ struct AnswerHeader: View {
     var onSettings: (() -> Void)?
     var onClose: () -> Void = {}
     @Environment(\.theme) private var theme
+    @ScaledMetric private var photoSide = 48.0
 
     var body: some View {
         HStack(alignment: .top, spacing: theme.spacing.l) {
@@ -31,11 +32,15 @@ struct AnswerHeader: View {
     }
 
     private var question: some View {
-        Text(content.question)
-            .font(theme.font.question)
-            .foregroundStyle(theme.colors.secondaryLabel)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("You asked: \(content.question)")
+        HStack(spacing: theme.spacing.m) {
+            if !content.photos.isEmpty { QuestionPhotoView(photos: content.photos).frame(width: photoSide) }
+            Text(content.question)
+                .font(theme.font.question)
+                .foregroundStyle(theme.colors.secondaryLabel)
+                .lineLimit(showsQuestion || content.state == .arriving ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel("You asked: \(content.question)")
+        }
     }
 
     @ViewBuilder private var arriving: some View {
@@ -50,7 +55,7 @@ struct AnswerHeader: View {
     }
 
     @ViewBuilder private var answered: some View {
-        if showsQuestion { question.padding(.bottom, theme.spacing.xxs) }
+        if showsQuestion || !content.photos.isEmpty { question.padding(.bottom, theme.spacing.xxs) }
         if let condition = content.condition {
             Label("If \(condition.lowercasedFirst)", systemImage: "arrow.triangle.branch")
                 .font(theme.font.footnote.weight(.semibold))
@@ -101,6 +106,7 @@ struct AnswerHeader: View {
             AnswerHeader(content: Fixtures.headerStreaming)
             AnswerHeader(content: Fixtures.headerStated)
             AnswerHeader(content: Fixtures.headerStated, showsQuestion: true)
+            AnswerHeader(content: Fixtures.headerPhoto)
             AnswerHeader(content: Fixtures.headerInferred)
             AnswerHeader(content: Fixtures.headerNotCovered)
             AnswerHeader(content: Fixtures.headerBranchActive)

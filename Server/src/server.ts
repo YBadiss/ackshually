@@ -21,6 +21,7 @@ import { Finder, type Inspector, mutoolInspector } from './find/finder.ts'
 import { searchWeb } from './find/search.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
+import { Photos } from './photos.ts'
 import { PostgresFiles } from './postgresFiles.ts'
 import { mutoolDrawer, type PageDrawer } from './pagePictures.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
@@ -155,6 +156,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const claims = new BookClaims(store.db)
   // Where accounts' books are kept: another FileStore (Spaces/S3) goes here.
   const files = postgres && new PostgresFiles(postgres)
+  const photos = postgres && files ? new Photos(postgres, files) : null
   const archive = postgres && files ? (disk: BookDisk) => new BookArchive({ pg: postgres, files, db: store.db, claims, disk, log }) : undefined
   const inspect = options.inspector ?? (config.shrinkTool ? mutoolInspector({ bin: config.shrinkTool, memoryBytes: config.shrinkMemoryBytes }) : null)
   const finder =
@@ -171,7 +173,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   // Each search is paid for.
   const searchLimiter = new RateLimiter(config.searchesPerDay, now, 86_400_000)
   const allSearches = new RateLimiter(config.searchesPerDayTotal, now, 86_400_000)
-  const engine = new EngineRoutes({ config, finder, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
+  const engine = new EngineRoutes({ config, finder, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, photos, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
   void engine.archive?.catchUp()
   void engine.drawAllAhead()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
@@ -209,6 +211,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       issue: (subject, platform) => auth.issue(subject, platform),
       endSessions: (subject) => void sessions.revoke(subject),
       forgetBooks: (subject) => engine.releaseAll(subject),
+      forgetPhotos: async (user) => photos?.forget(user),
     })
   // Spam to our address can't use up the emails we can send in a day.
   const inboxLimiter = new RateLimiter(10, now, 3_600_000)
@@ -274,7 +277,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     return admin(subject)
   }
 
-  /** `/v1/account…`, `/v1/invite-links…` and `/v1/library/changes`: only for someone signed in to an account. */
+  /** `/v1/account…`, `/v1/invite-links…`, `/v1/photos/…` and `/v1/library/changes`: only for someone signed in to an account. */
   async function accountRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
     if (!accountRoutes || !library) return sendError(res, 404, 'not_found_error', 'Not found')
     const session = authorize(req, res)
@@ -284,6 +287,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     const wait = libraryLimiter.take(session.subject)
     if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
     try {
+      if (path.startsWith('/v1/photos/')) {
+        const photo = req.method === 'GET' ? await photos?.get(user, path.slice('/v1/photos/'.length)) : undefined
+        if (!photo) return sendError(res, 404, 'not_found_error', 'Not found')
+        res.writeHead(200, { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=31536000, immutable' })
+        res.end(photo.jpeg)
+        return
+      }
       let body: object | undefined
       if (path === '/v1/account') body = await accountRoutes.account(req.method, user)
       else if (path === '/v1/account/app-pass' && req.method === 'POST') body = await accountRoutes.appPass(user)
@@ -532,7 +542,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
-    if (path === '/v1/account' || path === '/v1/account/app-pass' || /^\/v1\/invite-links(\/|$)/.test(path) || path.startsWith('/v1/library/')) {
+    if (path === '/v1/account' || path === '/v1/account/app-pass' || /^\/v1\/invite-links(\/|$)/.test(path) || path.startsWith('/v1/library/') || path.startsWith('/v1/photos/')) {
       accountRoute(req, res, path, query).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
         sendError(res, 500, 'api_error', 'Internal error')

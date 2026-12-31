@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// S18 · Game Night: the phone in the middle of the table. A line or two on top (what it heard), the big button, and,
-/// once there is an answer, Say It Again and Show Me; whose voice it is, under them. The answer itself is only heard. Dark in both appearances, in the
+/// once there is an answer, Say It Again and Show Me; the photos for the next question and whose voice it is, under them. The answer itself is only heard. Dark in both appearances, in the
 /// colour of the game's cover, so it doesn't light up the table. In landscape the button is beside the text.
 struct GameNightView: View {
     var content: GameNightContent
@@ -12,6 +12,7 @@ struct GameNightView: View {
     var actions: GameNightActions
     @Environment(\.theme) private var theme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var isLandscape: Bool { verticalSizeClass == .compact }
 
@@ -19,8 +20,15 @@ struct GameNightView: View {
         let layout = isLandscape ? AnyLayout(HStackLayout(spacing: theme.spacing.xxl)) : AnyLayout(VStackLayout(spacing: theme.spacing.xl))
         layout {
             VStack(spacing: theme.spacing.xl) {
-                GameNightLines(content: content)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLandscape ? .center : .bottom)
+                VStack(spacing: theme.spacing.m) {
+                    // With very big text, the buttons under an answer need its room.
+                    if !content.photos.isEmpty, !typeSize.isAccessibilitySize {
+                        QuestionPhotoView(photos: content.photos)
+                            .containerRelativeFrame(.vertical) { length, _ in length * (isLandscape ? 0.18 : 0.09) }
+                    }
+                    GameNightLines(content: content)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isLandscape ? .center : .bottom)
                 if isLandscape { buttons }
             }
             VStack(spacing: theme.spacing.xl) {
@@ -50,10 +58,16 @@ struct GameNightView: View {
     }
 
     private var buttons: some View {
-        // Big text on a small screen: the voice's icon goes beside the buttons.
+        // From roomy to small screens and big text: the voice's name goes, then everything is side by side,
+        // and photos for the next question take the place of the last answer's buttons.
         ViewThatFits(in: .vertical) {
-            VStack(spacing: theme.spacing.m) { answerButtons; voiceMenu }
-            HStack(spacing: theme.spacing.m) { answerButtons; voiceMenu.labelStyle(.iconOnly) }
+            VStack(spacing: theme.spacing.s) { answerButtons; tray; voiceMenu }
+            VStack(spacing: theme.spacing.m) { answerButtons; HStack(spacing: theme.spacing.m) { tray; shortVoiceMenu } }
+            if content.waiting.isEmpty {
+                HStack(spacing: theme.spacing.m) { answerButtons; VStack(spacing: theme.spacing.s) { tray; shortVoiceMenu } }
+            } else {
+                tray
+            }
         }
     }
 
@@ -61,9 +75,22 @@ struct GameNightView: View {
         GameNightButtons(state: content.state, onSayAgain: actions.sayAgain, onShowMe: actions.showMe, onRetry: actions.retry)
     }
 
-    /// Not while they talk or wait: it would cut in.
+    /// While they talk or wait, changing something would cut in.
+    private var isTaken: Bool { content.isListening || content.state == .checking }
+
+    @ViewBuilder private var tray: some View {
+        if !isTaken || !content.waiting.isEmpty {
+            PhotoTray(photos: Binding { content.waiting } set: { actions.setPhotos($0) }, isLocked: isTaken)
+        }
+    }
+
     @ViewBuilder private var voiceMenu: some View {
-        if !content.isListening, content.state != .checking { VoiceMenu(choice: $voice) }
+        if !isTaken { VoiceMenu(choice: $voice).lineLimit(1) }
+    }
+
+    /// Makes way for the photos.
+    @ViewBuilder private var shortVoiceMenu: some View {
+        if content.waiting.isEmpty { voiceMenu.labelStyle(.iconOnly) }
     }
 
     private var backdrop: some View {
@@ -79,6 +106,8 @@ struct GameNightView: View {
 #Preview("Speaking") { GameNightFixtures.screen(.speaking) }
 #Preview("Answered") { GameNightFixtures.screen(.answered) }
 #Preview("Nothing heard") { GameNightFixtures.screen(.missed) }
+#Preview("Photos waiting") { GameNightFixtures.screen(.photos) }
+#Preview("Photos answered, landscape", traits: .landscapeLeft) { GameNightFixtures.screen(.photosAnswered) }
 #Preview("Failed") { GameNightFixtures.screen(.failed) }
 #Preview("Answered, landscape", traits: .landscapeLeft) { GameNightFixtures.screen(.answered) }
 #Preview("Answered, AX5") { GameNightFixtures.screen(.answered).dynamicTypeSize(.accessibility5) }

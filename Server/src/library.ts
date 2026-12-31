@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { HttpError } from './engine.ts'
+import { MAX_PHOTOS } from './photos.ts'
 import type { Postgres, Queryable } from './postgres.ts'
 import { STARTER_BOOKS, STARTER_GAME, starterGame } from './starter.ts'
 
@@ -134,6 +135,7 @@ const KINDS: Kind[] = [
       { column: 'session_id', name: 'session', check: uuid, required: true, fixed: true },
       { column: 'asked', name: 'asked', check: date, required: true, fixed: true },
       { column: 'question', name: 'question', check: text(4000), required: true },
+      { column: 'photos', name: 'photos', check: orNull(list(bookID, MAX_PHOTOS)), json: true },
       { column: 'answer', name: 'answer', check: object, required: true, json: true },
       { column: 'raw_text', name: 'rawText', check: text(200_000), required: true },
       { column: 'books', name: 'books', check: list(bookID, 50), required: true, json: true },

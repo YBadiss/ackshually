@@ -4,7 +4,7 @@ import type { StreamEvent } from './answer-state.ts'
 export class Refused extends Error {}
 
 /** The answer's events as they arrive, one JSON object per line. Ends without `completed` when the connection is lost. */
-export async function* streamAnswer(href: string, body: { id: string; question: string }, signal: AbortSignal): AsyncGenerator<StreamEvent> {
+export async function* streamAnswer(href: string, body: { id: string; question: string; photos: string[] }, signal: AbortSignal): AsyncGenerator<StreamEvent> {
   const response = await fetch(href, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal })
   if (!response.ok || !response.body) {
     const { error } = (await response.json().catch(() => ({}))) as { error?: string }

@@ -74,7 +74,7 @@ final class GlassLegibilityTests: XCTestCase {
     private static let maxShowThrough = 2.0
 
     func testAskFieldIsLegibleOverABusyPage() async throws {
-        try await assertLegible("ask field", id: "askField") { AskField(text: .constant(""), voice: AskController(), style: .floating) { _ in } }
+        try await assertLegible("ask field", id: "askField") { AskField(text: .constant(""), photos: .constant([]), voice: AskController(), style: .floating) { _ in } }
     }
 
     func testWaitingBarIsLegibleOverABusyPage() async throws {

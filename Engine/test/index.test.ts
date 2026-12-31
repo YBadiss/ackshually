@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
+import type { Photo, Turn } from '../src/answer/contract.ts'
 import { ClaudeProvider, defaultConfig } from '../src/answer/provider.ts'
 import type { AnswerEvent, AnswerResult } from '../src/answer/stream.ts'
 import { RulebookContents } from '../src/books/contents.ts'
@@ -140,6 +141,27 @@ test('routed: the router picks pages, the excerpt goes as text with figure notes
   assert.ok(result.retrieval!.selection.pages.includes(3))
   assert.equal(result.answer?.steps[0]!.evidence[0]!.page, 3)
   assert.equal(result.retrieval?.fallbackAfterSeconds, null)
+})
+
+test('photos go to the router and the answer; a follow-up finds its pages with the restated question', async () => {
+  const { rb, gi, provider } = await setup()
+  const photos = [{ id: 'p', jpeg: new Uint8Array([1, 2, 3]) }, { id: 'q', jpeg: new Uint8Array([4, 5, 6]) }]
+  const options = defaultIndexOptions({ wholeTextTokens: 0, singleBookAsPDF: false, widerRetryPages: 0 })
+  const ask = async (question: string, history: Turn[], photos?: Photo[]) => {
+    bodies = []
+    let result: AnswerResult | undefined
+    for await (const e of provider.answer({ pdf, documentTitle: 'P', question, photos, history, pageSelection: { kind: 'index', options }, rulebook: rb, index: gi })) if (e.type === 'completed') result = e.result
+    return { router: bodies.find((b) => !b.stream)!, answer: bodies.find((b) => b.stream)!, result: result! }
+  }
+  const first = await ask('Can I do this?', [], photos)
+  const images = ['AQID', 'BAUG'].map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }))
+  assert.deepEqual(first.router.messages[0].content.slice(1, 3), images)
+  assert.deepEqual(first.answer.messages[0].content.slice(-3), [...images, { type: 'text', text: 'Can I do this?' }])
+
+  const next = await ask('And now?', [{ question: 'Can I do this?', photos, answer: first.result.answer, rawAssistantText: first.result.rawText }])
+  assert.match(next.router.messages[0].content, /"Q\?"/)
+  assert.deepEqual(next.answer.messages[0], first.answer.messages[0])
+  assert.ok(!JSON.stringify(next.answer.messages.at(-1)).includes('image'))
 })
 
 test('short books go whole, as text, without a router call', async () => {

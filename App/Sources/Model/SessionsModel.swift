@@ -59,8 +59,10 @@ final class SessionsModel {
     // MARK: Recording
 
     func record(_ event: SessionEvent, gameID: String, session id: UUID) {
+        if case .photo(let photo) = event { return storage.keep(photo) }
         change(gameID) { log in
             switch event {
+            case .photo: break
             case .answered(let turn): log.record(turn, in: id)
             case .rated(let turn, let rating): log.rate(turn, rating, in: id)
             }

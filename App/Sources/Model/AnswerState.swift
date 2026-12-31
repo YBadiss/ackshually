@@ -18,6 +18,9 @@ struct LiveAnswer: Identifiable {
     /// A recorded answer keeps its session turn's id (ratings are keyed on it; #51 memories will point at it).
     var id = UUID()
     var question: String
+    var photos: [QuestionPhoto] = []
+    /// As a turn keeps them.
+    var photoIDs: [String]? { photos.isEmpty ? nil : photos.map(\.id) }
     /// When it was asked (a recorded turn's time).
     var asked = Date.now
     var restated: String?
@@ -36,10 +39,16 @@ struct LiveAnswer: Identifiable {
 
     static func pages(of steps: [Step]) -> [Int] { Array(Set(steps.flatMap { $0.evidence.map(\.page) })).sorted() }
 
-    init(question: String) { self.question = question }
+    init(question: String, photos: [QuestionPhoto] = []) {
+        self.question = question
+        self.photos = photos
+    }
 
     /// A session's recorded answer, shown again (S12).
-    init(_ turn: SessionTurn) { self.init(id: turn.id, question: turn.question, asked: turn.asked, answer: turn.answer) }
+    init(_ turn: SessionTurn) {
+        self.init(id: turn.id, question: turn.question, asked: turn.asked, answer: turn.answer)
+        photos = (turn.photos ?? []).map(QuestionPhoto.init(id:))
+    }
 
     init(id: UUID = UUID(), question: String, asked: Date = .now, answer a: Answer) {
         self.id = id

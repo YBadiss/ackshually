@@ -124,7 +124,7 @@ async function placed(p: Person, s: Session, turn: Turn) {
   const { outcomes } = r.ok ? ((await r.json()) as { outcomes: Parameters<typeof quoteFrom>[1][] }) : { outcomes: evidence.map(() => null) }
   const quotes = evidence.map((e, i) => quoteFrom(e, outcomes[i] ?? null))
   const same = turn.books.length === s.books.length && turn.books.every((b, i) => b === s.books[i]!.id)
-  return fromSaved(turn.question, turn.answer, same && r.ok ? quotes : await moved(p, s, turn, quotes))
+  return fromSaved(turn.question, turn.answer, same && r.ok ? quotes : await moved(p, s, turn, quotes), turn.photos ?? [])
 }
 
 /** Asked with other books than the session's: its pages, counted through the books on screen. */
@@ -159,7 +159,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 /** A question. The server answers it and saves the answer, even if the reader's connection goes meanwhile. */
 export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
-  const { id, question } = (await c.request.json()) as { id?: unknown; question?: unknown }
+  const { id, question, photos } = (await c.request.json()) as { id?: unknown; question?: unknown; photos?: unknown }
   if (typeof id !== 'string' || !UUID.test(id) || typeof question !== 'string' || !question.trim() || question.length > 2000) return Response.json({}, { status: 400 })
   const clock = clockOf(c)
   const t = words(clock.language)
@@ -168,13 +168,15 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
   const { p, library, s } = f
   const g = library.game(s.game)!
   const now = clock.now.toISOString()
-  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText }))
+  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photos: x.photos ?? undefined }))
   const r = await p.fetch('/v1/answer', {
     json: {
       books: s.books.map((b) => ({ id: b.id, title: b.title, role: b.role })),
       gameTitle: g.title,
       notInPlay: notInPlay(g, s),
       question,
+      // The server checks them.
+      photos,
       history,
       language: clock.language,
       save: { id, asked: now, session: { id: s.id }, game: { id: g.id, lastOpened: now } },
@@ -211,6 +213,13 @@ const onward = (r: Response, cache: string): Response => {
 export async function picture(c: Ctx & Params<'book' | 'page'>): Promise<Response> {
   if (!/^[0-9a-f]{64}$/.test(c.params.book) || !/^\d{1,4}$/.test(c.params.page)) return notFound()
   const r = await person(c).fetch(`/v1/rulebooks/${c.params.book}/pages/${c.params.page}`, { signal: c.request.signal })
+  return onward(r, r.ok ? 'private, max-age=31536000, immutable' : 'no-store')
+}
+
+/** A photo asked with, of the person's own. */
+export async function photo(c: Ctx & Params<'photo'>): Promise<Response> {
+  if (!/^[0-9a-f]{64}$/.test(c.params.photo)) return notFound()
+  const r = await person(c).fetch(`/v1/photos/${c.params.photo}`, { signal: c.request.signal })
   return onward(r, r.ok ? 'private, max-age=31536000, immutable' : 'no-store')
 }
 

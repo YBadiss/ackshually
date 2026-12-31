@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
@@ -135,6 +135,23 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal(refused.status, 409)
     assert.match(refused.body.error, /session is over/)
     assert.match((await v.go(s)).html, /Resume Session/)
+  })
+
+  it('asks with photos, which stay with their question', async () => {
+    const s = await begin(expansion)
+    const [id, jpeg] = [randomUUID(), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])]
+    assert.equal((await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?', photos: [jpeg.toString('base64')] })).status, 200)
+    assert.equal(model.asked.at(-1)!.photos, 1)
+    // The server saves it just after it has sent it; rating waits for that.
+    await v.json(`${s}/answers/${id}/rating`, { rating: true })
+    const [photo] = (await v.json(`${s}/answers/${id}`)).body.photos
+    assert.equal(photo, createHash('sha256').update(jpeg).digest('hex'))
+    const r = await v.go(`/photos/${photo}`)
+    assert.deepEqual([r.status, r.headers.get('content-type')], [200, 'image/jpeg'])
+    await v.json(`${s}/ask`, { id: randomUUID(), question: 'And with a fourth plant card?' })
+    assert.equal(model.asked.at(-1)!.photos, 1, 'the follow-up still has it')
+    await api.join('bob@example.com')
+    assert.equal((await (await new Visitor(() => web.base).signIn(api, 'bob@example.com')).go(`/photos/${photo}`)).status, 404)
   })
 
   it('puts a quote on the right page when the books changed since', async () => {

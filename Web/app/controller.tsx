@@ -50,6 +50,7 @@ export default createController(routes, {
     welcome,
     openApp,
     picture: games.picture,
+    photo: games.photo,
     pdf: games.pdf,
     pdfjs: games.pdfjs,
     async signOut(c) {

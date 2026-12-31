@@ -66,12 +66,14 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             "model": config.model,
             "history": r.history.map { t -> [String: Any] in
                 var h: [String: Any] = ["question": t.question, "rawAssistantText": t.rawAssistantText]
+                if let photos = t.photos { h["photos"] = photos }
                 if let a = t.answer, let d = try? JSONEncoder().encode(a), let o = try? JSONSerialization.jsonObject(with: d) { h["answer"] = o }
                 return h
             },
         ]) { a, _ in a }
         if let language = r.answerLanguage { body["language"] = language }
         if r.spoken { body["spoken"] = true }
+        if !r.photos.isEmpty { body["photos"] = r.photos.compactMap { $0.jpeg?.base64EncodedString() } }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }
 

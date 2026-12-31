@@ -13,6 +13,8 @@ export type Phase = 'waiting' | 'streaming' | 'done' | 'stopped' | 'failed'
 export type Confidence = Extract<AnswerEvent, { type: 'confidence' }>['confidence']
 export type Answer = {
   question: string
+  /** The ids of the photos asked with. */
+  photos: string[]
   phase: Phase
   restated: string
   verdict: string
@@ -24,7 +26,7 @@ export type Answer = {
 
 export type StreamEvent = Exclude<EngineEvent, { type: 'completed' }> | { type: 'completed'; result?: { answer: Pick<Saved, 'assumptions'> } }
 
-export const newAnswer = (question: string): Answer => ({ question, phase: 'waiting', restated: '', verdict: '', confidence: null, steps: [], branches: [], assumptions: [] })
+export const newAnswer = (question: string, photos: string[] = []): Answer => ({ question, photos, phase: 'waiting', restated: '', verdict: '', confidence: null, steps: [], branches: [], assumptions: [] })
 export const isBusy = (a: Answer): boolean => a.phase === 'waiting' || a.phase === 'streaming'
 
 const blank = (): Step => ({ title: '', text: '', quotes: [], ready: false })
@@ -81,11 +83,12 @@ export function quoteFrom(evidence: Evidence, outcome: MatchOutcome | null): Quo
 /** The quotes of a saved answer, in the order `fromSaved` takes their places. */
 export const evidenceOf = (a: Saved): Evidence[] => [...a.steps, ...a.branches.flatMap((b) => b.steps)].flatMap((s) => s.evidence)
 
-export function fromSaved(question: string, a: Saved, places: Quote[]): Answer {
+export function fromSaved(question: string, a: Saved, places: Quote[], photos: string[] = []): Answer {
   let n = 0
   const steps = (all: Saved['steps']): Step[] => all.map((s) => ({ title: s.title ?? '', text: s.text, quotes: s.evidence.map(() => places[n++]!), ready: true }))
   return {
     question,
+    photos,
     phase: 'done',
     restated: a.restated_question,
     verdict: a.verdict,

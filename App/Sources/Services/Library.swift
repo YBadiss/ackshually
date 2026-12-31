@@ -306,6 +306,21 @@ enum Library {
         try? FileManager.default.removeItem(at: sessionsURL(gameID: gameID, in: folder))
     }
 
+    // MARK: Photos (#192)
+
+    /// In the library's folder, so they go, or are put away, with it.
+    private static func photoURL(_ id: String, in folder: URL) -> URL {
+        folder.appending(path: "Photos", directoryHint: .isDirectory).appending(path: id + ".jpg")
+    }
+
+    static func photo(_ id: String, in folder: URL = folder) -> Data? { try? Data(contentsOf: photoURL(id, in: folder)) }
+
+    static func keep(_ photo: QuestionPhoto, in folder: URL = folder) {
+        let url = photoURL(photo.id, in: folder)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? photo.jpeg?.write(to: url, options: .atomic)
+    }
+
     // MARK: Sync (#141)
 
     static func syncURL(in folder: URL) -> URL { folder.appending(path: "sync.json") }

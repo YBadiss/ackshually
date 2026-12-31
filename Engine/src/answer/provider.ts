@@ -13,10 +13,10 @@ import {
 } from '../retrieval/pageIndex.ts'
 import { RulebookIndex } from '../retrieval/rulebook.ts'
 import type { ClaudeJSONConfig } from '../index/claudeJSON.ts'
-import { type GameIndex, routePages } from '../index/gameIndex.ts'
-import { type Answer, type Branch, type Evidence, mapEvidence, type Step, type Turn } from './contract.ts'
+import { type GameIndex, imageBlock, routePages } from '../index/gameIndex.ts'
+import { type Answer, type Branch, type Evidence, mapEvidence, type Photo, type Step, type Turn } from './contract.ts'
 import { ChatCompletionsAnswerParser, type OpenAICompatConfig, toChatCompletions } from './openai.ts'
-import { answerSchema, answerSystem, spokenAnswerSchema } from './prompts.ts'
+import { answerSchema, answerSystem, photoNote, spokenAnswerSchema } from './prompts.ts'
 import { addUsage, type AnswerEvent, ClaudeAPIError, type RetrievalInfo, SSEAnswerParser, type TokenUsage } from './stream.ts'
 
 // Ports of Core's ClaudeProvider and PageSelectingProvider (json evidence mode). Answering needs the rulebook's
@@ -72,6 +72,8 @@ export interface AnswerRequest {
   pdf: Uint8Array
   documentTitle: string
   question: string
+  /** Goes with the question: the table, a card… */
+  photos?: Photo[]
   history: Turn[]
   pageSelection: PageSelectionMode
   /** Prebuilt index of `pdf`; built and cached when absent. */
@@ -130,6 +132,10 @@ export interface ConversationPlan {
   seen: PageSelection
 }
 
+const ids = (photos: Photo[] = []): string[] => photos.map((p) => p.id)
+
+/** What picks pages for later questions: "can I do this?" says nothing without its photos, its restatement does. */
+const asSearch = (t: Turn): string => (t.photos?.length && t.answer?.restated_question) || t.question
 const excerptBytes = (e: Excerpt): number => e.pdf?.length ?? Buffer.byteLength(e.text ?? '', 'utf8')
 const planBytes = (p: ConversationPlan): number => p.attachments.reduce((n, e) => n + (e ? excerptBytes(e) : 0), 0)
 const uniqueSorted = (pages: number[]): number[] => [...new Set(pages)].sort((a, b) => a - b)
@@ -154,8 +160,8 @@ export class ConversationMemory {
     this.capacity = capacity
   }
 
-  static key(scope: string, history: Turn[], question: string): string {
-    return createHash('sha256').update(JSON.stringify([scope, history.map((t) => [t.question, t.rawAssistantText]), question])).digest('hex')
+  static key(scope: string, history: Turn[], question: string, photos: Photo[] = []): string {
+    return createHash('sha256').update(JSON.stringify([scope, history.map((t) => [t.question, t.rawAssistantText, ids(t.photos)]), question, ids(photos)])).digest('hex')
   }
 
   get(book: object, key: string): number[][] | undefined {
@@ -275,8 +281,8 @@ export class ClaudeProvider {
       return out
     }
     const messages: unknown[] = []
-    const turns: [string, string | null][] = [...r.history.map((t) => [t.question, t.rawAssistantText] as [string, string]), [r.question, null]]
-    turns.forEach(([q, a], i) => {
+    const turns: [string, Photo[] | undefined, string | null][] = [...r.history.map((t) => [t.question, t.photos, t.rawAssistantText] as [string, Photo[] | undefined, string]), [r.question, r.photos, null]]
+    turns.forEach(([q, photos, a], i) => {
       const content: unknown[] = []
       if (i === 0) {
         if (r.contents?.needsPromptNote) content.push({ type: 'text', text: r.contents.promptNote })
@@ -293,6 +299,7 @@ export class ClaudeProvider {
       // request, which is what the next follow-up reads (2 breakpoints of the 4 allowed, one TTL).
       const added = attachments?.[i]
       if (added) content.push(...blocks(added, i === 0))
+      if (photos?.length) content.push({ type: 'text', text: photoNote }, ...photos.map(imageBlock))
       messages.push({ role: 'user', content: content.length === 0 ? q : [...content, { type: 'text', text: q }] })
       if (a !== null) messages.push({ role: 'assistant', content: a })
     })
@@ -625,13 +632,13 @@ export class ClaudeProvider {
     const n = gi.pageCount
     const all = Array.from({ length: n }, (_, i) => i + 1)
     const title = r.documentTitle
-    const history = r.history.map((t) => t.question)
+    const history = r.history.map(asSearch)
     const ranked = gi.rank(r.question, history)
     const whole = gi.textTokens <= o.wholeTextTokens
     // A turn's pages: what the conversation cited, the router's picks (BM25's when there are none) and BM25's best.
     const turnPages = (question: string, before: Turn[], routed: number[]): number[] => {
       if (whole) return all
-      const best = gi.rank(question, before.map((t) => t.question))
+      const best = gi.rank(question, before.map(asSearch))
       const pages = uniqueSorted([...citedPages(before).filter((p) => p <= n), ...(routed.length ? routed : best.slice(0, o.routedPages)), ...best.slice(0, o.keywordPages)])
       return pages.length ? pages : all.slice(0, Math.min(n, o.routedPages))
     }
@@ -640,7 +647,7 @@ export class ClaudeProvider {
     let routed: number[] = []
     if (!whole) {
       try {
-        const res = await routePages(this.jsonConfig, gi, r.question, history, o.routedPages)
+        const res = await routePages(this.jsonConfig, gi, r.question, history, o.routedPages, r.photos)
         routed = res.pages
         route = { seconds: res.ms / 1000, usage: res.usage, model: res.model, pages: res.pages }
       } catch {
@@ -654,10 +661,10 @@ export class ClaudeProvider {
     // recomputed), else rebuilt with BM25; then this question's new pages.
     const scope = JSON.stringify(['index', title, o, r.contents?.needsPromptNote ? r.contents.promptNote : null])
     const last = r.history.length - 1
-    const remembered = last >= 0 ? this.conversations.get(book, ConversationMemory.key(scope, r.history.slice(0, last), r.history[last]!.question)) : undefined
+    const remembered = last >= 0 ? this.conversations.get(book, ConversationMemory.key(scope, r.history.slice(0, last), r.history[last]!.question, r.history[last]!.photos)) : undefined
     const earlier = remembered?.length === r.history.length ? remembered : r.history.map((t, i) => turnPages(t.question, r.history.slice(0, i), []))
     const { added, seen } = addedPages([...earlier, pages])
-    this.conversations.set(book, ConversationMemory.key(scope, r.history, r.question), added)
+    this.conversations.set(book, ConversationMemory.key(scope, r.history, r.question, r.photos), added)
 
     // As plain text, a rulebook's worked examples ("I move my warriors…") read like the player asking: without the
     // layout, the model took "my guys" for the faction in the example (docs/index-report.md, rt-03).
@@ -678,7 +685,7 @@ export class ClaudeProvider {
     const textNote = " The excerpt is the pages' text, with notes on what their pictures show; quote the page text, not the notes."
     const selection: PageSelection = { pages, pageCount: n, ranked, pinned: citedPages(r.history).filter((p) => p <= n), confidence: 1, isFullDocument: false, reason: null }
     const part = (p: number[]): PageSelection => ({ ...selection, pages: p })
-    const questions = [...history, r.question]
+    const questions = [...r.history.map((t) => t.question), r.question]
     let sofar: number[] = []
     const attachments: (Excerpt | null)[] = added.map((p, i) => {
       sofar = uniqueSorted([...sofar, ...p])

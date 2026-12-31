@@ -115,7 +115,9 @@ describe('nginx', { skip }, () => {
     const mb = 1024 * 1024
     assert.equal((await call('PUT', '/v1/rulebooks', 40 * mb)).status, 200)
     assert.equal((await call('POST', '/v1/messages', 20 * mb)).status, 200)
-    for (const [path, bytes] of [['/v1/answer', 2 * mb], ['/v1/rulebooks/glossary', 2 * mb], ['/v1/auth/apple', 100 * 1024]] as const) {
+    // A question with photos.
+    assert.equal((await call('POST', '/v1/answer', 6 * mb)).status, 200)
+    for (const [path, bytes] of [['/v1/answer', 9 * mb], ['/v1/auth/apple', 100 * 1024]] as const) {
       // nginx may close the connection while the body is still on its way.
       const r = await call('POST', path, bytes).catch(() => ({ status: 413, reached: null }))
       assert.deepEqual(r, { status: 413, reached: null }, path)

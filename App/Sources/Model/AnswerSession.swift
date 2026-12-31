@@ -34,6 +34,8 @@ final class AnswerSession {
     }
 
     var draft = ""
+    /// Wait for the next question, typed or said, and go with it.
+    var draftPhotos: [QuestionPhoto] = []
     private(set) var turns: [Turn] = []
     private(set) var answer: LiveAnswer?
     private(set) var phase: AnswerPhase = .done
@@ -123,7 +125,9 @@ final class AnswerSession {
         }
         cancel()
         draft = ""
-        answer = LiveAnswer(question: q)
+        let photos = draftPhotos
+        draftPhotos = []
+        answer = LiveAnswer(question: q, photos: photos)
         // Spec S4: the sheet rises on the first token; until then the ask bar shows progress.
         phase = .waiting
         self.route = route
@@ -132,7 +136,7 @@ final class AnswerSession {
         task = Task { [weak self] in
             // The books ticked since the last answer: wait for them (joining takes a moment), then show them.
             if let pending, let rb = await pending.value, let self, !Task.isCancelled, self.staged == pending { self.apply(rb) }
-            guard !Task.isCancelled, let request = self?.request(for: q) else { return }
+            guard !Task.isCancelled, let request = self?.request(for: q, photos: photos) else { return }
             do {
                 for try await event in provider.answer(request) {
                     guard let self, !Task.isCancelled else { return }
@@ -147,12 +151,13 @@ final class AnswerSession {
 
     /// The question about the books in play, after the conversation so far.
     /// Written in the app's language (#102): the answer reads like the rest of the screen; quotes stay in the book's.
-    private func request(for q: String) -> AnswerRequest {
+    private func request(for q: String, photos: [QuestionPhoto] = []) -> AnswerRequest {
         var r = AnswerRequest(pdf: rulebook.data, documentTitle: rulebook.title, question: q, history: turns,
                               contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
                               sources: rulebook.sources)
         r.answerLanguage = LanguageDisplay.app()
         r.spoken = spoken
+        r.photos = photos
         return r
     }
 
@@ -168,6 +173,7 @@ final class AnswerSession {
             answer = a
         } else {
             draft = answer?.question ?? draft
+            reusePhotos()
             answer = nil
         }
         phase = .done
@@ -176,8 +182,12 @@ final class AnswerSession {
 
     func retry() {
         guard let q = answer?.question else { return }
+        reusePhotos()
         ask(q)
     }
+
+    /// Asking the same thing again: with its photos, unless new ones were added since.
+    func reusePhotos() { if draftPhotos.isEmpty { draftPhotos = answer?.photos ?? [] } }
 
     func rate(_ up: Bool) {
         guard let id = answer?.id else { return }
@@ -237,8 +247,9 @@ final class AnswerSession {
                 return
             }
             a = Self.merged(a, with: LiveAnswer(question: a.question, answer: final))
-            turns.append(Turn(question: a.question, answer: final, rawAssistantText: r.rawText))
-            onRecord?(.answered(SessionTurn(id: a.id, asked: a.asked, question: a.question, answer: final,
+            for photo in a.photos { onRecord?(.photo(photo)) }
+            turns.append(Turn(question: a.question, photos: a.photoIDs, answer: final, rawAssistantText: r.rawText))
+            onRecord?(.answered(SessionTurn(id: a.id, asked: a.asked, question: a.question, photos: a.photoIDs, answer: final,
                                             rawAssistantText: r.rawText, books: rulebook.fileNames,
                                             rating: feedback[a.id], model: r.model, usage: r.usage)))
             phase = .done

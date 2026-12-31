@@ -21,7 +21,7 @@ struct GameNightScreen: View {
     var body: some View {
         GameNightView(content: model.content, level: model.level, tint: CoverTint.backdrop(for: cover), voice: $choice,
                       actions: GameNightActions(press: model.press, release: model.release, cancelPress: model.cancelPress,
-                                                sayAgain: model.sayAgain, retry: model.retry,
+                                                sayAgain: model.sayAgain, retry: model.retry, setPhotos: model.setPhotos,
                                                 showMe: { model.leave(); viewer.closeGameNight() }))
             .onChange(of: choice) {
                 settings.voice = choice

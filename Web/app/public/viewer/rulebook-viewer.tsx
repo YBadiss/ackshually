@@ -9,6 +9,7 @@ import { type Book, pageLabel, type Quote } from './book.ts'
 import { watchKeyboard } from './keyboard.ts'
 import { Layers } from './layers.ts'
 import { PageRenderer, type View } from './page-renderer.ts'
+import { MOST, type Photo, photoSource, readPhoto } from './photo.ts'
 import { type Asked, QuestionList } from './question-list.tsx'
 import { type Height, next } from './sheet-heights.ts'
 import { Sheet } from './sheet.ts'
@@ -76,6 +77,10 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   let quote = 0
   let height: Height = 'medium'
   let draft = ''
+  /** Wait in the ask field for their question. */
+  let draftPhotos: Photo[] = []
+  /** The last question's: they come back with the question when there is no answer. */
+  let askedPhotos: Photo[] = []
   let error = ''
   let status = ''
   let page = 1
@@ -157,12 +162,14 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     const abort = new AbortController()
     stream = abort
     const itsID = crypto.randomUUID()
-    waiting = { id: itsID, answer: newAnswer(text) }
+    askedPhotos = draftPhotos
+    waiting = { id: itsID, answer: newAnswer(text, askedPhotos.map((p) => p.id)) }
     draft = error = ''
+    draftPhotos = []
     void show()
     let done = false
     try {
-      for await (const event of streamAnswer(`${handle.props.href}/ask`, { id: itsID, question: text }, abort.signal)) {
+      for await (const event of streamAnswer(`${handle.props.href}/ask`, { id: itsID, question: text, photos: askedPhotos.map((p) => p.base64) }, abort.signal)) {
         if (abort.signal.aborted) return
         if ((event as { type: string }).type === 'error') throw new Refused(t('The answer got lost. Try again in a moment.'))
         if (event.type === 'first_token' && waiting) {
@@ -195,12 +202,18 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     }
   }
 
+  /** No answer: the question is ready to be asked again. */
+  const giveBack = (question: string) => {
+    draft = question
+    if (!draftPhotos.length) draftPhotos = askedPhotos
+  }
+
   const fail = (question: string, message: string) => {
-    if (waiting) draft = question
+    if (waiting) giveBack(question)
     waiting = null
     if (answer && isBusy(answer)) {
       answer = stop(answer)
-      if (!answer) draft = question
+      if (!answer) giveBack(question)
     }
     error = message
     void show()
@@ -263,13 +276,13 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     // Told apart from a lost connection: this one isn't finished, nor saved.
     void fetch(handle.props.stopHref, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: running }), keepalive: true }).catch(() => {})
     if (waiting) {
-      draft = waiting.answer.question
+      giveBack(waiting.answer.question)
       waiting = null
     } else if (answer && isBusy(answer)) {
       const { question } = answer
       answer = stop(answer)
       if (answer) card = Math.min(card, answer.steps.length - 1)
-      else draft = question
+      else giveBack(question)
     }
     void show()
   }
@@ -332,6 +345,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     rate: (r) => void rate(r),
     stop: stopAnswer,
     close: closeAnswer,
+    photos: () => root().querySelector<HTMLDialogElement>('[data-photo-dialog]')!.showModal(),
     shelf(node, signal) {
       shelf = new Shelf(node, (i) => i !== card && goTo(i), signal)
     },
@@ -345,6 +359,24 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     },
     send: (text) => void ask(text),
     stop: stopAnswer,
+    async add(files) {
+      error = ''
+      for (const file of files.slice(0, MOST - draftPhotos.length)) {
+        try {
+          const photo = await readPhoto(file)
+          if (!draftPhotos.some((p) => p.id === photo.id)) draftPhotos = [...draftPhotos, photo].slice(0, MOST)
+        } catch (e) {
+          console.info(e)
+          error = t('Couldn’t read this photo. Try another one.')
+        }
+      }
+      await show()
+      root().querySelector('textarea')?.focus()
+    },
+    remove(photo) {
+      draftPhotos = draftPhotos.filter((p) => p.id !== photo)
+      void show()
+    },
   }
 
   // A reload comes back here
@@ -352,7 +384,9 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   const storage = () => `place:${handle.props.href}`
   const save = () => {
     if (!renderer) return
-    const place: Place = { id, answer, waiting: waiting && { id: waiting.id, question: waiting.answer.question }, hidden, branch, card, quote, height, draft, following, view: renderer.view }
+    // The server has the photos once the answer is finished.
+    const kept = answer && answer.phase !== 'done' ? { ...answer, photos: [] } : answer
+    const place: Place = { id, answer: kept, waiting: waiting && { id: waiting.id, question: waiting.answer.question }, hidden, branch, card, quote, height, draft, following, view: renderer.view }
     try {
       sessionStorage.setItem(storage(), JSON.stringify(place))
     } catch {} // Private mode, or full: a reload starts afresh.
@@ -548,6 +582,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
         <AnswerSheet answer={shown} branch={branch} card={card} height={height} column={column} rating={asked.find((a) => a.id === id)?.rating} label={label} game={handle.props.back} t={t} actions={answerActions} />
         <AskBar
           draft={draft}
+          photos={draftPhotos.map((p) => p.id)}
           waiting={waiting?.answer.question ?? null}
           busy={!!answer && isBusy(answer)}
           followUp={!!shown || asked.length > 0}
@@ -561,6 +596,16 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
           <QuestionList asked={asked} current={current} t={t} open={(i) => void open(i)} />
           <button type="button" class="button quiet wide" mix={on('click', () => root().querySelector('dialog')!.close())}>
             {t('Close')}
+          </button>
+        </dialog>
+        <dialog data-photo-dialog closedby="any" aria-label={t('Your photo')}>
+          <div>
+            {shown?.photos.map((p) => (
+              <img key={p} src={photoSource(p)} alt={t('Your photo')} />
+            ))}
+          </div>
+          <button type="button" aria-label={t('Close')} mix={on('click', () => root().querySelector<HTMLDialogElement>('[data-photo-dialog]')!.close())}>
+            <Icon name="close" />
           </button>
         </dialog>
         <p data-announce aria-live="polite">

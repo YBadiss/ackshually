@@ -33,6 +33,7 @@ export const routes = route({
   admin: get('/admin'),
   setLimits: post('/admin/limits'),
   picture: get('/books/:book/pages/:page'),
+  photo: get('/photos/:photo'),
   pdf: get('/books/:book/pdf'),
   pdfjs: get('/pdfjs/*path'),
   signIn: form('/sign-in'),

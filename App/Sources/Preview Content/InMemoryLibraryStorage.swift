@@ -38,6 +38,8 @@ final class InMemoryLibraryStorage: LibraryStorage {
     func keepSmallCover(_ jpeg: Data, fileName: String) async { smallCovers.withLock { $0[fileName] = jpeg } }
     func loadSessions() -> [SessionLog] { sessions.withLock { Array($0.values) } }
     func save(_ log: SessionLog) { sessions.withLock { $0[log.gameID] = log } }
+    func photo(_ id: String) -> Data? { Library.photo(id, in: folder) }
+    func keep(_ photo: QuestionPhoto) { Library.keep(photo, in: folder) }
     func deleteSessions(gameID: String) { _ = sessions.withLock { $0.removeValue(forKey: gameID) } }
 
     func hasFile(_ fileName: String) -> Bool { FileManager.default.fileExists(atPath: url(for: fileName).path) }

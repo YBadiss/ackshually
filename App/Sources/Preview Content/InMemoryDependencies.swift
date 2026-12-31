@@ -26,6 +26,7 @@ extension AppDependencies {
                         suggestions: suggestions ?? LiveRulebookSuggestions(credentials: credentials),
                         preparation: preparation ?? ScriptedPreparation(),
                         finder: finder ?? ScriptedFinder(),
+                        photos: StoredQuestionPhotos(storage: library),
                         speech: speech,
                         inviting: inviting ?? ScriptedInviting(),
                         privacyPolicy: URL(string: "https://example.com/privacy")!)
