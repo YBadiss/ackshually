@@ -602,14 +602,14 @@ export class ClaudeProvider {
     }
   }
 
-  /** Short books: the whole text (cached). Longer ones: the pages the router picks, BM25's best and the pages the
+  /** Books up to `wholeTextTokens`: the whole text (cached). Longer ones: the pages the router picks, BM25's best and the pages the
    *  conversation cited, as text with figure notes. On not_covered: the whole PDF when it can be sent, else a
    *  wider PDF excerpt (pictures included). */
   private async *answerWithIndex(r: AnswerRequest, o: IndexAnswerOptions): AsyncGenerator<AnswerEvent> {
     const start = performance.now()
     const gi = r.index!
-    // One book that can go whole: the PDF, as before (as text it got a perspective question wrong every time).
-    if (o.singleBookAsPDF && gi.books.length === 1 && !isOversize(r)) {
+    const photos = r.photos?.length || r.history.some((t) => t.photos?.length)
+    if ((o.singleBookAsPDF === 'always' || (o.singleBookAsPDF === 'photos' && photos)) && gi.books.length === 1 && !isOversize(r)) {
       const info: RetrievalInfo = {
         selection: fullSelection(gi.pageCount),
         representation: 'pdf',
@@ -674,9 +674,10 @@ export class ClaudeProvider {
       ' Rulebook examples are often told in the first person ("I", "my", "we"): that is the example\'s player, not ' +
       'the player asking. In the question, "I", "my" and "me" are the player asking, who is not a faction they ' +
       'name as someone else ("the cats", "the birds").'
+    // Said as a guess: taken as fact, Azul's "completed row" (the wall's) became "complete pattern line".
     const talk = (q: string): string => {
       const m = gi.matches(q)
-      return m.length ? ` Table talk in the question: ${m.map((t) => `"${t.said}" = ${t.means}`).join('; ')}.` : ''
+      return m.length ? ` Table talk in the question, probably: ${m.map((t) => `"${t.said}" = ${t.means}`).join('; ')}. These are guesses: when the rest of the question points to something else in the rulebook, go by the question.` : ''
     }
     // Next to a follow-up's question. With pages of text between the turns, the model lost who was acting: after "can
     // the cats move…?", "and if it's a tie with the birds?" was answered for the birds (evals/results, 2026-12-06).

@@ -102,7 +102,7 @@ describe('books on disk and the rule index', () => {
     assert.ok(cond(), 'timed out')
   }
 
-  it('indexes a book once after upload; answers then go through the index (one book: the PDF, as before)', async () => {
+  it('indexes a book once after upload; answers then go through the index (its text, not the PDF)', async () => {
     const s = await start()
     bodies = []
     await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: fixture })
@@ -117,9 +117,9 @@ describe('books on disk and the rule index', () => {
     assert.equal(first.status, 200)
     assert.ok(first.text.includes('"completed"'))
     const answer = bodies.find((b) => b.stream)!
-    assert.ok(answer.messages[0].content.some((c: { type: string }) => c.type === 'document'), 'one book: the PDF')
+    assert.ok(answer.messages[0].content.every((c: { type: string }) => c.type !== 'document'), 'text only')
     const row = s.store.db.prepare(`SELECT detail FROM engine_events WHERE event = 'answer'`).get() as { detail: string }
-    assert.equal(JSON.parse(row.detail).strategy, 'whole_pdf')
+    assert.equal(JSON.parse(row.detail).strategy, 'whole_text')
     s.app.close()
   })
 
