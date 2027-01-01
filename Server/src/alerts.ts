@@ -18,6 +18,8 @@ const SERVICES: { key: string; name: string; fails: string[]; works: string[] }[
   { key: 'sorting', name: 'Sorting rulebooks (Claude)', fails: ['sort_failed'], works: ['sort'] },
   { key: 'search', name: 'Finding rulebooks (Brave)', fails: ['find_failed'], works: ['find'] },
   { key: 'voice', name: 'Game Night’s voice (Google)', fails: ['speech_error'], works: ['speech'] },
+  { key: 'hearing', name: 'Hearing questions on the web (Gemini)', fails: ['hearing_error'], works: ['hearing'] },
+  { key: 'review', name: 'The daily review (Claude)', fails: ['review_failed'], works: ['review'] },
   { key: 'backup', name: 'The daily backup', fails: ['backup_failed'], works: ['backup'] },
 ]
 /** Where to look, and mostly to fix it: the end of each email. */
@@ -27,6 +29,7 @@ const WHERE: Record<string, string> = {
   sorting: 'https://platform.claude.com/settings/billing (credit and limits) or https://status.claude.com (an outage)',
   search: 'https://api-dashboard.search.brave.com',
   voice: 'https://console.cloud.google.com/apis/dashboard',
+  hearing: 'https://aistudio.google.com/usage',
   email: 'https://resend.com/emails',
   database: 'https://app.planetscale.com',
   disk: 'https://cloud.digitalocean.com/droplets',
@@ -180,7 +183,7 @@ export class Alerts {
     const spent = (from: string): { total: number; by: string } => {
       const rows = this.d.db
         .prepare(
-          `SELECT CASE WHEN model LIKE 'chirp%' THEN 'Google' WHEN model LIKE 'brave%' THEN 'Brave' ELSE 'Claude' END AS service, SUM(cost_usd) AS usd
+          `SELECT CASE WHEN model LIKE 'chirp%' OR model LIKE 'gemini%' THEN 'Google' WHEN model LIKE 'brave%' THEN 'Brave' ELSE 'Claude' END AS service, SUM(cost_usd) AS usd
            FROM requests WHERE day >= ? GROUP BY service ORDER BY usd DESC`,
         )
         .all(from) as { service: string; usd: number }[]

@@ -45,7 +45,7 @@ describe('alerts', () => {
       page: 'https://example.com/admin',
       ...o,
     })
-  const spend = (usd: number, model = 'claude-sonnet-5-5') => store.record({ client: 'user:1', status: 200, durationMs: 1, usage: { ...emptyUsage(), model }, costUSD: usd })
+  const spend = (usd: number, model = 'claude-sonnet-5-5') => store.record({ client: 'user:1', use: 'answer', status: 200, durationMs: 1, usage: { ...emptyUsage(), model }, costUSD: usd })
   /** What was sent since the last call, as one text. */
   const mail = async (): Promise<string> => {
     await alerts.send()
@@ -101,6 +101,14 @@ describe('alerts', () => {
   it('tells at once when the money or the key is the problem', async () => {
     alerts.saw({ event: 'engine_error', error: 'ClaudeAPIError: HTTP 400: {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low"}}' })
     assert.match(await mail(), /Answers \(Claude\) not working: status 400: Your credit balance is too low\.\nLook at https:\/\/platform\.claude\.com/)
+  })
+
+  it('watches the web hearing questions, and counts it with Google', async () => {
+    for (let i = 0; i < 2; i++) alerts.saw({ event: 'hearing_error', error: 'Error: transcription answered 503' })
+    assert.match(await mail(), /\(Gemini\) not working: status 503/)
+    spend(3, 'gemini-transcribe-1')
+    await alerts.tick()
+    assert.match(await mail(), /Google \$3\.00/)
   })
 
   it('does not take a failed answer for one that worked', async () => {

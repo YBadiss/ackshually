@@ -296,7 +296,7 @@ deploy sets.
 
 | What | When |
 |---|---|
-| Claude (answers, reading and sorting rulebooks), Brave, Google's voice, Resend, the daily backup | 2 failures in a row; 1 when it's about money or the key |
+| Claude (answers, reading and sorting rulebooks, the daily review), Brave, Google's voice, Gemini (hearing questions on the web), Resend, the daily backup | 2 failures in a row; 1 when it's about money or the key |
 | Spend | a day at `ALERT_DAY_USD` (3), a month at `ALERT_MONTH_USD` (30), 80% of the daily limit for everyone, a person at their daily limit |
 | The database | 2 failed checks in a row, 5 minutes apart |
 | The machine | disk over 85% full; under 8% of memory left, twice in a row |
