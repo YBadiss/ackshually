@@ -8,7 +8,7 @@ const stop=`<span class="btn q" style="padding:6px 13px;font-size:13.500px">Stop
 const q=`<p class="mu" style="font-size:14px;margin-bottom:6px">${Q}</p>`;
 const ghost=n=>`<div class="st" style="background:var(--card);margin-bottom:6px"><div class="stp s" style="height:11px"></div><div class="stp"></div>${n?'<div class="stp s"></div>':''}</div>`;
 const one=`<div class="st on"><div class="c"><span>1 · General rule</span><span>p.14</span></div><div>Unused energy is discarded at the end of your</div></div>`;
-// Asking (typed: no microphone on the web for now)
+// Asking (typed; out loud is Game Night, below)
 const askW=wide(`<p class="mu">Ask about any rule, however obscure. We’ll show you where it’s written.</p><div class="lab" style="font-weight:500;color:var(--secondary-label)">Asked tonight</div><div class="list">${['Two pumps in one round?','Who goes first on a tie?'].map(t=>`<div class="li"><div>${t}</div><span class="mu">${i('r')}</span></div>`).join('')}</div><div style="margin-top:14px"><span class="btn q">End session</span></div><div style="flex:1"></div>
  <div class="fld typed"><span>3 energy left and I have a Battery, what happens at the<span class="caret"></span></span><span class="send">${i('send')}</span></div>`,0);
 const askP=`<div class="app m">${mtop()}${flat}<div style="position:absolute;left:12px;right:12px;bottom:302px;z-index:5;filter:drop-shadow(0 6px 18px #0004)"><div class="fld typed"><span>3 energy left and I have a Battery, what happens at the<span class="caret"></span></span><span class="send">${i('send')}</span></div></div><div class="keys">${[10,9,7].map(n=>`<div>${'<i></i>'.repeat(n)}</div>`).join('')}<div><i style="width:200px"></i></div></div></div>`;

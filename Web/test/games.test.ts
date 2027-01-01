@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, it } from 'node:test'
 
 import { OWNER, postgres, save, startApi, startWeb, upload } from './support/api.ts'
+import { type Google, startGoogle } from './support/google.ts'
 import { answerOf, type Model, PLANTS, startModel } from './support/model.ts'
 import { Visitor } from './support/visitor.ts'
 
@@ -15,6 +16,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
   let api: Awaited<ReturnType<typeof startApi>>
   let web: Awaited<ReturnType<typeof startWeb>>
   let model: Model
+  let google: Google
   let token: string
   let core: string
   let expansion: string
@@ -29,7 +31,8 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
 
   before(async () => {
     model = await startModel()
-    api = await startApi(model)
+    google = await startGoogle()
+    api = await startApi(model, undefined, google)
     web = await startWeb(api)
     token = (await api.signIn(OWNER)).token
     ;[core, expansion] = (await upload(api, token, [fixture, second])) as [string, string]
@@ -47,6 +50,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     await web.stop()
     await api.stop()
     model.stop()
+    google.stop()
     await postgres!.stop()
   })
   const begin = async (...ticked: string[]) => {
@@ -152,6 +156,50 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal(model.asked.at(-1)!.photos, 1, 'the follow-up still has it')
     await api.join('bob@example.com')
     assert.equal((await (await new Visitor(() => web.base).signIn(api, 'bob@example.com')).go(`/photos/${photo}`)).status, 404)
+  })
+
+  const say = (url: string, body: BodyInit, type: string) =>
+    fetch(web.base + url, { method: 'POST', body, headers: { 'content-type': type, origin: web.base, cookie: [...v.cookies].map(([k, x]) => `${k}=${x}`).join('; ') } })
+
+  it('Game Night: writes down what was said, answers it to be heard, and says it', async () => {
+    assert.match((await v.go(page)).html, /name="night"/)
+    const r = await change([['do', 'start'], ['language', 'en'], ['book', expansion], ['night', '1']])
+    assert.match(r.to!, /\?night$/)
+    const s = r.to!.split('?')[0]!
+    assert.match((await v.go(page)).html, new RegExp(`${s}\\?night`))
+
+    google.hears = 'Can I own a fourth plant?'
+    const heard = await say(`${s}/hear`, Buffer.alloc(900, 1), 'audio/webm;codecs=opus')
+    assert.deepEqual([heard.status, await heard.json()], [200, { text: google.hears }])
+    assert.equal(heard.headers.get('cache-control'), 'no-store')
+    const { type, bytes, language, words } = google.heard.at(-1)!
+    assert.deepEqual([type, bytes, language, words[0]], ['audio/webm', 900, 'en-US', 'Power Plant Rush'])
+
+    const asked = await v.json(`${s}/ask`, { id: randomUUID(), question: google.hears, spoken: true })
+    assert.equal(model.asked.at(-1)!.spoken, true)
+    assert.match(JSON.stringify(asked.body), /Right\. No, three plants at most\./)
+    await v.json(`${s}/ask`, { id: randomUUID(), question: google.hears })
+    assert.equal(model.asked.at(-1)!.spoken, false, 'not when it is typed')
+
+    const voice = await say('/say', JSON.stringify({ text: 'Three at most.' }), 'application/json')
+    assert.equal(voice.status, 200)
+    assert.match(voice.headers.get('content-type')!, /^audio\//)
+    assert.ok((await voice.arrayBuffer()).byteLength > 1000)
+    assert.equal(google.said.at(-1), 'Three at most.')
+  })
+
+  it('Game Night: says why it heard nothing', async () => {
+    const s = await begin()
+    const n = google.heard.length
+    assert.equal((await say(`${s}/hear`, Buffer.alloc(1024 * 1024 + 1), 'audio/webm')).status, 413)
+    assert.equal((await say(`${s}/hear`, 'hello', 'text/plain')).status, 400)
+    assert.equal(google.heard.length, n, 'neither reached Google')
+    google.fail = 503
+    const down = await say(`${s}/hear`, Buffer.alloc(900), 'audio/mp4')
+    google.fail = 0
+    assert.ok(down.status >= 500 && ((await down.json()) as { error: string }).error.length > 10)
+    await change({ do: 'end' })
+    assert.equal((await say(`${s}/hear`, Buffer.alloc(900), 'audio/mp4')).status, 409)
   })
 
   it('puts a quote on the right page when the books changed since', async () => {

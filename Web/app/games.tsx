@@ -65,7 +65,7 @@ export async function change(c: Ctx & Params<'game'>): Promise<Response> {
 
 // A session
 
-async function find(c: Ctx & Params<'game' | 'session'>): Promise<{ p: Person; library: Library; s: Session } | null> {
+export async function find(c: Ctx & Params<'game' | 'session'>): Promise<{ p: Person; library: Library; s: Session } | null> {
   const p = person(c)
   const library = await libraryOf(p)
   const s = library.game(c.params.game) && library.session(c.params.game, c.params.session)
@@ -100,7 +100,7 @@ export async function session(c: Ctx & Params<'game' | 'session'>): Promise<Resp
   const ask = !s.ended && isStarter(g) ? (suggested(c.url.searchParams.get('ask') ?? '', t) ?? null) : null
   const missing = s.books.filter((_, i) => !sizes[i]).map((b) => b.title)
   return c.render(
-    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} ask={ask} />,
+    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} ask={ask} night={!s.ended && c.url.searchParams.has('night')} />,
     fresh,
   )
 }
@@ -159,7 +159,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 /** A question. The server answers it and saves the answer, even if the reader's connection goes meanwhile. */
 export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
-  const { id, question, photos } = (await c.request.json()) as { id?: unknown; question?: unknown; photos?: unknown }
+  const { id, question, photos, spoken } = (await c.request.json()) as { id?: unknown; question?: unknown; photos?: unknown; spoken?: unknown }
   if (typeof id !== 'string' || !UUID.test(id) || typeof question !== 'string' || !question.trim() || question.length > 2000) return Response.json({}, { status: 400 })
   const clock = clockOf(c)
   const t = words(clock.language)
@@ -181,6 +181,8 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
       language: clock.language,
       // The page shows `needs_more` and steps' points.
       kinds: true,
+      // Asked out loud (Game Night): an answer to hear comes with it.
+      spoken: spoken === true ? true : undefined,
       save: { id, asked: now, session: { id: s.id }, game: { id: g.id, lastOpened: now } },
     },
     signal: c.request.signal,
@@ -189,7 +191,7 @@ export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response
   return Response.json({ error: why(await apiError(r), g.title, t) }, { status: r.status })
 }
 
-function why(e: ApiError, title: string, t: ReturnType<typeof words>): string {
+export function why(e: ApiError, title: string, t: ReturnType<typeof words>): string {
   if (e.code === 'daily_limit') return t('Out of questions for today. Back tomorrow!')
   if (e.status === 429) return t('One at a time! Try again in a moment.')
   if (e.status === 404) return t('Couldn’t open the rulebooks of %@.', title)

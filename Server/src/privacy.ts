@@ -30,12 +30,12 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 </ul>
 <p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here.</p>
 <p>Each night, Claude also reads the day's questions and answers and lists those where the answer may have gone wrong. It isn't told who asked. The person who runs Ackshually reads that list, with the questions in it but not who asked them, to improve the answers.</p>
-<p>Speech is turned into text by Apple's speech recognition, not by us. We never receive the recording.</p>
+<p>When you ask out loud in the iPhone app, Apple's speech recognition turns it into text, and we never receive the recording. On the web, the recording goes through our server to Google, which turns it into text. We don't keep it.</p>
 <h2>Who else handles it</h2>
 <ul>
 <li><b>Anthropic</b> (Claude) receives your questions, their photos and the rulebooks, to answer, and the questions and answers again for the nightly list. It doesn't train its models on them.</li>
 <li><b>Brave Search</b> receives the names of the games you search for, not who is searching.</li>
-<li><b>Google</b> receives the words Game Night says out loud, to turn them into speech, not who asked.</li>
+<li><b>Google</b> receives the words Game Night says out loud, to turn them into speech. On the web, it also receives the recording of your question, with the game's vocabulary, to turn it into text. It isn't told who asked. It doesn't train its models on them, and keeps recordings and their text for up to 55 days to detect abuse.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
 <li><b>Apple</b> distributes the app, with TestFlight.</li>
@@ -59,12 +59,12 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 </ul>
 <p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite.</p>
 <p>Chaque nuit, Claude relit aussi les questions et les réponses du jour et dresse la liste de celles dont la réponse semble douteuse. Il ne sait pas qui a posé les questions. La personne qui gère Ackshually lit cette liste, avec les questions qui y figurent mais sans savoir qui les a posées, pour améliorer les réponses.</p>
-<p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
+<p>Quand tu poses une question à voix haute dans l'app iPhone, la reconnaissance vocale d'Apple la transcrit, et nous ne recevons jamais l'enregistrement. Sur le web, l'enregistrement passe par notre serveur puis va à Google, qui le transcrit. Nous ne le conservons pas.</p>
 <h2>Qui d'autre les traite</h2>
 <ul>
 <li><b>Anthropic</b> (Claude) reçoit tes questions, leurs photos et les livrets, pour y répondre, puis de nouveau les questions et les réponses pour la liste de la nuit. Il n'entraîne pas ses modèles avec.</li>
 <li><b>Brave Search</b> reçoit les noms des jeux que tu cherches, pas qui les cherche.</li>
-<li><b>Google</b> reçoit les mots que le mode Soirée jeu dit à voix haute, pour en faire de la parole, pas qui a posé la question.</li>
+<li><b>Google</b> reçoit les mots que le mode Soirée jeu dit à voix haute, pour en faire de la parole. Sur le web, il reçoit aussi l'enregistrement de ta question, avec le vocabulaire du jeu, pour la transcrire. Il ne sait pas qui l'a posée. Il n'entraîne pas ses modèles avec, et garde les enregistrements et leur texte jusqu'à 55 jours pour repérer les abus.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>

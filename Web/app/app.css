@@ -411,3 +411,7 @@ html:has(.front) { scroll-behavior: smooth }
   .admin th, .admin td { padding-right: 9px }
   .admin table { font-size: 14px }
 }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.ways .icon { width: 18px; height: 18px }
+.ways small { flex-basis: 100%; color: var(--secondary-label) }
+@media (max-width: 640px) { .ways .button { flex: 1 } }

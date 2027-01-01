@@ -10,6 +10,7 @@ import type { Use } from '../../../Server/src/spend.ts'
 import { RateLimiter } from '../../../Server/src/store.ts'
 import { emptyUsage } from '../../../Server/src/usage.ts'
 import { testPostgres } from '../../../Server/test/support/postgres.ts'
+import type { Google } from './google.ts'
 import type { Model } from './model.ts'
 import type { Search } from './search.ts'
 
@@ -26,10 +27,10 @@ export const hasTool = spawnSync('mutool', ['-v']).error === undefined
 const drawer = async (_: string, pages: number[], to: string) => (pages.forEach((n) => writeFileSync(path.join(to, `${n}.jpg`), '')), true)
 
 /** With a `model`: also keeps rulebooks, in a folder of its own, and asks it (support/model.ts) for the answers. */
-export async function startApi(model?: Model, search?: Search): Promise<AccountServer> {
+export async function startApi(model?: Model, search?: Search, google?: Google): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
   const books = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
-  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env }, undefined, { ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
+  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env, ...google?.env }, undefined, { ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
   if (books) process.on('exit', () => rmSync(books.RULEBOOK_DIR, { recursive: true, force: true }))
   return server.start()
 }

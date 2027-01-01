@@ -43,7 +43,7 @@ export class Chrome {
 
   static async open(flags: string[] = []): Promise<Chrome> {
     const profile = mkdtempSync(path.join(tmpdir(), 'ackshually-chrome-'))
-    const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--ignore-certificate-errors', '--hide-scrollbars', ...flags, 'about:blank']
+    const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--ignore-certificate-errors', '--hide-scrollbars', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--mute-audio', ...flags, 'about:blank']
     const child = spawn(CHROME, args, { stdio: ['ignore', 'ignore', 'pipe'] })
     const url = await new Promise<string>((resolve) => {
       let out = ''

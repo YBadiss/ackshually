@@ -82,7 +82,7 @@ export function HowItWorks(handle: Handle<{ language: Language; alone?: boolean 
           <img src={logo.href} alt="" width="62" height="62" />
           <div>
             <Name>{t('Hands full of cards?')}</Name>
-            <p>{t('Game Night: ask out loud, it answers out loud.')}</p>
+            <p>{t('Game Night: ask out loud, it answers out loud. Any phone will do.')}</p>
           </div>
           <a href={routes.app.href()} data-rmx-document>
             <Icon name="phone" />

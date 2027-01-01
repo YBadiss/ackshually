@@ -54,6 +54,10 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
                     <Icon name="play" />
                     {t('Continue')}
                   </a>
+                  <a class="button see-through" href={`${routes.session.href({ game: game.id, session: ongoing.id })}?night`} data-rmx-document>
+                    <Icon name="mic" />
+                    {t('Game Night')}
+                  </a>
                   <form method="post" action={change} data-rmx-document>
                     <button class="button see-through" name="do" value="end">
                       {t('End Session')}
@@ -123,7 +127,14 @@ export function GamePage(handle: Handle<{ library: Library; game: Game; clock: C
                   {t('Let’s Play')}
                 </button>
               ) : (
-                <button class="button">{t('Let’s Play')}</button>
+                <div class="ways">
+                  <button class="button">{t('Let’s Play')}</button>
+                  <button class="button quiet" name="night" value="1">
+                    <Icon name="mic" />
+                    {t('Game Night')}
+                  </button>
+                  <small>{t('Ask out loud, hear the answer. Nobody has to read.')}</small>
+                </div>
               )}
             </form>
             {ongoing && (

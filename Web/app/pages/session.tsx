@@ -11,9 +11,9 @@ import { Document } from './document.tsx'
 import { Bar } from './parts.tsx'
 
 /** A session: its rulebooks, and its questions with their answers. */
-export function SessionPage(handle: Handle<{ language: Language; email: string; title: string; game: string; session: string; ongoing: boolean; books: Book[]; missing: string[]; asked: Asked[]; listTitle: string; first: string | null; ask: string | null }>) {
+export function SessionPage(handle: Handle<{ language: Language; email: string; title: string; game: string; session: string; ongoing: boolean; books: Book[]; missing: string[]; asked: Asked[]; listTitle: string; first: string | null; ask: string | null; night: boolean }>) {
   return () => {
-    const { language, email, title, game, session, ongoing, books, missing, asked, listTitle, first, ask } = handle.props
+    const { language, email, title, game, session, ongoing, books, missing, asked, listTitle, first, ask, night } = handle.props
     const t = words(language)
     const back = routes.game.href({ game })
     if (!books.length) {
@@ -42,6 +42,8 @@ export function SessionPage(handle: Handle<{ language: Language; email: string; 
           listTitle={listTitle}
           first={first}
           ask={ask}
+          night={night}
+          sayHref={routes.say.href()}
           resume={ongoing ? null : { action: routes.changeGame.href({ game }), session }}
           problem={missing.length ? t('Not in your account: %@', missing.join(', ')) : ''}
         />
