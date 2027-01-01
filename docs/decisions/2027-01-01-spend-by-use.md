@@ -4,7 +4,8 @@
 person.
 
 - **Uses:** questions (setup guides are in it: nothing tells them apart), scores (an answer that counts points), Game Night
-  (its answers and its voice), reading new rulebooks, finding and sorting rulebooks, other tools.
+  (its answers and its voice), reading new rulebooks, finding and sorting rulebooks, other tools
+  (and, since, [the daily review](2027-01-01-daily-review.md)).
 - **On the page:** the total and a bar per day for the page's period and *Without me*, then what each use and each person
   cost. Choosing a line filters the rest; its own list keeps the other choices. Days are in UTC, like the daily limits.
 - **Older requests** are guessed once, from their model and who asked: Game Night answers and scores from before count as

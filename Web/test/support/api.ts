@@ -56,6 +56,12 @@ export function spend(api: AccountServer, client: string, use: Use, costUSD: num
   api.store.db.prepare(`UPDATE requests SET day = date('now', ?) WHERE id = (SELECT max(id) FROM requests)`).run(`-${daysAgo} days`)
 }
 
+/** A day Claude has read, and what it noted. */
+export async function review(api: AccountServer, day: string, questions: number, notes: { user: string; turn: string; note: string }[]): Promise<void> {
+  await api.query('INSERT INTO reviews (day, made, questions) VALUES ($1, now(), $2)', [day, questions])
+  for (const [n, x] of notes.entries()) await api.query('INSERT INTO review_notes (day, user_id, turn_id, n, note) VALUES ($1, $2, $3, $4, $5)', [day, x.user, x.turn, n, x.note])
+}
+
 /** The web program, in this process, calling `api`. */
 export async function startWeb(api: AccountServer, port = 0, host = '127.0.0.1'): Promise<{ base: string; stop(): Promise<void> }> {
   process.env.API_URL = api.base

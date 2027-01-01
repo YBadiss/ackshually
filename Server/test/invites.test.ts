@@ -212,7 +212,9 @@ describe('invites', { skip: !db && 'no Postgres here' }, () => {
   it('shows the privacy policy with the address people can write to', async () => {
     const res = await fetch(`${s.base}/privacy`)
     assert.equal(res.status, 200)
-    assert.match(await res.text(), /mailto:hello@example\.com/)
+    const page = await res.text()
+    assert.match(page, /mailto:hello@example\.com/)
+    assert.match(page, /Claude also reads the day's questions[\s\S]*Claude relit aussi les questions/, 'the daily review')
   })
 
   it('tells the admins about an email Resend received, only when Resend says so', async () => {

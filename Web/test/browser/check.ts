@@ -6,7 +6,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { STARTER_GAME } from '../../app/starter.ts'
-import { hasTool, OWNER, postgres, save, spend, startApi, startWeb, upload } from '../support/api.ts'
+import { hasTool, OWNER, postgres, review, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
 import { startSearch } from '../support/search.ts'
@@ -72,6 +72,27 @@ for (let day = 0; day < 28; day++) {
   if (day % 4 === 1) spend(api, who(2), 'score', 0.09, day)
   if (day % 9 === 2) spend(api, 'server:index', 'read', 0.11, day)
   if (day % 6 === 0) spend(api, who(3), 'find', 0.01, day)
+}
+const reviewed = (session: string, day: number, question: string, note = '', rating: boolean | null = null, confidence = 'stated') => ({ ...turn(session, day, question, rating), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
+const [foxes, harbour] = [randomUUID(), randomUUID()]
+const reviewTurns = [
+  reviewed(foxes, 1, 'Can a fox move through another fox?', 'Rated wrong: the quote is about foxes sharing a den, not about moving.', false),
+  reviewed(foxes, 1, 'So can it cross a den with a fox in it?', 'Asks the previous question again in other words: the first answer may not have helped.'),
+  reviewed(foxes, 1, 'Who starts?'),
+  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', null, 'not_covered'),
+  reviewed(foxes, 2, 'Do dens count at the end?'),
+  reviewed(harbour, 2, 'Can I keep a boat for later?', '', true),
+  ...[3, 4, 5, 6].map((d) => reviewed(harbour, d, 'Can I trade twice?', d === 4 ? 'The verdict says yes, but the second step says once per turn.' : '')),
+]
+await save(api, token, {
+  games: [[foxes, 'Fox Trot'], [harbour, 'Little Harbour']].map(([id, title]) => ({ id, title, added: ago(9), lastOpened: ago(40), books: rushBooks })),
+  sessions: [foxes, harbour].map((id) => ({ id, game: id, started: ago(8), ended: ago(0.5), language: 'en', books: rushBooks })),
+  turns: reviewTurns.map(({ note: _, ...t }) => t),
+})
+const me = (await api.call('GET', '/v1/account', undefined, token)).body.id
+for (const day of new Set(reviewTurns.map((t) => t.asked.slice(0, 10)))) {
+  const those = reviewTurns.filter((t) => t.asked.startsWith(day))
+  await review(api, day, those.length, those.filter((t) => t.note).map((t) => ({ user: me, turn: t.id, note: t.note })))
 }
 const signedIn = [...(await new Visitor(() => web.base).signIn(api, OWNER)).cookies].map(([name, value]) => ({ name, value, url: web.base }))
 
@@ -466,6 +487,9 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await shot(c, `admin-${s.name}`)
       const tall = await c.eval<number>(`Math.max(...[...document.querySelectorAll('.per-day b')].map((b) => b.getBoundingClientRect().height))`)
       assert.ok(tall > 30, `the tallest day is drawn: ${tall}`)
+      await c.eval(`document.querySelector('#review').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-review-${s.name}`)
       await c.eval(`document.querySelector('#spend').scrollIntoView()`)
       await sleep(200)
       await shot(c, `admin-spend-${s.name}`)

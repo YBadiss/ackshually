@@ -12,6 +12,7 @@ import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { received, signedByResend } from './inbox.ts'
 import { privacyPage } from './privacy.ts'
 import { Backups } from './backup.ts'
+import { DailyReview, reviewDays } from './dailyReview.ts'
 import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
@@ -198,6 +199,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   void backups?.tick()
   const backupTimer = setInterval(() => void backups?.tick(), 3_600_000)
   backupTimer.unref()
+  const hidden = config.review ? [config.review.email] : []
+  const claude = { apiKey: config.anthropicApiKey, baseURL: config.anthropicBaseURL, anthropicVersion: config.anthropicVersion }
+  const review = postgres && new DailyReview({ pg: postgres, store, claude, totalCap: () => caps.totalCap, hidden, now, log })
+  void review?.tick()
+  const reviewTimer = setInterval(() => void review?.tick(), 3_600_000)
+  reviewTimer.unref()
   const accountRoutes =
     accounts &&
     new AccountRoutes({
@@ -346,7 +353,10 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
         return reply(await usage())
       }
       if (req.method === 'GET' && path === '/v1/admin/insights' && postgres) {
-        return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden: config.review ? [config.review.email] : [] }))
+        return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden }))
+      }
+      if (req.method === 'GET' && path === '/v1/admin/reviews' && postgres) {
+        return reply(await reviewDays(postgres, store.db, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden }))
       }
       if (req.method === 'GET' && path === '/v1/admin/spend') {
         const admins = (await accounts?.list().catch(() => []))?.filter((u) => config.adminEmails.has(u.email)).map((u) => userSubject(u.id)) ?? []
@@ -596,11 +606,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
     sendError(res, 404, 'not_found_error', 'Not found')
   })
-  const idle = (): Promise<void> => engine.settled()
+  const idle = async (): Promise<void> => void (await Promise.all([engine.settled(), review?.settled()]))
   // OCR workers are threads: stop them with the server.
   server.on('close', () => {
     clearInterval(catchUp)
     clearInterval(backupTimer)
+    clearInterval(reviewTimer)
     void ocr?.close()
     finder?.close()
     // Answers under way and what's being saved finish first.
