@@ -113,6 +113,7 @@ jobs:
           REVIEW_CODE: ${{ secrets.REVIEW_CODE }}
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # The public TestFlight link, once Apple has approved a build: invites open with it.
           APP_INSTALL_URL: ${{ secrets.APP_INSTALL_URL }}
         run: npm run deploy

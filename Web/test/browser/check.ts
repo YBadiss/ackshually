@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { STARTER_GAME } from '../../app/starter.ts'
 import { hasTool, OWNER, postgres, review, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
+import { startGoogle } from '../support/google.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
 import { startSearch } from '../support/search.ts'
 import { Visitor } from '../support/visitor.ts'
@@ -38,7 +39,8 @@ const search = await startSearch(
   { Lanterns: [{ title: 'Lanterns' }, { title: 'dead', dead: true }, { title: 'Lanterns: Harbour Lights expansion rules', slow: true }, { title: 'Lanterns quick reference', slow: true }], 'Power Plant Rush': [{ title: 'Power Plant Rush: Overload' }] },
   hasTool,
 )
-const api = await startApi(model, search)
+const google = await startGoogle(1.5)
+const api = await startApi(model, search, google)
 const web = await startWeb(api)
 const token = (await api.signIn(OWNER)).token
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -954,6 +956,77 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       assert.ok(await c.eval(`document.querySelector('[data-scroll]').inert`), 'hidden cards are hidden from the keyboard too')
     },
   },
+  // Chrome's own microphone beeps; what it "said" is scripted.
+  gameNight: {
+    screens: ALL,
+    async run(c, s) {
+      google.hears = PLANTS.question
+      // One account plays every screen: a new minute for each, so they don't share its limit.
+      api.clock += 60_000
+      const state = (x: string) => c.until(`document.querySelector('[data-night]')?.dataset.state === '${x}'`)
+      const look = async (name: string) => {
+        await sleep(250)
+        await shot(c, `night-${name}-${s.name}`)
+        const out = await c.eval<string[]>(`[...document.querySelectorAll('[data-night] :is(button, a, h1, p)')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) }).map((e) => e.outerHTML.slice(0, 80))`)
+        assert.deepEqual(out, [], `${name}: all on screen`)
+      }
+      const down = async () => (s.touch ? c.touch('touchStart', [await c.middle('[data-talk]')]) : c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
+      const up = () => (s.touch ? c.touch('touchEnd', []) : c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
+      const path = await newSession('rush')
+      await c.tab(s, `${web.base}${path}?night`)
+      await state('ready')
+      await look('ready')
+      await down()
+      await state('listening')
+      await sleep(600)
+      await look('listening')
+      assert.ok(await c.eval<number>(`Number(document.querySelector('[data-talk]').style.getPropertyValue('--level'))`) >= 0)
+      await up()
+      await state('checking')
+      await says(c, PLANTS.question)
+      await look('checking')
+      await state('speaking')
+      await look('speaking')
+      await state('answered')
+      await look('answered')
+      assert.ok(google.heard.at(-1)!.bytes > 1000, 'the recording arrived')
+      assert.ok(google.said.includes(`Right. ${PLANTS.verdict}`))
+      // A tap starts too; another one asks.
+      const n = google.heard.length
+      if (s.touch) await c.tap(await c.middle('[data-talk]'))
+      else await down(), await up()
+      await state('tapped')
+      await sleep(500)
+      await down()
+      await sleep(50)
+      await up()
+      await c.until(`document.querySelector('[data-night]').dataset.state !== 'tapped'`)
+      await state('speaking')
+      assert.ok(google.heard.length > n)
+      // Show Me: the rulebook, with the answer on its sheet. And back.
+      await click(c, '[data-show-me]')
+      await c.until(`!document.querySelector('[data-night]') && document.querySelector('[data-verdict]')?.checkVisibility()`)
+      assert.equal(await c.eval('location.search'), '')
+      await sleep(600)
+      await shot(c, `night-shown-${s.name}`)
+      await click(c, '[data-open-night]')
+      await state('answered')
+      // In French, before the microphone was ever allowed: the longest words.
+      await c.send('Network.setExtraHTTPHeaders', { headers: { 'accept-language': 'fr' } })
+      const { identifier } = await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.permissions.query = async () => ({ state: 'prompt' })` })
+      await c.go(`${web.base}${await newSession('rush')}?night`)
+      await state('ready')
+      await says(c, 'Ton navigateur')
+      await look('first-time-fr')
+      await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      // Refused.
+      await c.eval(`navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'))`)
+      await down()
+      await state('failed')
+      await up()
+      await look('blocked')
+    },
+  },
   calm: {
     screens: ['iphone'],
     async run(c, s) {
@@ -996,6 +1069,7 @@ await Promise.all(Array.from({ length: Math.min(jobs.length, Number(process.env.
 await web.stop()
 await api.stop()
 model.stop()
+google.stop()
 search.stop()
 await postgres!.stop()
 await sleep(300)

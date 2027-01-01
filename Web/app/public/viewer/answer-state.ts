@@ -18,6 +18,8 @@ export type Answer = {
   phase: Phase
   restated: string
   verdict: string
+  /** Written to be heard: only asked for by Game Night. */
+  spoken: string
   confidence: Confidence | null
   steps: Step[]
   branches: Branch[]
@@ -26,7 +28,7 @@ export type Answer = {
 
 export type StreamEvent = Exclude<EngineEvent, { type: 'completed' }> | { type: 'completed'; result?: { answer: Pick<Saved, 'assumptions'> } }
 
-export const newAnswer = (question: string, photos: string[] = []): Answer => ({ question, photos, phase: 'waiting', restated: '', verdict: '', confidence: null, steps: [], branches: [], assumptions: [] })
+export const newAnswer = (question: string, photos: string[] = []): Answer => ({ question, photos, phase: 'waiting', restated: '', verdict: '', spoken: '', confidence: null, steps: [], branches: [], assumptions: [] })
 export const isBusy = (a: Answer): boolean => a.phase === 'waiting' || a.phase === 'streaming'
 
 const blank = (): Step => ({ title: '', text: '', quotes: [], ready: false })
@@ -51,7 +53,7 @@ export function apply(a: Answer, e: StreamEvent): Answer {
     case 'confidence':
       return { ...a, confidence: e.confidence }
     case 'spoken_answer':
-      return a // Game Night's, on the iPhone.
+      return { ...a, spoken: e.text }
     case 'evidence':
       return a // Its highlight follows at once, with the place on the page.
     case 'highlight': {
@@ -95,6 +97,7 @@ export function fromSaved(question: string, a: Saved, places: Quote[], photos: s
     phase: 'done',
     restated: a.restated_question,
     verdict: a.verdict,
+    spoken: a.spoken_answer ?? '',
     confidence: a.confidence,
     steps: steps(a.steps),
     branches: a.branches.map((b) => ({ condition: b.condition, verdict: b.verdict, steps: steps(b.steps) })),

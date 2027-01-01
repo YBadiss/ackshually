@@ -28,6 +28,7 @@ Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a mode
 | `app/problems.tsx` | the page for an address that leads nowhere, or something that broke |
 | `app/settings.tsx`, `app/look.ts` | Settings, and the colours chosen for this browser (a cookie) |
 | `app/public/viewer/` | the reader. `rulebook-viewer.tsx` owns what's shown; `sheet.ts`, `shelf.ts` and `page-renderer.ts` (PDF.js) move and draw; `answer-state.ts` turns events into an answer; `layers.ts` is the Back button |
+| `app/public/viewer/night/`, `app/night.ts` | Game Night, over the reader: `game-night.ts` is the button's rules (the iPhone's `GameNightModel`), `microphone.ts` records, `speaker.ts` says the lines, `night-screen.tsx` shows it; `night.ts` passes recordings and lines to the server |
 | `app/pages/` | pages made here; `app/public/` runs in the browser too |
 | `app/public/words.ts` | the texts, in English and French (a test finds missing ones) |
 | `app/app.css`, `app/viewer.css` | styles; colours and corners come from `design/tokens.css` |

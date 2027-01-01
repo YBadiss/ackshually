@@ -304,7 +304,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   installed).
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
-(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`) come from GitHub's `production` environment: change them there and run
+(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`, `GEMINI_API_KEY`) come from GitHub's `production` environment: change them there and run
 the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
@@ -366,6 +366,14 @@ key, so a new subject.
 ([`src/speech.ts`](src/speech.ts), [decision](../docs/decisions/2026-12-29-game-night-google-voice.md)). Same sessions and daily
 caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API_KEY` turns it on; without it, the route is a
 404 and the app speaks with the phone's voice. The text is never logged.
+
+### Hearing a question (Game Night on the web)
+
+`POST /v1/hearing` `{audio: base64, type, language: "en"|"fr", words?}` → `{text}`, `''` when nobody spoke. Google's
+`gemini-transcribe-1` writes it down ([`src/hearing.ts`](src/hearing.ts),
+[decision](../docs/decisions/2027-01-01-game-night-on-the-web.md)); `words` are the game's own, as hints. At most 1 MB and 20 a
+minute. It counts in the daily caps and the usage as `night`. `GEMINI_API_KEY` turns it on (not the voice's key: Google wants
+one of its own); without it, the route is a 404. Neither the recording nor its words are kept or logged.
 
 ### Photos in questions
 

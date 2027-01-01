@@ -9,13 +9,17 @@ import { type Book, pageLabel, type Quote } from './book.ts'
 import { watchKeyboard } from './keyboard.ts'
 import { Layers } from './layers.ts'
 import { PageRenderer, type View } from './page-renderer.ts'
+import { GameNight } from './night/game-night.ts'
+import { Microphone, microphoneAllowed } from './night/microphone.ts'
+import { type NightActions, NightScreen } from './night/night-screen.tsx'
+import { Speaker } from './night/speaker.ts'
 import { MOST, type Photo, photoSource, readPhoto } from './photo.ts'
 import { type Asked, QuestionList } from './question-list.tsx'
 import { type Height, next } from './sheet-heights.ts'
 import { Sheet } from './sheet.ts'
 import { Shelf } from './shelf.ts'
 import { Spotlight } from './spotlight.tsx'
-import { Refused, streamAnswer } from './stream.ts'
+import { hear, Refused, streamAnswer } from './stream.ts'
 
 /** The same as in `viewer.css`: the answer is a column beside the rulebook. */
 const WIDE = '(min-width: 640px) and (orientation: landscape)'
@@ -41,6 +45,9 @@ type Props = {
   first: string | null
   /** A question to ask as the page opens, once. */
   ask: string | null
+  /** Opens on Game Night: ask out loud, hear the answer. */
+  night: boolean
+  sayHref: string
   /** Where to resume a past session; null for the one under way. */
   resume: { action: string; session: string } | null
   /** Something the reader should know about the books. */
@@ -91,6 +98,9 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   let close = true
   let asked = handle.props.asked
   const saved = new Map<string, Answer>()
+  /** Over the rulebook while it's on. */
+  let night: GameNight | null = null
+  let awake: WakeLockSentinel | null = null
 
   let renderer: PageRenderer
   let sheet: Sheet
@@ -108,6 +118,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   const show = async (animated = true) => {
     updateLayers()
     await handle.update()
+    night?.news()
     sheet.place(shownAnswer() ? height : null, column, animated)
     shelf?.show(card, animated)
     markLongCards()
@@ -116,7 +127,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
   }
 
   /** Straight from the tap or the release: Safari's Back skips entries a page adds by itself later on. */
-  const updateLayers = () => layers.set(shownAnswer() ? (height === 'full' && !column ? 2 : 1) : waiting ? 1 : 0)
+  const updateLayers = () => layers.set(night ? 0 : shownAnswer() ? (height === 'full' && !column ? 2 : 1) : waiting ? 1 : 0)
 
   const follow = (animated: boolean) => {
     const q = currentQuote()
@@ -169,7 +180,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     void show()
     let done = false
     try {
-      for await (const event of streamAnswer(`${handle.props.href}/ask`, { id: itsID, question: text, photos: askedPhotos.map((p) => p.base64) }, abort.signal)) {
+      for await (const event of streamAnswer(`${handle.props.href}/ask`, { id: itsID, question: text, photos: askedPhotos.map((p) => p.base64), spoken: night ? true : undefined }, abort.signal)) {
         if (abort.signal.aborted) return
         if ((event as { type: string }).type === 'error') throw new Refused(t('The answer got lost. Try again in a moment.'))
         if (event.type === 'first_token' && waiting) {
@@ -186,6 +197,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
         if (moves || cited) await show()
         else {
           await handle.update()
+          night?.news()
           markLongCards()
           save()
         }
@@ -371,12 +383,76 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
         }
       }
       await show()
-      root().querySelector('textarea')?.focus()
+      if (!night) root().querySelector('textarea')?.focus()
     },
     remove(photo) {
       draftPhotos = draftPhotos.filter((p) => p.id !== photo)
       void show()
     },
+  }
+
+  // Game Night
+
+  const wake = async () => {
+    try {
+      awake = document.hidden ? null : await navigator.wakeLock.request('screen')
+      // Closed while the browser was answering.
+      if (!night) void awake?.release()
+    } catch (e) {
+      console.info(e) // A low battery, or an older browser: the screen goes off by itself.
+    }
+  }
+
+  const openNight = async () => {
+    const { href, sayHref, language } = handle.props
+    const changed = () => void handle.update()
+    const speaker = new Speaker(sayHref, language, changed)
+    const session = {
+      now: () => ({ answer, waiting: !!waiting, error }),
+      ask: (question: string) => void ask(question),
+      stop: stopAnswer,
+      hear: (recording: Blob, signal: AbortSignal) =>
+        hear(`${href}/hear`, recording, signal).catch((e: unknown) => {
+          throw e instanceof Refused || signal.aborted ? e : new Error(t('I didn’t get that. Check your connection and ask again.'))
+        }),
+    }
+    night = new GameNight(session, new Microphone(), speaker, t, changed, await microphoneAllowed())
+    night.prepare()
+    root().querySelector<HTMLDialogElement>('dialog[open]')?.close()
+    history.replaceState(history.state, '', `${href}?night`)
+    void wake()
+    await show(false)
+  }
+
+  /** To the rulebook, with the answer on its sheet. */
+  const closeNight = () => {
+    night?.quiet()
+    night = null
+    void awake?.release()
+    history.replaceState(history.state, '', handle.props.href)
+    hidden = false
+    following = close = true
+    void show(false)
+  }
+
+  const nightActions: NightActions = {
+    press: () => night?.press(),
+    release: () => night?.release(),
+    cancelPress: () => night?.cancelPress(),
+    sayAgain: () => night?.sayAgain(),
+    retry: () => night?.retry(),
+    showMe: closeNight,
+    add: askActions.add,
+    remove: askActions.remove,
+  }
+
+  /** The space bar is the button, unless another one has the focus. */
+  const nightKey = (e: KeyboardEvent) => {
+    const on = e.target instanceof Element ? e.target.closest('button, a, input') : null
+    if (e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey || (on && !on.matches('[data-talk]'))) return
+    e.preventDefault()
+    if (e.type === 'keyup') night?.release()
+    else if (!e.repeat) night?.press()
   }
 
   // A reload comes back here
@@ -462,8 +538,16 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     }, { signal })
     // Back to a page the browser had kept as it was.
     addEventListener('pageshow', (e) => e.persisted && resume(), { signal })
-    document.addEventListener('visibilitychange', () => document.hidden && save(), { signal })
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) save()
+      if (!night) return
+      // The browser takes the lock back with the page.
+      if (document.hidden) night.quiet()
+      else void wake()
+    }, { signal })
     addEventListener('keydown', onKey, { signal })
+    addEventListener('keyup', (e) => night && nightKey(e), { signal })
+    signal.addEventListener('abort', () => night?.quiet())
     void (async () => {
       if (!(returning && (await restore()))) {
         await show(false)
@@ -475,12 +559,14 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
           void ask(question)
         }
       }
+      if (handle.props.night) await openNight()
       resize.observe(node.querySelector('[data-scroller]')!)
       signal.addEventListener('abort', () => resize.disconnect())
     })()
   }
 
   const onKey = (e: KeyboardEvent) => {
+    if (night) return nightKey(e)
     if (e.altKey || e.ctrlKey || e.metaKey || root().querySelector('dialog[open]')) return
     if (e.target instanceof HTMLTextAreaElement) return void (e.key === 'Escape' && e.target.blur())
     if (e.key === '/') {
@@ -509,7 +595,7 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
     const pages = books.flatMap((b) => b.sizes.map((size, i) => ({ size, picture: `${b.pictures}/${i + 1}` })))
     const current = shown ? id : null
     return (
-      <div data-viewer data-answer={shown ? '' : undefined} mix={ref((node, signal) => begin(node as HTMLElement, signal))}>
+      <div data-viewer data-answer={shown ? '' : undefined} data-in-night={night ? '' : undefined} mix={ref((node, signal) => begin(node as HTMLElement, signal))}>
         <header class="bar">
           <a class="back" href={back} data-rmx-document>
             <Icon name="back" />
@@ -524,6 +610,11 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
             <button type="button" data-zoom aria-label={t('Zoom in')} mix={on('click', () => renderer.zoomBy(1.3))}>
               <Icon name="plus" />
             </button>
+            {!resume && (
+              <button type="button" data-open-night aria-label={t('Game Night')} title={t('Game Night')} mix={on('click', () => void openNight())}>
+                <Icon name="mic" />
+              </button>
+            )}
             <button type="button" data-questions aria-label={listTitle} mix={on('click', () => root().querySelector('dialog')!.showModal())}>
               <Icon name="list" />
             </button>
@@ -609,8 +700,22 @@ export const RulebookViewer = clientEntry(import.meta.url, function RulebookView
           </button>
         </dialog>
         <p data-announce aria-live="polite">
-          {shown?.verdict} {step?.ready ? t('Step %@ of %@', card + 1, steps().length) : ''}
+          {night ? '' : shown?.verdict} {!night && step?.ready ? t('Step %@ of %@', card + 1, steps().length) : ''}
         </p>
+        {night && (
+          <NightScreen
+            content={night.content}
+            title={title}
+            back={back}
+            logo={logo}
+            cover={`${books[0]!.pictures}/0`}
+            asked={(waiting?.answer ?? answer)?.photos ?? []}
+            photos={draftPhotos.map((p) => p.id)}
+            level={() => night?.level ?? 0}
+            t={t}
+            actions={nightActions}
+          />
+        )}
       </div>
     )
   }

@@ -13,6 +13,9 @@ export const routes = route({
   answer: get('/games/:game/sessions/:session/answers/:answer'),
   rate: post('/games/:game/sessions/:session/answers/:answer/rating'),
   ask: post('/games/:game/sessions/:session/ask'),
+  /** Game Night: a recording becomes a question, and a line is said. */
+  hear: post('/games/:game/sessions/:session/hear'),
+  say: post('/say'),
   stopAnswer: post('/stop-answer'),
   /** A PDF, as the request's body. */
   addBook: put('/books'),
