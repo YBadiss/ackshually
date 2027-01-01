@@ -6,8 +6,11 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { AccountServer, OWNER } from '../../../Server/test/support/account-server.ts'
+import type { Use } from '../../../Server/src/spend.ts'
 import { RateLimiter } from '../../../Server/src/store.ts'
+import { emptyUsage } from '../../../Server/src/usage.ts'
 import { testPostgres } from '../../../Server/test/support/postgres.ts'
+import type { Google } from './google.ts'
 import type { Model } from './model.ts'
 import type { Search } from './search.ts'
 
@@ -24,10 +27,10 @@ export const hasTool = spawnSync('mutool', ['-v']).error === undefined
 const drawer = async (_: string, pages: number[], to: string) => (pages.forEach((n) => writeFileSync(path.join(to, `${n}.jpg`), '')), true)
 
 /** With a `model`: also keeps rulebooks, in a folder of its own, and asks it (support/model.ts) for the answers. */
-export async function startApi(model?: Model, search?: Search): Promise<AccountServer> {
+export async function startApi(model?: Model, search?: Search, google?: Google): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
   const books = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
-  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env }, undefined, { ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
+  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env, ...google?.env }, undefined, { ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
   if (books) process.on('exit', () => rmSync(books.RULEBOOK_DIR, { recursive: true, force: true }))
   return server.start()
 }
@@ -46,6 +49,18 @@ export function upload(api: AccountServer, token: string, pdfs: Uint8Array[]): P
 export async function save(api: AccountServer, token: string, changes: object): Promise<void> {
   const r = await api.call('POST', '/v1/library/changes', changes, token)
   if (r.status !== 200 || r.body.rejected.length) throw new Error(JSON.stringify(r.body))
+}
+
+/** A paid request some days ago, as the server keeps it. */
+export function spend(api: AccountServer, client: string, use: Use, costUSD: number, daysAgo = 0): void {
+  api.store.record({ client, use, status: 200, durationMs: 1, usage: emptyUsage(), costUSD })
+  api.store.db.prepare(`UPDATE requests SET day = date('now', ?) WHERE id = (SELECT max(id) FROM requests)`).run(`-${daysAgo} days`)
+}
+
+/** A day Claude has read, and what it noted. */
+export async function review(api: AccountServer, day: string, questions: number, notes: { user: string; turn: string; note: string }[]): Promise<void> {
+  await api.query('INSERT INTO reviews (day, made, questions) VALUES ($1, now(), $2)', [day, questions])
+  for (const [n, x] of notes.entries()) await api.query('INSERT INTO review_notes (day, user_id, turn_id, n, note) VALUES ($1, $2, $3, $4, $5)', [day, x.user, x.turn, n, x.note])
 }
 
 /** The web program, in this process, calling `api`. */

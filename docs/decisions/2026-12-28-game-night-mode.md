@@ -2,6 +2,7 @@
 
 **Decision (owner, 2026-12-28):** a mode for the phone in the middle of the table (S18, #187): one big button to hold, the
 answer spoken, and the details only on demand (Show Me). iPhone and iPad only: the web has no microphone.
+*(Since then it does: [2027-01-01-game-night-on-the-web](2027-01-01-game-night-on-the-web.md).)*
 
 - **Hold, not silence detection:** a table is too noisy to tell when a question ends.
 - **Verdict, then one sentence of why.** (Superseded by [2026-12-30-game-night-spoken-answer](2026-12-30-game-night-spoken-answer.md).) The why is its own field, `spoken_reason`, streamed before the steps and only asked

@@ -325,7 +325,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   installed).
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
-(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`) come from GitHub's `production` environment: change them there and run
+(`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`, `GEMINI_API_KEY`) come from GitHub's `production` environment: change them there and run
 the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
@@ -388,6 +388,14 @@ key, so a new subject.
 caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API_KEY` turns it on; without it, the route is a
 404 and the app speaks with the phone's voice. The text is never logged.
 
+### Hearing a question (Game Night on the web)
+
+`POST /v1/hearing` `{audio: base64, type, language: "en"|"fr", words?}` → `{text}`, `''` when nobody spoke. Google's
+`gemini-transcribe-1` writes it down ([`src/hearing.ts`](src/hearing.ts),
+[decision](../docs/decisions/2027-01-01-game-night-on-the-web.md)); `words` are the game's own, as hints. At most 1 MB and 20 a
+minute. It counts in the daily caps and the usage as `night`. `GEMINI_API_KEY` turns it on (not the voice's key: Google wants
+one of its own); without it, the route is a 404. Neither the recording nor its words are kept or logged.
+
 ### Photos in questions
 
 `photos` in `POST /v1/answer`: up to 4 JPEGs in base64, 1.4 MB each ([`src/photos.ts`](src/photos.ts),
@@ -413,8 +421,15 @@ which it can change without touching the env file ([decision](../docs/decisions/
   nothing (`400` and no change on any bad value). Answers the new usage. Each change is logged (`admin_change` in the
   process log and in `engine_events`, with the admin's subject and the old and new values).
 - `GET /v1/admin/insights?days=7|28|90&zone=<IANA>&team=0` → how the app is used, counted from what is already stored
-  ([`src/insights.ts`](src/insights.ts)): totals only, never a question's text. `team=0` leaves the admins out.
-- Any other session gets `403` (`permission_error`) on all three.
+  ([`src/insights.ts`](src/insights.ts)): totals only. `team=0` leaves the admins out.
+- `GET /v1/admin/spend?days=7|28|90&subject=…&use=…&team=0` → what the paid services cost ([`src/spend.ts`](src/spend.ts)):
+  `{days, totalUSD, perDay, uses, subjects}`, in UTC days. Each request is kept with its use: `question`, `score`, `night`,
+  `read`, `find`, `review` or `tool`.
+- `GET /v1/admin/reviews?days=7|28|90&team=0` → the daily review ([`src/dailyReview.ts`](src/dailyReview.ts),
+  [decision](../docs/decisions/2027-01-01-daily-review.md)): `{days: [{day, asked, bad, notCovered, failed, slow, read, notes:
+  [{game, question, note}]}]}`, newest first, in UTC days, never who asked. Claude Haiku reads each day once it's over (looked
+  at every hour, and at a start); it logs `review`, `review_waits` (the total daily cap is reached) or `review_failed`.
+- Any other session gets `403` (`permission_error`) on all of them.
 
 Overrides live in `cap_settings` (default, total) and `subject_settings` (a subject's cap and label). The env caps
 stay the defaults; the daily cap check reads the overrides on every request (a subject's own cap, else `dev:` →

@@ -74,7 +74,7 @@ export async function changeGame(person: Person, library: Library, id: string, f
         games: [{ id, books, playLanguage: language, lastOpened: now }],
         sessions: [{ id: session, game: id, started: now, ended: null, language, books: booksInPlay(books, language) }],
       })
-      return routes.session.href({ game: id, session })
+      return `${routes.session.href({ game: id, session })}${form.has('night') ? '?night' : ''}`
     }
     // One of the starter game's questions: the session under way, or a new one, asks it as it opens (`games.tsx`).
     case 'ask': {

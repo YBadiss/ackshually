@@ -1,5 +1,8 @@
 # Admin on the web, not in the app
 
+**Superseded in part by [Spend by use](2027-01-01-spend-by-use.md):** each paid request now also keeps what it was for.
+**Superseded in part by [The daily review](2027-01-01-daily-review.md):** "Totals only" no longer holds for that list.
+
 **Decision** (28 December 2026): everything for admins is on one web page, `/admin`, linked from Settings for an admin.
 Settings › Admin is removed from the iPhone app.
 

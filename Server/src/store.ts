@@ -1,10 +1,12 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import type { Use } from './spend.ts'
 import type { Usage } from './usage.ts'
 
 export interface RequestRecord {
   client: string
+  use: Use
   status: number
   durationMs: number
   requestId?: string
@@ -47,17 +49,35 @@ export class Store {
         detail TEXT NOT NULL
       );
     `)
+    this.addUse()
+  }
+
+  /** Requests from before January 2027 didn't say what they were for: their model and client do, mostly. An answer that
+   *  counted points, or that was asked in Game Night, stays a question. */
+  private addUse(): void {
+    if (this.db.prepare(`SELECT 1 FROM pragma_table_info('requests') WHERE name = 'use'`).get()) return
+    this.db.exec(`
+      BEGIN;
+      ALTER TABLE requests ADD COLUMN use TEXT NOT NULL DEFAULT 'question';
+      UPDATE requests SET use = CASE
+        WHEN client LIKE 'server:%' THEN 'read'
+        WHEN model LIKE 'chirp%' THEN 'night'
+        WHEN model = 'brave-search' OR model LIKE 'claude-haiku%' THEN 'find'
+        ELSE 'question' END;
+      COMMIT;
+    `)
   }
 
   record(r: RequestRecord): void {
     this.db
       .prepare(
-        `INSERT INTO requests (client, status, duration_ms, request_id, model, input_tokens, output_tokens,
+        `INSERT INTO requests (client, use, status, duration_ms, request_id, model, input_tokens, output_tokens,
            cache_write_5m_tokens, cache_write_1h_tokens, cache_read_tokens, cost_usd)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         r.client,
+        r.use,
         r.status,
         r.durationMs,
         r.requestId ?? null,

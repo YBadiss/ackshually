@@ -6,8 +6,9 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { STARTER_GAME } from '../../app/starter.ts'
-import { hasTool, OWNER, postgres, save, startApi, startWeb, upload } from '../support/api.ts'
+import { hasTool, OWNER, postgres, review, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
+import { startGoogle } from '../support/google.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
 import { startSearch } from '../support/search.ts'
 import { Visitor } from '../support/visitor.ts'
@@ -38,7 +39,8 @@ const search = await startSearch(
   { Lanterns: [{ title: 'Lanterns' }, { title: 'dead', dead: true }, { title: 'Lanterns: Harbour Lights expansion rules', slow: true }, { title: 'Lanterns quick reference', slow: true }], 'Power Plant Rush': [{ title: 'Power Plant Rush: Overload' }] },
   hasTool,
 )
-const api = await startApi(model, search)
+const google = await startGoogle(1.5)
+const api = await startApi(model, search, google)
 const web = await startWeb(api)
 const token = (await api.signIn(OWNER)).token
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -64,6 +66,36 @@ await save(api, token, {
   turns: [turn(rushNow, 0.01, 'Can I own a fourth plant?', true), turn(rushNow, 0, 'Do switched-off plants count towards the limit?'), turn(rushPast, 12, 'Can I discard a plant to build another?')],
 })
 for (const s of Object.keys(SCREENS)) await api.call('POST', '/v1/admin/users', { email: `${s}@example.com` }, token)
+const people: { email: string; subject: string }[] = (await api.call('GET', '/v1/admin/users', undefined, token)).body.users
+for (let day = 0; day < 28; day++) {
+  const who = (n: number) => people[(day + n) % people.length]!.subject
+  spend(api, who(0), 'question', 0.12 + ((day * 7) % 11) / 40, day)
+  if (day % 3 === 0) spend(api, who(1), 'night', 0.15, day)
+  if (day % 4 === 1) spend(api, who(2), 'score', 0.09, day)
+  if (day % 9 === 2) spend(api, 'server:index', 'read', 0.11, day)
+  if (day % 6 === 0) spend(api, who(3), 'find', 0.01, day)
+}
+const reviewed = (session: string, day: number, question: string, note = '', rating: boolean | null = null, confidence = 'stated') => ({ ...turn(session, day, question, rating), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
+const [foxes, harbour] = [randomUUID(), randomUUID()]
+const reviewTurns = [
+  reviewed(foxes, 1, 'Can a fox move through another fox?', 'Rated wrong: the quote is about foxes sharing a den, not about moving.', false),
+  reviewed(foxes, 1, 'So can it cross a den with a fox in it?', 'Asks the previous question again in other words: the first answer may not have helped.'),
+  reviewed(foxes, 1, 'Who starts?'),
+  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', null, 'not_covered'),
+  reviewed(foxes, 2, 'Do dens count at the end?'),
+  reviewed(harbour, 2, 'Can I keep a boat for later?', '', true),
+  ...[3, 4, 5, 6].map((d) => reviewed(harbour, d, 'Can I trade twice?', d === 4 ? 'The verdict says yes, but the second step says once per turn.' : '')),
+]
+await save(api, token, {
+  games: [[foxes, 'Fox Trot'], [harbour, 'Little Harbour']].map(([id, title]) => ({ id, title, added: ago(9), lastOpened: ago(40), books: rushBooks })),
+  sessions: [foxes, harbour].map((id) => ({ id, game: id, started: ago(8), ended: ago(0.5), language: 'en', books: rushBooks })),
+  turns: reviewTurns.map(({ note: _, ...t }) => t),
+})
+const me = (await api.call('GET', '/v1/account', undefined, token)).body.id
+for (const day of new Set(reviewTurns.map((t) => t.asked.slice(0, 10)))) {
+  const those = reviewTurns.filter((t) => t.asked.startsWith(day))
+  await review(api, day, those.length, those.filter((t) => t.note).map((t) => ({ user: me, turn: t.id, note: t.note })))
+}
 const signedIn = [...(await new Visitor(() => web.base).signIn(api, OWNER)).cookies].map(([name, value]) => ({ name, value, url: web.base }))
 
 /** A game has one session at a time, and the checks run side by side: each gets a game of its own. */
@@ -457,6 +489,20 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await shot(c, `admin-${s.name}`)
       const tall = await c.eval<number>(`Math.max(...[...document.querySelectorAll('.per-day b')].map((b) => b.getBoundingClientRect().height))`)
       assert.ok(tall > 30, `the tallest day is drawn: ${tall}`)
+      await c.eval(`document.querySelector('#review').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-review-${s.name}`)
+      await c.eval(`document.querySelector('#spend').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-spend-${s.name}`)
+      await click(c, '#spend .columns section:first-child li:nth-child(3) a')
+      await c.until(`document.querySelector('.pick.chosen')`)
+      await fits(c, 'Admin, one use')
+      await sleep(300)
+      await shot(c, `admin-spend-use-${s.name}`)
+      await c.eval(`document.querySelector('#spend .columns').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-spend-lists-${s.name}`)
       await c.eval(`document.querySelector('#people').scrollIntoView()`)
       await sleep(200)
       await shot(c, `admin-people-${s.name}`)
@@ -910,6 +956,77 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       assert.ok(await c.eval(`document.querySelector('[data-scroll]').inert`), 'hidden cards are hidden from the keyboard too')
     },
   },
+  // Chrome's own microphone beeps; what it "said" is scripted.
+  gameNight: {
+    screens: ALL,
+    async run(c, s) {
+      google.hears = PLANTS.question
+      // One account plays every screen: a new minute for each, so they don't share its limit.
+      api.clock += 60_000
+      const state = (x: string) => c.until(`document.querySelector('[data-night]')?.dataset.state === '${x}'`)
+      const look = async (name: string) => {
+        await sleep(250)
+        await shot(c, `night-${name}-${s.name}`)
+        const out = await c.eval<string[]>(`[...document.querySelectorAll('[data-night] :is(button, a, h1, p)')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) }).map((e) => e.outerHTML.slice(0, 80))`)
+        assert.deepEqual(out, [], `${name}: all on screen`)
+      }
+      const down = async () => (s.touch ? c.touch('touchStart', [await c.middle('[data-talk]')]) : c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
+      const up = () => (s.touch ? c.touch('touchEnd', []) : c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
+      const path = await newSession('rush')
+      await c.tab(s, `${web.base}${path}?night`)
+      await state('ready')
+      await look('ready')
+      await down()
+      await state('listening')
+      await sleep(600)
+      await look('listening')
+      assert.ok(await c.eval<number>(`Number(document.querySelector('[data-talk]').style.getPropertyValue('--level'))`) >= 0)
+      await up()
+      await state('checking')
+      await says(c, PLANTS.question)
+      await look('checking')
+      await state('speaking')
+      await look('speaking')
+      await state('answered')
+      await look('answered')
+      assert.ok(google.heard.at(-1)!.bytes > 1000, 'the recording arrived')
+      assert.ok(google.said.includes(`Right. ${PLANTS.verdict}`))
+      // A tap starts too; another one asks.
+      const n = google.heard.length
+      if (s.touch) await c.tap(await c.middle('[data-talk]'))
+      else await down(), await up()
+      await state('tapped')
+      await sleep(500)
+      await down()
+      await sleep(50)
+      await up()
+      await c.until(`document.querySelector('[data-night]').dataset.state !== 'tapped'`)
+      await state('speaking')
+      assert.ok(google.heard.length > n)
+      // Show Me: the rulebook, with the answer on its sheet. And back.
+      await click(c, '[data-show-me]')
+      await c.until(`!document.querySelector('[data-night]') && document.querySelector('[data-verdict]')?.checkVisibility()`)
+      assert.equal(await c.eval('location.search'), '')
+      await sleep(600)
+      await shot(c, `night-shown-${s.name}`)
+      await click(c, '[data-open-night]')
+      await state('answered')
+      // In French, before the microphone was ever allowed: the longest words.
+      await c.send('Network.setExtraHTTPHeaders', { headers: { 'accept-language': 'fr' } })
+      const { identifier } = await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.permissions.query = async () => ({ state: 'prompt' })` })
+      await c.go(`${web.base}${await newSession('rush')}?night`)
+      await state('ready')
+      await says(c, 'Ton navigateur')
+      await look('first-time-fr')
+      await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      // Refused.
+      await c.eval(`navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'))`)
+      await down()
+      await state('failed')
+      await up()
+      await look('blocked')
+    },
+  },
   calm: {
     screens: ['iphone'],
     async run(c, s) {
@@ -952,6 +1069,7 @@ await Promise.all(Array.from({ length: Math.min(jobs.length, Number(process.env.
 await web.stop()
 await api.stop()
 model.stop()
+google.stop()
 search.stop()
 await postgres!.stop()
 await sleep(300)

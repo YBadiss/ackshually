@@ -375,6 +375,23 @@ html:has(.front) { scroll-behavior: smooth }
 .bars i { height: 12px }
 .bars b { display: block; height: 100%; min-width: 0; border-radius: 0 4px 4px 0; background: var(--tint) }
 .bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums }
+.admin h3 { margin: 0; font-size: 14.5px }
+.day { padding: 12px 0; border-bottom: 1px solid var(--separator) }
+.day ul { list-style: none; margin: 0; padding: 0 }
+.day li { margin-top: 12px; overflow-wrap: anywhere }
+.day q { display: block; font-weight: 500 }
+.day p { margin: 2px 0 0; font-size: 14.5px }
+.admin .total { margin: 6px 0 0 }
+.admin .total strong { font-size: 28px; line-height: 1.25 }
+.admin #spend details + .hint { margin-top: 14px }
+.admin #spend .columns section { margin-top: 18px }
+.admin #spend .columns + .hint { margin-top: 18px }
+.bars.pick { margin-top: 4px }
+.bars.pick li { display: block }
+.bars a { display: grid; grid-template-columns: minmax(0, 200px) 1fr 56px; gap: 10px; align-items: center; min-height: 44px; color: inherit; font-weight: 400; text-decoration: none }
+.bars a span { white-space: normal; overflow-wrap: anywhere; line-height: 1.25 }
+.bars a[aria-current] { font-weight: 600 }
+.bars.chosen a:not([aria-current]) b { opacity: .35 }
 .limits { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 8px }
 .limits .link, .admin td .link { min-height: 44px }
 .meter { height: 8px; margin: 8px 0 14px; border-radius: 4px; background: var(--field-fill); overflow: hidden }
@@ -394,3 +411,7 @@ html:has(.front) { scroll-behavior: smooth }
   .admin th, .admin td { padding-right: 9px }
   .admin table { font-size: 14px }
 }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.ways .icon { width: 18px; height: 18px }
+.ways small { flex-basis: 100%; color: var(--secondary-label) }
+@media (max-width: 640px) { .ways .button { flex: 1 } }

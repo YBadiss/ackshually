@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { type Insights, type PersonRow, type Spend, type View, viewQuery } from '../admin.tsx'
+import { type Choosable, type Insights, type PersonRow, type ReviewDay, type Spend, spendChoices, type Spending, type View, viewQuery } from '../admin.tsx'
 import { type Clock, dayText } from '../library.ts'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
@@ -14,10 +14,11 @@ const PLATFORMS: Record<string, string> = { ios: 'iPhone', web: 'Web' }
 const share = (n: number, of: number): string => (of >= 20 ? ` · ${Math.round((n / of) * 100)}%` : '')
 
 /** Everything's charts are plain boxes sized in percent: no script, and they fit any screen. */
-export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: View; insights: Insights; spend: Spend; people: PersonRow[]; refused: boolean }>) {
+export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: View; insights: Insights; reviews: ReviewDay[]; spending: Spending; spend: Spend; people: PersonRow[]; refused: boolean }>) {
   return () => {
-    const { clock, email, view, insights: i, spend, people, refused } = handle.props
+    const { clock, email, view, insights: i, reviews, spending, spend, people, refused } = handle.props
     const { start } = i
+    const choices = spendChoices(spending, people, view)
     return (
       <Document title="Admin" language="en">
         <Bar language="en" email={email} />
@@ -37,7 +38,43 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
           </dl>
           <section>
             <h2>Questions per day</h2>
-            <PerDay days={i.perDay} />
+            <PerDay what="questions" days={i.perDay.map((d) => ({ day: d.day, n: d.questions }))} />
+          </section>
+          <section id="review">
+            <h2>Daily review</h2>
+            <p class="hint">Each night Claude reads the day’s questions and answers, without who asked, and picks what may be worth a look. It sees the passages quoted, not the whole rulebook: these are leads, not proof.</p>
+            <Reviews days={reviews} />
+          </section>
+          <section id="spend">
+            <h2>Spend</h2>
+            <p class="total">
+              <strong>{money(spending.totalUSD)}</strong> in {view.days} days
+              {(view.use || view.who) && (
+                <>
+                  {' '}
+                  for {[view.use, view.who].map((id) => [...choices.uses, ...choices.people].find((x) => x.id === id)?.name).filter(Boolean).join(', ')}{' '}
+                  <a class="link" href={`${routes.admin.href()}${viewQuery({ ...view, who: null, use: null })}#spend`} data-rmx-document>
+                    Show all
+                  </a>
+                </>
+              )}
+            </p>
+            <PerDay what="spent" unit={0.01} text={money} days={spending.perDay.map((d) => ({ day: d.day, n: d.usd }))} />
+            <p class="hint">Choose a use or a person to see only their spend.</p>
+            <div class="columns">
+              <section>
+                <h3>By use</h3>
+                <Pick all="All uses" rows={choices.uses} chosen={view.use} to={(use) => viewQuery({ ...view, use })} />
+              </section>
+              <section>
+                <h3>By person</h3>
+                <Pick all="Everyone" rows={choices.people} chosen={view.who} to={(who) => viewQuery({ ...view, who })} />
+              </section>
+            </div>
+            <p class="hint">
+              Only the services paid by use: Claude, the rulebook search and Google’s voice. The server, the database and email are fixed monthly costs, not recorded here. Questions include setup guides. What each request was for is a guess until early January 2027:
+              Game Night answers and scores from before then count as questions. Days are in UTC.
+            </p>
           </section>
           <div class="columns">
             <section>
@@ -113,7 +150,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                 ))}
               </tbody>
             </table>
-            <p class="hint">Spend counts days in UTC, answers and voice together. The voice is at Google’s list price: its free allowance isn’t taken off. Everything here comes from what the library keeps; questions are never shown.</p>
+            <p class="hint">Spend counts days in UTC, answers and voice together. The voice is at Google’s list price: its free allowance isn’t taken off. Everything here comes from what the library keeps. Questions are only shown in the daily review, without who asked.</p>
           </section>
           <Dialog id="limits" title="Daily limits" cancel="Cancel">
             <LimitForm view={view}>
@@ -166,20 +203,22 @@ function Tile(handle: Handle<{ name: string; value: number; detail: string }>) {
 
 const shortDay = (d: string): string => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
 
-function PerDay(handle: Handle<{ days: Insights['perDay'] }>) {
+/** `unit`: the smallest step of the scale. */
+function PerDay(handle: Handle<{ what: string; days: { day: string; n: number }[]; unit?: number; text?: (n: number) => string }>) {
   return () => {
-    const { days } = handle.props
-    const top = scaleTop(Math.max(...days.map((d) => d.questions)))
+    const { what, days, unit, text = String } = handle.props
+    const top = scaleTop(Math.max(...days.map((d) => d.n)), unit)
+    const mark = (n: number) => text(n).replace('.00', '')
     const ends = [days[0]!, days[Math.floor(days.length / 2)]!, days.at(-1)!]
     return (
       <>
-        <div class="per-day" role="img" aria-label={`${days.reduce((n, d) => n + d.questions, 0)} questions over ${days.length} days; the table below has each day.`}>
-          <span class="line" style="bottom: 100%">{top}</span>
-          <span class="line" style="bottom: 50%">{top / 2}</span>
+        <div class="per-day" role="img" aria-label={`${text(days.reduce((n, d) => n + d.n, 0))} ${what} over ${days.length} days; the table below has each day.`}>
+          <span class="line" style="bottom: 100%">{mark(top)}</span>
+          <span class="line" style="bottom: 50%">{mark(top / 2)}</span>
           <div>
             {days.map((d) => (
-              <i key={d.day} title={`${shortDay(d.day)}: ${d.questions}`}>
-                <b style={`height: ${(d.questions / top) * 100}%`}></b>
+              <i key={d.day} title={`${shortDay(d.day)}: ${text(d.n)}`}>
+                <b style={`height: ${(d.n / top) * 100}%`}></b>
               </i>
             ))}
           </div>
@@ -193,10 +232,10 @@ function PerDay(handle: Handle<{ days: Insights['perDay'] }>) {
           <summary>As a table</summary>
           <table>
             <tbody>
-              {days.filter((d) => d.questions).reverse().map((d) => (
+              {days.filter((d) => d.n).reverse().map((d) => (
                 <tr key={d.day}>
                   <td>{shortDay(d.day)}</td>
-                  <td class="n">{d.questions}</td>
+                  <td class="n">{text(d.n)}</td>
                 </tr>
               ))}
             </tbody>
@@ -228,6 +267,93 @@ function Bars(handle: Handle<{ rows: [string, number, string?][] }>) {
   }
 }
 
+const REVIEW_DAYS = 5
+
+function Reviews(handle: Handle<{ days: ReviewDay[] }>) {
+  return () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const { days } = handle.props
+    if (!days.length) return <p class="hint">No questions in this period.</p>
+    const more = days.slice(REVIEW_DAYS)
+    return (
+      <>
+        {days.slice(0, REVIEW_DAYS).map((d) => (
+          <Review key={d.day} day={d} today={today} />
+        ))}
+        {more.length > 0 && (
+          <details>
+            <summary>{more.length} earlier {more.length === 1 ? 'day' : 'days'}</summary>
+            {more.map((d) => (
+              <Review key={d.day} day={d} today={today} />
+            ))}
+          </details>
+        )}
+      </>
+    )
+  }
+}
+
+/** A day: only the counts that say something, then what to look into. */
+function Review(handle: Handle<{ day: ReviewDay; today: string }>) {
+  return () => {
+    const { day: d, today } = handle.props
+    const counts = ([[d.asked, 'asked'], [d.bad, 'rated wrong'], [d.notCovered, 'not covered'], [d.failed, 'failed'], [d.slow, 'slow']] as const).filter(([n]) => n)
+    const unread = d.read === null ? (d.asked ? (d.day === today ? 'read tonight' : 'not read') : '') : d.read < d.asked ? `${d.read} read` : ''
+    return (
+      <article class="day">
+        <h3>
+          {shortDay(d.day)} <small>{[...counts.map(([n, what]) => `${n} ${what}`), unread].filter(Boolean).join(' · ')}</small>
+        </h3>
+        {d.notes.length > 0 && (
+          <ul>
+            {d.notes.map((n, i) => (
+              <li key={i}>
+                <small>{n.game}</small>
+                <q>{n.question}</q>
+                <p>{n.note}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
+    )
+  }
+}
+
+const PICK_ROWS = 8
+
+/** What each choice cost, and the filter: a line shows only its spend, the first one everything again. */
+function Pick(handle: Handle<{ all: string; rows: Choosable[]; chosen: string | null; to: (id: string | null) => string }>) {
+  return () => {
+    const { all, rows, chosen, to } = handle.props
+    const top = Math.max(...rows.map((r) => r.usd), 0.01)
+    const line = (id: string | null, name: string, usd: number) => (
+      <li key={id ?? ''}>
+        <a href={`${routes.admin.href()}${to(id)}#spend`} title={`${name}: ${money(usd)}`} aria-current={id === chosen ? 'true' : undefined} data-rmx-document>
+          <span>{name}</span>
+          <i>{id !== null && <b style={`width: ${(usd / top) * 100}%`}></b>}</i>
+          <em>{money(usd)}</em>
+        </a>
+      </li>
+    )
+    const more = rows.slice(PICK_ROWS)
+    return (
+      <>
+        <ul class={`bars pick${chosen ? ' chosen' : ''}`}>
+          {line(null, all, rows.reduce((n, r) => n + r.usd, 0))}
+          {rows.slice(0, PICK_ROWS).map((r) => line(r.id, r.name, r.usd))}
+        </ul>
+        {more.length > 0 && (
+          <details open={more.some((r) => r.id === chosen)}>
+            <summary>{more.length} more</summary>
+            <ul class={`bars pick${chosen ? ' chosen' : ''}`}>{more.map((r) => line(r.id, r.name, r.usd))}</ul>
+          </details>
+        )}
+      </>
+    )
+  }
+}
+
 function Meter(handle: Handle<{ value: number; of: number }>) {
   return () => {
     const { value, of } = handle.props
@@ -246,6 +372,8 @@ function LimitForm(handle: Handle<{ view: View; children?: RemixNode }>) {
       <form method="post" action={routes.setLimits.href()} data-rmx-document>
         <input type="hidden" name="days" value={view.days} />
         <input type="hidden" name="team" value={view.team ? '1' : '0'} />
+        {view.who && <input type="hidden" name="who" value={view.who} />}
+        {view.use && <input type="hidden" name="use" value={view.use} />}
         {children}
         <button class="button wide">Save</button>
       </form>

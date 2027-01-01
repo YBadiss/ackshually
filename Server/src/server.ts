@@ -12,6 +12,7 @@ import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { received, signedByResend } from './inbox.ts'
 import { privacyPage } from './privacy.ts'
 import { Backups } from './backup.ts'
+import { DailyReview, reviewDays } from './dailyReview.ts'
 import { BookArchive } from './bookArchive.ts'
 import { BookClaims } from './bookClaims.ts'
 import type { BookDisk } from './bookDisk.ts'
@@ -28,7 +29,9 @@ import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { Alerts, type Machine, thisMachine, watchedMailer } from './alerts.ts'
 import { insights } from './insights.ts'
+import { spending } from './spend.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
+import { hear, HEARING_MODEL, MAX_HEARING_BODY, recording } from './hearing.ts'
 import { speechLine, Voice, VOICE_MODEL } from './speech.ts'
 import { RateLimiter, Store } from './store.ts'
 import { costUSD, emptyUsage, UsageTap } from './usage.ts'
@@ -221,6 +224,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   void backups?.tick()
   const backupTimer = setInterval(() => void backups?.tick(), 3_600_000)
   backupTimer.unref()
+  const hidden = config.review ? [config.review.email] : []
+  const claude = { apiKey: config.anthropicApiKey, baseURL: config.anthropicBaseURL, anthropicVersion: config.anthropicVersion }
+  const review = postgres && new DailyReview({ pg: postgres, store, claude, totalCap: () => caps.totalCap, hidden, now, log })
+  void review?.tick()
+  const reviewTimer = setInterval(() => void review?.tick(), 3_600_000)
+  reviewTimer.unref()
   const accountRoutes =
     accounts &&
     new AccountRoutes({
@@ -257,6 +266,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const voice = config.googleTTSApiKey ? new Voice({ apiKey: config.googleTTSApiKey, baseURL: config.googleTTSBaseURL }) : null
   // An answer is said in two or three lines.
   const speechLimiter = new RateLimiter(40, now)
+  const hearingLimiter = new RateLimiter(20, now)
 
   // A sync sends several requests in a row, and none of them costs money.
   const libraryLimiter = options.libraryLimiter ?? new RateLimiter(120, now)
@@ -369,7 +379,14 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
         return reply(await usage())
       }
       if (req.method === 'GET' && path === '/v1/admin/insights' && postgres) {
-        return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden: config.review ? [config.review.email] : [] }))
+        return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden }))
+      }
+      if (req.method === 'GET' && path === '/v1/admin/reviews' && postgres) {
+        return reply(await reviewDays(postgres, store.db, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden }))
+      }
+      if (req.method === 'GET' && path === '/v1/admin/spend') {
+        const admins = (await accounts?.list().catch(() => []))?.filter((u) => config.adminEmails.has(u.email)).map((u) => userSubject(u.id)) ?? []
+        return reply(spending(store.db, new URLSearchParams(query), [...config.adminSubjects, ...admins]))
       }
       const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
       if (users) return reply(users)
@@ -442,7 +459,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
         const said = await voice.say(line, AbortSignal.timeout(15_000))
         audio = said.audio
         const durationMs = Date.now() - started
-        store.record({ client, status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
+        store.record({ client, use: 'night', status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
         log({ event: 'speech', client, durationMs, costUSD: said.costUSD, language: line.language })
       }
       res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': audio.length, 'cache-control': 'no-store' })
@@ -451,6 +468,34 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
       log({ event: 'speech_error', client, durationMs: Date.now() - started, error: String(e) })
       sendError(res, 502, 'api_error', 'Could not reach the voice')
+    }
+  }
+
+  /** `POST /v1/hearing` (hearing.ts): counts in the same daily caps as the answers. */
+  async function hearing(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const started = Date.now()
+    const session = authorize(req, res)
+    if (!session) return
+    if (!config.geminiApiKey) return sendError(res, 404, 'not_found_error', 'Not found')
+    const client = session.subject
+    const wait = hearingLimiter.take(client)
+    if (wait > 0) return sendError(res, 429, 'rate_limit_error', 'Too many requests, try again shortly', { 'retry-after': String(wait) }, { code: 'rate_limited' })
+    if (overDailyCap(client)) {
+      log({ event: 'daily_limit', client })
+      return sendError(res, 429, 'rate_limit_error', "Today's usage limit is reached, try again tomorrow", {}, { code: 'daily_limit' })
+    }
+    try {
+      const heard = await hear({ apiKey: config.geminiApiKey, baseURL: config.geminiBaseURL }, recording(await readJSON(req, MAX_HEARING_BODY)), AbortSignal.timeout(15_000))
+      const durationMs = Date.now() - started
+      const { inputTokens, outputTokens, costUSD } = heard
+      store.record({ client, use: 'night', status: 200, durationMs, usage: { ...emptyUsage(), model: HEARING_MODEL, inputTokens, outputTokens }, costUSD })
+      log({ event: 'hearing', client, durationMs, costUSD, empty: !heard.text })
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ text: heard.text }))
+    } catch (e) {
+      if (e instanceof HttpError) return sendError(res, e.status, e.type, e.message, {}, { code: e.code, params: e.params })
+      log({ event: 'hearing_error', client, durationMs: Date.now() - started, error: String(e) })
+      sendError(res, 502, 'api_error', 'Could not reach the transcription')
     }
   }
 
@@ -533,7 +578,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       usage.model ??= model
       const cost = costUSD(usage)
       const durationMs = Date.now() - started
-      store.record({ client, status: upstream.status, durationMs, requestId, usage, costUSD: cost })
+      store.record({ client, use: 'tool', status: upstream.status, durationMs, requestId, usage, costUSD: cost })
       // An aborted stream only has the usage seen so far, so its cost is a lower bound.
       log({ event: 'request', client, status: upstream.status, completed, durationMs, requestId, costUSD: cost, ...usage })
     }
@@ -611,6 +656,13 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       })
       return
     }
+    if (req.method === 'POST' && path === '/v1/hearing') {
+      hearing(req, res).catch((e: unknown) => {
+        log({ event: 'internal_error', error: String(e) })
+        sendError(res, 500, 'api_error', 'Internal error')
+      })
+      return
+    }
     if (req.method === 'POST' && path === '/v1/messages') {
       messages(req, res).catch((e: unknown) => {
         log({ event: 'internal_error', error: String(e) })
@@ -620,11 +672,12 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
     sendError(res, 404, 'not_found_error', 'Not found')
   })
-  const idle = (): Promise<void> => engine.settled()
+  const idle = async (): Promise<void> => void (await Promise.all([engine.settled(), review?.settled()]))
   // OCR workers are threads: stop them with the server.
   server.on('close', () => {
     clearInterval(catchUp)
     clearInterval(backupTimer)
+    clearInterval(reviewTimer)
     void ocr?.close()
     finder?.close()
     // Answers under way and what's being saved finish first.

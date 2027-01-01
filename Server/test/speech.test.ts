@@ -67,7 +67,7 @@ describe('Game Night voice', () => {
     assert.equal(asked.length, 1)
     assert.ok(Math.abs(store.spentToday('dev:phone') - spent) < 1e-9)
     // Apart from the answers for the admin, together for the limit.
-    store.record({ client: 'dev:phone', status: 200, durationMs: 1, usage: { ...emptyUsage(), model: 'claude-sonnet-5-5' }, costUSD: 0.25 })
+    store.record({ client: 'dev:phone', use: 'question', status: 200, durationMs: 1, usage: { ...emptyUsage(), model: 'claude-sonnet-5-5' }, costUSD: 0.25 })
     const u = new Caps(store.db, config).usage()
     assert.deepEqual(u.subjects[0]!.today, { usd: 0.2507, requests: 2, voiceUSD: 0.0007 })
     assert.equal(u.total.todayVoiceUSD, 0.0007)
@@ -75,7 +75,7 @@ describe('Game Night voice', () => {
 
   it("stops at the person's daily limit, except for lines it has", async () => {
     await say(line)
-    store.record({ client: 'dev:phone', status: 200, durationMs: 1, usage: emptyUsage(), costUSD: config.dailyLimitPerDev })
+    store.record({ client: 'dev:phone', use: 'question', status: 200, durationMs: 1, usage: emptyUsage(), costUSD: config.dailyLimitPerDev })
     const res = await say({ ...line, text: 'Another one.' })
     assert.equal(res.status, 429)
     assert.equal(((await res.json()) as { error: { code: string } }).error.code, 'daily_limit')

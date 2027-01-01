@@ -52,7 +52,7 @@ describe('admin: usage and daily caps', () => {
   const usage = (token: string) => fetch(`${base}/v1/admin/usage`, { headers: { authorization: `Bearer ${token}` } })
   const setCaps = (token: string, body: unknown) =>
     fetch(`${base}/v1/admin/caps`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  const spend = (client: string, usd: number) => store.record({ client, status: 200, durationMs: 1, usage: emptyUsage(), costUSD: usd })
+  const spend = (client: string, usd: number) => store.record({ client, use: 'question', status: 200, durationMs: 1, usage: emptyUsage(), costUSD: usd })
   const answer = (token: string) => fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: '{}' })
 
   /** The production fixture's subject, which tests make an admin. */

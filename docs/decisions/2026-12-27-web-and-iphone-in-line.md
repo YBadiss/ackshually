@@ -14,7 +14,8 @@
 **The web's designs:** the answer beside the rulebook on a computer, the iPhone's sheet and cards on a phone, My Games as
 covers with the ongoing session on top, and the logo on My Games, sign in and the empty library.
 
-**No microphone on the web for now.** Questions are typed. The iPhone keeps its own.
+**No microphone on the web for now.** Questions are typed. The iPhone keeps its own. *Superseded by
+[2027-01-01-game-night-on-the-web](2027-01-01-game-night-on-the-web.md).*
 
 **The first web version is small:** sign in, My Games, adding a PDF from files, asking, past sessions. Web search, adding by
 link, invites and admin stay on the iPhone until someone misses them. (Since then: both are on the web, and [admin only there](2026-12-28-admin-on-the-web.md).)

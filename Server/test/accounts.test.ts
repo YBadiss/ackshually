@@ -68,7 +68,7 @@ describe('accounts', { skip: !db && 'no Postgres here' }, () => {
     assert.match((await s.email(FRIEND)).text, /example\.com\/app/)
     const friend = await s.signIn(FRIEND)
     assert.equal(friend.admin, false)
-    s.store.record({ client: friend.subject, status: 200, durationMs: 1, usage: emptyUsage(), costUSD: 1 })
+    s.store.record({ client: friend.subject, use: 'question', status: 200, durationMs: 1, usage: emptyUsage(), costUSD: 1 })
     const usage = (await s.call('GET', '/v1/admin/usage', undefined, owner.token)).body
     assert.equal(usage.subjects.find((x: any) => x.subject === friend.subject).email, FRIEND, 'whose spend it is')
     assert.equal((await s.call('GET', '/v1/account', undefined, friend.token)).body.email, FRIEND)
