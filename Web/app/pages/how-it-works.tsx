@@ -1,7 +1,9 @@
 import type { Handle } from 'remix/component'
 
 import { chessCover, logo } from '../files.ts'
+import { Icon } from '../public/icon.tsx'
 import { type Language, words } from '../public/words.ts'
+import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { Bar } from './parts.tsx'
 
@@ -82,7 +84,10 @@ export function HowItWorks(handle: Handle<{ language: Language; alone?: boolean 
             <Name>{t('Hands full of cards?')}</Name>
             <p>{t('Game Night: ask out loud, it answers out loud.')}</p>
           </div>
-          <small>{t('On iPhone')}</small>
+          <a href={routes.app.href()} data-rmx-document>
+            <Icon name="phone" />
+            {t('Get the iPhone app')}
+          </a>
         </div>
       </section>
     )

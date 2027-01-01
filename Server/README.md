@@ -147,6 +147,7 @@ emails, no password. Someone new joins with an invitation link
 | `POST /v1/auth/app` | `{pass, platform}` → the same as `verify`: the app, opened from the website. `pass_gone` when it was used or is older than 5 minutes |
 | `POST /v1/auth/refresh` | `{refreshToken}` → a session. The token lasts a year from its last use; `signed_out` when it's over |
 | `POST /v1/auth/signout` | `{refreshToken, everywhere?}` |
+| `GET /v1/app` | where to get the iPhone app (`install`), without signing in |
 | `GET`, `DELETE /v1/account` | the account, and where to get the iPhone app (`install`, `APP_INSTALL_URL`); deleting erases it, its library and its claims on books |
 | `POST /v1/account/app-pass` | `{pass}` for `/v1/auth/app` |
 | `GET`, `POST /v1/invite-links`, `DELETE /v1/invite-links/<id>` | the caller's links (`{id, url, created, expires, joined, seats, taken, email}`) and how many are left (`INVITES_PER_PERSON`, 5; no limit for admins); one more (`made` is its id; `{seats}`, up to 50 people, for an admin); cancel one that isn't used up. `invites_closed` without `SITE_URL` |

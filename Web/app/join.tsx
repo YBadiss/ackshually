@@ -47,6 +47,13 @@ export const joinController = createController(routes.join, {
   },
 })
 
+/** The iPhone app, for anyone. Someone signed in on an iPhone gets the page that also signs them in there. */
+export async function getApp(c: Ctx): Promise<Response> {
+  if (onIPhone(c) && (await already(c))) return redirect(routes.welcome.href(), 303)
+  const { install } = await api<{ install: string | null }>('/v1/app')
+  return redirect(install ?? routes.home.href(), 303)
+}
+
 /** After joining on an iPhone: the app, or this site. */
 export async function welcome(c: Ctx): Promise<Response> {
   const { email, install } = await accountOf(person(c))

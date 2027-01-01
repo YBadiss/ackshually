@@ -29,7 +29,6 @@ const french: Record<string, string> = {
   'The exact line, on the exact page. Read it out loud, slowly.': 'La phrase exacte, à la bonne page. À lire à voix haute, lentement.',
   'Hands full of cards?': 'Les mains pleines de cartes ?',
   'Game Night: ask out loud, it answers out loud.': 'Soirée jeux : demande à voix haute, il te répond.',
-  'On iPhone': 'Sur iPhone',
   Chess: 'Échecs',
   'p. %@': 'p. %@',
   'Rulebook found · 8 pages': 'Règles trouvées · 8 pages',

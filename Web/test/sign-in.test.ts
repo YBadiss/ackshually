@@ -64,6 +64,13 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     assert.match((await v.go('/how-it-works')).html, /<h1[^>]*>How it works/)
   })
 
+  it('links to the iPhone app, for anyone', async () => {
+    assert.match((await visitor().go('/sign-in')).html, /href="\/app"/)
+    assert.equal((await visitor().go('/app')).to, 'https://example.com/app')
+    assert.equal((await visitor().go('/app', undefined, IPHONE)).to, 'https://example.com/app')
+    assert.equal((await (await inviter()).go('/app', undefined, IPHONE)).to, '/welcome', 'which signs the app in too')
+  })
+
   it('sends a code, takes it once typed, and stays signed in', async () => {
     const v = visitor()
     assert.equal((await v.go('/')).to, '/sign-in')
