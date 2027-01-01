@@ -3,11 +3,12 @@ import { after, before, describe, it } from 'node:test'
 
 import type { AccountServer } from '../../Server/test/support/account-server.ts'
 import { scaleTop } from '../app/scale.ts'
-import { OWNER, postgres, startApi, startWeb } from './support/api.ts'
+import { ADMIN, OWNER, postgres, spend, startApi, startWeb } from './support/api.ts'
 import { Visitor } from './support/visitor.ts'
 
 it('ends the scale on a round number', () => {
-  assert.deepEqual([0, 1, 2, 3, 7, 11, 21, 41, 180].map(scaleTop), [2, 2, 2, 4, 10, 20, 40, 100, 200])
+  assert.deepEqual([0, 1, 2, 3, 7, 11, 21, 41, 180].map((n) => scaleTop(n)), [2, 2, 2, 4, 10, 20, 40, 100, 200])
+  assert.deepEqual([0, 0.03, 0.7, 1.2].map((n) => scaleTop(n, 0.01)), [0.02, 0.04, 1, 2], 'in cents')
 })
 
 describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
@@ -51,5 +52,37 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     const refused = await owner.go('/admin/limits', { total: '1000', limit: '2' })
     assert.match((await owner.go(refused.to!.split('#')[0]!)).html, /Not saved/)
     assert.match((await owner.go('/admin')).html, /of \$12\.00 today/)
+  })
+
+  it('shows what was spent, by person and by use, and keeps the other choices in sight', async () => {
+    const { users } = (await api.call('GET', '/v1/admin/users', undefined, (await api.signIn(ADMIN)).token)).body
+    const ann = users.find((u: { email: string }) => u.email === 'ann@example.com').subject
+    const me = users.find((u: { email: string }) => u.email === OWNER).subject
+    spend(api, ann, 'question', 0.5)
+    spend(api, ann, 'night', 0.25, 3)
+    spend(api, me, 'score', 2, 1)
+    spend(api, 'user:gone', 'find', 0.125, 20)
+    spend(api, 'server:index', 'read', 1, 40)
+    const read = async (query: string) => {
+      const { html } = await owner.go(`/admin${query}`)
+      const section = html.slice(html.indexOf('id="spend"'), html.indexOf('id="people"'))
+      const lines = [...section.matchAll(/<a href="([^"]*)" title="([^"]*)"( aria-current="true")?/g)].map((m) => ({ to: m[1]!.replaceAll('&amp;', '&'), text: m[2]!, chosen: !!m[3] }))
+      return { section, lines, texts: lines.map((l) => l.text), total: /<strong>([^<]*)/.exec(section)![1] }
+    }
+    const all = await read('')
+    assert.equal(all.total, '$2.88')
+    assert.deepEqual(all.texts, ['All uses: $2.88', 'Scores: $2.00', 'Questions: $0.50', 'Game Night: $0.25', 'Finding and sorting rulebooks: $0.13', `Everyone: $2.88`, `${OWNER}: $2.00`, 'ann@example.com: $0.75', 'Deleted account: $0.13'])
+    assert.match((await read('?days=90')).section, /The server itself: \$1\.00/)
+
+    const hers = await read(all.lines.find((l) => l.text.startsWith('ann@'))!.to.replace(/^\/admin|#.*/g, ''))
+    assert.equal(hers.total, '$0.75')
+    assert.deepEqual(hers.texts.slice(0, 3), ['All uses: $0.75', 'Questions: $0.50', 'Game Night: $0.25'])
+    assert.deepEqual(hers.lines.filter((l) => l.chosen).map((l) => l.text), ['All uses: $0.75', 'ann@example.com: $0.75'])
+    assert.equal(hers.lines.length, 7, 'the other people are still there')
+
+    const mine = await read(`?team=0&who=${me}&use=score`)
+    assert.equal(mine.total, '$0.00')
+    assert.deepEqual(mine.lines.filter((l) => l.chosen).map((l) => l.text), ['Scores: $0.00', `${OWNER}: $0.00`], 'what is chosen can be undone')
+    assert.equal((await owner.go('/admin/limits', { limit: '', total: '', days: '7', who: ann, use: 'night' })).to, `/admin?days=7&who=${encodeURIComponent(ann)}&use=night#people`)
   })
 })

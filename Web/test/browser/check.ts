@@ -6,7 +6,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { STARTER_GAME } from '../../app/starter.ts'
-import { hasTool, OWNER, postgres, save, startApi, startWeb, upload } from '../support/api.ts'
+import { hasTool, OWNER, postgres, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
 import { answerOf, PLANTS, startModel } from '../support/model.ts'
 import { startSearch } from '../support/search.ts'
@@ -64,6 +64,15 @@ await save(api, token, {
   turns: [turn(rushNow, 0.01, 'Can I own a fourth plant?', true), turn(rushNow, 0, 'Do switched-off plants count towards the limit?'), turn(rushPast, 12, 'Can I discard a plant to build another?')],
 })
 for (const s of Object.keys(SCREENS)) await api.call('POST', '/v1/admin/users', { email: `${s}@example.com` }, token)
+const people: { email: string; subject: string }[] = (await api.call('GET', '/v1/admin/users', undefined, token)).body.users
+for (let day = 0; day < 28; day++) {
+  const who = (n: number) => people[(day + n) % people.length]!.subject
+  spend(api, who(0), 'question', 0.12 + ((day * 7) % 11) / 40, day)
+  if (day % 3 === 0) spend(api, who(1), 'night', 0.15, day)
+  if (day % 4 === 1) spend(api, who(2), 'score', 0.09, day)
+  if (day % 9 === 2) spend(api, 'server:index', 'read', 0.11, day)
+  if (day % 6 === 0) spend(api, who(3), 'find', 0.01, day)
+}
 const signedIn = [...(await new Visitor(() => web.base).signIn(api, OWNER)).cookies].map(([name, value]) => ({ name, value, url: web.base }))
 
 /** A game has one session at a time, and the checks run side by side: each gets a game of its own. */
@@ -457,6 +466,17 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await shot(c, `admin-${s.name}`)
       const tall = await c.eval<number>(`Math.max(...[...document.querySelectorAll('.per-day b')].map((b) => b.getBoundingClientRect().height))`)
       assert.ok(tall > 30, `the tallest day is drawn: ${tall}`)
+      await c.eval(`document.querySelector('#spend').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-spend-${s.name}`)
+      await click(c, '#spend .columns section:first-child li:nth-child(3) a')
+      await c.until(`document.querySelector('.pick.chosen')`)
+      await fits(c, 'Admin, one use')
+      await sleep(300)
+      await shot(c, `admin-spend-use-${s.name}`)
+      await c.eval(`document.querySelector('#spend .columns').scrollIntoView()`)
+      await sleep(200)
+      await shot(c, `admin-spend-lists-${s.name}`)
       await c.eval(`document.querySelector('#people').scrollIntoView()`)
       await sleep(200)
       await shot(c, `admin-people-${s.name}`)

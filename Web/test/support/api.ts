@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { AccountServer, OWNER } from '../../../Server/test/support/account-server.ts'
+import type { Use } from '../../../Server/src/spend.ts'
 import { RateLimiter } from '../../../Server/src/store.ts'
+import { emptyUsage } from '../../../Server/src/usage.ts'
 import { testPostgres } from '../../../Server/test/support/postgres.ts'
 import type { Model } from './model.ts'
 import type { Search } from './search.ts'
@@ -46,6 +48,12 @@ export function upload(api: AccountServer, token: string, pdfs: Uint8Array[]): P
 export async function save(api: AccountServer, token: string, changes: object): Promise<void> {
   const r = await api.call('POST', '/v1/library/changes', changes, token)
   if (r.status !== 200 || r.body.rejected.length) throw new Error(JSON.stringify(r.body))
+}
+
+/** A paid request some days ago, as the server keeps it. */
+export function spend(api: AccountServer, client: string, use: Use, costUSD: number, daysAgo = 0): void {
+  api.store.record({ client, use, status: 200, durationMs: 1, usage: emptyUsage(), costUSD })
+  api.store.db.prepare(`UPDATE requests SET day = date('now', ?) WHERE id = (SELECT max(id) FROM requests)`).run(`-${daysAgo} days`)
 }
 
 /** The web program, in this process, calling `api`. */
