@@ -292,7 +292,7 @@ describe('session tokens and the /v1/auth exchanges', () => {
     const dev = (await (await post('/v1/auth/dev', { token: DEV_TOKEN })).json()) as { token: string; subject: string }
     const device = (await (await attest(production)).json()) as { token: string; subject: string }
     const usage = { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }
-    for (const client of [dev.subject, device.subject]) store.record({ client, status: 200, durationMs: 1, usage, costUSD: 1 })
+    for (const client of [dev.subject, device.subject]) store.record({ client, use: 'question', status: 200, durationMs: 1, usage, costUSD: 1 })
     const answer = (t: string) => fetch(`${base}/v1/answer`, { method: 'POST', headers: { authorization: `Bearer ${t}` }, body: '{}' })
     assert.equal((await answer(dev.token)).status, 429)
     assert.notEqual((await answer(device.token)).status, 429) // $1 spent is under the device cap ($5)
