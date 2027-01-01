@@ -16,7 +16,7 @@ final class DependenciesTests: XCTestCase {
         // The server's answer engine (it joins the books, picks pages for a set too large to send whole and places
         // the highlights).
         XCTAssertTrue(token.provider(isSample: false)?.provider is ServerEngineProvider)
-        XCTAssertEqual(token.serverHost, "ackshually.badyass.xyz")
+        XCTAssertEqual(token.serverHost, "ackshually.app")
 
         let demo = LiveAnswerProviders(credentials: InMemoryCredentials(devToken: "fake"), settings: InMemorySettings(demoAnswers: true))
         XCTAssertEqual(demo.provider(isSample: true)?.route, .demo, "-demo YES wins over a credential")
@@ -29,7 +29,7 @@ final class DependenciesTests: XCTestCase {
         XCTAssertEqual(model.status.active, .none)
         model.save(" fake-override ", for: .tokenOverride)
         XCTAssertEqual(model.status.active, .tokenOverride)
-        XCTAssertEqual(credentials.route, .server(proof: .token("fake-override"), url: URL(string: "https://ackshually.badyass.xyz")!))
+        XCTAssertEqual(credentials.route, .server(proof: .token("fake-override"), url: URL(string: "https://ackshually.app")!))
         model.save(nil, for: .tokenOverride)
         XCTAssertEqual(model.status.active, .none)
         XCTAssertNil(credentials.route, "no token: no route (there is no direct-to-Anthropic mode)")

@@ -2,7 +2,7 @@
 // through Info.plist (AckshuallyServerURL, AckshuallyDevToken).
 
 // "//" starts a comment in xcconfig files, hence "$()".
-ACKSHUALLY_SERVER_URL = https:/$()/ackshually.badyass.xyz/api
+ACKSHUALLY_SERVER_URL = https:/$()/ackshually.app/api
 
 // A developer token for Debug builds without an account (the simulator), exchanged at /v1/auth/dev. Empty here;
 // set it in the git-ignored Secrets.xcconfig. Release builds force it empty (project.yml): people sign in.
