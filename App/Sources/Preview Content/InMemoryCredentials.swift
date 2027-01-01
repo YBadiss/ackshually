@@ -10,7 +10,7 @@ final class InMemoryCredentials: CredentialAccess {
     let serverURL: URL
     let sessions: ServerSessions
 
-    init(devToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.badyass.xyz")!,
+    init(devToken: String? = nil, serverURL: URL = URL(string: "https://ackshually.app")!,
          signedIn: SignedIn? = nil, urlSession: URLSession = .shared) {
         self.devToken = devToken
         self.serverURL = serverURL

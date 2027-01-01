@@ -90,17 +90,17 @@ enum Fixtures {
     /// A TestFlight build: "Version 0.3.0 (42) · abc1234 · 28 Nov" (en_GB).
     static let buildInfo = BuildInfo(version: "0.3.0", build: "42", commit: "abc1234",
                                      date: Date(timeIntervalSince1970: 1_795_824_000)) // 2026-11-28 00:00 UTC
-    static let routeDevToken = RouteStatus(active: .devToken, serverHost: "ackshually.badyass.xyz")
-    static let routeAccount = RouteStatus(active: .account, serverHost: "ackshually.badyass.xyz")
+    static let routeDevToken = RouteStatus(active: .devToken, serverHost: "ackshually.app")
+    static let routeAccount = RouteStatus(active: .account, serverHost: "ackshually.app")
     static let account = Account(id: "6f1d2c3b-0000-4000-8000-000000000001", email: "sam@example.com")
     static let invites = InvitesContent(invites: InviteLinks(links: [inviteLink("b"), inviteLink("a", email: "ann@example.com")], left: 3))
     nonisolated static func inviteLink(_ id: String, email: String? = nil) -> InviteLinks.Link {
         let made = Date(timeIntervalSince1970: 1_798_459_200) // 2026-12-28 12:00 UTC
-        return .init(id: id, url: URL(string: "https://ackshually.badyass.xyz/join/\(id)")!, created: made, expires: made.addingTimeInterval(30 * 86_400),
+        return .init(id: id, url: URL(string: "https://ackshually.app/join/\(id)")!, created: made, expires: made.addingTimeInterval(30 * 86_400),
                      joined: email != nil, email: email)
     }
-    static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.badyass.xyz", tokenOverrideSaved: true)
-    static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.badyass.xyz")
+    static let routeOverride = RouteStatus(active: .tokenOverride, serverHost: "ackshually.app", tokenOverrideSaved: true)
+    static let routeNone = RouteStatus(active: .none, serverHost: "ackshually.app")
 
     static let tokenRejected = "The server didn't accept your access token. It may be mistyped or revoked: check it in Settings."
     static let dailyLimit = "Out of questions for today. Back tomorrow!"

@@ -71,8 +71,8 @@ final class AnswerRouteTests: XCTestCase {
 
     func testBuiltInServerURLComesFromInfoPlist() {
         let s = Bundle.main.object(forInfoDictionaryKey: ServerConfig.urlKey) as? String
-        XCTAssertEqual(s, "https://ackshually.badyass.xyz/api")
-        XCTAssertEqual(ServerConfig.website.absoluteString, "https://ackshually.badyass.xyz/", "the privacy policy is a page of the site")
+        XCTAssertEqual(s, "https://ackshually.app/api")
+        XCTAssertEqual(ServerConfig.website.absoluteString, "https://ackshually.app/", "the privacy policy is a page of the site")
     }
 
     // MARK: Requests

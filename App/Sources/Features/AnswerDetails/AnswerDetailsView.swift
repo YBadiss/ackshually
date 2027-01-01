@@ -56,7 +56,7 @@ struct AnswerDetailsView: View {
 }
 
 #Preview {
-    AnswerDetailsView(reports: Fixtures.evidenceReports, route: "ackshually server · ackshually.badyass.xyz", onCopy: {}, onDone: {})
+    AnswerDetailsView(reports: Fixtures.evidenceReports, route: "ackshually server · ackshually.app", onCopy: {}, onDone: {})
         .themed()
 }
 

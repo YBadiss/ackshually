@@ -11,7 +11,7 @@ import { createPrivateKey, sign } from 'node:crypto'
 const GROUP = 'Friends'
 const TESTERS = 100
 const CONTACT = 'hello@mail.badyass.xyz'
-const PRIVACY = 'https://ackshually.badyass.xyz/privacy'
+const PRIVACY = 'https://ackshually.app/privacy'
 const ABOUT: Record<string, string> = {
   'en-US': `Ackshually is that friend who has really read the rules. Give it your game's rulebook, ask your question, and it answers with the exact quote, right there on the page. No house rules, no "I'm pretty sure…". And if the rules don't say, it admits it.\n\nYou need an invitation to sign in.`,
   'fr-FR': "Ackshually, c'est l'ami qui a vraiment lu les règles. Donnez-lui le livret de votre jeu, posez votre question, et il répond avec la citation exacte, directement sur la page. Fini les « je suis presque sûr que… ». Et si les règles n'en parlent pas, il l'avoue.\n\nIl faut une invitation pour se connecter.",
