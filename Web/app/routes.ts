@@ -25,6 +25,7 @@ export const routes = route({
   /** The books as sorted, into their games. */
   addBooks: post('/books/add'),
   settings: get('/settings'),
+  howItWorks: get('/how-it-works'),
   setLook: post('/settings/look'),
   makeInvite: post('/settings/invites'),
   cancelInvite: post('/settings/invites/:id/cancel'),

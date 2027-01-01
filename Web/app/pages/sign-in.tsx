@@ -5,6 +5,7 @@ import { CodeField } from '../public/code-field.tsx'
 import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
+import { FrontPage } from './front.tsx'
 import { SamplePage } from './sample-page.tsx'
 
 /** The name, then a form, beside a rulebook page with an answer marked on it. */
@@ -34,7 +35,7 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
     const { language, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('Sign In')} lead={t('Win the rules argument without leaving the table. We quote the rulebook, word for word.')}>
+      <FrontPage language={language} title={t('Sign In')} lead={t('Win the rules argument without leaving the table.')} more={t('We quote the rulebook, word for word.')}>
         <form method="post" action={routes.signIn.action.href()} data-rmx-document>
           <label for="email">{t('Email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />
@@ -46,13 +47,13 @@ export function SignInPage(handle: Handle<{ language: Language; email?: string; 
           <button class="button wide">{t('Send Code')}</button>
         </form>
         <p class="hint">{t('We’ll email you a 6-digit code. No password.')}</p>
-        <p class="hint">{t('New here? Ask a friend for an invitation.')}</p>
+        <p class="hint">{t('Invite only for now. Ask the friend who sent you here.')}</p>
         <p class="hint">
           <a href="/privacy" data-rmx-document>
             {t('Privacy policy')}
           </a>
         </p>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }

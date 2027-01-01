@@ -148,6 +148,30 @@ const fill = async (c: Chrome, selector: string, text: string) => {
   await c.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`)
   await c.type(text)
 }
+/** The form is always at hand, and "How it works" plays only what's on screen. */
+const front = async (c: Chrome, s: Screen) => {
+  const button = () => c.eval<boolean>(`document.querySelector('.front-bar .button').checkVisibility({ visibilityProperty: true })`)
+  const playing = (n: number) => c.eval<boolean>(`!document.querySelectorAll('.scene')[${n}].classList.contains('waiting')`)
+  await c.until(`document.querySelector('.scene:not(.waiting)') || innerWidth < 1180`)
+  if (s.width >= 1180) {
+    assert.equal(await c.eval('document.documentElement.scrollHeight <= innerHeight'), true, 'all on one screen')
+    assert.deepEqual([await playing(0), await playing(1), await playing(2)], [true, true, true])
+    return
+  }
+  assert.equal(await button(), false, 'no button while the form is there')
+  assert.equal(await playing(2), false)
+  await c.eval(`document.querySelectorAll('.scene')[2].scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  await c.until(`!document.querySelectorAll('.scene')[2].classList.contains('waiting')`)
+  await sleep(4000)
+  assert.equal(await button(), true, 'the way back to the form')
+  await shot(c, `how-it-works-${s.name}`)
+  await c.eval(`scrollTo({ top: 1e5, behavior: 'instant' })`)
+  await sleep(200)
+  await shot(c, `front-end-${s.name}`)
+  await click(c, '.front-bar .button')
+  await c.until(`document.activeElement?.id === 'email' && scrollY < 20`)
+  await c.until(`!document.querySelector('.front-bar').classList.contains('away')`)
+}
 /** As the browser's own file picker does. */
 const picked = mkdtempSync(path.join(tmpdir(), 'ackshually-picked-'))
 process.once('exit', () => rmSync(picked, { recursive: true, force: true }))
@@ -165,9 +189,10 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await chrome.tab(s, web.base)
       await fits(chrome, 'Sign in')
       await shot(chrome, `sign-in-${s.name}`)
+      await front(chrome, s)
       const n = api.emails.length
       await fill(chrome, '#email', who)
-      await click(chrome, '.button')
+      await click(chrome, 'form .button')
       await chrome.until(`document.querySelector('#code')`)
       await fits(chrome, 'The code')
       await shot(chrome, `code-${s.name}`)
@@ -179,6 +204,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await chrome.until(`location.pathname === '/'`)
       // Chess is there, with a place for their own.
       await says(chrome, 'Add Your First Game')
+      await says(chrome, 'Try it on chess')
       await chrome.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
       await fits(chrome, 'A new account')
       await sleep(200)
@@ -224,7 +250,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await shot(c, `join-${s.name}`)
       const n = api.emails.length
       await fill(c, '#email', who)
-      await click(c, '.button')
+      await click(c, 'form .button')
       await c.until(`document.querySelector('#code')`)
       const code = /\d{6}/.exec((await api.email(who, n)).subject)![0]
       await sleep(300)
@@ -382,6 +408,14 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await fits(c, 'Settings')
       await shot(c, `settings-${s.name}`)
       await barStays(c, `settings-scrolled-${s.name}`)
+      await click(c, 'a[href="/how-it-works"]')
+      await says(c, 'Name your game')
+      await fits(c, 'How it works')
+      await sleep(3500)
+      await shot(c, `how-alone-${s.name}`)
+      await barStays(c, `how-alone-scrolled-${s.name}`)
+      await click(c, '.bar .me')
+      await c.until(`document.querySelector('[action="/settings/invites"]')`)
       await click(c, '[action="/settings/invites"] button')
       await c.until(`document.querySelector('.invites .made')`)
       await fits(c, 'Settings with a link')

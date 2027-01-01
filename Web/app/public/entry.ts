@@ -1,6 +1,8 @@
 import { run } from 'remix/component'
 import { detectMultipleImportMapSupport, importModule, preloadShim } from 'remix/multiple-import-maps-polyfill'
 
+import { playHowItWorks } from './how-it-works.ts'
+
 run({
   async loadModule(moduleUrl, exportName) {
     const component = (await importModule(moduleUrl))[exportName]
@@ -13,6 +15,8 @@ run({
     return []
   },
 })
+
+playHowItWorks()
 
 // Pages say "Tonight" in the reader's time.
 document.cookie = `tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}; path=/; max-age=31536000; samesite=lax`

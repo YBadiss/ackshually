@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
+import { FrontPage } from './front.tsx'
 import { SignInLayout } from './sign-in.tsx'
 
 /** What an invitation link opens. */
@@ -10,7 +11,7 @@ export function JoinPage(handle: Handle<{ language: Language; token: string; ema
     const { language, token, email, error } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('You’re invited')} lead={t('You’re invited! Bring the rulebook, ask anything, and get the quote that shuts everyone up.')}>
+      <FrontPage language={language} title={t('You’re invited')} lead={t('You’re invited!')} more={t('Bring the rulebook, ask anything, and get the quote that shuts everyone up.')}>
         <form method="post" action={routes.join.action.href({ token })} data-rmx-document>
           <label for="email">{t('Your email')}</label>
           <input id="email" name="email" class="input" type="email" autoComplete="email" autoCapitalize="none" required defaultValue={email ?? ''} aria-describedby={error ? 'error' : undefined} />
@@ -27,7 +28,7 @@ export function JoinPage(handle: Handle<{ language: Language; token: string; ema
             {t('Privacy policy')}
           </a>
         </p>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }

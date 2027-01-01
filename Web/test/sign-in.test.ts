@@ -44,6 +44,26 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     for (const f of files) assert.equal((await visitor().go(f)).status, 200, f)
   })
 
+  it('says how it works to someone new, in their language, without a picture they can’t load', async () => {
+    const en = (await visitor().go('/sign-in')).html
+    assert.match(en, /How it works/)
+    assert.ok(en.indexOf('id="email"') < en.indexOf('How it works'), 'the form first')
+    const fr = (await visitor('fr').go('/sign-in')).html
+    assert.match(fr, /Comment ça marche/)
+    for (const [html, cover] of [[en, 'chess-en'], [fr, 'chess-fr']]) {
+      const src = new RegExp(`src="(/files/${cover}[^"]+)"`).exec(html!)![1]!
+      assert.equal((await visitor().go(src)).headers.get('content-type'), 'image/jpeg')
+      assert.doesNotMatch(html!, /src="\/books/)
+    }
+  })
+
+  it('says it again from Settings, to someone signed in', async () => {
+    assert.equal((await visitor().go('/how-it-works')).to, '/sign-in')
+    const v = await inviter()
+    assert.match((await v.go('/settings')).html, /href="\/how-it-works"/)
+    assert.match((await v.go('/how-it-works')).html, /<h1[^>]*>How it works/)
+  })
+
   it('sends a code, takes it once typed, and stays signed in', async () => {
     const v = visitor()
     assert.equal((await v.go('/')).to, '/sign-in')
