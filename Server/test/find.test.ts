@@ -11,7 +11,7 @@ import { loadConfig } from '../src/config.ts'
 import { checkURL, downloadPDF, isPublicAddress, Refused } from '../src/find/download.ts'
 import type { Found, Inspector } from '../src/find/finder.ts'
 import { allows, checkLink } from '../src/find/linkCheck.ts'
-import { type Listed, listedRulebooks, nameWords, parseList, picker } from '../src/find/picks.ts'
+import { type Listed, listedRulebooks, nameWords, ourFile, OURS, parseList, picker } from '../src/find/picks.ts'
 import { searchQuery } from '../src/find/search.ts'
 import { foundTitle } from '../src/find/title.ts'
 import { createApp } from '../src/server.ts'
@@ -119,6 +119,7 @@ describe('our list of rulebooks', () => {
 
   it('ships with a list that reads well', () => {
     const list = listedRulebooks()
+    const ours: Listed[] = []
     const seen = new Set<string>()
     const names = new Map<string, string>()
     for (const b of list) {
@@ -126,9 +127,10 @@ describe('our list of rulebooks', () => {
       assert.ok(b.game && ['en', 'fr'].includes(b.language), at)
       assert.match(b.checked, /^20\d\d-\d\d-\d\d$/, at)
       if (b.url) {
-        assert.doesNotThrow(() => checkURL(b.url), at)
+        if (b.source === 'ours') ours.push(b)
+        else assert.doesNotThrow(() => checkURL(b.url), at)
         assert.ok(b.pages && b.pages > 0, at)
-        assert.match(b.source, /^publisher/, at)
+        assert.match(b.source, /^(publisher|ours$)/, at)
         assert.ok(!seen.has(`${at} ${b.url}`), `twice: ${at}`)
         seen.add(`${at} ${b.url}`)
       }
@@ -138,6 +140,9 @@ describe('our list of rulebooks', () => {
         names.set(key, b.game)
       }
     }
+    // Each book we wrote is there, as the list says, and is on the list.
+    for (const b of ours) assert.equal(readFileSync(ourFile(b.url)!).length, b.bytes, b.url)
+    assert.deepEqual(readdirSync(OURS).sort(), ours.map((b) => b.url.slice('ours:'.length)).sort())
     assert.throws(() => parseList('game\tlink\n'))
   })
 })
@@ -157,11 +162,11 @@ describe('finding rulebooks', () => {
   const files = new Map<string, Buffer | number | string>()
   const listen = async (s: Server) => (await new Promise<void>((r) => s.listen(0, '127.0.0.1', r)), `http://127.0.0.1:${(s.address() as AddressInfo).port}`)
 
-  const start = async (env: Record<string, string> = {}, limit = 100) => {
+  const start = async (env: Record<string, string> = {}, limit = 100, inspect = inspector) => {
     app?.close()
     store = new Store(':memory:')
     const config = loadConfig({ DEV_TOKENS: `phone:${hashToken(TOKEN)},other:${hashToken(OTHER)}`, ANTHROPIC_API_KEY: 'k', OCR_WORKERS: '0', PORT: '45871', BRAVE_API_KEY: 'brave-key', BRAVE_BASE_URL: await braveURL, ...env })
-    app = createApp(config, store, { limiter: new RateLimiter(limit), inspector, isAllowedAddress: anywhere, rulebooks: listed })
+    app = createApp(config, store, { limiter: new RateLimiter(limit), inspector: inspect, isAllowedAddress: anywhere, rulebooks: listed })
     base = await listen(app)
     auth = await signIn(TOKEN)
   }
@@ -297,6 +302,20 @@ describe('finding rulebooks', () => {
     assert.deepEqual((await lines(await find())).map((f) => f.title), ['Azul rules', undefined])
     assert.equal(asked.length, 1)
     assert.equal(store.spentToday('dev:phone'), 0.005)
+  })
+
+  it('shows a book we wrote, from our own files, and never one a search names', async () => {
+    const scopa = listedRulebooks().find((b) => b.url === 'ours:scopa-fr.pdf')!
+    listed = [scopa]
+    await start({}, 100, async (file) => (assert.equal(readFileSync(file).length, scopa.bytes), { pages: 5, texts: [french] }))
+    const [found] = await lines(await find({ game: 'scopa', language: 'fr' }))
+    assert.deepEqual([found!.title, found!.site, found!.pages, found!.language], ['Scopa', 'ackshually', 5, 'fr'])
+    assert.equal(asked.length, 0)
+    listed = []
+    results.push({ title: 'Scopa', url: 'ours:scopa-fr.pdf' })
+    await start()
+    assert.deepEqual((await lines(await find({ game: 'scopa', language: 'fr' }))).map((f) => f.type), ['done'])
+    for (const bad of ['ours:../picks.ts', 'ours:', 'https://a.com/scopa-fr.pdf', 'ours:a/b.pdf']) assert.equal(ourFile(bad), undefined, bad)
   })
 
   it("puts our list's rulebook first when only a part of a name was typed", async () => {

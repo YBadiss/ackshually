@@ -4,10 +4,11 @@
 there first, and searches the web for everything else.
 
 - **The list** is [`Server/src/find/rulebooks.tsv`](../../Server/src/find/rulebooks.tsv): one line per game and language, English
-  and French. Links only: no PDF, page image or excerpt in the repo, and no stock of PDFs on the server.
+  and French. Links only: no PDF, page image or excerpt of someone else's rulebook in the repo, and no stock of them on the server.
 - **Only official files:** the publisher's, or its distributor's in a country. For traditional card and board games, the
   game's federation or a card maker. Shops, 1jour-1jeu and fan sites are left out: we can't check their rights, and the web
-  search still finds them. A game with no good link stays in the list with an empty link, so nobody looks again for nothing.
+  search still finds them. Classic card games without an official file get
+  [a rulebook we write](2027-01-01-our-own-card-game-rulebooks.md). Any other game with no good link stays in the list with an empty link, so nobody looks again for nothing.
 - **Each file was opened and looked at** before it went in. What "best version" means and how to pick one:
   [docs/rulebook-links](../rulebook-links/README.md).
 - **Which games:** our own choice, from well-known games, prize winners, publishers' catalogues and classic card games.

@@ -11,7 +11,7 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
 const bySite = new Map<string, Listed[]>()
 const seen = new Set<string>()
 for (const b of listedRulebooks()) {
-  if (!b.url || seen.has(b.url)) continue
+  if (!b.url || b.source === 'ours' || seen.has(b.url)) continue
   seen.add(b.url)
   const site = new URL(b.url).origin
   bySite.set(site, [...(bySite.get(site) ?? []), b])

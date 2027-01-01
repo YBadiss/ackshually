@@ -76,8 +76,8 @@ Altered		en	publisher	https://www.altered.gg/downloads/2025_Altered_TCG_Comprehe
 Altered		fr	publisher	https://www.altered.gg/downloads/2025_Altered_TCG_Quick_Rules_3.0_FR.pdf	2	22684266	quick rules 3.0 (2025), one large sheet of 2 pages; the full rules exist only in English	2027-01-01
 Altiplano		en	publisher	https://cdn02.plentymarkets.com/9gjbo7zbn9p8/frontend/Spiele/Spielregeln/Altiplano_EN.pdf	16	6393631		2027-01-01
 Altiplano		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
-Aluette		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Aluette		fr	none				no file from a federation or card maker found	2027-01-01
+Aluette		en	ours	ours:aluette-en.pdf	7	107390	No official file; written by us (assets/card-games)	2027-01-01
+Aluette		fr	ours	ours:aluette-fr.pdf	7	107489	No official file; written by us (assets/card-games)	2027-01-01
 Anachrony		en	publisher	https://mindclashgames.com/wp-content/uploads/2021/02/Anachrony-Essential-Edition-Rulebook-Single-Pages-websafe.pdf	28	15805631	Essential Edition, 2021	2027-01-01
 Anachrony		fr	none				no French rules found at the publisher	2027-01-01
 Ancient Knowledge		en	none				publisher's site (IELLO) didn't answer	2027-01-01
@@ -193,8 +193,8 @@ Bitoku		en	none				only the Spanish rules were found at the publisher	2027-01-01
 Bitoku		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Black Forest		en	publisher	https://www.feuerland-spiele.de/fileadmin/game/Black_Forest/BF_Rules_EN_CG_V1-1_low_Kopie.pdf	16	16074642		2027-01-01
 Black Forest		fr	publisher	https://www.supermeeple.com/wp-content/uploads/2015/02/BF_Rules_FR-ok_comp.pdf	16	18946176	print marks on the pages	2027-01-01
-Blackjack		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Blackjack		fr	none				only casino sheets found, not a federation or card maker	2027-01-01
+Blackjack		en	ours	ours:blackjack-en.pdf	7	106876	No official file; written by us (assets/card-games)	2027-01-01
+Blackjack		fr	ours	ours:blackjack-fr.pdf	8	110422	No official file; written by us (assets/card-games)	2027-01-01
 Blanc Manger Coco		en	none				no English edition	2027-01-01
 Blanc Manger Coco		fr	none				publisher site could not be reached; distributor has no rules file	2027-01-01
 Blink		en	publisher	https://service.mattel.com/instruction_sheets/HJC90-Eng.pdf	1	204841	2021; one large sheet	2027-01-01
@@ -229,8 +229,8 @@ Brass: Lancashire		en	publisher	https://cdn.shopify.com/s/files/1/0246/2190/8043
 Brass: Lancashire		fr	publisher	http://files.roxley.com/Brass-Lancashire-Rulebook-FR-2018.07.11.pdf	7	19326447	two pages side by side, file 19 MB	2027-01-01
 Bridge	Bridge / Contract Bridge	en	publisher	https://www.ebu.co.uk/documents/laws-and-ethics/laws/law-book-2017-ebu.pdf	149	1906486	Laws of Duplicate Bridge 2017, English Bridge Union copy; written for tournaments, 149 pages	2027-01-01
 Bridge	Bridge / Contract Bridge	fr	publisher	https://cdn.ffbridge.fr/cms/geds/0001/05/02b1929b2567acde9f8b193e1c9257fa14ca528e.pdf	126	754161	French federation, international laws 2017; written for tournaments, 126 pages	2027-01-01
-Briscola		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Briscola		fr	none				no French rules file from a federation or card maker	2027-01-01
+Briscola		en	ours	ours:briscola-en.pdf	6	87103	No official file; written by us (assets/card-games)	2027-01-01
+Briscola		fr	ours	ours:briscola-fr.pdf	6	89161	No official file; written by us (assets/card-games)	2027-01-01
 Broom Service		en	none				no rules found at the publisher	2027-01-01
 Broom Service		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Bruges		en	none				No publisher file found	2027-01-01
@@ -248,7 +248,7 @@ Calico		fr	publisher	https://website.cdn77.luckyduckgames.com/downloads/December
 Camel Up		en	none				publisher only has the German rules for the current edition	2027-01-01
 Camel Up		fr	none				publisher only has the German rules for the current edition	2027-01-01
 Canasta		en	publisher	https://www.makersofplayingcards.org/wp-content/uploads/2026/01/Canasta.pdf	5	514547	Worshipful Company of Makers of Playing Cards (card makers' guild, London), 5 pages; short rules	2027-01-01
-Canasta		fr	none				no file from a federation or card maker found	2027-01-01
+Canasta		fr	ours	ours:canasta-fr.pdf	10	141942	No official file; written by us (assets/card-games)	2027-01-01
 Canvas		en	none				publisher's site (Road to Infamy) didn't answer	2027-01-01
 Canvas		fr	none				not found at the publisher	2027-01-01
 Captain Flip		en	publisher	https://cdn.svc.asmodee.net/production-asmodeeca/uploads/2024/07/CF_Rules_EN.pdf	6	8427028		2027-01-01
@@ -346,6 +346,8 @@ Chicken Cha Cha Cha	Pique Plume	en	publisher	https://pim.simba-dickie.com/Produc
 Chicken Cha Cha Cha	Pique Plume	fr	publisher, closed to robots				https://www.gigamic.com/index.php?controller=attachment&id_attachment=23	2027-01-01
 Chinese Checkers	Dames Chinoises	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
 Chinese Checkers	Dames Chinoises	fr	publisher	https://www.schmidtspiele.de/files/Retail/72dpi_PNG/88211_Les_Grand_Classiques_FR.pdf	32	2245073	Game maker Schmidt, 86-game booklet, pages 5-6	2027-01-01
+Chouine		en	ours	ours:chouine-en.pdf	6	89264	No official file; written by us (assets/card-games)	2027-01-01
+Chouine		fr	ours	ours:chouine-fr.pdf	6	90340	No official file; written by us (assets/card-games)	2027-01-01
 Chronicles of Crime		en	none				not found at the publisher (Lucky Duck page shows no working link)	2027-01-01
 Chronicles of Crime		fr	none				not found at the publisher (Lucky Duck page shows no working link)	2027-01-01
 Chutes and Ladders		en	publisher, closed to robots				2021; print marks; https://instructions.hasbro.com/api/download/A4756_en-us_chutes-and-ladders-board-game-instructions.pdf	2027-01-01
@@ -424,7 +426,7 @@ Crazy Eights	Huit Américain / 8 Américain	fr	publisher	https://bk.jeux-ducale.
 Creature Comforts		en	publisher	https://www.kidstablebg.com/_files/ugd/78243e_0e2279b3443b4544916f0dbeabc70004.pdf	16	32502846	file 33 MB	2027-01-01
 Creature Comforts		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Cribbage		en	publisher	https://www.cribbage.org/NewSite/about/CribbageBasics.pdf	2	465770	American Cribbage Congress, 2-page how to play (2021); the full tournament rules are a separate file	2027-01-01
-Cribbage		fr	none				no French rules file from a federation or card maker	2027-01-01
+Cribbage		fr	ours	ours:cribbage-fr.pdf	8	117367	No official file; written by us (assets/card-games)	2027-01-01
 Crocodile Dentist	Croc Dentiste	en	publisher, closed to robots				2017; https://instructions.hasbro.com/api/download/E4898_en-us_crocodile-dentist-game.pdf	2027-01-01
 Crocodile Dentist	Croc Dentiste	fr	none				Hasbro has no French file online	2027-01-01
 Crokinole		en	publisher	https://nationalcrokinoleassociation.com/wp-content/uploads/2026/05/NCA-Official-Rules-of-Crokinole.docx.pdf	4	129657	National Crokinole Association, 2026	2027-01-01
@@ -562,8 +564,8 @@ Dungeon Petz		en	publisher	https://filemanager.czechgames.com/storage/files/dung
 Dungeon Petz		fr	publisher	https://filemanager.czechgames.com/storage/files/dungeon-petz/rules/dungeon-petz-rules-fr.pdf	20	26917398	file 27 MB	2027-01-01
 Dungeons & Dragons: Castle Ravenloft Board Game		en	none				Not found at the publisher	2027-01-01
 Dungeons & Dragons: Castle Ravenloft Board Game		fr	none				no French rules found at the publisher	2027-01-01
-Durak		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Durak		fr	none				no French rules file from a federation or card maker	2027-01-01
+Durak		en	ours	ours:durak-en.pdf	6	80923	No official file; written by us (assets/card-games)	2027-01-01
+Durak		fr	ours	ours:durak-fr.pdf	6	83022	No official file; written by us (assets/card-games)	2027-01-01
 Dutch Blitz		en	none				no rules to download seen on the publisher's site	2027-01-01
 Dutch Blitz		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Dwellings of Eldervale		en	publisher, on Dropbox				2024 rules; named on the publisher page, not opened; https://www.dropbox.com/scl/fi/1lgh0y8nb65s5fnar7vat/DoERulebook2024.pdf?rlkey=f7azahtr26gk87cd9doqea1ny&st=c3a2mj82&e=1&dl=0	2027-01-01
@@ -578,8 +580,8 @@ Eclipse: Second Dawn for the Galaxy		en	none				the publisher's site refuses aut
 Eclipse: Second Dawn for the Galaxy		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Ecosystem		en	none				not found at the publisher	2027-01-01
 Ecosystem		fr	none				not found at the publisher	2027-01-01
-Egyptian Ratscrew	Bataille Corse	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Egyptian Ratscrew	Bataille Corse	fr	none				no file from a federation or card maker found	2027-01-01
+Egyptian Ratscrew	Bataille Corse	en	ours	ours:egyptian-ratscrew-en.pdf	5	75308	No official file; written by us (assets/card-games)	2027-01-01
+Egyptian Ratscrew	Bataille Corse	fr	ours	ours:egyptian-ratscrew-fr.pdf	5	74133	No official file; written by us (assets/card-games)	2027-01-01
 El Grande		en	publisher	https://www.hans-im-glueck.de/wp-content/uploads/2023/07/ElGrande_2023_rule_EN_20-07-23-komprimiert.pdf	12	4925262	2023 edition, print marks on the pages	2027-01-01
 El Grande		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Elder Sign	Le Signe des Anciens	en	publisher	https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/sl05_rulebook.pdf	20	13184309		2027-01-01
@@ -596,8 +598,8 @@ Escape: The Curse of the Temple		en	publisher	https://rules.queen-games.com/esca
 Escape: The Curse of the Temple		fr	publisher	https://rules.queen-games.com/escape_fr.pdf	6	1186787		2027-01-01
 Ethnos		en	none				CMON has it, but its site refuses downloads	2027-01-01
 Ethnos		fr	none				no French rules found at the publisher	2027-01-01
-Euchre		en	none				card maker Bicycle has web pages only, no PDF	2027-01-01
-Euchre		fr	none				no French rules file from a federation or card maker	2027-01-01
+Euchre		en	ours	ours:euchre-en.pdf	5	70393	No official file; written by us (assets/card-games)	2027-01-01
+Euchre		fr	ours	ours:euchre-fr.pdf	5	70979	No official file; written by us (assets/card-games)	2027-01-01
 Euphoria		en	publisher, on Dropbox				Folder with several games, not opened; https://www.dropbox.com/sh/f2tekc23yvb27w3/AAD5_JSbWVuEujhwS5anbWCIa?dl=0	2027-01-01
 Euphoria		fr	none				No French rulebook found on the publisher's site	2027-01-01
 Evacuation		en	publisher	https://assets.deliciousgames.org/rules/Evacuation%20-%20Rulebook%2011%20web_compressed.pdf	11	12350859	two pages side by side	2027-01-01
@@ -651,8 +653,8 @@ Fireball Island		en	publisher	https://restorationgames.com/wp-content/uploads/20
 Fireball Island		fr	none				no French rules found at the publisher	2027-01-01
 First Class		en	none				Z-Man's old file site can't be reached; address found by search, not checked: https://images.zmangames.com/filer_public/63/22/6322f2d6-c822-47af-b636-094a27806141/zm7395_first_class_rules.pdf	2027-01-01
 First Class		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
-Five Hundred	500	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Five Hundred	500	fr	none				no file from a federation or card maker found	2027-01-01
+Five Hundred	500	en	ours	ours:five-hundred-en.pdf	6	93157	No official file; written by us (assets/card-games)	2027-01-01
+Five Hundred	500	fr	ours	ours:five-hundred-fr.pdf	6	89767	No official file; written by us (assets/card-games)	2027-01-01
 Five Tribes		en	publisher	https://cdn.svc.asmodee.net/production-daysofwonder/uploads/2024/07/8401-FT-Rules-EN.pdf	8	5867575		2027-01-01
 Five Tribes		fr	publisher	https://cdn.svc.asmodee.net/production-daysofwonder/uploads/2024/07/8421-FT-Rules-FR.pdf	8	6103632		2027-01-01
 Five Tribes: The Artisans of Naqala		en	publisher	https://cdn.svc.asmodee.net/production-daysofwonder/uploads/2024/07/8402-FTAN-Rules-EN.pdf	4	5371656	expansion	2027-01-01
@@ -738,8 +740,8 @@ Gobblet		en	publisher	https://www.blueorangegames.com/webroot/img/games/rules/go
 Gobblet		fr	none				on gigamic.com, which does not allow downloads	2027-01-01
 Gobblet Gobblers		en	publisher	https://www.blueorangegames.com/webroot/img/games/rules/Gobblers_Rules_US.pdf	2	577009	2025 edition, now called Gobblers; print marks	2027-01-01
 Gobblet Gobblers		fr	none				on gigamic.com, which does not allow downloads	2027-01-01
-Golf (card game)	Golf	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Golf (card game)	Golf	fr	none				no file from a federation or card maker found	2027-01-01
+Golf (card game)	Golf	en	ours	ours:golf-en.pdf	5	77905	No official file; written by us (assets/card-games)	2027-01-01
+Golf (card game)	Golf	fr	ours	ours:golf-fr.pdf	5	78401	No official file; written by us (assets/card-games)	2027-01-01
 Grand Austria Hotel		en	none				the publisher's site refuses automated visits; no other official file found	2027-01-01
 Grand Austria Hotel		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Great Dalmuti		en	publisher	https://media.wizards.com/2015/downloads/ah/great_dalmuti_rules.pdf	16	1076628	1995 rules, still on Wizards of the Coast's site	2027-01-01
@@ -852,8 +854,8 @@ Jaipur		en	publisher	https://cdn.svc.asmodee.net/production-spacecowboys/uploads
 Jaipur		fr	none				publisher's site refuses downloads (spacecowboys.fr)	2027-01-01
 Jamaica		en	publisher	https://cdn.svc.asmodee.net/production-spacecowboys/uploads/2025/11/59baa2_78a0a418f3b1464e87c0b72b851028ee.pdf	12	22890994	2021 edition; The Crew expansion has its own sheet; file 23 MB	2027-01-01
 Jamaica		fr	none				publisher's site refuses downloads (spacecowboys.fr)	2027-01-01
-Jass		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Jass		fr	none				only a rules file for a lottery-run championship (Swisslos), not a federation or card maker	2027-01-01
+Jass		en	ours	ours:jass-en.pdf	7	106698	No official file; written by us (assets/card-games)	2027-01-01
+Jass		fr	ours	ours:jass-fr.pdf	7	107544	No official file; written by us (assets/card-games)	2027-01-01
 Jenga		en	publisher, closed to robots				2019; many languages (English and French on page 2); https://instructions.hasbro.com/api/download/A2120_fr-fr_classic-jenga.pdf	2027-01-01
 Jenga		fr	publisher, closed to robots				2019; many languages (English and French on page 2); https://instructions.hasbro.com/api/download/A2120_fr-fr_classic-jenga.pdf	2027-01-01
 Jeu de l'Oie	Game of the Goose	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
@@ -875,8 +877,8 @@ K2		en	none				no rules found at the publisher	2027-01-01
 K2		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Kahuna		en	publisher	http://www.thamesandkosmos.com/manuals/full/691806_kahuna_manual.pdf	6	2858651	First page is wide	2027-01-01
 Kahuna		fr	none				IELLO's site did not answer; page lists the rules: https://iello.fr/jeux/kahuna/	2027-01-01
-Kaluki		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Kaluki		fr	none				no file from a federation or card maker found	2027-01-01
+Kaluki		en	ours	ours:kaluki-en.pdf	7	96672	No official file; written by us (assets/card-games)	2027-01-01
+Kaluki		fr	ours	ours:kaluki-fr.pdf	7	98719	No official file; written by us (assets/card-games)	2027-01-01
 Kanagawa		en	none				IELLO's site did not answer; page lists the rules: https://iellogames.com/jeux/kanagawa/	2027-01-01
 Kanagawa		fr	none				IELLO's site did not answer; no address found	2027-01-01
 Kanban EV		en	publisher, on Google Drive				a folder, not opened, content not checked; https://drive.google.com/drive/folders/11L4HtS_WOGlkNVaLwFlq4x7bx1h0liKE?usp=sharing	2027-01-01
@@ -926,8 +928,8 @@ Kingsburg		en	none				the publisher's file site refuses automated visits	2027-01
 Kingsburg		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Kitara		en	none				IELLO's site did not answer; address seen, not opened: https://iellogames.com/wp-content/uploads/2020/06/KITARA-Rulebook-EN-Light.pdf	2027-01-01
 Kitara		fr	none				IELLO's site did not answer; address seen, not opened: https://iello.fr/wp-content/uploads/2020/06/Kitara_Rulebook_FR_Light.pdf	2027-01-01
-Klaverjas		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Klaverjas		fr	none				no French rules file from a federation or card maker	2027-01-01
+Klaverjas		en	ours	ours:klaverjas-en.pdf	7	105300	No official file; written by us (assets/card-games)	2027-01-01
+Klaverjas		fr	ours	ours:klaverjas-fr.pdf	7	106863	No official file; written by us (assets/card-games)	2027-01-01
 Kluster		en	publisher	https://www.borderlineeditions.com/kluster/Kluster-rules-web-EU13.pdf	2	1780744	several languages on one sheet, tiny white text on black	2027-01-01
 Kluster		fr	publisher	https://www.borderlineeditions.com/kluster/Kluster-rules-web-EU13.pdf	2	1780744	several languages on one sheet, tiny white text on black	2027-01-01
 Knarr		en	publisher	https://studiobombyx.com/assets/KNARR_rulebook_EN-1.pdf	12	2633747		2027-01-01
@@ -938,8 +940,6 @@ Kutná Hora: The City of Silver		en	publisher	https://filemanager.czechgames.com
 Kutná Hora: The City of Silver		fr	none				IELLO has it, but its site did not answer: https://iello.fr/jeux/kutna-hora/	2027-01-01
 L.A.M.A.	LAMA	en	publisher	https://blog.amigo-spiele.de/content/ap/rule/01907-GB-AmigoRule.pdf	2	1739572	One long strip	2027-01-01
 L.A.M.A.	LAMA	fr	publisher, closed to robots				One long strip; https://www.gigamic.com/index.php?controller=attachment&id_attachment=212	2027-01-01
-La Chouette		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-La Chouette		fr	none				no file from a federation or card maker found	2027-01-01
 La Marche du Crabe	Crab Walk	en	publisher	https://www.jeux-opla.fr/wp-content/uploads/OPLA-CRABE-Livret-DL-eng-1.pdf	4	3113126	no real text; small booklet pages laid out several per sheet, with faded repeats at the edges	2027-01-01
 La Marche du Crabe	Crab Walk	fr	publisher	https://www.jeux-opla.fr/wp-content/uploads/OPLA-CRABE-Livret-DL.pdf	4	3143190	no real text; small booklet pages laid out several per sheet, with faded repeats at the edges	2027-01-01
 Labyrinth	Labyrinthe	en	publisher	https://product-files.ravensburger.cloud/manuals/663916.pdf	2	345693		2027-01-01
@@ -1155,8 +1155,8 @@ Navegador		fr	none				no French file at the publisher	2027-01-01
 Nemesis		en	publisher	https://cdn.svc.asmodee.net/production-asmodeeca/uploads/2025/10/Nemesis_rulebook_en.pdf	28	4317724		2027-01-01
 Nemesis: Lockdown		en	publisher	https://awakenrealms.com/images/download/Nemesis_Lockdown/ENG/Nemesis_LD_Rulebook_280x280mm_bleed3mm-32-pages.pdf	32	6075325		2027-01-01
 Nemesis: Lockdown		fr	none				Only an expansion's French rules at the publisher	2027-01-01
-Nerts		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Nerts		fr	none				no file from a federation or card maker found	2027-01-01
+Nerts		en	ours	ours:nerts-en.pdf	6	85820	No official file; written by us (assets/card-games)	2027-01-01
+Nerts		fr	ours	ours:nerts-fr.pdf	6	87675	No official file; written by us (assets/card-games)	2027-01-01
 Neuroshima Hex!		en	publisher	https://portalgames-media-files.s3.eu-central-1.amazonaws.com/wp-content/uploads/2026/12/NSHEX40_rulebook_EN_v2-compressed.pdf	20	8792249	Edition 4.0, 2025	2027-01-01
 Neuroshima Hex!		fr	none				no French rules found at the publisher	2027-01-01
 New Frontiers		en	none				Rio Grande Games' site refuses automated visits; no other official file found	2027-01-01
@@ -1286,8 +1286,8 @@ Pictures		en	none				No publisher file found	2027-01-01
 Pictures		fr	none				No publisher file found	2027-01-01
 Pillars of the Earth	Les Piliers de la Terre	en	publisher	https://thamesandkosmos.com/manuals/full/691530_pillarsofearth_manual.pdf	8	2069555	2017, two pages side by side in printing order: the first page shows the end of the rules	2027-01-01
 Pillars of the Earth	Les Piliers de la Terre	fr	none				no French rules found at the publisher or its French distributor	2027-01-01
-Pinochle		en	none				card maker Bicycle has web pages only, no PDF	2027-01-01
-Pinochle		fr	none				no French rules file from a federation or card maker	2027-01-01
+Pinochle		en	ours	ours:pinochle-en.pdf	7	92985	No official file; written by us (assets/card-games)	2027-01-01
+Pinochle		fr	ours	ours:pinochle-fr.pdf	7	94314	No official file; written by us (assets/card-games)	2027-01-01
 Piquet		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
 Piquet		fr	publisher	https://bk.jeux-ducale.fr/app/uploads/2022/07/Ducale-200-jeux-RDJ.pdf	56	861387	Card maker Ducale, 200-game booklet (2020), page 32; short rules	2027-01-01
 Piratatak		en	publisher	https://media-library.djeco.com/images/files/DJ05113-RDJ-FR-EN-DE-ES-IT-PT-NL-SV-DA-RU.pdf	20	3326440	Several languages	2027-01-01
@@ -1460,8 +1460,8 @@ Schotten Totten		en	none				IELLO's site did not answer; address seen, not opene
 Schotten Totten		fr	none				IELLO's site did not answer; address seen, not opened: https://iello.fr/wp-content/uploads/2022/07/schottentotten_regles.pdf	2027-01-01
 Schotten Totten 2		en	none				IELLO's site did not answer; address seen, not opened: https://iellogames.com/wp-content/uploads/2020/11/Schotten-Totten-2_rulebook_EN_Light.pdf	2027-01-01
 Schotten Totten 2		fr	none				IELLO's site did not answer; address seen, not opened: https://iello.fr/wp-content/uploads/2020/11/SchottenTotten-2_rulebook_FR_Light.pdf	2027-01-01
-Scopa		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Scopa		fr	none				no French rules file from a federation or card maker	2027-01-01
+Scopa		en	ours	ours:scopa-en.pdf	5	83740	No official file; written by us (assets/card-games)	2027-01-01
+Scopa		fr	ours	ours:scopa-fr.pdf	5	84838	No official file; written by us (assets/card-games)	2027-01-01
 Scotland Yard		en	publisher	https://product-files.ravensburger.cloud/manuals/686488.pdf	6	14300704	2023 edition	2027-01-01
 Scotland Yard		fr	none				Exists, but Ravensburger's French page refuses us	2027-01-01
 Scout		en	none				no rules to download seen on the publisher's site	2027-01-01
@@ -1564,8 +1564,8 @@ Space Base		en	publisher	https://www.alderac.com/wp-content/uploads/2023/04/2023
 Space Base		fr	none				no French rules found at the publisher	2027-01-01
 Space Hulk		en	none				Not found at the publisher	2027-01-01
 Space Hulk		fr	none				no French rules found at the publisher	2027-01-01
-Spades	Pique	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Spades	Pique	fr	none				no file from a federation or card maker found	2027-01-01
+Spades	Pique	en	ours	ours:spades-en.pdf	5	66729	No official file; written by us (assets/card-games)	2027-01-01
+Spades	Pique	fr	ours	ours:spades-fr.pdf	5	68247	No official file; written by us (assets/card-games)	2027-01-01
 Speakeasy		en	publisher, on Google Drive				a folder, not opened, content not checked; https://drive.google.com/drive/folders/1fWKawvZCtJ8Qnhg54xqa9lAZVO9KvRaR?usp=drive_link	2027-01-01
 Speakeasy		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Speed		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
@@ -1887,8 +1887,8 @@ Treasure Island	L'Île au Trésor	en	none				Matagot's page has no rules file	20
 Treasure Island	L'Île au Trésor	fr	none				Matagot's page has no rules file	2027-01-01
 Trek 12		en	none				Publisher's site (Lumberjacks) did not answer; only the Amazonia version's rules found	2027-01-01
 Trek 12		fr	none				Publisher's site (Lumberjacks) did not answer	2027-01-01
-Tressette		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Tressette		fr	none				no French rules file from a federation or card maker	2027-01-01
+Tressette		en	ours	ours:tressette-en.pdf	6	88719	No official file; written by us (assets/card-games)	2027-01-01
+Tressette		fr	ours	ours:tressette-fr.pdf	6	90759	No official file; written by us (assets/card-games)	2027-01-01
 Trickerion		en	publisher	https://mindclashgames.com/wp-content/uploads/2023/03/Trickerion-Retail-version-Revised-Rulebook_2019-web.pdf	28	10070081	Revised rules	2027-01-01
 Trickerion		fr	none				no French rules found at the publisher	2027-01-01
 Trio	Nana	en	publisher	https://www.cocktailgames.com/wp-content/uploads/2022/11/regle_trio_0722_EN_v3.pdf	2	14792609	One long strip; 15 MB	2027-01-01
@@ -1901,10 +1901,10 @@ Trouble		en	none				Hasbro's file is a picture story, not the rules	2027-01-01
 Trouble		fr	none				Hasbro has no French file online	2027-01-01
 Troyes		en	publisher	https://pearlgames.be/wp-content/uploads/2017/08/TROYES_RULES_ENG_04_04_17LD.pdf	12	5673561		2027-01-01
 Troyes		fr	publisher	https://pearlgames.be/wp-content/uploads/2017/08/TROYES_RULES_FR_29_06_16LD-1.pdf	12	4409320		2027-01-01
-Truc		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Truc		fr	none				no file from a federation or card maker found	2027-01-01
-Trut		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Trut		fr	none				no file from a federation or card maker found	2027-01-01
+Truc		en	ours	ours:truc-en.pdf	7	104925	No official file; written by us (assets/card-games)	2027-01-01
+Truc		fr	ours	ours:truc-fr.pdf	7	105978	No official file; written by us (assets/card-games)	2027-01-01
+Trut		en	ours	ours:trut-en.pdf	6	93205	No official file; written by us (assets/card-games)	2027-01-01
+Trut		fr	ours	ours:trut-fr.pdf	6	93981	No official file; written by us (assets/card-games)	2027-01-01
 Tsuro		en	publisher, on Dropbox				named on the publisher page, not opened; https://www.dropbox.com/s/sth0b0vx06jbqej/Tsuro_Rules.pdf?dl=0	2027-01-01
 Tsuro		fr	publisher, closed to robots				2 tall pages, on its French distributor's site; https://surfinmeeple.fr/index.php?controller=attachment&id_attachment=87	2027-01-01
 Turing Machine		en	publisher	https://www.scorpionmasque.com/sites/scorpionmasque.com/files/tm_rules_en_11nov2022.pdf	5	9007165	2022	2027-01-01
@@ -1921,8 +1921,8 @@ Twin It!		en	none				not found at the publisher	2027-01-01
 Twin It!		fr	publisher	https://www.cocktailgames.com/wp-content/uploads/2021/03/Re%CC%80gles_Twin_It_0620.pdf	12	3669436		2027-01-01
 Twister		en	publisher, closed to robots				English page 1, French page 2; https://instructions.hasbro.com/api/download/98831_fr-fr_twister.pdf	2027-01-01
 Twister		fr	publisher, closed to robots				English page 1, French page 2; https://instructions.hasbro.com/api/download/98831_fr-fr_twister.pdf	2027-01-01
-Two-Player Belote	Belote à deux	en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Two-Player Belote	Belote à deux	fr	none				no file from a federation or card maker found	2027-01-01
+Two-Player Belote	Belote à deux	en	ours	ours:two-player-belote-en.pdf	7	102740	No official file; written by us (assets/card-games)	2027-01-01
+Two-Player Belote	Belote à deux	fr	ours	ours:two-player-belote-fr.pdf	7	103269	No official file; written by us (assets/card-games)	2027-01-01
 Tyrants of the Underdark		en	none				Not found at the publisher	2027-01-01
 Tyrants of the Underdark		fr	none				no French rules found at the publisher	2027-01-01
 Tzolk'in: The Mayan Calendar	Tzolk'in : Le Calendrier Maya	en	publisher	https://filemanager.czechgames.com/storage/files/tzolkin-the-mayan-calendar/rules/TZ_rules_EN_13.pdf	16	6251871		2027-01-01
@@ -2034,8 +2034,8 @@ Yahtzee	Yam's	en	publisher	https://assets-us-01.kc-usercontent.com:443/500e0a65-
 Yahtzee	Yam's	fr	publisher	https://assets-us-01.kc-usercontent.com:443/500e0a65-283d-00ef-33b2-7f1f20488fe2/26bc60ee-2f74-493a-b335-ddc9ec86b4ea/00950C040_Yahtzee_Refresh_INST_P1_1_FAR.pdf	2	1170760	2014 edition, large fold-out sheet	2027-01-01
 Yamataï		en	none				publisher's site refuses downloads (daysofwonder.com)	2027-01-01
 Yamataï		fr	none				publisher's site refuses downloads (daysofwonder.com)	2027-01-01
-Yaniv		en	none				no English rules file from a federation, card maker or game maker found	2027-01-01
-Yaniv		fr	none				no file from a federation or card maker found	2027-01-01
+Yaniv		en	ours	ours:yaniv-en.pdf	5	81505	No official file; written by us (assets/card-games)	2027-01-01
+Yaniv		fr	ours	ours:yaniv-fr.pdf	6	84715	No official file; written by us (assets/card-games)	2027-01-01
 YINSH		en	none				the author's site has the rules as web pages, no PDF	2027-01-01
 YINSH		fr	none				no French rules found at the publisher or its French distributor	2027-01-01
 Yogi		en	publisher	https://export.gigamic.com/wp-content/uploads/2021/02/GIGAMIC_YOGI_RULES-US_07-2017.pdf	2	2124499		2027-01-01

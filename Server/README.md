@@ -227,6 +227,7 @@ The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi`
 **Finding rulebooks on the web** ([`src/find/`](src/find/finder.ts), [decision](../docs/decisions/2026-12-28-search-for-a-game.md)):
 first our own list of links ([`rulebooks.tsv`](src/find/rulebooks.tsv), [`picks.ts`](src/find/picks.ts),
 [decision](../docs/decisions/2027-01-01-picked-rulebook-links.md)): a game typed by its whole name shows the list's rulebook alone.
+For 23 classic card games that is one we wrote, kept in [`src/find/ours/`](src/find/ours/) ([`assets/card-games`](../assets/card-games/README.md)): no download.
 Otherwise, or when its link fails, one Brave Search (PDFs only, in the player's language; no model call). The server downloads what they
 list, four at a time, and opens each file with `mutool`. Dead links, web pages, unreadable files and second copies are left
 out; at most 5 are shown; another language only when there is nothing in the one asked for. The files stay in a

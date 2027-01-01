@@ -5,7 +5,8 @@ The list is [`Server/src/find/rulebooks.tsv`](../../Server/src/find/rulebooks.ts
 
 - **game, other names:** how players may type it. The first other name is the French one.
 - **source:** `publisher` (also its distributor in a country, a game's federation, a maker of cards or boards), `publisher, on
-  Dropbox`, `publisher, on Google Drive`, `publisher, closed to robots` (its robots.txt says so) or `none`.
+  Dropbox`, `publisher, on Google Drive`, `publisher, closed to robots` (its robots.txt says so), `ours` (a [rulebook we wrote](../../assets/card-games/README.md),
+  link `ours:` and its file name) or `none`.
 - **link, pages, bytes, checked:** the file, as it was when someone last opened it. Empty when the server can't use one.
 - **notes:** the edition, flaws, or why there is no link (with the address when the server can't use it, or when the site
   didn't answer: try those again).

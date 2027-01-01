@@ -1,0 +1,41 @@
+@font-face { font-family: Display; src: url(fonts/Fraunces-Display.ttf) }
+@font-face { font-family: Text; src: url(fonts/Figtree-Regular.ttf); font-weight: 400 }
+@font-face { font-family: Text; src: url(fonts/Figtree-Bold.ttf); font-weight: 700 }
+/* The chess book's look (assets/chess/book.css), but the text flows from page to page by itself. */
+@page { size: 560px 792px; margin: 42px 48px 60px; background: #fffdf9;
+}
+@page cover { margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+/* No ligatures: a quote is found in the page's text letter by letter. */
+html { font: 9.8pt/1.42 Text; color: #1f1a16; font-variant-ligatures: none; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+h1, h2, h3 { font-family: Display; font-weight: 400; color: #8e3825; break-after: avoid }
+h1 { font-size: 21pt; line-height: 1.1; margin: 7mm 0 2.5mm }
+h2 { font-size: 13.5pt; line-height: 1.2; margin: 4mm 0 1mm }
+h3 { font-size: 11.5pt; line-height: 1.2; margin-bottom: .8mm }
+.first, .new { margin-top: 0 }
+.new { break-before: page }
+p, li { orphans: 2; widows: 2 }
+p + p, p + ul, p + ol, ul + p, ol + p, table + p, figure + p, .box + p { margin-top: 1.6mm }
+ul, ol { padding-left: 4.8mm }
+li { break-inside: avoid }
+li + li { margin-top: .9mm }
+li::marker { color: #a2412b; font-weight: 700 }
+svg { display: block; max-width: 100% }
+.lead { font-size: 11pt; color: #6d6258; margin-bottom: 1mm }
+.facts { display: flex; gap: 4mm; margin: 3mm 0 1mm }
+.facts div { flex: 1; background: #f3ece1; border-radius: 3mm; padding: 2.4mm 3mm; font-size: 9pt; line-height: 1.3 }
+.facts b { display: block; color: #a2412b; font-size: 8pt }
+figure { text-align: center; margin: 3mm 0; break-inside: avoid }
+figure svg { margin: 0 auto }
+figcaption { font-size: 8.6pt; line-height: 1.3; color: #6d6258; margin-top: 1.4mm }
+.box { background: #f3ece1; border-radius: 3mm; padding: 3mm 4mm; margin-top: 3.4mm; break-inside: avoid }
+table { width: 100%; border-collapse: collapse; margin-top: 1.8mm; break-inside: avoid }
+th { text-align: left; font-size: 8.6pt; color: #a2412b; padding: 0 2mm 1mm 0 }
+td { vertical-align: top; padding: 1.3mm 3mm 1.3mm 0; border-top: .25mm solid #e2d3bd; font-size: 9.2pt; line-height: 1.34 }
+td:first-child { font-weight: 700 }
+.imprint { margin-top: 7mm; font-size: 8pt; color: #6d6258; break-inside: avoid }
+.cover { page: cover; position: relative; width: 560px; height: 792px; overflow: hidden; background: #8e3825; color: #fffdf9; padding: 16mm 13mm; break-after: page }
+.cover h1 { color: #fffdf9; font-size: 44pt; line-height: 1; margin: 0 }
+.cover p { font-size: 12.5pt; margin-top: 4mm; color: #f3dccf }
+.cover .art { position: absolute; left: 0; bottom: 0; width: 560px; max-width: none }
+.cover .by { position: absolute; right: 13mm; top: 9mm; margin: 0; font-size: 9pt }

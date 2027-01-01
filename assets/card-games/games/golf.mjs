@@ -1,0 +1,188 @@
+// Checked against: https://www.pagat.com/draw/golf.html, https://bicyclecards.com/rules/six-card-golf,
+//   https://en.wikipedia.org/wiki/Golf_(card_game). No French source describes it: the French is ours, from the same three.
+// They differ on: the end of a hole (at once: pagat and Bicycle; one more turn for the others: "many", says pagat) and whether you turn a
+//   card over when you throw away a card from the stock (no: pagat and Bicycle; "optional": Wikipedia). We took pagat and Bicycle.
+// The sources don't say what to do when the stock runs out or when two players finish level: reshuffling the discards, and one more hole,
+//   are the usual ways for games of this kind.
+export default {
+  game: 'Golf (card game)',
+  cover: ['Kd', '2c', '7h', '7s', '?'],
+  en: {
+    title: 'Golf',
+    subtitle: 'The card game: nine holes, no walking, no lost balls.',
+    lead: 'Six cards lie in front of you, and most of them are a mystery. Swap the bad ones, pair up the rest, and score as little as you can.',
+    players: '2 to 8',
+    cards: '52 cards, or two decks from 5 players',
+    goal: 'The lowest total after nine deals',
+    sections: [
+      {
+        title: 'Setting Up',
+        text: [
+          'Golf has many versions. This is six-card golf, the most played. Four and nine cards are in the last section.',
+          { ol: [
+            'With 2 to 4 players, shuffle one deck without jokers. With 5 to 8, shuffle two decks together.',
+            'The dealer gives each player 6 cards, one at a time, face down.',
+            'Without looking at them, lay out your cards in <b>two rows of three</b>. That makes three columns of two cards.',
+            'The rest of the cards are the stock, face down in the middle. Turn its top card face up next to it, to start the discard pile.',
+            'Everyone turns <b>any two</b> of their own cards face up.',
+          ] },
+          { cards: ['7h', '?', '?'] },
+          { cards: ['?', '5h', '?'], caption: 'Your layout at the start: two cards face up, four still a secret' },
+          'You may not look at your face-down cards, and cards never move to another place in the layout. The player on the dealer’s left starts, and turns go clockwise.',
+        ],
+      },
+      {
+        title: 'Playing',
+        text: [
+          'On your turn, take <b>one card</b>: either the top card of the stock or the top card of the discard pile.',
+          { h: 'You keep it' },
+          'Put it face up in place of any one of your six cards, whether that one is face up or face down. The card it replaces goes face up on the discard pile.',
+          'You have to choose the place <b>before</b> you see what is under it. If you replace a face-down card and it turns out to be a king, it’s gone.',
+          { h: 'You don’t want it' },
+          'If the card came from the stock, you may simply put it face up on the discard pile. Your layout doesn’t change, and no card is turned over.',
+          'If the stock runs out, keep the top card of the discard pile, shuffle the others and turn them face down as a new stock.',
+          { box: 'A card from the discard pile must stay', text: ['If you take the top card of the discard pile, you have to put it in your layout. You can’t put it back.'] },
+          { cards: ['7h', '?', '?'] },
+          { cards: ['7s!', '5h', '?'], caption: 'You took a 7 and put it under the other 7: that column is now worth 0' },
+          { h: 'The end of the hole' },
+          'As soon as one player’s six cards are <b>all face up</b>, play stops. Nobody gets another turn. The others turn over the cards they still have face down, and everyone counts.',
+        ],
+      },
+      {
+        title: 'Counting the Points',
+        text: [
+          { table: [
+            ['King', '0'],
+            ['Ace', '1'],
+            ['2', 'Minus 2'],
+            ['3 to 10', 'Their number'],
+            ['Jack, queen', '10'],
+            ['Two equal cards in the same column', '0 for the column'],
+          ], heads: ['Card', 'Points'] },
+          'Only a <b>column</b> counts as a pair: one card above the other. Two equal cards next to each other, or in different columns, count as usual. “Equal” means the same rank: a jack and a queen are both worth 10, but they aren’t a pair.',
+          { cards: ['7h!', 'Kd', '2c'] },
+          { cards: ['7s!', '5h', 'Jd'], caption: 'First column 0, second 0 + 5, third 10 minus 2: in all, 13 points' },
+          { box: 'Watch out for the 2s', text: ['Two 2s in the same column are a pair, so they are worth 0, not minus 4. Keep them in different columns.'] },
+          'A score can go below zero. That is very good golf.',
+          { h: 'Nine holes' },
+          'Each deal is a hole. Write down the scores, then the player on the dealer’s left deals the next one. After <b>nine holes</b>, the lowest total wins. If players are level in first place, they play one more hole between them, and the lowest score wins.',
+        ],
+      },
+      {
+        title: 'Settle It Before You Deal',
+        text: [
+          'Every family has its own golf course. These are common, but they only count if everyone agrees first:',
+          { ul: [
+            '<b>One last turn:</b> when a player has six cards face up, each of the others gets one more turn before the count.',
+            '<b>Turn one over:</b> if you throw away a card from the stock, you must turn one of your face-down cards face up. With only one left, you may leave it.',
+            '<b>Jokers:</b> add two per deck, worth minus 2. The 2s are then worth 2.',
+            '<b>Four of a kind:</b> four equal cards in two columns score minus 10.',
+            '<b>A full course:</b> 18 holes.',
+          ] },
+          { h: 'Four-card golf' },
+          { ul: [
+            'Each player has four face-down cards in a square. Before play starts, look once at the two nearest to you, then leave them face down and remember them.',
+            'A new card goes into your layout <b>face down</b>. You still can’t look at a card before you decide to replace it.',
+            'Instead of taking a card, you can <b>knock</b>. Each other player gets one more turn, then everyone turns their cards over.',
+            'Kings are 0, aces 1, 2 to 10 their number, jacks and queens 10. Pairs count as usual, unless you agree that they are worth 0.',
+          ] },
+          { h: 'Nine-card golf' },
+          { ul: [
+            'Use two decks or more. Each player has three rows of three cards, and turns three of them face up.',
+            'Play as with six cards. The hole ends when someone has nine cards face up.',
+            'The points are the same, but a pair is worth nothing special: a column scores 0 only if all <b>three</b> cards are equal.',
+          ] },
+        ],
+      },
+    ],
+  },
+  fr: {
+    title: 'Golf',
+    subtitle: 'Le jeu de cartes : neuf trous, sans marcher ni perdre sa balle.',
+    lead: 'Six cartes devant vous, et presque toutes sont un mystère. Échangez les mauvaises, mettez les autres par paires, et marquez le moins de points possible.',
+    players: '2 à 8',
+    cards: '52 cartes, ou deux jeux à partir de 5 joueurs',
+    goal: 'Le plus petit total après neuf donnes',
+    sections: [
+      {
+        title: 'Pour commencer',
+        text: [
+          'Le golf a de nombreuses versions. Voici le golf à six cartes, le plus joué. Ceux à quatre et à neuf cartes sont dans la dernière partie.',
+          { ol: [
+            'De 2 à 4 joueurs, mélangez un jeu de 52 cartes sans les jokers. De 5 à 8, mélangez deux jeux ensemble.',
+            'Le donneur distribue 6 cartes à chacun, une par une, face cachée.',
+            'Sans les regarder, disposez vos cartes en <b>deux rangées de trois</b>. Cela fait trois colonnes de deux cartes.',
+            'Les autres cartes forment la pioche, face cachée au milieu. Retournez sa première carte à côté, pour commencer la défausse.',
+            'Chacun retourne <b>deux de ses cartes</b>, celles qu’il veut.',
+          ] },
+          { cards: ['7h', '?', '?'] },
+          { cards: ['?', '5h', '?'], caption: 'Votre jeu au départ : deux cartes visibles, quatre encore secrètes' },
+          'Vous n’avez pas le droit de regarder vos cartes cachées, et une carte ne change jamais de place. Le joueur à la gauche du donneur commence, et l’on joue dans le sens des aiguilles d’une montre.',
+        ],
+      },
+      {
+        title: 'Le jeu',
+        text: [
+          'À votre tour, prenez <b>une carte</b> : soit la première de la pioche, soit celle du dessus de la défausse.',
+          { h: 'Vous la gardez' },
+          'Posez-la face visible à la place d’une de vos six cartes, visible ou cachée. La carte remplacée va sur la défausse, face visible.',
+          'Vous devez choisir la place <b>avant</b> de voir ce qu’il y a dessous. Si la carte cachée que vous remplacez est un roi, tant pis : il est perdu.',
+          { h: 'Vous n’en voulez pas' },
+          'Si la carte vient de la pioche, vous pouvez simplement la poser sur la défausse, face visible. Votre jeu ne change pas, et vous ne retournez aucune carte.',
+          'Si la pioche est vide, gardez la carte du dessus de la défausse, mélangez les autres et posez-les face cachée : c’est la nouvelle pioche.',
+          { box: 'Une carte prise à la défausse doit rester', text: ['Si vous prenez la carte du dessus de la défausse, vous devez la mettre dans votre jeu. Pas question de la reposer.'] },
+          { cards: ['7h', '?', '?'] },
+          { cards: ['7s!', '5h', '?'], caption: 'Vous avez pris un 7 et l’avez mis sous l’autre 7 : cette colonne vaut maintenant 0' },
+          { h: 'La fin du trou' },
+          'Dès que les six cartes d’un joueur sont <b>toutes visibles</b>, le jeu s’arrête. Personne ne rejoue. Les autres retournent les cartes qu’ils ont encore cachées, et tout le monde compte.',
+        ],
+      },
+      {
+        title: 'Le décompte',
+        text: [
+          { table: [
+            ['Roi', '0'],
+            ['As', '1'],
+            ['2', 'Moins 2'],
+            ['3 à 10', 'Leur nombre'],
+            ['Valet, dame', '10'],
+            ['Deux cartes pareilles dans la même colonne', '0 pour la colonne'],
+          ], heads: ['Carte', 'Points'] },
+          'Seule une <b>colonne</b> compte comme paire : une carte au-dessus de l’autre. Deux cartes pareilles côte à côte, ou dans deux colonnes, comptent normalement. « Pareilles » veut dire de même rang : un valet et une dame valent tous deux 10, mais ne font pas une paire.',
+          { cards: ['7h!', 'Kd', '2c'] },
+          { cards: ['7s!', '5h', 'Jd'], caption: 'Première colonne 0, deuxième 0 + 5, troisième 10 moins 2 : en tout, 13 points' },
+          { box: 'Attention aux 2', text: ['Deux 2 dans la même colonne forment une paire : ils valent 0, et non moins 4. Gardez-les dans des colonnes différentes.'] },
+          'Un score peut descendre sous zéro. C’est du très bon golf.',
+          { h: 'Neuf trous' },
+          'Chaque donne est un trou. Notez les scores, puis le joueur à la gauche du donneur donne à son tour. Après <b>neuf trous</b>, le plus petit total gagne. Les ex aequo à la première place jouent un trou de plus pour se départager.',
+        ],
+      },
+      {
+        title: 'À décider avant de donner',
+        text: [
+          'Chaque famille a son parcours. Ces règles sont courantes, mais ne comptent que si tout le monde est d’accord avant :',
+          { ul: [
+            '<b>Un dernier tour :</b> quand un joueur a six cartes visibles, chacun des autres joue encore une fois avant le décompte.',
+            '<b>Retourner une carte :</b> si vous jetez une carte de la pioche, vous devez retourner une de vos cartes cachées. La dernière peut rester cachée.',
+            '<b>Les jokers :</b> ajoutez-en deux par jeu, qui valent moins 2. Les 2 valent alors 2.',
+            '<b>Le carré :</b> quatre cartes pareilles dans deux colonnes valent moins 10.',
+            '<b>Un grand parcours :</b> 18 trous.',
+          ] },
+          { h: 'Le golf à quatre cartes' },
+          { ul: [
+            'Chacun a quatre cartes cachées, en carré. Avant de commencer, regardez une fois les deux plus proches de vous, puis retenez-les.',
+            'Une nouvelle carte entre dans votre jeu <b>face cachée</b>. Là encore, on ne regarde pas une carte avant de décider de la remplacer.',
+            'Au lieu de prendre une carte, vous pouvez <b>frapper</b> sur la table. Chacun des autres joue encore une fois, puis tout le monde retourne ses cartes.',
+            'Le roi vaut 0, l’as 1, les cartes de 2 à 10 leur nombre, le valet et la dame 10. Les paires comptent normalement, sauf si vous décidez qu’elles valent 0.',
+          ] },
+          { h: 'Le golf à neuf cartes' },
+          { ul: [
+            'Il faut deux jeux ou plus. Chacun a trois rangées de trois cartes, et en retourne trois.',
+            'On joue comme à six cartes. Le trou se termine quand quelqu’un a neuf cartes visibles.',
+            'Les points sont les mêmes, mais une paire n’a rien de spécial : une colonne ne vaut 0 que si ses <b>trois</b> cartes sont pareilles.',
+          ] },
+        ],
+      },
+    ],
+  },
+}

@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, rmSync } from 'node:fs'
-import { mkdir, readFile, rm } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { detectLanguage, type BookLanguage } from '../language.ts'
 import { mutoolCommand } from '../shrink.ts'
 import { type DownloadOptions, downloadPDF, Refused } from './download.ts'
-import type { Picks } from './picks.ts'
+import { ourFile, type Picks } from './picks.ts'
 import type { Result } from './search.ts'
 import { foundTitle } from './title.ts'
 
@@ -20,7 +20,7 @@ export interface Found {
   /** sha256 of the file: the book's id once added. */
   id: string
   title: string
-  /** The site it's from, without `www.`. */
+  /** The site it's from, without `www.`; `ackshually` for a book we wrote. */
   site: string
   pages: number
   /** From its first pages: null when they don't have enough text (a scan). */
@@ -165,7 +165,10 @@ export class Finder {
     const dir = join(search.dir, String(rank))
     await mkdir(dir, { recursive: true })
     const pdf = join(dir, 'book.pdf')
-    await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal })
+    // Only our list names our own files: a search's results are always downloaded.
+    const ours = result.language ? ourFile(result.url) : undefined
+    if (ours) await copyFile(ours, pdf)
+    else await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal })
     // One at a time: the server has one processor.
     const run = this.inspecting.then(() => (signal.aborted ? null : this.deps.inspect(pdf, dir)))
     this.inspecting = run.catch(() => {})
@@ -180,7 +183,7 @@ export class Finder {
     search.files.set(id, dir)
     // What's on our list was looked at: its name and language are known.
     const { title, language } = result.language ? { title: result.title, language: result.language as BookLanguage } : { title: foundTitle(result, game), language: detectLanguage(read.texts) }
-    return { id, title, site: new URL(result.url).hostname.replace(/^www\./, ''), pages: read.pages, language, rank }
+    return { id, title, site: ours ? 'ackshually' : new URL(result.url).hostname.replace(/^www\./, ''), pages: read.pages, language, rank }
   }
 
   /** The first page of a file this person's search found: small (0) or big (1); undefined when it's gone. */

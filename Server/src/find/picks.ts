@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import type { Result } from './search.ts'
 
 // Our own list of well-chosen rulebook links (rulebooks.tsv, decision 2027-01-01): looked up before any web search.
-// Links only: the file is downloaded from its publisher each time someone asks, like one a search found.
+// Links only: the file is downloaded from its publisher each time someone asks, like one a search found. Except `ours:`
+// links: rulebooks we wrote ourselves (assets/card-games), in ours/.
 
 /** One line of the list: a game's rulebook in one language, or none when no good link is known. */
 export interface Listed {
@@ -11,7 +12,7 @@ export interface Listed {
   otherNames: string[]
   language: string
   source: string
-  /** '' when there is no link the server can use. */
+  /** '' when there is no link the server can use; `ours:scopa-en.pdf` for a book we wrote. */
   url: string
   pages: number | null
   /** The file's size when it was last opened: another one means another file. */
@@ -32,6 +33,7 @@ export interface Picks {
 }
 
 export const LIST = new URL('./rulebooks.tsv', import.meta.url)
+export const OURS = new URL('./ours/', import.meta.url)
 export const COLUMNS = ['game', 'other names', 'language', 'source', 'link', 'pages', 'bytes', 'notes', 'checked']
 
 export function parseList(tsv: string): Listed[] {
@@ -80,6 +82,12 @@ export function picker(list: Listed[]): (typed: string, language: string) => Pic
     const books = fits.flatMap((g) => g.books).filter((b) => b.language === language && b.url)
     return { exact: exact && books.length > 0, results: books.map((b) => ({ title: title(b), url: b.url, language })) }
   }
+}
+
+/** The file of an `ours:` link; undefined for any other. */
+export function ourFile(url: string): URL | undefined {
+  const name = /^ours:([a-z0-9-]+\.pdf)$/.exec(url)?.[1]
+  return name === undefined ? undefined : new URL(name, OURS)
 }
 
 /** The game's name in the book's language. */
