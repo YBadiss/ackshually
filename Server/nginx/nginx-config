@@ -1,4 +1,5 @@
-# ackshually.badyass.xyz → the ackshually server (PM2, port 3002). Everything under /v1/ is
+# ackshually.app → the ackshually server (PM2, port 3002) and the web version (port 3003). ackshually.badyass.xyz, the
+# address before it, keeps its API (installed app builds call it) and sends its pages here. Everything under /v1/ is
 # forwarded and the server decides what exists (404), who may call it (401, 403) and with which method; a route only
 # needs its own block here for different limits. test/nginx.test.ts runs this file.
 limit_req_zone $binary_remote_addr zone=ackshually_api:1m rate=2r/s;
@@ -8,7 +9,7 @@ limit_req_zone $binary_remote_addr zone=ackshually_auth:1m rate=30r/m;
 limit_req_zone $binary_remote_addr zone=ackshually_web:1m rate=30r/s;
 
 server {
-    server_name ackshually.badyass.xyz;
+    server_name ackshually.app ackshually.badyass.xyz;
 
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -81,6 +82,7 @@ server {
     }
 
     location = /privacy {
+        if ($host = ackshually.badyass.xyz) { return 301 https://ackshually.app$request_uri; }
         proxy_pass http://127.0.0.1:3002;
     }
 
@@ -90,6 +92,9 @@ server {
 
     # The web version (Web/, PM2, port 3003): pages, scripts, page pictures, PDFs in parts, uploads and answers.
     location / {
+        # The old address: same page, new address, so invitation links already sent still work.
+        if ($host = ackshually.badyass.xyz) { return 301 https://ackshually.app$request_uri; }
+
         limit_req zone=ackshually_web burst=200 nodelay;
 
         proxy_pass http://127.0.0.1:3003;
@@ -109,14 +114,29 @@ server {
     error_log /var/log/nginx/ackshually.error.log;
 
     listen 443 ssl;
-    ssl_certificate /etc/letsencrypt/live/ackshually.badyass.xyz/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/ackshually.badyass.xyz/privkey.pem;
+    # One certificate for the three names (Server/README.md, First deploy).
+    ssl_certificate /etc/letsencrypt/live/ackshually.app/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ackshually.app/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+}
+
+server {
+    server_name www.ackshually.app;
+    return 301 https://ackshually.app$request_uri;
+
+    access_log /var/log/nginx/ackshually.access.log;
+    error_log /var/log/nginx/ackshually.error.log;
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/ackshually.app/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ackshually.app/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 }
 
 server {
     listen 80;
-    server_name ackshually.badyass.xyz;
+    server_name ackshually.app www.ackshually.app ackshually.badyass.xyz;
     return 301 https://$host$request_uri;
 }

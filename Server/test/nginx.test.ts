@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +28,7 @@ const freePort = async (): Promise<number> => {
 const localConfig = (dir: string, port: number, upstream: number, web: number): string => {
   const site = readFileSync(new URL('../nginx/nginx-config', import.meta.url), 'utf8')
     .replace(/\nserver \{\s*listen 80;[^}]*\}/, '')
-    .replace('listen 443 ssl;', `listen 127.0.0.1:${port};`)
+    .replaceAll('listen 443 ssl;', `listen 127.0.0.1:${port};`)
     .replace(/^\s*(ssl_\w+|include) .*;$/gm, '')
     .replace(/rate=\d+r\/[sm]/g, 'rate=1000r/s')
     .replaceAll('/var/log/nginx', dir)
@@ -114,6 +114,30 @@ describe('nginx', { skip }, () => {
     for (const path of ['/', '/admin', '/v2/answer', '/api/answer']) assert.deepEqual(await call('GET', path), { status: 200, reached: `web: GET ${path} 0` })
     for (const path of ['/health', '/privacy']) assert.deepEqual(await call('GET', path), { status: 200, reached: `GET ${path} 0` })
     assert.equal((await call('POST', '/books', 40 * 1024 * 1024)).status, 200)
+  })
+
+  it('keeps the API at the old address, and sends its pages and www to the new one', async () => {
+    const at = (host: string, path: string, method = 'GET'): Promise<[number | undefined, string | undefined]> =>
+      new Promise((resolve, reject) => {
+        const req = request(base + path, { method, headers: { host } }, (res) => {
+          res.resume()
+          resolve([res.statusCode, (res.headers.location ?? res.headers['x-reached']) as string | undefined])
+        })
+        req.on('error', reject)
+        req.end()
+      })
+    for (const host of ['ackshually.app', 'ackshually.badyass.xyz']) {
+      for (const path of ['/v1/answer', '/api/v1/answer', '/v1/auth/refresh', '/v1/messages'])
+        assert.deepEqual(await at(host, path, 'POST'), [200, `POST ${path.replace('/api', '')} 0`])
+      assert.deepEqual(await at(host, '/health'), [200, 'GET /health 0'])
+    }
+    for (const path of ['/', '/join/a_B-9?x=1', '/privacy']) {
+      const moved = [301, `https://ackshually.app${path}`]
+      assert.deepEqual(await at('ackshually.badyass.xyz', path), moved)
+      assert.deepEqual(await at('www.ackshually.app', path), moved)
+    }
+    assert.deepEqual(await at('ackshually.app', '/join/a_B-9'), [200, 'web: GET /join/a_B-9 0'])
+    assert.deepEqual(await at('ackshually.app', '/privacy'), [200, 'GET /privacy 0'])
   })
 
   it('takes big bodies only where the app sends them', async () => {
