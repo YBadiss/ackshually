@@ -45,7 +45,7 @@ describe('alerts', () => {
       page: 'https://example.com/admin',
       ...o,
     })
-  const spend = (usd: number, model = 'claude-sonnet-5-5') => store.record({ client: 'user:1', use: 'answer', status: 200, durationMs: 1, usage: { ...emptyUsage(), model }, costUSD: usd })
+  const spend = (usd: number, model = 'claude-sonnet-5-5') => store.record({ client: 'user:1', use: 'question', status: 200, durationMs: 1, usage: { ...emptyUsage(), model }, costUSD: usd })
   /** What was sent since the last call, as one text. */
   const mail = async (): Promise<string> => {
     await alerts.send()
