@@ -125,6 +125,9 @@ server {
     server_name www.ackshually.app;
     return 301 https://ackshually.app$request_uri;
 
+    access_log /var/log/nginx/ackshually.access.log;
+    error_log /var/log/nginx/ackshually.error.log;
+
     listen 443 ssl;
     ssl_certificate /etc/letsencrypt/live/ackshually.app/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/ackshually.app/privkey.pem;
