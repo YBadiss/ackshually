@@ -8,6 +8,8 @@
 - **The steps are on deep red**, so they read as a part of their own.
 - **Chess only.** It's our own rulebook, so nobody's artwork is on a public page, and the quotes are really in it.
 - **My Games has "Try it on chess"** until someone adds a game: three questions, one tap each.
+- **Game Night links to the iPhone app**, for anyone: `ackshually.app/app` goes to TestFlight. Installing it is open; signing in
+  still takes an invitation. Signed in on an iPhone, it's the page that also signs the app in.
 - **Settings links to the steps** (*How it works*).
 
 **Why:** people arrived on an email field and a page of a made-up rulebook: nothing said what to do or what they'd get. Drawn

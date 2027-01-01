@@ -214,7 +214,9 @@ html:has(.front) { scroll-behavior: smooth }
 .by-voice img { padding: 7px 4px 0; border-radius: 50%; background: #fbf1e2; object-fit: cover }
 .by-voice :is(h2, h3) { font-size: 18px }
 .by-voice p { font-size: 15px; opacity: .85 }
-.by-voice small { grid-column: 2; width: fit-content; padding: 6px 13px; border: 1.5px solid #fbf1e288; border-radius: 99px; font-size: 13px; font-weight: 600 }
+.by-voice a { grid-column: 2; display: inline-flex; align-items: center; gap: 7px; width: fit-content; min-height: 44px; padding: 0 16px 0 12px; border-radius: 99px; background: #fbf1e2; color: #2a0f07; font-size: 15px; font-weight: 600 }
+.by-voice a:hover { text-decoration: none; filter: brightness(.95) }
+.by-voice a:focus-visible { outline-color: #fff }
 .scene { position: relative; height: 166px; padding: 16px 18px; overflow: hidden; background: var(--canvas); border-bottom: 1px solid var(--separator); font-size: 14.5px }
 .typed { display: flex; align-items: center; min-height: 43px; padding: 10px 12px; border: 1.5px solid var(--chrome-separator); border-radius: 11px; background: var(--card) }
 .typed span { overflow: hidden; white-space: nowrap; border-right: 2px solid var(--tint); animation: type 7s infinite steps(12) }
@@ -255,7 +257,7 @@ html:has(.front) { scroll-behavior: smooth }
   .scene .paper { top: 18px; padding-top: 20px }
   .there { top: auto; bottom: 14px }
   .by-voice { grid-template-columns: 62px 1fr auto; gap: 18px; padding: 16px 22px }
-  .by-voice small { grid-column: auto }
+  .by-voice a { grid-column: auto }
 }
 .how-alone .how { min-height: calc(100dvh - 55px - env(safe-area-inset-top)) }
 .how-alone .how > * { width: 100%; max-width: 1060px; margin-inline: auto }

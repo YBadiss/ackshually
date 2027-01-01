@@ -43,6 +43,8 @@ export const routes = route({
   signOut: post('/sign-out'),
   /** An invitation link. */
   join: form('/join/:token'),
+  /** Where to get the iPhone app, for anyone. */
+  app: get('/app'),
   /** After joining on an iPhone: get the app. */
   welcome: get('/welcome'),
   /** Opens the iPhone app, signed in. */

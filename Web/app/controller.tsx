@@ -9,7 +9,7 @@ import { askCode, forgetPending, language, pending, problem, secure } from './co
 import { serveFile } from './files.ts'
 import * as games from './games.tsx'
 import * as invites from './invites.ts'
-import { onIPhone, openApp, welcome } from './join.tsx'
+import { getApp, onIPhone, openApp, welcome } from './join.tsx'
 import { CodePage, SignInPage } from './pages/sign-in.tsx'
 import { clearSignedIn, CurrentPerson, setSignedIn, visitorIP, withCookie } from './person.ts'
 import { words } from './public/words.ts'
@@ -48,6 +48,7 @@ export default createController(routes, {
     deleteAccount: settings.deleteAccount,
     admin: admin.admin,
     setLimits: admin.setLimits,
+    app: getApp,
     welcome,
     openApp,
     picture: games.picture,

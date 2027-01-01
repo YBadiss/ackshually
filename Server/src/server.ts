@@ -517,6 +517,11 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
 
   const server = createServer((req, res) => {
     const [path = '/', query = ''] = (req.url ?? '/').split('?')
+    // Where to get the iPhone app, for the website's public page.
+    if (req.method === 'GET' && path === '/v1/app') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return void res.end(JSON.stringify({ install: config.appInstallURL || null }))
+    }
     if (req.method === 'GET' && path === '/health') {
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
