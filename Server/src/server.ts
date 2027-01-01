@@ -16,6 +16,7 @@ import type { BookDisk } from './bookDisk.ts'
 import { receivedEmail, resendMailer, type Mailer } from './email.ts'
 import { type AnswerSave, EngineRoutes, HttpError } from './engine.ts'
 import { Finder, type Inspector, mutoolInspector } from './find/finder.ts'
+import { listedRulebooks, type Listed, picker } from './find/picks.ts'
 import { searchWeb } from './find/search.ts'
 import { Library, MAX_LIBRARY_BODY } from './library.ts'
 import { Postgres } from './postgres.ts'
@@ -87,6 +88,8 @@ export interface AppOptions {
   isAllowedAddress?: (address: string) => boolean
   /** How full the machine is; default: this one. */
   machine?: () => Promise<Machine>
+  /** Tests give their own; production reads find/rulebooks.tsv. */
+  rulebooks?: Listed[]
   /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
   mailer?: Mailer | null
 }
@@ -159,6 +162,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     config.braveApiKey && inspect
       ? new Finder({
           search: (game, language, signal) => searchWeb({ apiKey: config.braveApiKey, baseURL: config.braveBaseURL }, game, language, signal),
+          picks: picker(options.rulebooks ?? listedRulebooks()),
           inspect,
           dir: join(tmpdir(), `ackshually-found-${config.port}`),
           maxBytes: config.maxPDFBytes,

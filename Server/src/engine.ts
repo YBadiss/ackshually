@@ -804,7 +804,7 @@ export class EngineRoutes {
     return { id, pages, ocr: this.ocrStatus(id), language }
   }
 
-  /** Searches the web for a game's rulebooks, and sends each one that opens. */
+  /** Looks for a game's rulebooks (our list, then the web), and sends each one that opens. */
   private async find(req: IncomingMessage, res: ServerResponse, client: string): Promise<void> {
     const finder = this.deps.finder
     if (!finder) throw new HttpError(404, 'not_found_error', 'Not found')
@@ -820,8 +820,9 @@ export class EngineRoutes {
       if (!res.destroyed) res.write(`${JSON.stringify(line)}\n`)
     }
     let status = 200
+    let searched = false
     try {
-      await finder.find(client, game, language, (f) => send({ type: 'found', ...f }), abort.signal)
+      ;({ searched } = await finder.find(client, game, language, (f) => send({ type: 'found', ...f }), abort.signal))
       send({ type: 'done' })
       res.end()
     } catch (e) {
@@ -831,7 +832,8 @@ export class EngineRoutes {
       send({ type: 'error', code: 'search_failed' })
       res.end()
     } finally {
-      if (status === 200) this.deps.record({ client, use: 'find', status, durationMs: Date.now() - started, usage: { ...emptyUsage(), model: 'brave-search' }, costUSD: SEARCH_USD })
+      // A game on our own list costs nothing.
+      if (searched) this.deps.record({ client, use: 'find', status, durationMs: Date.now() - started, usage: { ...emptyUsage(), model: 'brave-search' }, costUSD: SEARCH_USD })
     }
   }
 

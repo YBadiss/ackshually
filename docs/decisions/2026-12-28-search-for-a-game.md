@@ -11,7 +11,7 @@ screen.
   app still works.
 - **No review** for a book found this way: its first page was just seen, and the game's name typed. Picked files and scans
   keep it (S14).
-- **No list of our own:** a stock of links or PDFs was considered. The search was good enough without one.
+- **No list of our own** (superseded by [2027-01-01 Picked rulebook links](2027-01-01-picked-rulebook-links.md)): a stock of links or PDFs was considered. The search was good enough without one.
 
 **Why:** five ways to add rules was too many, and none helped someone who just bought a game and has no PDF. In a test of 20
 well-known games in English and French, 39 of 40 searches had the full rules among the first 5 PDFs (40 one-language

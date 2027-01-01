@@ -225,13 +225,19 @@ The droplet needs a MuPDF whose `mutool clean` has `--color-image-subsample-dpi`
   verbatim, so they stay in the book's language.
 
 **Finding rulebooks on the web** ([`src/find/`](src/find/finder.ts), [decision](../docs/decisions/2026-12-28-search-for-a-game.md)):
-one Brave Search per request (PDFs only, in the player's language; no model call), then the server downloads what it
-lists, four at a time, and opens each file with `mutool`. Dead links, web pages, unreadable files and second copies are left
+first our own list of links ([`rulebooks.tsv`](src/find/rulebooks.tsv), [`picks.ts`](src/find/picks.ts),
+[decision](../docs/decisions/2027-01-01-picked-rulebook-links.md)): a game typed by its whole name shows the list's rulebook alone.
+Otherwise, or when its link fails, one Brave Search (PDFs only, in the player's language; no model call). The server downloads what they
+list, four at a time, and opens each file with `mutool`. Dead links, web pages, unreadable files and second copies are left
 out; at most 5 are shown; another language only when there is nothing in the one asked for. The files stay in a
 temporary folder for 30 minutes, for a person's last 3 searches. Clients name a file by its hash, never by an address,
 and downloads never reach a private address ([`src/find/download.ts`](src/find/download.ts)). `BRAVE_API_KEY` turns it on
-(without it, and without `mutool`: 404); each search costs $0.005, is counted in the person's daily spend, and is limited to
+(without it, and without `mutool`: 404); each web search costs $0.005, is counted in the person's daily spend, and is limited to
 `SEARCHES_PER_DAY` (30) each and `SEARCHES_PER_DAY_TOTAL` (100) in all. Brave's terms don't allow keeping its results.
+
+`npm run check-links` reads the start of each file on the list, politely (one request every 3 seconds per site, only what robots.txt
+allows), and says which links are dead or give another file. The *Rulebook links* workflow runs it every Monday. To change a
+link, open the new file, look at its pages, and edit its line: link, pages, size in bytes and date.
 
 Rulebooks are kept in memory only, never on disk (except for the seconds mutool shrinks one, above). Each one stays until `RULEBOOK_TTL_MINUTES` after its last use, and
 the cache holds `RULEBOOK_CACHE_MB` in total, dropping the least recently used first. After a restart the app uploads
