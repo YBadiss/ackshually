@@ -9,6 +9,7 @@ import { assets, loadScriptEntry } from './assets.ts'
 import controller, { codeController, signInController } from './controller.tsx'
 import { joinController } from './join.tsx'
 import { person } from './person.ts'
+import { problems } from './problems.tsx'
 import { routes } from './routes.ts'
 
 export const router = createRouter({
@@ -34,6 +35,7 @@ export const router = createRouter({
     person(),
     loadScriptEntry(),
     render({ assets }),
+    problems(),
   ],
 })
 
