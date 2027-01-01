@@ -1,6 +1,6 @@
 // GET /privacy: the privacy policy, in English and French. Change it with what the server keeps or who it shares with.
 
-const UPDATED = '2026-12-30'
+const UPDATED = '2027-01-01'
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function privacyPage(contact: string): string {
@@ -28,20 +28,21 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, the photos you add to them, answers and ratings. A photo loses its location and date before it is sent.</li>
 <li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
 </ul>
-<p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here. Reading the questions themselves isn't part of that.</p>
+<p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here.</p>
+<p>Each night, Claude also reads the day's questions and answers and lists those where the answer may have gone wrong. It isn't told who asked. The person who runs Ackshually reads that list, with the questions in it but not who asked them, to improve the answers.</p>
 <p>Speech is turned into text by Apple's speech recognition, not by us. We never receive the recording.</p>
 <h2>Who else handles it</h2>
 <ul>
-<li><b>Anthropic</b> (Claude) receives your questions, their photos and the rulebooks, to answer. It doesn't train its models on them.</li>
+<li><b>Anthropic</b> (Claude) receives your questions, their photos and the rulebooks, to answer, and the questions and answers again for the nightly list. It doesn't train its models on them.</li>
 <li><b>Brave Search</b> receives the names of the games you search for, not who is searching.</li>
 <li><b>Google</b> receives the words Game Night says out loud, to turn them into speech, not who asked.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
 <li><b>Apple</b> distributes the app, with TestFlight.</li>
 </ul>
-<p>These companies may process data in the United States. The person who runs Ackshually could technically read what is kept, and does so only to fix a problem or answer a request from you.</p>
+<p>These companies may process data in the United States. Apart from that list, the person who runs Ackshually could technically read what is kept, and does so only to fix a problem or answer a request from you.</p>
 <h2>How long</h2>
-<p>As long as you have an account. Deleting a game hides it but doesn't erase it. <b>Settings › Account › Delete Account</b> erases your account and your library at once, and backups lose them within 30 days. A rulebook that someone else also added stays in their library.</p>
+<p>As long as you have an account. Deleting a game hides it but doesn't erase it. <b>Settings › Account › Delete Account</b> erases your account, your library and what the nightly list says about your questions at once, and backups lose them within 30 days. A rulebook that someone else also added stays in their library.</p>
 <h2>Your rights</h2>
 <p>You can ask for a copy of your data, a correction or its deletion, and complain to your data protection authority. Write to ${mail}.</p>
 <p><small>Updated ${UPDATED}</small></p>
@@ -56,20 +57,21 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Ta ludothèque :</b> tes jeux, les livrets de règles que tu ajoutes (les fichiers PDF), tes parties, tes questions, les photos que tu y ajoutes, les réponses et tes évaluations. Une photo perd son lieu et sa date avant d'être envoyée.</li>
 <li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas tes questions ni les réponses.</li>
 </ul>
-<p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite. Lire les questions elles-mêmes n'en fait pas partie.</p>
+<p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite.</p>
+<p>Chaque nuit, Claude relit aussi les questions et les réponses du jour et dresse la liste de celles dont la réponse semble douteuse. Il ne sait pas qui a posé les questions. La personne qui gère Ackshually lit cette liste, avec les questions qui y figurent mais sans savoir qui les a posées, pour améliorer les réponses.</p>
 <p>La parole est transcrite par la reconnaissance vocale d'Apple, pas par nous. Nous ne recevons jamais l'enregistrement.</p>
 <h2>Qui d'autre les traite</h2>
 <ul>
-<li><b>Anthropic</b> (Claude) reçoit tes questions, leurs photos et les livrets, pour y répondre. Il n'entraîne pas ses modèles avec.</li>
+<li><b>Anthropic</b> (Claude) reçoit tes questions, leurs photos et les livrets, pour y répondre, puis de nouveau les questions et les réponses pour la liste de la nuit. Il n'entraîne pas ses modèles avec.</li>
 <li><b>Brave Search</b> reçoit les noms des jeux que tu cherches, pas qui les cherche.</li>
 <li><b>Google</b> reçoit les mots que le mode Soirée jeu dit à voix haute, pour en faire de la parole, pas qui a posé la question.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>
 </ul>
-<p>Ces entreprises peuvent traiter des données aux États-Unis. La personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à ta demande.</p>
+<p>Ces entreprises peuvent traiter des données aux États-Unis. En dehors de cette liste, la personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à ta demande.</p>
 <h2>Combien de temps</h2>
-<p>Tant que tu as un compte. Supprimer un jeu le masque sans l'effacer. <b>Réglages › Compte › Supprimer le compte</b> efface aussitôt ton compte et ta ludothèque, et les sauvegardes les perdent sous 30 jours. Un livret que quelqu'un d'autre a aussi ajouté reste dans sa ludothèque.</p>
+<p>Tant que tu as un compte. Supprimer un jeu le masque sans l'effacer. <b>Réglages › Compte › Supprimer le compte</b> efface aussitôt ton compte, ta ludothèque et ce que la liste de la nuit dit de tes questions, et les sauvegardes les perdent sous 30 jours. Un livret que quelqu'un d'autre a aussi ajouté reste dans sa ludothèque.</p>
 <h2>Tes droits</h2>
 <p>Tu peux demander une copie de tes données, une correction ou leur suppression, et saisir ton autorité de protection des données (la CNIL en France). Écris à ${mail}.</p>
 <p><small>Mis à jour le ${UPDATED}</small></p>

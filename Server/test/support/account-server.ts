@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net'
+import pg from 'pg'
 import { hashToken } from '../../src/auth.ts'
 import { loadConfig } from '../../src/config.ts'
 import type { Email } from '../../src/email.ts'
@@ -22,11 +23,13 @@ export class AccountServer {
   readonly store: Store
   clock = Date.now()
   failEmails = false
+  private readonly databaseURL: string
   private readonly app: ReturnType<typeof createApp>
   base = ''
 
   constructor(databaseURL: string, env: Record<string, string> = {}, store = new Store(':memory:'), options: AppOptions = {}) {
     this.store = store
+    this.databaseURL = databaseURL
     const config = loadConfig({
       ANTHROPIC_API_KEY: 'k',
       DATABASE_URL: databaseURL,
@@ -65,6 +68,17 @@ export class AccountServer {
   stop(): Promise<void> {
     this.app.closeAllConnections()
     return new Promise((r) => this.app.close(() => r()))
+  }
+
+  /** Straight to the database, for what no route does. */
+  async query(sql: string, values: unknown[] = []): Promise<any[]> {
+    const c = new pg.Client({ connectionString: this.databaseURL })
+    await c.connect()
+    try {
+      return (await c.query(sql, values)).rows
+    } finally {
+      await c.end()
+    }
   }
 
   async call(method: string, path: string, body?: unknown, token?: string): Promise<{ status: number; body: any }> {

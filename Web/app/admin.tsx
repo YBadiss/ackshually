@@ -33,6 +33,19 @@ export interface Spending {
   subjects: { subject: string; usd: number }[]
 }
 
+/** `GET /v1/admin/reviews` (Server/src/dailyReview.ts). */
+export interface ReviewDay {
+  day: string
+  asked: number
+  bad: number
+  notCovered: number
+  failed: number
+  slow: number
+  /** How many questions were read; null: not read. */
+  read: number | null
+  notes: { game: string; question: string; note: string }[]
+}
+
 /** What paid requests are for, as the page says it. */
 export const USES: Record<string, string> = {
   question: 'Questions',
@@ -40,6 +53,7 @@ export const USES: Record<string, string> = {
   night: 'Game Night',
   read: 'Reading new rulebooks',
   find: 'Finding and sorting rulebooks',
+  review: 'Daily review',
   tool: 'Other tools',
 }
 
@@ -83,8 +97,9 @@ export interface PersonRow {
   own: boolean
 }
 
+const SERVER: Record<string, string> = { 'server:index': 'The server: new rulebooks', 'server:review': 'The server: daily review' }
 /** Who spent, when it isn't an account that still exists. */
-const stranger = (subject: string): string => (subject.startsWith('user:') ? 'Deleted account' : subject.startsWith('server:') ? 'The server itself' : subject)
+const stranger = (subject: string): string => SERVER[subject] ?? (subject.startsWith('user:') ? 'Deleted account' : subject)
 
 /** A line of the Spend lists; choosing it shows only its spend. */
 export interface Choosable {
@@ -163,14 +178,15 @@ export async function admin(c: Ctx): Promise<Response> {
   const view = viewOf((n) => c.url.searchParams.get(n))
   const clock = { ...clockOf(c), language: 'en' as const }
   try {
-    const [insights, spending, spend, users, email] = await Promise.all([
+    const [insights, reviews, spending, spend, users, email] = await Promise.all([
       p.api<Insights>(`/v1/admin/insights${viewQuery(view)}&zone=${encodeURIComponent(clock.timeZone)}`),
+      p.api<{ days: ReviewDay[] }>(`/v1/admin/reviews${viewQuery(view)}`),
       p.api<Spending>(`/v1/admin/spend${viewQuery(view, 'subject')}`),
       p.api<Spend>('/v1/admin/usage'),
       p.api<Users>('/v1/admin/users'),
       emailOf(p),
     ])
-    const page = <AdminPage clock={clock} email={email} view={view} insights={insights} spending={spending} spend={spend} people={peopleRows(insights, spend, users)} refused={c.url.searchParams.has('refused')} />
+    const page = <AdminPage clock={clock} email={email} view={view} insights={insights} reviews={reviews.days} spending={spending} spend={spend} people={peopleRows(insights, spend, users)} refused={c.url.searchParams.has('refused')} />
     return await c.render(page, { headers: { 'cache-control': 'no-store' } })
   } catch (e) {
     return refused(e)

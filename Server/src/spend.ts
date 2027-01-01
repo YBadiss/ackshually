@@ -7,8 +7,8 @@ import { HttpError } from './engine.ts'
 
 /** What a paid request was for. `question`: an answer, setup guides too. `score`: one that counts points. `night`: Game
  *  Night, its answers and its voice. `read`: a new rulebook, read once. `find`: looking for rulebooks and sorting them.
- *  `tool`: a request passed straight to the model (older apps, developers' tools). */
-export const USES = ['question', 'score', 'night', 'read', 'find', 'tool'] as const
+ *  `review`: reading the day's answers, each night. `tool`: a request passed straight to the model (older apps, developers' tools). */
+export const USES = ['question', 'score', 'night', 'read', 'find', 'review', 'tool'] as const
 export type Use = (typeof USES)[number]
 
 export interface Spending {

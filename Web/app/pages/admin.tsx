@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from 'remix/component'
 
-import { type Choosable, type Insights, type PersonRow, type Spend, spendChoices, type Spending, type View, viewQuery } from '../admin.tsx'
+import { type Choosable, type Insights, type PersonRow, type ReviewDay, type Spend, spendChoices, type Spending, type View, viewQuery } from '../admin.tsx'
 import { type Clock, dayText } from '../library.ts'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
@@ -14,9 +14,9 @@ const PLATFORMS: Record<string, string> = { ios: 'iPhone', web: 'Web' }
 const share = (n: number, of: number): string => (of >= 20 ? ` · ${Math.round((n / of) * 100)}%` : '')
 
 /** Everything's charts are plain boxes sized in percent: no script, and they fit any screen. */
-export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: View; insights: Insights; spending: Spending; spend: Spend; people: PersonRow[]; refused: boolean }>) {
+export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: View; insights: Insights; reviews: ReviewDay[]; spending: Spending; spend: Spend; people: PersonRow[]; refused: boolean }>) {
   return () => {
-    const { clock, email, view, insights: i, spending, spend, people, refused } = handle.props
+    const { clock, email, view, insights: i, reviews, spending, spend, people, refused } = handle.props
     const { start } = i
     const choices = spendChoices(spending, people, view)
     return (
@@ -39,6 +39,11 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
           <section>
             <h2>Questions per day</h2>
             <PerDay what="questions" days={i.perDay.map((d) => ({ day: d.day, n: d.questions }))} />
+          </section>
+          <section id="review">
+            <h2>Daily review</h2>
+            <p class="hint">Each night Claude reads the day’s questions and answers, without who asked, and picks what may be worth a look. It sees the passages quoted, not the whole rulebook: these are leads, not proof.</p>
+            <Reviews days={reviews} />
           </section>
           <section id="spend">
             <h2>Spend</h2>
@@ -145,7 +150,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
                 ))}
               </tbody>
             </table>
-            <p class="hint">Spend counts days in UTC, answers and voice together. The voice is at Google’s list price: its free allowance isn’t taken off. Everything here comes from what the library keeps; questions are never shown.</p>
+            <p class="hint">Spend counts days in UTC, answers and voice together. The voice is at Google’s list price: its free allowance isn’t taken off. Everything here comes from what the library keeps. Questions are only shown in the daily review, without who asked.</p>
           </section>
           <Dialog id="limits" title="Daily limits" cancel="Cancel">
             <LimitForm view={view}>
@@ -258,6 +263,59 @@ function Bars(handle: Handle<{ rows: [string, number, string?][] }>) {
           </li>
         ))}
       </ul>
+    )
+  }
+}
+
+const REVIEW_DAYS = 5
+
+function Reviews(handle: Handle<{ days: ReviewDay[] }>) {
+  return () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const { days } = handle.props
+    if (!days.length) return <p class="hint">No questions in this period.</p>
+    const more = days.slice(REVIEW_DAYS)
+    return (
+      <>
+        {days.slice(0, REVIEW_DAYS).map((d) => (
+          <Review key={d.day} day={d} today={today} />
+        ))}
+        {more.length > 0 && (
+          <details>
+            <summary>{more.length} earlier {more.length === 1 ? 'day' : 'days'}</summary>
+            {more.map((d) => (
+              <Review key={d.day} day={d} today={today} />
+            ))}
+          </details>
+        )}
+      </>
+    )
+  }
+}
+
+/** A day: only the counts that say something, then what to look into. */
+function Review(handle: Handle<{ day: ReviewDay; today: string }>) {
+  return () => {
+    const { day: d, today } = handle.props
+    const counts = ([[d.asked, 'asked'], [d.bad, 'rated wrong'], [d.notCovered, 'not covered'], [d.failed, 'failed'], [d.slow, 'slow']] as const).filter(([n]) => n)
+    const unread = d.read === null ? (d.asked ? (d.day === today ? 'read tonight' : 'not read') : '') : d.read < d.asked ? `${d.read} read` : ''
+    return (
+      <article class="day">
+        <h3>
+          {shortDay(d.day)} <small>{[...counts.map(([n, what]) => `${n} ${what}`), unread].filter(Boolean).join(' · ')}</small>
+        </h3>
+        {d.notes.length > 0 && (
+          <ul>
+            {d.notes.map((n, i) => (
+              <li key={i}>
+                <small>{n.game}</small>
+                <q>{n.question}</q>
+                <p>{n.note}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
     )
   }
 }

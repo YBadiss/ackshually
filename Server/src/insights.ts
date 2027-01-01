@@ -3,7 +3,7 @@ import type { Postgres } from './postgres.ts'
 import { STARTER_GAME } from './starter.ts'
 
 // How the app is used, for the admins' page on the website: totals over what the library already keeps, no tracking and
-// never a question or an answer. Deleted games and sessions still count: they were played.
+// never a question or an answer (the daily review has some: dailyReview.ts). Deleted games and sessions still count: they were played.
 //
 //   GET /v1/admin/insights?days=7|28|90&zone=<IANA>&team=0 → Insights     `team=0` leaves the admins out
 
