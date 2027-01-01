@@ -296,6 +296,8 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   links the env file, restarts `ackshually-server` under PM2 on port 3002, health-checks it and keeps 3 deploys.
 - Pushing `Server/nginx/**` runs [`deploy-server-nginx.yml`](../.github/workflows/deploy-server-nginx.yml): uploads
   [`nginx/nginx-config`](nginx/nginx-config), tests it (rolling back on failure) and reloads nginx.
+  `ackshually.badyass.xyz` keeps its API and sends its pages to `ackshually.app`
+  ([decision](../docs/decisions/2027-01-01-ackshually-app.md)).
   It forwards everything under `/api/v1/` (and `/v1/`, which older app builds call), so a new route needs nothing there unless its limits differ;
   [`test/nginx.test.ts`](test/nginx.test.ts) runs the file in a real nginx on every PR (locally only if nginx is
   installed).
@@ -307,7 +309,8 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
 ### First deploy (once, by hand)
 
-1. DNS: an `A` record `ackshually.badyass.xyz` → the droplet.
+1. DNS: `A` records `ackshually.app` (at Namecheap) and `ackshually.badyass.xyz` (the address before it) → the droplet, and a
+   `CNAME` `www` → `ackshually.app`.
 2. GitHub settings: secrets `SSH_DEPLOY_KEY` and `SSH_KNOWN_HOSTS` in the `production` environment, which only `main`
    can use (#143), and repository variables `DEPLOY_HOST` and `DEPLOY_USER`
    (`deploy`), same values as recip.it.
@@ -317,12 +320,14 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
    sudo -u deploy install -m 600 /dev/null /home/deploy/secrets/ackshually-server.env
    sudo -u deploy nano /home/deploy/secrets/ackshually-server.env
    # Certificate, then an empty vhost owned by deploy so CI can update it
-   sudo certbot certonly --nginx -d ackshually.badyass.xyz
+   # (one for the three names: a renewal needs all of them to still point here)
+   sudo certbot certonly --nginx --cert-name ackshually.app \
+     -d ackshually.app -d www.ackshually.app -d ackshually.badyass.xyz
    sudo install -m 644 -o deploy -g deploy /dev/null /etc/nginx/sites-available/ackshually
    sudo ln -s /etc/nginx/sites-available/ackshually /etc/nginx/sites-enabled/ackshually
    ```
 4. Run the two workflows (Actions → Run workflow): **Server nginx**, then **Server**.
-5. Check: `curl https://ackshually.badyass.xyz/health` → `ok`.
+5. Check: `curl https://ackshually.app/health` → `ok`.
 
 ### Devices and developer tokens
 

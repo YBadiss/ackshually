@@ -1,5 +1,7 @@
 # One way in: a link for one person
 
+*The address is superseded by [2027-01-01-ackshually-app](2027-01-01-ackshually-app.md): `ackshually.app`, and `ackshually.app/api` for the API.*
+
 **Decision** (28 December 2026)
 
 - **The link** (`https://ackshually.badyass.xyz/join/…`) lets one person in, within 30 days. They type their email, then the

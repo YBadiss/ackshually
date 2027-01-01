@@ -1,5 +1,7 @@
 # One voice, a photo menu, more waiting lines, and /api
 
+*The address is superseded by [2027-01-01-ackshually-app](2027-01-01-ackshually-app.md): `ackshually.app`, and `ackshually.app/api` for the API.*
+
 **Decisions (owner, 2026-12-31):**
 
 - **Game Night always speaks with a man's voice** (Puck). The menu that picked a woman's or a man's is gone: one thing less on
