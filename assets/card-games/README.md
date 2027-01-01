@@ -13,7 +13,7 @@ After `--ship`, give the book its line in `Server/src/find/rulebooks.tsv`: sourc
 
 ## Writing one
 
-One file per game in `games/`; `scopa.mjs` is the example. `game` is its name in `rulebooks.tsv`, `cover` five cards (three to
+One file per game in `games/`; `scopa.mjs` is the example. `game` is its name in `rulebooks.tsv` (a book may serve several: `coinche` is also Contrée's), `cover` five cards (three to
 seven), `en` and `fr` the texts (one is enough when the other language has an official file).
 
 - **Right first.** People settle arguments with it. Read at least two independent sources, name them at the top of the file, and say
@@ -22,7 +22,7 @@ seven), `en` and `fr` the texts (one is enough when the other language has an of
   Before You Deal" / "À décider avant de donner". The main text never says "usually" or "some players".
 - **Whole.** The deck, card order and values, dealing, whose turn, what is allowed and compulsory, the end of a deal, scoring, ties, the end
   of the game, and what happens with a mistake when the game has a known penalty. A beginner can play from it.
-- **Plain and short,** a little humour in the subtitle and the lead only. 4 to 8 pages. Sentence case for `h`, title case for English
+- **Plain and short,** a little humour in the subtitle and the lead only. 4 to 8 pages, more only for the big games (Skat, French Tarot). Sentence case for `h`, title case for English
   section titles. French says "vous", with ’ and « ». Both languages say the same thing.
 - **Suits in words** ("the queen of spades"): a quote is found in the page's text, and ♠ isn't in our fonts.
 - Draw cards where they help: what beats what, an example of a play, a scoring hand.

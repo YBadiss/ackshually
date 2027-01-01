@@ -140,9 +140,9 @@ describe('our list of rulebooks', () => {
         names.set(key, b.game)
       }
     }
-    // Each book we wrote is there, as the list says, and is on the list.
+    // Each book we wrote is there, as the list says, and is on the list. One may serve several games (French Tarot, for 3, 4 or 5).
     for (const b of ours) assert.equal(readFileSync(ourFile(b.url)!).length, b.bytes, b.url)
-    assert.deepEqual(readdirSync(OURS).sort(), ours.map((b) => b.url.slice('ours:'.length)).sort())
+    assert.deepEqual(readdirSync(OURS).sort(), [...new Set(ours.map((b) => b.url.slice('ours:'.length)))].sort())
     assert.throws(() => parseList('game\tlink\n'))
   })
 })
