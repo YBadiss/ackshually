@@ -5,6 +5,7 @@
 
 - **The form comes first.** Beside the steps on a computer, above them on a phone, where the bar stays and its *Sign In* button
   goes back to the form.
+- **The pages after it** (the code, getting the app, a used invitation) look the same; on a phone they leave the steps out.
 - **The steps are on deep red**, so they read as a part of their own.
 - **Chess only.** It's our own rulebook, so nobody's artwork is on a public page, and the quotes are really in it.
 - **My Games has "Try it on chess"** until someone adds a game: three questions, one tap each.
@@ -15,4 +16,4 @@
 **Why:** people arrived on an email field and a page of a made-up rulebook: nothing said what to do or what they'd get. Drawn
 scenes rather than the demo video: nothing to play or download, in the reader's language, and quick to change with the product.
 
-**Replaces:** the made-up rulebook page on those two pages ([2026-12-27-web-site](2026-12-27-web-site.md)). It stays beside the code.
+**Replaces:** the made-up rulebook page beside the form ([2026-12-27-web-site](2026-12-27-web-site.md)).

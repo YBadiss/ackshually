@@ -156,38 +156,6 @@ dialog p + .button { margin-bottom: 10px }
   .new-session > .button { width: 100% }
 }
 
-/* Sign in */
-.sign-in { min-height: 100dvh; display: flex }
-.sign-in main { flex: 1; display: grid; place-items: center; padding: 32px 24px }
-.sign-in .form { width: 100%; max-width: 340px }
-.sign-in .logo { margin: 0 0 10px -6px }
-.sign-in h1 { font-size: 30px; letter-spacing: -.02em; line-height: 1.2 }
-.sign-in .lead { font-size: 17px; margin: 6px 0 26px; overflow-wrap: anywhere }
-.sign-in form { display: grid; gap: 12px }
-.sign-in label { color: var(--secondary-label); font-size: 14px; margin-bottom: -6px }
-.sign-in .input.code { font-size: 22px; letter-spacing: .28em; font-variant-numeric: tabular-nums }
-.sign-in .hint { margin-top: 16px }
-.sign-in .hint + form { margin-top: 20px }
-.sign-in .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; margin-top: 18px }
-.sign-in .hint + .button { margin-top: 14px }
-.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 24px }
-.steps li { counter-increment: step; position: relative; padding-left: 42px }
-.steps li::before { content: counter(step); position: absolute; left: 0; top: 7px; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--field-fill); font-weight: 600; font-size: 15px }
-.steps .hint { margin-top: 7px }
-.sign-in .or { margin-top: 28px; text-align: center }
-.sample { flex: 0 1 52%; overflow: hidden; position: relative }
-.sample .paper { position: absolute; top: -60px; left: 40px; width: 760px; height: 1100px; column-fill: auto; padding: 90px 56px 300px; columns: 2; column-gap: 36px; transform: rotate(-3deg); background: #fbf6ea; color: #2c2721; box-shadow: 0 2px 14px #0003; font: 15.5px/1.5 Georgia, "Times New Roman", serif }
-.sample h2 { font-size: 21px; line-height: 1.2; color: #2e5b52; margin-bottom: 8px }
-.sample p { margin-bottom: 11px; break-inside: avoid }
-.sample mark { color: inherit; background: none; border-radius: 5px; margin: 0 -4px; padding: 1px 4px; display: inline-block; position: relative; box-shadow: 0 0 0 2.5px #a2412b, 0 0 0 3000px #1a141057 }
-@media (max-width: 860px) {
-  .sign-in { flex-direction: column-reverse; justify-content: flex-end }
-  .sign-in main { place-items: start center; padding-top: 28px }
-  .sample { flex: 0 0 min(230px, 26dvh); width: 100% }
-  .sample .paper { top: -265px; left: -14px; width: 440px; height: 900px; columns: 1; padding: 100px 34px; font-size: 16.5px }
-}
-@media (max-width: 860px) and (max-height: 520px) { .sample { display: none } }
-
 /* The front page (signed out, or invited): the form, and how it works */
 html:has(.front) { scroll-behavior: smooth }
 .front .form { padding: 24px 22px 26px; width: 100%; max-width: 484px; margin: auto }
@@ -197,6 +165,16 @@ html:has(.front) { scroll-behavior: smooth }
 .front form { display: grid; gap: 12px }
 .front label { color: var(--secondary-label); font-size: 14px; margin-bottom: -6px }
 .front .hint { margin-top: 10px }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 24px }
+.steps li { counter-increment: step; position: relative; padding-left: 42px }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 7px; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--field-fill); font-weight: 600; font-size: 15px }
+.steps .hint { margin-top: 7px }
+.front .input.code { font-size: 22px; letter-spacing: .28em; font-variant-numeric: tabular-nums }
+.front .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; margin-top: 18px }
+.front .hint + .button { margin-top: 14px }
+.front .or { margin-top: 28px; text-align: center }
+.front .lead { overflow-wrap: anywhere }
+@media (max-width: 1179px) { .front.next .how { display: none } }
 .front #email { scroll-margin-top: 200px }
 .front-bar .button { padding: 7px 16px; min-height: 40px; font-size: 15px; visibility: hidden; opacity: 0; translate: 0 6px; transition: opacity .2s, translate .2s, visibility .2s }
 .front-bar.away .button { visibility: visible; opacity: 1; translate: 0 }

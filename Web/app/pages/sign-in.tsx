@@ -1,34 +1,9 @@
-import type { Handle, RemixNode } from 'remix/component'
+import type { Handle } from 'remix/component'
 
-import { logo } from '../files.ts'
 import { CodeField } from '../public/code-field.tsx'
 import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
-import { Document } from './document.tsx'
 import { FrontPage } from './front.tsx'
-import { SamplePage } from './sample-page.tsx'
-
-/** The name, then a form, beside a rulebook page with an answer marked on it. */
-export function SignInLayout(handle: Handle<{ language: Language; title: string; lead?: string; children?: RemixNode }>) {
-  return () => {
-    const { language, title, lead, children } = handle.props
-    return (
-      <Document title={title} language={language}>
-        <div class="sign-in">
-          <main>
-            <div class="form">
-              <img class="logo" src={logo.href} alt="" width="104" height="104" />
-              <h1>ackshually</h1>
-              {lead && <p class="lead">{lead}</p>}
-              {children}
-            </div>
-          </main>
-          <SamplePage />
-        </div>
-      </Document>
-    )
-  }
-}
 
 export function SignInPage(handle: Handle<{ language: Language; email?: string; error?: string }>) {
   return () => {
@@ -63,7 +38,7 @@ export function CodePage(handle: Handle<{ language: Language; email: string; err
     const { language, email, error, note, invite } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('Sign In')} lead={t('Enter the code sent to %@', email)}>
+      <FrontPage language={language} title={t('Sign In')} lead={t('Check your email.')} more={t('Enter the code sent to %@', email)} next>
         <form method="post" action={routes.code.action.href()} data-rmx-document>
           <label for="code">{t('6-digit code')}</label>
           <CodeField label={t('6-digit code')} />
@@ -88,7 +63,7 @@ export function CodePage(handle: Handle<{ language: Language; email: string; err
           </a>
         </div>
         <p class="hint">{invite ? t('Nothing after a minute? Check your spam.') : t('Nothing after a minute? Check your spam. Only people who joined get a code.')}</p>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }
