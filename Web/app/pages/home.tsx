@@ -6,7 +6,7 @@ import { FindGame } from '../public/add/find-game.tsx'
 import { Icon } from '../public/icon.tsx'
 import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
-import { isStarter } from '../starter.ts'
+import { isStarter, STARTER_GAME, suggestions } from '../starter.ts'
 import { Document } from './document.tsx'
 import { Bar, Cover, Dialog, UndoBar } from './parts.tsx'
 import { logo } from '../files.ts'
@@ -18,6 +18,8 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
     const t = words(clock.language)
     const { games } = library
     const playing = games.find((g) => library.ongoing(g.id))
+    const beginner = games.every(isStarter)
+    const toTry = beginner ? games.flatMap((g) => suggestions(library, g, t)) : []
     const session = playing && library.ongoing(playing.id)!
     const detail = (g: Game): string => {
       const last = library.sessions(g.id)[0]
@@ -77,7 +79,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                   <GameDialog game={g} clock={clock} from="home" />
                 </li>
               ))}
-              {games.every(isStarter) && (
+              {beginner && (
                 <li class="first">
                   <button type="button" data-find-game>
                     <span>
@@ -89,6 +91,23 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                 </li>
               )}
             </ul>
+            {toTry.length > 0 && (
+              <form class="to-try" method="post" action={routes.changeGame.href({ game: STARTER_GAME })} data-rmx-document>
+                <input type="hidden" name="do" value="ask" />
+                <h2>{t('Try it on chess')}</h2>
+                <p>{t('Tap a question. We’ll show you the exact rule.')}</p>
+                <ul class="rows">
+                  {toTry.map(({ n, text }) => (
+                    <li key={n}>
+                      <button name="question" value={String(n)}>
+                        <strong>{text}</strong>
+                        <Icon name="next" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </form>
+            )}
           </main>
         )}
         <FindGame language={clock.language} games={games.map(({ id, title }) => ({ id, title }))} />

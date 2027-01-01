@@ -55,6 +55,11 @@ export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; in
               </button>
             </li>
           </ul>
+          <p class="hint">
+            <a href={routes.howItWorks.href()} data-rmx-document>
+              {t('How it works')}
+            </a>
+          </p>
           {install && (
             <p class="hint">
               <a href={iPhone ? routes.welcome.href() : install} data-rmx-document>

@@ -4,6 +4,7 @@ import { accountOf, clockOf, type Ctx, person } from './context.ts'
 import { inviteLinks } from './invites.ts'
 import { onIPhone } from './join.tsx'
 import { lookCookie } from './look.ts'
+import { HowItWorksPage } from './pages/how-it-works.tsx'
 import { SettingsPage } from './pages/settings.tsx'
 import { clearSignedIn } from './person.ts'
 import { routes } from './routes.ts'
@@ -15,6 +16,11 @@ export async function settings(c: Ctx): Promise<Response> {
   const [account, invites] = await Promise.all([accountOf(p), inviteLinks(p)])
   const phone = /iPhone|iPad|iPod|Android/.test(c.headers.get('user-agent') ?? '')
   return c.render(<SettingsPage clock={clockOf(c)} account={account} invites={invites} made={c.url.searchParams.get('made') ?? undefined} phone={phone} iPhone={onIPhone(c)} />, { headers: { 'cache-control': 'no-store' } })
+}
+
+export async function howItWorks(c: Ctx): Promise<Response> {
+  const { email } = await accountOf(person(c))
+  return c.render(<HowItWorksPage language={clockOf(c).language} email={email} />, { headers: { 'cache-control': 'no-store' } })
 }
 
 export function setLook(c: Ctx): Response {

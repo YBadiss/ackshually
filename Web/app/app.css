@@ -87,6 +87,14 @@ dialog p + .button { margin-bottom: 10px }
 .games .first button:hover span { background: var(--card) }
 .to-try { margin-bottom: 30px }
 .to-try h2 { margin-bottom: 10px }
+.games + .to-try { margin: 34px 0 0 }
+.games + .to-try h2 { margin: 0; font-size: 18px }
+.games + .to-try p { margin: 2px 0 12px; color: var(--secondary-label); font-size: 14.5px }
+@media (min-width: 721px) {
+  .games + .to-try .rows { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column }
+  .games + .to-try li { display: grid }
+  .games + .to-try li + li { border-top: 0; border-left: 1px solid var(--separator) }
+}
 @media (max-width: 640px) {
   .page { padding-top: 16px }
   .now { gap: 14px; padding: 13px; margin-bottom: 22px; border-radius: 16px }
@@ -179,6 +187,89 @@ dialog p + .button { margin-bottom: 10px }
   .sample .paper { top: -265px; left: -14px; width: 440px; height: 900px; columns: 1; padding: 100px 34px; font-size: 16.5px }
 }
 @media (max-width: 860px) and (max-height: 520px) { .sample { display: none } }
+
+/* The front page (signed out, or invited): the form, and how it works */
+html:has(.front) { scroll-behavior: smooth }
+.front .form { padding: 24px 22px 26px; width: 100%; max-width: 484px; margin: auto }
+.front .logo, .front h1 { display: none }
+.front .lead { font-size: 23px; line-height: 1.25; font-weight: 700; letter-spacing: -.015em; margin-bottom: 18px }
+.front .lead span { display: block; margin-top: 6px; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4 }
+.front form { display: grid; gap: 12px }
+.front label { color: var(--secondary-label); font-size: 14px; margin-bottom: -6px }
+.front .hint { margin-top: 10px }
+.front #email { scroll-margin-top: 200px }
+.front-bar .button { padding: 7px 16px; min-height: 40px; font-size: 15px; visibility: hidden; opacity: 0; translate: 0 6px; transition: opacity .2s, translate .2s, visibility .2s }
+.front-bar.away .button { visibility: visible; opacity: 1; translate: 0 }
+
+/* How it works: a colour of its own, the same in the dark */
+.how { display: grid; align-content: center; gap: 14px; padding: 24px 18px max(30px, env(safe-area-inset-bottom)); background: var(--hero-fallback) }
+.how > h1, .how > h2 { font-size: 24px; letter-spacing: -.01em; color: #fff }
+.how ol { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 14px }
+.how li { counter-increment: step; overflow: hidden; border-radius: var(--radius-card); background: var(--card); box-shadow: 0 10px 26px #0000003d }
+.how .step { padding: 12px 16px 14px }
+.how .step :is(h2, h3) { font-size: 18px; margin-bottom: 3px }
+.how .step :is(h2, h3)::before { content: counter(step); margin-right: 8px; color: var(--tint) }
+.how .step p { font-size: 15px; color: var(--secondary-label) }
+.by-voice { display: grid; grid-template-columns: 62px 1fr; gap: 10px 14px; align-items: center; padding: 15px 16px; border-radius: var(--radius-card); background: #2a0f07; color: #fbf1e2; box-shadow: 0 10px 26px #0000003d }
+.by-voice img { padding: 7px 4px 0; border-radius: 50%; background: #fbf1e2; object-fit: cover }
+.by-voice :is(h2, h3) { font-size: 18px }
+.by-voice p { font-size: 15px; opacity: .85 }
+.by-voice small { grid-column: 2; width: fit-content; padding: 6px 13px; border: 1.5px solid #fbf1e288; border-radius: 99px; font-size: 13px; font-weight: 600 }
+.scene { position: relative; height: 166px; padding: 16px 18px; overflow: hidden; background: var(--canvas); border-bottom: 1px solid var(--separator); font-size: 14.5px }
+.typed { display: flex; align-items: center; min-height: 43px; padding: 10px 12px; border: 1.5px solid var(--chrome-separator); border-radius: 11px; background: var(--card) }
+.typed span { overflow: hidden; white-space: nowrap; border-right: 2px solid var(--tint); animation: type 7s infinite steps(12) }
+.match { display: flex; align-items: center; gap: 11px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: var(--card); box-shadow: 0 2px 8px #0002; animation: match 7s infinite }
+.match img { width: 36px; height: auto; border-radius: 3px }
+.match b, .exchange b { display: block }
+.match small, .exchange small { color: var(--stated); font-size: 13px }
+.exchange { position: absolute; inset: 16px 18px }
+.exchange .q { width: fit-content; max-width: 88%; margin-left: auto; padding: 9px 13px; border-radius: 16px 16px 4px 16px; background: var(--tint); color: var(--on-tint); font-weight: 500; animation: question 12s infinite both }
+.exchange .a { width: fit-content; max-width: 92%; margin-top: 10px; padding: 10px 13px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 2px 8px #0002; animation: answer 12s infinite both }
+.exchange b { font-size: 16px }
+.exchange:nth-child(2) > * { animation-delay: 4s }
+.exchange:nth-child(3) > * { animation-delay: 8s }
+.scene .paper { position: absolute; top: 12px; left: 22px; right: -26px; height: 300px; padding: 12px 44px 0 22px; transform: rotate(-2.5deg); background: #fffdf9; color: #2c2721; box-shadow: 0 2px 14px #0003; font: 13.5px/1.45 Georgia, "Times New Roman", serif }
+.scene .paper b { display: block; margin-bottom: 6px; font-size: 18px; color: #8e3825 }
+.scene .paper p { margin-bottom: 7px }
+.scene mark { position: relative; display: inline-block; margin: 0 -4px; padding: 1px 4px; border-radius: 5px; background: none; color: inherit; box-shadow: 0 0 0 2.5px #a2412b, 0 0 0 3000px #1a141057; animation: spotlight 7s infinite }
+.there { position: absolute; top: 14px; right: 12px; padding: 7px 13px; border-radius: 99px; background: #ffb020; color: #3a1509; font-size: 13.5px; font-weight: 700; rotate: -3deg; animation: there 7s infinite }
+.scene.waiting * { animation-play-state: paused }
+@keyframes type { 0%, 6% { max-width: 2px } 26%, 100% { max-width: 64px } }
+@keyframes match { 0%, 34% { opacity: 0; translate: 0 14px } 42%, 94% { opacity: 1; translate: 0 } 100% { opacity: 0 } }
+@keyframes question { 0% { opacity: 0; translate: 0 12px } 3%, 30% { opacity: 1; translate: 0 } 33%, 100% { opacity: 0 } }
+@keyframes answer { 0%, 7% { opacity: 0; translate: 0 12px } 10%, 30% { opacity: 1; translate: 0 } 33%, 100% { opacity: 0 } }
+@keyframes spotlight { 0%, 18% { box-shadow: 0 0 0 0 #a2412b00, 0 0 0 3000px #1a141000 } 30%, 100% { box-shadow: 0 0 0 2.5px #a2412b, 0 0 0 3000px #1a141057 } }
+@keyframes there { 0%, 38% { opacity: 0; scale: .6 } 42%, 96% { opacity: 1; scale: 1 } 100% { opacity: 0; scale: .6 } }
+@media (prefers-reduced-motion: reduce) {
+  html:has(.front) { scroll-behavior: auto }
+  .front-bar .button { transition: none }
+  .scene * { animation: none !important }
+  .exchange + .exchange { display: none }
+}
+@media (min-width: 720px) {
+  .how { gap: 22px; padding: 36px 28px }
+  .how ol { grid-template-columns: repeat(3, 1fr); gap: 20px }
+  .scene { height: 238px; padding-top: 22px }
+  .exchange { top: 22px }
+  .how .step { padding: 16px 18px 20px }
+  .scene .paper { top: 18px; padding-top: 20px }
+  .there { top: auto; bottom: 14px }
+  .by-voice { grid-template-columns: 62px 1fr auto; gap: 18px; padding: 16px 22px }
+  .by-voice small { grid-column: auto }
+}
+.how-alone .how { min-height: calc(100dvh - 55px - env(safe-area-inset-top)) }
+.how-alone .how > * { width: 100%; max-width: 1060px; margin-inline: auto }
+@media (min-width: 1180px) {
+  .front-bar { display: none }
+  .front { display: grid; grid-template-columns: 400px 1fr; min-height: 100dvh }
+  .front .form { position: sticky; top: 0; align-self: center; padding: 24px 40px }
+  .front .logo { display: block; margin: 0 0 8px -6px }
+  .front h1 { display: block; font-size: 32px; letter-spacing: -.02em; line-height: 1.2 }
+  .front .lead { margin: 6px 0 24px; font-size: 17px; font-weight: 400; letter-spacing: 0; line-height: inherit }
+  .front .lead span { display: inline; font-size: inherit; line-height: inherit }
+  .front .hint { margin-top: 14px }
+  .front .how { padding: 36px 48px }
+}
 
 /* Settings */
 .settings { max-width: 596px }

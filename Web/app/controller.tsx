@@ -42,6 +42,7 @@ export default createController(routes, {
     addBooks: adding.addBooks,
     settings: settings.settings,
     setLook: settings.setLook,
+    howItWorks: settings.howItWorks,
     makeInvite: invites.makeInvite,
     cancelInvite: invites.cancelInvite,
     deleteAccount: settings.deleteAccount,
