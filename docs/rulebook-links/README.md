@@ -1,27 +1,21 @@
-# Picked rulebook links: first 50 games
+# Picked rulebook links: how the list is made
 
-**Status: proposal, waiting for the owner** ([#203](https://github.com/YBadiss/ackshually/issues/203)). Nothing uses this list yet.
-The list is [first-50.tsv](first-50.tsv): links only, no PDF, page image or excerpt.
+The list is [`Server/src/find/rulebooks.tsv`](../../Server/src/find/rulebooks.tsv)
+([decision](../decisions/2027-01-01-picked-rulebook-links.md)). One line per game and language, English and French:
 
-## Result (2027-01-01)
-
-50 games, 74 rulebooks (44 English, 30 French). "Today" is the first result Add a Game shows now.
-
-| | Rulebooks | Better than today | Same as today |
-|---|---|---|---|
-| Good link from the publisher or its distributor | 52 | 26 | 26 |
-| Only an unofficial copy (shop, 1jour-1jeu, fan site) | 14 | 6 | 8 |
-| No good link | 8 | | |
-
-"Better" and "same" are judgements from the cover and, for most, one inner page. "Same" includes other copies of the same rules.
-Addresses whose robots.txt blocks AI agents were not opened, so they are missing from both sides.
+- **game, other names:** how players may type it. The first other name is the French one.
+- **source:** `publisher` (also its distributor in a country, a game's federation, a maker of cards or boards), `publisher, on
+  Dropbox`, `publisher, on Google Drive` or `none`.
+- **link, pages, bytes, checked:** the file, as it was when someone last opened it. Empty when the server can't use one.
+- **notes:** the edition, flaws, or why there is no link (with the address when it's on Dropbox or Google Drive, or when the site
+  didn't answer: try those again).
 
 ## What "best version" means
 
 In this order:
 
 1. The right game (not a spin-off or an expansion) in the right language.
-2. From the publisher, or its distributor in that country.
+2. From the publisher, its distributor in that country or, for a traditional game, its federation or a card maker.
 3. Complete: the full rules, not a summary or a player aid.
 4. The current edition.
 5. Readable on a phone: sharp, single upright pages in reading order; no long strips or wide spreads when there is a choice.
@@ -35,18 +29,11 @@ In this order:
 3. Download the candidates outside the repo. Check that each file is whole (a cut-off download looks like blank pages).
 4. Look at the cover and at least one inner page. Check the game, edition, language, page shape and text.
 5. Keep the best by the order above. Write down the link, where it comes from and any flaw.
-6. Nothing passes: leave the game out, and Add a Game searches the web as it does today.
+6. Nothing passes: write `none` and why. Add a Game then searches the web.
 
-## Which 1,000 games
+## First results (2027-01-01)
 
-Proposed: our own list, from prize winners and nominees (Spiel des Jahres, As d'Or), publishers' catalogues and
-well-known classics, reviewed by the owner.
+On the first 50 games (74 rulebooks), the publisher had a good file for 52. It was better than the web search's first result for
+26, and the same for the other 26. "Better" and "same" are judgements from the cover and, for most, one inner page.
 
-- **BoardGameGeek's ranking:** not used. From search extracts (its pages were not opened), its data needs an approved access
-  token, is for non-commercial use with credit, and may not be used for AI training.
-- **Wikidata:** free to reuse (CC0), but it has no ranking of what people play, and its robots.txt blocks the query service.
-
-## Unofficial copies
-
-Proposed: leave them out. The web search already shows the same rules for 8 of the 14, and we don't vouch for copies
-whose rights we can't check.
+For the full list, each file's cover was looked at, for many an inner page too, and its language checked from its text.

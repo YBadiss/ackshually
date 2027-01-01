@@ -49,9 +49,10 @@ const small = new Set(['the', 'a', 'of', 'and', 'le', 'la', 'les', 'l', 'un', 'u
 
 /** "Les Aventuriers du Rail : Europe" → aventuriers, rail, europe. Small words only count when there is nothing else. */
 export function nameWords(name: string): string[] {
-  const words = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').split(/[^a-z0-9]+/).filter(Boolean)
+  const words = name.normalize('NFC').toLowerCase().replace(/œ/g, 'oe').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  // Before accents go: "dés" are dice, "des" is a small word.
   const big = words.filter((w) => !small.has(w))
-  return big.length ? big : words
+  return (big.length ? big : words).map((w) => w.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''))
 }
 
 /** A name that fits more games than this says too little. */
