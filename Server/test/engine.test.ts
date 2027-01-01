@@ -278,7 +278,7 @@ describe('engine routes', () => {
 
   it('stops answering at the daily cap', async () => {
     await upload()
-    store.record({ client: 'dev:test-phone', status: 200, durationMs: 1, usage: { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }, costUSD: 100 })
+    store.record({ client: 'dev:test-phone', use: 'question', status: 200, durationMs: 1, usage: { model: 'claude-sonnet-5-5', inputTokens: 0, outputTokens: 0, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, cacheReadTokens: 0 }, costUSD: 100 })
     assert.equal((await ask({ books, question: 'q' })).status, 429)
   })
 })

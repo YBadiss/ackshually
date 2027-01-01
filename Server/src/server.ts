@@ -27,6 +27,7 @@ import { mutoolDrawer, type PageDrawer } from './pagePictures.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
 import { insights } from './insights.ts'
+import { spending } from './spend.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
 import { speechLine, Voice, VOICE_MODEL } from './speech.ts'
 import { RateLimiter, Store } from './store.ts'
@@ -347,6 +348,10 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       if (req.method === 'GET' && path === '/v1/admin/insights' && postgres) {
         return reply(await insights(postgres, new URLSearchParams(query), { now: now(), team: config.adminEmails, hidden: config.review ? [config.review.email] : [] }))
       }
+      if (req.method === 'GET' && path === '/v1/admin/spend') {
+        const admins = (await accounts?.list().catch(() => []))?.filter((u) => config.adminEmails.has(u.email)).map((u) => userSubject(u.id)) ?? []
+        return reply(spending(store.db, new URLSearchParams(query), [...config.adminSubjects, ...admins]))
+      }
       const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
       if (users) return reply(users)
       sendError(res, 404, 'not_found_error', 'Not found')
@@ -418,7 +423,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
         const said = await voice.say(line, AbortSignal.timeout(15_000))
         audio = said.audio
         const durationMs = Date.now() - started
-        store.record({ client, status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
+        store.record({ client, use: 'night', status: 200, durationMs, usage: { ...emptyUsage(), model: VOICE_MODEL }, costUSD: said.costUSD })
         log({ event: 'speech', client, durationMs, costUSD: said.costUSD, language: line.language })
       }
       res.writeHead(200, { 'content-type': 'audio/wav', 'content-length': audio.length, 'cache-control': 'no-store' })
@@ -509,7 +514,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       usage.model ??= model
       const cost = costUSD(usage)
       const durationMs = Date.now() - started
-      store.record({ client, status: upstream.status, durationMs, requestId, usage, costUSD: cost })
+      store.record({ client, use: 'tool', status: upstream.status, durationMs, requestId, usage, costUSD: cost })
       // An aborted stream only has the usage seen so far, so its cost is a lower bound.
       log({ event: 'request', client, status: upstream.status, completed, durationMs, requestId, costUSD: cost, ...usage })
     }

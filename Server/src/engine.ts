@@ -21,6 +21,7 @@ import { type MatchOutcome, QuoteMatcher } from '../../Engine/src/match/quoteMat
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
 import { OcrQueue, type OcrStatus } from './ocr.ts'
+import type { Use } from './spend.ts'
 import { costUSD, emptyUsage, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
 import { clip, SORT_PAGES, sortBooks, type SortFile, type SortGame } from './sort.ts'
@@ -261,6 +262,8 @@ async function history(v: unknown, photo: (id: string) => Promise<Photo | undefi
   }))
 }
 
+const countsPoints = (answer: unknown): boolean => ((answer as { steps?: { points?: number }[] } | null)?.steps ?? []).some((x) => x.points !== undefined)
+
 export const engineUsage = (u: TokenUsage, model: string): Usage => ({
   model,
   inputTokens: u.inputTokens,
@@ -340,7 +343,7 @@ export interface EngineDeps {
   /** Who has each book: it is kept until the last one removes it, or until it expires. */
   claims: BookClaims
   /** Called once per answer with what it cost (also when the client hung up: what was seen so far). */
-  record: (r: { client: string; status: number; durationMs: number; usage: Usage; costUSD: number }) => void
+  record: (r: { client: string; use: Use; status: number; durationMs: number; usage: Usage; costUSD: number }) => void
   log: (fields: Record<string, unknown>) => void
   /** OCR for pages without a text layer; null turns it off. */
   ocr?: OcrEngine | null
@@ -523,7 +526,7 @@ export class EngineRoutes {
     void this.archive?.save(id)
     const u = engineUsage(index.usage, index.model)
     const cost = costUSD(u)
-    this.deps.record({ client: 'server:index', status: 200, durationMs: index.ms, usage: u, costUSD: cost })
+    this.deps.record({ client: 'server:index', use: 'read', status: 200, durationMs: index.ms, usage: u, costUSD: cost })
     this.deps.log({ event: 'book_index', id: id.slice(0, 12), pages: index.pageCount, figures: index.pages.reduce((n, p) => n + p.figures.length, 0), durationMs: index.ms, costUSD: cost })
   }
 
@@ -555,7 +558,7 @@ export class EngineRoutes {
     const glossary = await buildGlossary(this.jsonConfig, (await this.parsed.get(pdf)).pageTexts, book.index)
     const u = engineUsage(glossary.usage, glossary.model)
     const cost = costUSD(u)
-    this.deps.record({ client: 'server:index', status: 200, durationMs: glossary.ms, usage: u, costUSD: cost })
+    this.deps.record({ client: 'server:index', use: 'read', status: 200, durationMs: glossary.ms, usage: u, costUSD: cost })
     this.deps.log({ event: 'glossary', id: id.slice(0, 12), entries: glossary.entries.length, durationMs: glossary.ms, costUSD: cost })
     // Indexed again meanwhile (OCR'd copy): that index gets its own.
     if (this.indexes.get(id) !== entry) return
@@ -827,7 +830,7 @@ export class EngineRoutes {
       send({ type: 'error', code: 'search_failed' })
       res.end()
     } finally {
-      if (status === 200) this.deps.record({ client, status, durationMs: Date.now() - started, usage: { ...emptyUsage(), model: 'brave-search' }, costUSD: SEARCH_USD })
+      if (status === 200) this.deps.record({ client, use: 'find', status, durationMs: Date.now() - started, usage: { ...emptyUsage(), model: 'brave-search' }, costUSD: SEARCH_USD })
     }
   }
 
@@ -988,7 +991,7 @@ export class EngineRoutes {
     })
     const u = engineUsage(r.usage, r.model)
     const cost = costUSD(u)
-    this.deps.record({ client, status: 200, durationMs: r.ms, usage: u, costUSD: cost })
+    this.deps.record({ client, use: 'find', status: 200, durationMs: r.ms, usage: u, costUSD: cost })
     this.deps.log({ event: 'sort', client, books: files.length, durationMs: r.ms, costUSD: cost })
     return { suggestions: r.value, languages: Object.fromEntries(await Promise.all(files.map(async (f) => [f.id, await this.language(f.id)] as const))) }
   }
@@ -1125,9 +1128,10 @@ export class EngineRoutes {
       const u = usage ?? engineUsage({ inputTokens: 0, outputTokens: 0, cacheCreationInputTokens: 0, cacheReadInputTokens: 0, cacheCreation1hInputTokens: 0 }, model)
       const cost = costUSD(u)
       const durationMs = Date.now() - started
-      this.deps.record({ client, status, durationMs, usage: u, costUSD: cost })
+      const use: Use = b.spoken === true ? 'night' : countsPoints(result?.answer) ? 'score' : 'question'
+      this.deps.record({ client, use, status, durationMs, usage: u, costUSD: cost })
       // The page router's call is its own model: its own row.
-      if (routeUsage) this.deps.record({ client, status, durationMs: (retrieval.routeMs as number) ?? 0, usage: routeUsage, costUSD: costUSD(routeUsage) })
+      if (routeUsage) this.deps.record({ client, use, status, durationMs: (retrieval.routeMs as number) ?? 0, usage: routeUsage, costUSD: costUSD(routeUsage) })
       this.deps.log({
         event: 'answer',
         client,

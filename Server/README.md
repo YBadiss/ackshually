@@ -393,7 +393,10 @@ which it can change without touching the env file ([decision](../docs/decisions/
   process log and in `engine_events`, with the admin's subject and the old and new values).
 - `GET /v1/admin/insights?days=7|28|90&zone=<IANA>&team=0` → how the app is used, counted from what is already stored
   ([`src/insights.ts`](src/insights.ts)): totals only, never a question's text. `team=0` leaves the admins out.
-- Any other session gets `403` (`permission_error`) on all three.
+- `GET /v1/admin/spend?days=7|28|90&subject=…&use=…&team=0` → what the paid services cost ([`src/spend.ts`](src/spend.ts)):
+  `{days, totalUSD, perDay, uses, subjects}`, in UTC days. Each request is kept with its use: `question`, `score`, `night`,
+  `read`, `find` or `tool`.
+- Any other session gets `403` (`permission_error`) on all of them.
 
 Overrides live in `cap_settings` (default, total) and `subject_settings` (a subject's cap and label). The env caps
 stay the defaults; the daily cap check reads the overrides on every request (a subject's own cap, else `dev:` →
