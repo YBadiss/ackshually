@@ -30,7 +30,6 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
   let conn: Postgres
   let files: PostgresFiles
   let clock: number
-  let stale: number[]
   let logs: Record<string, unknown>[]
   let b: Backups
 
@@ -42,11 +41,10 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
     await conn.ready()
     files = new PostgresFiles(conn)
     clock = Date.parse('2026-12-26T03:00:00Z')
-    stale = []
     logs = []
     b = make()
   })
-  const make = () => new Backups({ pg: conn, files, dir, days: 30, now: () => clock, log: (f) => logs.push(f), onStale: async (d) => void stale.push(d) })
+  const make = () => new Backups({ pg: conn, files, dir, days: 30, now: () => clock, log: (f) => logs.push(f) })
   afterEach(async () => {
     await conn.close()
     cable.close()
@@ -180,21 +178,12 @@ describe('backups', { skip: !db && 'no Postgres here' }, () => {
     assert.ok(!existsSync(at('books/b.pdf')) && existsSync(at('books/a.pdf')))
   })
 
-  it('leaves nothing half-written when the database is down, tries again, and says so once a day after two', async () => {
+  it('leaves nothing half-written when the database is down, logs it, and tries again', async () => {
     await b.tick()
     cable.down = true
     clock += DAY
     await b.tick()
     assert.equal(logs.at(-1)!.event, 'backup_failed')
-    assert.deepEqual(stale, [])
-    clock += DAY
-    await b.tick()
-    clock += DAY / 24
-    await b.tick()
-    assert.deepEqual(stale, [2])
-    clock += DAY
-    await b.tick()
-    assert.deepEqual(stale, [2, 3])
     assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp')), [])
     cable.down = false
     await b.tick()

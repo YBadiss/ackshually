@@ -59,6 +59,10 @@ export interface Config {
   /** Daily spend caps in USD (UTC day). The per-client cap applies to each device separately. */
   dailyLimitPerClient: number
   dailyLimitTotal: number
+  /** Emails to the admins when something fails or costs more than usual (alerts.ts). */
+  alerts: boolean
+  alertDayUSD: number
+  alertMonthUSD: number
   requestsPerMinute: number
   dataFolder: string
   /** Answer engine: largest rulebook upload, and the in-memory rulebook cache (total size, idle lifetime). */
@@ -210,6 +214,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxBodyBytes: number('MAX_BODY_MB', 32) * 1024 * 1024,
     dailyLimitPerClient: number('DAILY_LIMIT_USD_PER_CLIENT', 5),
     dailyLimitTotal: number('DAILY_LIMIT_USD_TOTAL', 20),
+    alerts: env.ALERTS?.trim() === '1',
+    alertDayUSD: number('ALERT_DAY_USD', 3),
+    alertMonthUSD: number('ALERT_MONTH_USD', 30),
     requestsPerMinute: number('REQUESTS_PER_MINUTE', 10),
     dataFolder: env.DATA_FOLDER?.trim() || './data',
     maxPDFBytes: number('MAX_PDF_MB', 150) * 1024 * 1024,

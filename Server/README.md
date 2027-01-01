@@ -120,8 +120,8 @@ which covers a database that was down (`answer_save_failed` in the log). Ignored
 
 **Backups** ([`src/backup.ts`](src/backup.ts)): once a day the server copies the accounts' data to its own disk,
 `$DATA_FOLDER/backups` (`BACKUP_DIR`, kept `BACKUP_DAYS`, 30): every row in one `db-<time>.jsonl.gz`, read back to check
-it, and the stored files that changed in `files/`. It logs `backup` or `backup_failed`, and emails the admins when none
-has worked for two days. This covers losing PlanetScale, which keeps its own backups for smaller accidents. To restore,
+it, and the stored files that changed in `files/`. It logs `backup` or `backup_failed`; two failures in a
+row (an hour apart) make an alert. This covers losing PlanetScale, which keeps its own backups for smaller accidents. To restore,
 into a new and empty database:
 
 ```sh
@@ -287,6 +287,27 @@ ACKSHUALLY_DEV_TOKEN=ack_... swift run bench sort --base-url http://127.0.0.1:30
 
 When Core starts sending a new request field, add it to `src/validate.ts` (and its test). Core's
 `RulebookSorterTests.testRequestBodyShape` (sorting) fails first as a reminder.
+
+## Alerts
+
+[`src/alerts.ts`](src/alerts.ts) emails `ADMIN_EMAILS` when something needs a look. One email when a problem starts, one a day while
+it lasts, one when it's over, with a link to where it gets fixed. It reads what the server already logs and counts, so it costs nothing. On with `ALERTS=1`, which the
+deploy sets.
+
+| What | When |
+|---|---|
+| Claude (answers, reading and sorting rulebooks), Brave, Google's voice, Resend, the daily backup | 2 failures in a row; 1 when it's about money or the key |
+| Spend | a day at `ALERT_DAY_USD` (3), a month at `ALERT_MONTH_USD` (30), 80% of the daily limit for everyone, a person at their daily limit |
+| The database | 2 failed checks in a row, 5 minutes apart |
+| The machine | disk over 85% full; under 8% of memory left, twice in a row |
+| The server | 3 unexpected errors in an hour; 6 starts in an hour |
+
+Whether the site answers is checked from outside, by [`uptime.yml`](../.github/workflows/uptime.yml) every 10 minutes or so: the website,
+the server, the address older apps use, the certificate. It opens a GitHub issue labelled `outage` and closes it after. It also asks
+`GET /health?alerts`, which answers 503 when an alert couldn't be emailed for 10 minutes.
+
+Costs are our own count of the calls made through this server. A leaked key would spend without showing here: the limits set at
+Anthropic, Google and Brave cover that.
 
 ## Deploy
 

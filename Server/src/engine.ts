@@ -823,6 +823,7 @@ export class EngineRoutes {
       res.end()
     } catch (e) {
       status = e instanceof HttpError ? e.status : 500
+      if (!abort.signal.aborted && status >= 500) this.deps.log({ event: 'find_failed', client, error: String((e as Error).message ?? e).slice(0, 300) })
       if (!res.headersSent) throw e
       send({ type: 'error', code: 'search_failed' })
       res.end()

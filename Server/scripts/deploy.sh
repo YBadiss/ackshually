@@ -43,7 +43,7 @@ done | ssh "$SERVER" "bash $DIR/Server/scripts/set-env.sh $ENV_FILE"
 
 # PORT and DATA_FOLDER are set here; node --env-file never overrides variables already in the environment.
 ssh "$SERVER" "pm2 delete $NAME >/dev/null 2>&1 || true; cd $DIR/Server && \
-  PORT=$PORT DATA_FOLDER=$BASE/data NODE_ENV=production pm2 start src/main.ts --name $NAME --interpreter node \
+  PORT=$PORT DATA_FOLDER=$BASE/data NODE_ENV=production ALERTS=1 pm2 start src/main.ts --name $NAME --interpreter node \
     --node-args='--env-file=$DIR/Server/.env --disable-warning=ExperimentalWarning' && pm2 save"
 ssh "$SERVER" "sleep 2 && pm2 logs $NAME --lines 10 --nostream && curl -fsS -o /dev/null -w 'Health check: HTTP %{http_code}\n' http://127.0.0.1:$PORT/health"
 
