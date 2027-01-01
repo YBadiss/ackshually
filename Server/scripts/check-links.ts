@@ -5,6 +5,8 @@ import { type Listed, listedRulebooks } from '../src/find/picks.ts'
 // npm run check-links: reads the start of every file on our list (src/find/rulebooks.tsv) and says which links are dead
 // or now give another file. One site is asked one thing every 3 seconds, and only what its robots.txt allows.
 
+/** At the same time: many more, and they all seem not to answer. */
+const SITES = 8
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 const bySite = new Map<string, Listed[]>()
 const seen = new Set<string>()
@@ -23,8 +25,11 @@ const robotsOf = (site: string): Promise<string | null> =>
   )
 
 const found: { book: Listed; state: LinkState; why: string }[] = []
-await Promise.all(
-  [...bySite].map(async ([site, books]) => {
+// The site with the most links first: it takes the longest.
+const queue = [...bySite].sort((a, b) => b[1].length - a[1].length)
+const worker = async (): Promise<void> => {
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const [site, books] = next
     const robots = (await robotsOf(site)) ?? (await wait(10_000).then(() => robotsOf(site)))
     for (const book of books) {
       await wait(3000)
@@ -41,8 +46,9 @@ await Promise.all(
       }
       found.push({ book, state, why })
     }
-  }),
-)
+  }
+}
+await Promise.all(Array.from({ length: SITES }, worker))
 
 const lines = [`${found.filter((f) => f.state === 'ok').length} of ${found.length} links work.`]
 for (const state of ['dead', 'changed', 'not checked'] as const) {
@@ -51,4 +57,6 @@ for (const state of ['dead', 'changed', 'not checked'] as const) {
 }
 console.log(lines.join('\n'))
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`)
-process.exit(found.some((f) => f.state === 'dead' || f.state === 'changed') ? 1 : 0)
+// A run that reached few sites says nothing: it fails too.
+const reached = found.filter((f) => f.state !== 'not checked').length
+process.exit(found.some((f) => f.state === 'dead' || f.state === 'changed') || reached < found.length / 2 ? 1 : 0)

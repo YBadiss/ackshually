@@ -16,8 +16,8 @@ there first, and searches the web for everything else.
   **A part of a name** ("brass") shows the list's games that fit, three at most, then the web's results.
 - **A link that fails** falls back to the web search by itself.
 - **A weekly check** (the *Rulebook links* workflow) fails when a link is dead or gives another file.
-- **Dropbox and Google Drive:** some publishers keep their rules there. The server doesn't download from them; the list
-  notes the address, without using it.
+- **Dropbox, Google Drive and sites closed to robots:** some publishers keep their rules there. The server doesn't download from
+  them; the list notes the address, without using it.
 
 **Why:** the search often put a fan's summary, an old edition or the wrong game first. On 50 games, the publisher's own file,
 when there was one, was better than the search's first result half the time, and never worse.
