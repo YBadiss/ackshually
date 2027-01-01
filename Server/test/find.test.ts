@@ -129,6 +129,15 @@ describe('finding rulebooks', () => {
   const lines = async (r: Response) => (await r.text()).trim().split('\n').map((l) => JSON.parse(l) as Found & { type: string })
   const get = (path: string, as = auth) => fetch(`${base}/v1/rulebooks/${path}`, { headers: as })
 
+  it('logs a search that fails, for the alerts', async (t) => {
+    const log = t.mock.method(console, 'log', () => {})
+    braveStatus = 402
+    assert.equal((await find()).status, 502)
+    const line = log.mock.calls.map((c) => String(c.arguments[0])).find((l) => l.includes('find_failed'))
+    assert.match(line!, /status 402/)
+    assert.doesNotMatch(line!, /Azul/)
+  })
+
   it('shows the PDFs that open, once each, and leaves the rest out', async () => {
     put('/azul.pdf', pdf(english))
     put('/gone.pdf', 404)

@@ -1,0 +1,60 @@
+name: Uptime
+
+# Looks at ackshually.app from outside every 10 minutes or so (GitHub can be late). An outage opens one issue, assigned to
+# the owner, so GitHub emails them once; it's closed when the site is back. What the server sees by itself (costs, services
+# that fail) is emailed by Server/src/alerts.ts.
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+  # Runs the check, without the issue.
+  pull_request:
+    paths:
+      - .github/workflows/uptime.yml
+      - .github/scripts/uptime.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Is it up?
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Check
+        id: check
+        run: |
+          wrong=$(.github/scripts/uptime.sh)
+          echo "${wrong:-All is well}"
+          { echo 'wrong<<END'; echo "$wrong"; echo END; } >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WRONG: ${{ steps.check.outputs.wrong }}
+        run: |
+          gh label create outage --color B60205 --description 'Opened and closed by the Uptime check' 2>/dev/null || true
+          open=$(gh issue list --label outage --state open --author app/github-actions --json number --jq '.[0].number // empty')
+          if [ -n "$WRONG" ] && [ -z "$open" ]; then
+            gh issue create --title 'ackshually.app has a problem' --label outage --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --body "$(printf '%s\n\nSeen from outside, three times in a row. This closes by itself when it works again.' "$WRONG")"
+          elif [ -z "$WRONG" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment 'Everything works again.'
+          fi

@@ -27,6 +27,7 @@ import { PostgresFiles } from './postgresFiles.ts'
 import { mutoolDrawer, type PageDrawer } from './pagePictures.ts'
 import { mutoolShrinker, type Shrinker } from './shrink.ts'
 import { Caps } from './admin.ts'
+import { Alerts, type Machine, thisMachine, watchedMailer } from './alerts.ts'
 import { insights } from './insights.ts'
 import { spending } from './spend.ts'
 import { isAdmin, isDeveloper, type Config } from './config.ts'
@@ -70,7 +71,7 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
-const log = (fields: Record<string, unknown>): void => console.log(JSON.stringify({ ts: new Date().toISOString(), ...fields }))
+const print = (fields: Record<string, unknown>): void => console.log(JSON.stringify({ ts: new Date().toISOString(), ...fields }))
 /** Engine log events kept in the database (`engine_events`). */
 const keptEvents = new Set(['answer', 'rulebook', 'rulebook_missing', 'shrink', 'ocr_queued', 'ocr_done', 'ocr_failed', 'engine_error'])
 
@@ -90,6 +91,8 @@ export interface AppOptions {
   /** Opens PDFs found on the web (default: `mutool`), and, for tests, a site on this machine. */
   inspector?: Inspector
   isAllowedAddress?: (address: string) => boolean
+  /** How full the machine is; default: this one. */
+  machine?: () => Promise<Machine>
   /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
   mailer?: Mailer | null
 }
@@ -123,6 +126,11 @@ const saveAnswer =
 export function createApp(config: Config, store: Store, options: AppOptions = {}): Server & { idle(): Promise<void> } {
   const limiter = options.limiter ?? new RateLimiter(config.requestsPerMinute)
   const now = options.now ?? Date.now
+  let alerts: Alerts | null = null
+  const log = (fields: Record<string, unknown>): void => {
+    print(fields)
+    alerts?.saw(fields)
+  }
   const sessions = new Sessions(store.db, now)
   sessions.keepDevSubjects(config.devTokens.values())
   // Accounts and libraries: only with a database (#141).
@@ -181,7 +189,26 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   void engine.drawAllAhead()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)
   catchUp.unref()
-  const mailer = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
+  const post = options.mailer !== undefined ? options.mailer : config.resendApiKey ? resendMailer({ apiKey: config.resendApiKey, from: config.emailFrom }) : null
+  const mailer = post && watchedMailer(post, () => alerts)
+  if (config.alerts && post && config.adminEmails.size) {
+    alerts = new Alerts({
+      db: store.db,
+      mailer: post,
+      to: config.adminEmails,
+      now,
+      log: print,
+      dayUSD: config.alertDayUSD,
+      monthUSD: config.alertMonthUSD,
+      dayCapUSD: () => caps.totalCap,
+      machine: options.machine ?? thisMachine(tmpdir()),
+      database: postgres && (() => postgres.tx((db) => db.query('SELECT 1'))),
+      page: config.siteURL && `${config.siteURL}/admin`,
+    })
+    const failed = (e: unknown): void => print({ event: 'alerts_failed', error: String(e) })
+    alerts.start().catch(failed)
+    setInterval(() => void alerts!.tick().catch(failed), 300_000).unref()
+  }
   const backups =
     postgres && files && config.backupDir
       ? new Backups({
@@ -191,9 +218,6 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
           days: config.backupDays,
           now,
           log,
-          onStale: async (days) => {
-            for (const to of config.adminEmails) await mailer?.send({ to, subject: `Ackshually: no backup for ${days} days`, text: 'The daily backup of accounts and rulebooks keeps failing. Look for "backup_failed" in the server\'s log.\n' })
-          },
         })
       : null
   // A backup a day, looked at every hour: a restart or a failure doesn't skip one.
@@ -568,6 +592,11 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       return void res.end(JSON.stringify({ install: config.appInstallURL || null }))
     }
     if (req.method === 'GET' && path === '/health') {
+      // For the check from outside (uptime.yml): an alert that can't be emailed has no other way out.
+      if (query === 'alerts' && config.alerts && (!alerts || alerts.stuck)) {
+        res.writeHead(503, { 'content-type': 'text/plain' })
+        return void res.end('An alert could not be emailed')
+      }
       res.writeHead(200, { 'content-type': 'text/plain' })
       return void res.end('ok')
     }

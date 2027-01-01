@@ -107,20 +107,15 @@ export class Backups {
   private readonly days: number
   private readonly now: () => number
   private readonly log: Log
-  private readonly onStale: (days: number) => Promise<void>
   private running: Promise<void> | undefined
-  private warned = 0
-  private readonly started: number
 
-  constructor(o: { pg: Postgres; files: FileStore; dir: string; days: number; now?: () => number; log: Log; onStale?: (days: number) => Promise<void> }) {
+  constructor(o: { pg: Postgres; files: FileStore; dir: string; days: number; now?: () => number; log: Log }) {
     this.pg = o.pg
     this.files = o.files
     this.dir = o.dir
     this.days = o.days
     this.now = o.now ?? Date.now
     this.log = o.log
-    this.onStale = o.onStale ?? (async () => {})
-    this.started = this.now()
     mkdirSync(this.dir, { recursive: true, mode: 0o700 })
   }
 
@@ -134,7 +129,7 @@ export class Backups {
       .sort((a, b) => a.at - b.at)
   }
 
-  /** Called every hour: makes the day's backup if it isn't there, and tells someone when none has worked for 2 days. */
+  /** Called every hour: makes the day's backup if it isn't there. Failures are in the log, where alerts.ts sees them. */
   async tick(): Promise<void> {
     const last = this.made().at(-1)?.at ?? 0
     if (this.now() - last < DAY - 60_000) return
@@ -142,10 +137,6 @@ export class Backups {
       await this.run()
     } catch (e) {
       this.log({ event: 'backup_failed', error: String((e as Error).message ?? e).slice(0, 300) })
-      const since = Math.max(last, last ? 0 : this.started)
-      if (this.now() - since < 2 * DAY || this.now() - this.warned < DAY) return
-      this.warned = this.now()
-      await this.onStale(Math.floor((this.now() - since) / DAY)).catch((x: unknown) => this.log({ event: 'email_failed', error: String(x) }))
     }
   }
 

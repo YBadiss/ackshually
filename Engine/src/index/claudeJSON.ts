@@ -23,7 +23,7 @@ export interface ClaudeJSONResult<T> {
 export class ClaudeJSONError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
-    super(message)
+    super(status ? `HTTP ${status}: ${message}` : message)
     this.status = status
   }
 }
