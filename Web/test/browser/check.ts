@@ -195,6 +195,9 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(chrome, 'form .button')
       await chrome.until(`document.querySelector('#code')`)
       await fits(chrome, 'The code')
+      // The same page as the one before: its bar, and on a computer how it works.
+      const has = (x: string) => chrome.eval<boolean>(`!!document.querySelector('${x}')?.checkVisibility()`)
+      assert.deepEqual([await has('.front-bar img'), await has('.how'), await has('.front-bar .button')], s.width < 1180 ? [true, false, false] : [false, true, false])
       await shot(chrome, `code-${s.name}`)
       const code = /\d{6}/.exec((await api.email(who, n)).subject)![0]
       await sleep(300)

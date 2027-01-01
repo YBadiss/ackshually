@@ -8,9 +8,17 @@ export function privacyPage(contact: string): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ackshually: privacy</title>
-<style>:root{color-scheme:light dark}body{font:17px/1.55 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:1.5rem}h2{margin-top:2rem;font-size:1.15rem}hr{margin:3rem 0}</style>
+<link rel="icon" href="/favicon.ico">
+<style>/* The site's colours (design/tokens.css) and its bar. */
+:root{color-scheme:light dark}
+body{margin:0;background:light-dark(#f3ece1,#1c1916);color:light-dark(#1f1a16,#f3ede6);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:light-dark(#a2412b,#e2775c)}
+.bar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 18px;background:light-dark(#e2d3bd,#0e0c0a);border-bottom:1px solid light-dark(#c9b79e,#3a332c)}
+.bar a{font-weight:600;text-decoration:none}.bar .name{display:flex;align-items:flex-end;gap:9px;height:100%;line-height:54px;color:inherit;font-weight:700;font-size:18px}
+main{max-width:42rem;margin:0 auto;padding:24px 22px 40px;scroll-margin-top:54px}
+h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0;border:0;border-top:1px solid light-dark(#c9b79e,#3a332c)}small{opacity:.7}</style>
 </head><body>
-<p><a href="#fr">Français</a></p>
+<header class="bar"><a class="name" href="/"><img src="/favicon.ico" alt="" width="40" height="40">ackshually</a><a href="#fr">Français</a></header>
 <main>
 <h1>Ackshually: privacy</h1>
 <p>Ackshually answers rules questions about your board games. No ads, no tracking, and nothing is sold.</p>

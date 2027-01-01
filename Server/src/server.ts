@@ -527,7 +527,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       return void res.end('ok')
     }
     if (req.method === 'GET' && path === '/privacy' && contact) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'max-age=3600', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" })
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'max-age=3600', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'" })
       return void res.end(privacyPage(contact))
     }
     if (req.method === 'POST' && path === '/v1/email/received') {

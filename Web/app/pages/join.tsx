@@ -3,7 +3,6 @@ import type { Handle } from 'remix/component'
 import { type Language, words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { FrontPage } from './front.tsx'
-import { SignInLayout } from './sign-in.tsx'
 
 /** What an invitation link opens. */
 export function JoinPage(handle: Handle<{ language: Language; token: string; email?: string; error?: string }>) {
@@ -38,13 +37,12 @@ export function InviteGonePage(handle: Handle<{ language: Language }>) {
     const { language } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('This seat is taken')} lead={t('This seat is taken')}>
-        <p>{t('This invitation was used, or is too old. Ask your friend for a new one.')}</p>
+      <FrontPage language={language} title={t('This seat is taken')} lead={t('This seat is taken.')} more={t('This invitation was used, or is too old. Ask your friend for a new one.')} next>
         <p class="hint">{t('Already joined? Sign in with your email.')}</p>
         <a class="button wide" href={routes.signIn.index.href()} data-rmx-document>
           {t('Sign In')}
         </a>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }
@@ -55,12 +53,11 @@ export function SignedInAlreadyPage(handle: Handle<{ language: Language; email: 
     const { language, email } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('You already have a seat')} lead={t('You already have a seat, as %@', email)}>
-        <p>{t('This invitation still works. Pass it on!')}</p>
+      <FrontPage language={language} title={t('You already have a seat')} lead={t('You already have a seat.')} more={t('You’re signed in as %@. This invitation still works: pass it on!', email)} next>
         <a class="button wide" href={routes.home.href()} data-rmx-document>
           {t('My Games')}
         </a>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }
@@ -70,7 +67,7 @@ export function WelcomePage(handle: Handle<{ language: Language; email: string; 
     const { language, email, install } = handle.props
     const t = words(language)
     return (
-      <SignInLayout language={language} title={t('Get the iPhone app')} lead={t('You’re in! On an iPhone, the app is best.')}>
+      <FrontPage language={language} title={t('Get the iPhone app')} lead={t('You’re in!')} more={t('On an iPhone, the app is best.')} next>
         <ol class="steps">
           <li>
             <a class="button wide" href={install}>
@@ -90,7 +87,7 @@ export function WelcomePage(handle: Handle<{ language: Language; email: string; 
             {t('Use It Here Instead')}
           </a>
         </p>
-      </SignInLayout>
+      </FrontPage>
     )
   }
 }

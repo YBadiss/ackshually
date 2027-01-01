@@ -64,6 +64,26 @@ describe('signing in on the web', { skip: !postgres && 'no Postgres here' }, () 
     assert.match((await v.go('/how-it-works')).html, /<h1[^>]*>How it works/)
   })
 
+  it('has a page for an address that leads nowhere', async () => {
+    const lost = await visitor().go('/nope')
+    assert.equal(lost.status, 404)
+    assert.match(lost.html, /this page doesn’t exist[\s\S]*Sign In/)
+    assert.match((await (await inviter()).go('/nope')).html, /this page doesn’t exist[\s\S]*My Games/)
+    const picture = await visitor().go('/files/nope.png', undefined, { accept: 'image/*' })
+    assert.equal(picture.html, 'Not Found', 'nothing but the status for a picture')
+  })
+
+  it('has a page for something that broke', async () => {
+    const working = globalThis.fetch
+    const log = console.error
+    const v = await inviter()
+    globalThis.fetch = (url, init) => (String(url).startsWith(api.base) ? Promise.reject(new Error('down')) : working(url, init))
+    console.error = () => {}
+    const r = await v.go('/settings').finally(() => void ((globalThis.fetch = working), (console.error = log)))
+    assert.equal(r.status, 500)
+    assert.match(r.html, /Something went wrong/)
+  })
+
   it('links to the iPhone app, for anyone', async () => {
     assert.match((await visitor().go('/sign-in')).html, /href="\/app"/)
     assert.equal((await visitor().go('/app')).to, 'https://example.com/app')
