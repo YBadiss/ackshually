@@ -295,7 +295,7 @@ Anthropic, Google and Brave cover that.
 ## Deploy
 
 PM2 behind nginx, deployed by GitHub Actions over SSH. The droplet has other sites on it, so ackshually runs as its own user,
-`ackshually`: no other site can read its secrets or its data, and it can't read theirs
+`ackshually`, and its secrets and data are closed to the others
 ([decision](../docs/decisions/2027-01-02-own-droplet-user.md)). The nginx file belongs to another user, `vhosts`.
 
 - Pushing `Server/**` to `main` runs [`deploy-server.yml`](../.github/workflows/deploy-server.yml): typecheck and
