@@ -7,9 +7,9 @@ The list is [`Server/src/find/rulebooks.tsv`](../../Server/src/find/rulebooks.ts
 - **source:** `publisher` (also its distributor in a country, a game's federation, a maker of cards or boards), `publisher, on
   Dropbox`, `publisher, on Google Drive`, `publisher, closed to robots` (its robots.txt says so), `ours` (a [rulebook we wrote](../../assets/card-games/README.md),
   link `ours:` and its file name) or `none`.
-- **link, pages, bytes, checked:** the file, as it was when someone last opened it. Empty when the server can't use one.
-- **notes:** the edition, flaws, or why there is no link (with the address when the server can't use it, or when the site
-  didn't answer: try those again).
+- **link, pages, bytes, checked:** the file, as it was when someone last opened it: the file's own address (Dropbox: `dl=1`; Google
+  Drive: `https://drive.google.com/uc?export=download&id=…`), not a folder's. Empty when there is none.
+- **notes:** the edition, flaws, or why there is no link (with the address when the site didn't answer: try those again).
 
 ## What "best version" means
 
@@ -26,7 +26,9 @@ In this order:
 ## How to pick one
 
 1. Look for the publisher's rules page, then search the web for the game's name and "rulebook" or "règle du jeu".
-2. Skip addresses that robots.txt blocks; one request every 3 seconds per site at most.
+2. One request every 3 seconds per site at most. Publishers' files on Dropbox, Google Drive and sites closed to robots are fine
+   ([decision](../decisions/2027-01-02-dropbox-drive-and-closed-sites.md)): open the one file you need, never crawl. Never get
+   around a sign-in or a bot check.
 3. Download the candidates outside the repo. Check that each file is whole (a cut-off download looks like blank pages).
 4. Look at the cover and at least one inner page. Check the game, edition, language, page shape and text.
 5. Keep the best by the order above. Write down the link, where it comes from and any flaw.

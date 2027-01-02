@@ -128,7 +128,7 @@ describe('our list of rulebooks', () => {
       assert.match(b.checked, /^20\d\d-\d\d-\d\d$/, at)
       if (b.url) {
         if (b.source === 'ours') ours.push(b)
-        else assert.doesNotThrow(() => checkURL(b.url), at)
+        else assert.doesNotThrow(() => checkURL(b.url, undefined, true), at)
         assert.ok(b.pages && b.pages > 0, at)
         assert.match(b.source, /^(publisher|ours$)/, at)
         assert.ok(!seen.has(`${at} ${b.url}`), `twice: ${at}`)
@@ -349,6 +349,14 @@ describe('finding rulebooks', () => {
     assert.equal((await find(undefined, await signIn(OTHER))).status, 429)
     await start({ BRAVE_API_KEY: '' })
     assert.equal((await find()).status, 404)
+  })
+
+  it("downloads from a publisher's Dropbox or Google Drive only when the link is on our list", () => {
+    for (const url of ['https://www.dropbox.com/scl/fi/x/rules.pdf?dl=1', 'https://uc1.dl.dropboxusercontent.com/x', 'https://drive.google.com/uc?export=download&id=x', 'https://drive.usercontent.google.com/download?id=x']) {
+      assert.throws(() => checkURL(url), { reason: 'blocked_host' }, url)
+      assert.doesNotThrow(() => checkURL(url, undefined, true), url)
+    }
+    assert.throws(() => checkURL('https://www.scribd.com/x.pdf', undefined, true), { reason: 'blocked_host' })
   })
 
   it('never follows a redirect to a private address, and leaves no file behind', async () => {

@@ -168,7 +168,7 @@ export class Finder {
     // Only our list names our own files: a search's results are always downloaded.
     const ours = result.language ? ourFile(result.url) : undefined
     if (ours) await copyFile(ours, pdf)
-    else await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal })
+    else await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal, listed: result.language !== undefined })
     // One at a time: the server has one processor.
     const run = this.inspecting.then(() => (signal.aborted ? null : this.deps.inspect(pdf, dir)))
     this.inspecting = run.catch(() => {})

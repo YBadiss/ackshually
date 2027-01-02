@@ -3,7 +3,8 @@ import { AGENT, allows, checkLink, type LinkState } from '../src/find/linkCheck.
 import { type Listed, listedRulebooks } from '../src/find/picks.ts'
 
 // npm run check-links: reads the start of every file on our list (src/find/rulebooks.tsv) and says which links are dead
-// or now give another file. One site is asked one thing every 3 seconds, and only what its robots.txt allows.
+// or now give another file. One site is asked one thing every 3 seconds, and only what its robots.txt allows: this is a
+// robot, unlike a download for a player (decision 2027-01-02). The links it can't ask about are only counted.
 
 /** At the same time: many more, and they all seem not to answer. */
 const SITES = 8
@@ -24,6 +25,8 @@ const robotsOf = (site: string): Promise<string | null> =>
     () => null,
   )
 
+/** Links on sites closed to robots: never asked about. */
+let closed = 0
 const found: { book: Listed; state: LinkState; why: string }[] = []
 // The site with the most links first: it takes the longest.
 const queue = [...bySite].sort((a, b) => b[1].length - a[1].length)
@@ -32,11 +35,15 @@ const worker = async (): Promise<void> => {
     const [site, books] = next
     const robots = (await robotsOf(site)) ?? (await wait(10_000).then(() => robotsOf(site)))
     for (const book of books) {
-      await wait(3000)
       const url = new URL(book.url)
+      if (robots !== null && !allows(robots, url.pathname + url.search)) {
+        closed++
+        continue
+      }
+      await wait(3000)
       let state: LinkState = 'not checked'
-      let why = robots === null ? "the site didn't answer" : 'robots.txt'
-      if (robots !== null && allows(robots, url.pathname + url.search)) {
+      let why = "the site didn't answer"
+      if (robots !== null) {
         const check = (): Promise<LinkState> => checkLink(book, fetch, (reason) => (why = reason))
         state = await check()
         if (state !== 'ok') {
@@ -50,7 +57,7 @@ const worker = async (): Promise<void> => {
 }
 await Promise.all(Array.from({ length: SITES }, worker))
 
-const lines = [`${found.filter((f) => f.state === 'ok').length} of ${found.length} links work.`]
+const lines = [`${found.filter((f) => f.state === 'ok').length} of ${found.length} links work. ${closed} more are on sites closed to robots: not checked.`]
 for (const state of ['dead', 'changed', 'not checked'] as const) {
   const some = found.filter((f) => f.state === state)
   if (some.length) lines.push('', `**${state}** (${some.length})`, '', ...some.map(({ book, why }) => `- ${book.game} (${book.language}): ${book.url}${state === 'not checked' ? ` (${why})` : ''}`))

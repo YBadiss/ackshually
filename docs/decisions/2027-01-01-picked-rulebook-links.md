@@ -16,9 +16,9 @@ there first, and searches the web for everything else.
 - **A whole name** typed shows the list's rulebook alone, with no web search. To see others, type more ("catan 2015").
   **A part of a name** ("brass") shows the list's games that fit, three at most, then the web's results.
 - **A link that fails** falls back to the web search by itself.
-- **A weekly check** (the *Rulebook links* workflow) fails when a link is dead or gives another file.
-- **Dropbox, Google Drive and sites closed to robots:** some publishers keep their rules there. The server doesn't download from
-  them; the list notes the address, without using it.
+- **A weekly check** (the *Rulebook links* workflow) fails when a link is dead or gives another file. It skips sites closed to robots.
+- **Dropbox, Google Drive and sites closed to robots:** on the list too, since
+  [2027-01-02](2027-01-02-dropbox-drive-and-closed-sites.md).
 
 **Why:** the search often put a fan's summary, an old edition or the wrong game first. On 50 games, the publisher's own file,
 when there was one, was better than the search's first result half the time, and never worse.

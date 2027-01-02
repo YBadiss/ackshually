@@ -12,7 +12,7 @@ export interface Listed {
   otherNames: string[]
   language: string
   source: string
-  /** '' when there is no link the server can use; `ours:scopa-en.pdf` for a book we wrote. */
+  /** '' when no good link is known; `ours:scopa-en.pdf` for a book we wrote. */
   url: string
   pages: number | null
   /** The file's size when it was last opened: another one means another file. */
