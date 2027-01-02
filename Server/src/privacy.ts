@@ -38,7 +38,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Google</b> receives the answers said out loud, to turn them into speech. On the web and in the Android app, it also receives the recording of your question, with the game's vocabulary, to turn it into text. It isn't told who asked. It doesn't train its models on them, and keeps recordings and their text for up to 55 days to detect abuse. In the Android app, Google's scanner photographs paper rulebooks: the pages are processed on your phone, and Google receives technical details about the scanner's use (phone model, app version, errors), not the pages.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
-<li><b>Apple</b> distributes the app, with TestFlight.</li>
+<li><b>Apple</b> distributes the iPhone app, with TestFlight, and <b>Google</b> the Android app, with Google Play.</li>
 </ul>
 <p>These companies may process data in the United States. Apart from that list, the person who runs Ackshually could technically read what is kept, and does so only to fix a problem or answer a request from you.</p>
 <h2>How long</h2>
@@ -67,7 +67,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Google</b> reçoit les réponses dites à voix haute, pour en faire de la parole. Sur le web et dans l'app Android, il reçoit aussi l'enregistrement de ta question, avec le vocabulaire du jeu, pour la transcrire. Il ne sait pas qui l'a posée. Il n'entraîne pas ses modèles avec, et garde les enregistrements et leur texte jusqu'à 55 jours pour repérer les abus. Dans l'app Android, le scanner de Google photographie les livrets en papier : les pages sont traitées sur ton téléphone, et Google reçoit des détails techniques sur l'usage du scanner (modèle du téléphone, version de l'app, erreurs), pas les pages.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
-<li><b>Apple</b> distribue l'app, avec TestFlight.</li>
+<li><b>Apple</b> distribue l'app iPhone, avec TestFlight, et <b>Google</b> l'app Android, avec Google Play.</li>
 </ul>
 <p>Ces entreprises peuvent traiter des données aux États-Unis. En dehors de cette liste, la personne qui gère Ackshually pourrait techniquement lire ce qui est conservé, et ne le fait que pour corriger un problème ou répondre à ta demande.</p>
 <h2>Combien de temps</h2>
