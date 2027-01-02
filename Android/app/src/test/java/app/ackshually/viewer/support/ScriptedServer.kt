@@ -17,7 +17,7 @@ import mockwebserver3.RecordedRequest
 
 /** The server's contract, with the replies a test gives. Each route answers what [on] says, in the order given; the last one stays. */
 class ScriptedServer(refresh: String? = HOUR) : AutoCloseable {
-    class Call(val path: String, val token: String?, val body: JsonObject?)
+    class Call(val method: String, val path: String, val token: String?, val body: JsonObject?)
 
     private val web = MockWebServer()
     private val replies = mutableMapOf<String, ArrayDeque<(Call) -> MockResponse>>()
@@ -28,7 +28,7 @@ class ScriptedServer(refresh: String? = HOUR) : AutoCloseable {
         web.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.url.encodedPath
-                val call = Call(path + request.url.query?.let { "?$it" }.orEmpty(), request.headers["Authorization"], request.body?.utf8()?.takeIf { it.isNotEmpty() }?.let { json.parseToJsonElement(it).jsonObject })
+                val call = Call(request.method, path + request.url.query?.let { "?$it" }.orEmpty(), request.headers["Authorization"], request.body?.utf8()?.takeIf { it.startsWith("{") }?.let { json.parseToJsonElement(it).jsonObject })
                 calls += call
                 val reply = synchronized(replies) { replies[path]?.let { if (it.size > 1) it.removeFirst() else it.first() } }
                 return reply?.invoke(call) ?: MockResponse(code = 404, body = """{"error":{"code":"not_found"}}""")

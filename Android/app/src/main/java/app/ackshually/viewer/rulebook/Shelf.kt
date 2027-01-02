@@ -28,3 +28,6 @@ data class Shelf(val books: List<OpenBook>) {
 }
 
 fun Book.open(pages: List<PageSize>) = OpenBook(id, title, pages)
+
+/** With the names they have now. */
+fun Shelf.isOf(books: List<Book>) = this.books.map { it.id to it.title } == books.map { it.id to it.title }

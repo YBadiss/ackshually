@@ -15,6 +15,10 @@ const own = {
   Cancel: 'Annuler',
   "I can't hear you. Is another app using the microphone?": "Je ne t'entends pas. Une autre app utilise le micro ?",
   'Open Phone Settings': 'Ouvrir les paramètres',
+  Add: 'Ajouter',
+  'Several languages': 'Plusieurs langues',
+  "Couldn't sort these. The menu beside each moves it to its game.": 'Impossible de les trier. Le menu à côté de chacun le déplace vers son jeu.',
+  'Not added. The menu beside each moves it to a game.': 'Pas ajoutés. Le menu à côté de chacun le déplace vers un jeu.',
   "Couldn't load your games. Check your connection and try again.": 'Impossible de charger tes jeux. Vérifie ta connexion et réessaie.',
 }
 
@@ -24,6 +28,11 @@ const names = {
   'If %@': 'if_condition',
   '6-digit code': 'six_digit_code',
   'Sign out?': 'sign_out_question',
+  'New game': 'new_game_badge',
+  'Rename Game…': 'rename_game_dots',
+  'Rename…': 'rename_dots',
+  'Delete %@?': 'delete_question',
+  '%@ · %lld pages': 'site_and_pages',
   '%lld rulebooks': 'number_of_rulebooks',
   "Couldn't download the rulebooks of %@. Check your connection and try again.": 'couldnt_download_the_rulebooks',
   'Step %lld': 'step_number',

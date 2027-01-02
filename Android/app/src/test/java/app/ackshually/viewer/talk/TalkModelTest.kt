@@ -72,7 +72,7 @@ class TalkModelTest {
 
     private class Table(val web: ScriptedServer, scope: CoroutineScope) {
         val library = LibraryModel(web.server)
-        val session = AnswerSession({ root }, root.books, "en", "en", web.server, library, { ByteArray(1) }) { Instant.parse("2027-01-02T20:00:00Z") }
+        val session = AnswerSession({ root }, { root.books }, { "en" }, "en", web.server, library, { ByteArray(1) }) { Instant.parse("2027-01-02T20:00:00Z") }
         val ask = AskModel(session, scope)
         val ear = FakeEar()
         val voice = FakeVoice(ear)
@@ -84,7 +84,7 @@ class TalkModelTest {
             override val readingLine = 0
             override val title = "Root"
         }
-        val talk = TalkModel(ask, table, Hearing(web.server, "Root", root.books, "en"), ear, voice, scope, { it.key() }, clock)
+        val talk = TalkModel(ask, table, Hearing(web.server, { "Root" }, { root.books }, "en"), ear, voice, scope, { it.key() }, clock)
 
         suspend fun until(what: () -> Boolean) = withTimeout(8_000) { while (!what()) delay(5) }
 

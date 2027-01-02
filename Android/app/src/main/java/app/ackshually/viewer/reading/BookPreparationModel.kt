@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 /** Follows the reading of the books in play until they can be asked about (S2). */
-class BookPreparationModel(private val server: Server, private val books: List<Book>) {
+class BookPreparationModel(private val server: Server, val books: List<Book>) {
     var reading by mutableStateOf<BookReading?>(null)
         private set
     /** How many lines the meeple has said. */

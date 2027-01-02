@@ -37,6 +37,8 @@ android {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
         // The texts are the iPhone's: a number followed by words that is never 1 has no plural there.
         disable += "PluralsCandidate"
+        // "Add a Rulebook" for one: there are never none.
+        disable += "ImpliedQuantity"
     }
 }
 

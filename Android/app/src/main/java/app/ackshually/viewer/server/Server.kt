@@ -20,6 +20,7 @@ import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.coroutines.executeAsync
@@ -46,18 +47,21 @@ private val client = OkHttpClient.Builder()
  * one-hour session ([Sessions]); one the server no longer knows is replaced once.
  */
 class Server(private val base: String, val sessions: Sessions, private val http: OkHttpClient = client) {
-    suspend fun get(path: String): JsonObject = call(path, null)
+    suspend fun get(path: String): JsonObject = answered("GET", path).use { it.readObject() }
 
-    suspend fun post(path: String, body: JsonElement): JsonObject = call(path, body)
+    suspend fun post(path: String, body: JsonElement? = null): JsonObject = answered("POST", path, sent(body)).use { it.readObject() }
+
+    suspend fun delete(path: String): JsonObject = answered("DELETE", path).use { it.readObject() }
+
+    /** [onSent]: how much of [file] has left, from 0 to 1. */
+    suspend fun put(path: String, file: File, type: String, onSent: (Float) -> Unit): JsonObject =
+        answered("PUT", path, FileBody(file, type.toMediaType(), onSent)).use { it.readObject() }
 
     /** The reply as it is: a sound. */
-    suspend fun bytes(path: String, body: JsonElement): ByteArray = answered(path, body).use { withContext(Dispatchers.IO) { it.body.bytes() } }
-
-    private suspend fun call(path: String, body: JsonElement?): JsonObject =
-        answered(path, body).use { it.readObject() }
+    suspend fun bytes(path: String, body: JsonElement): ByteArray = answered("POST", path, sent(body)).use { withContext(Dispatchers.IO) { it.body.bytes() } }
 
     /** Into [file], whole or not at all. */
-    suspend fun download(path: String, file: File) = answered(path, null).use { response ->
+    suspend fun download(path: String, file: File) = answered("GET", path).use { response ->
         withContext(Dispatchers.IO) {
             file.parentFile?.mkdirs()
             val part = File.createTempFile(file.name, null, file.parentFile)
@@ -73,7 +77,7 @@ class Server(private val base: String, val sessions: Sessions, private val http:
     /** The reply's JSON objects, one per line, as they arrive. Nobody listening any more ends the call. */
     fun lines(path: String, body: JsonElement): Flow<JsonObject> = callbackFlow {
         lateinit var call: Call
-        val response = answered(path, body) { call = it }
+        val response = answered("POST", path, sent(body)) { call = it }
         launch(Dispatchers.IO) {
             try {
                 response.use { r ->
@@ -91,8 +95,8 @@ class Server(private val base: String, val sessions: Sessions, private val http:
         awaitClose { call.cancel() }
     }
 
-    private suspend fun answered(path: String, body: JsonElement?, onCall: (Call) -> Unit = {}): Response {
-        suspend fun send(token: String) = http.newCall(request(base + path, body, token)).also(onCall).executeAsync()
+    private suspend fun answered(method: String, path: String, body: RequestBody? = null, onCall: (Call) -> Unit = {}): Response {
+        suspend fun send(token: String) = http.newCall(request(method, base + path, body, token)).also(onCall).executeAsync()
         val token = sessions.token()
         val first = send(token)
         if (first.code != 401) return first.orThrow()
@@ -104,7 +108,7 @@ class Server(private val base: String, val sessions: Sessions, private val http:
 
 /** The account's routes, for signing in: no session yet. */
 class SignInServer(private val base: String, private val http: OkHttpClient = client) {
-    suspend fun post(path: String, body: JsonElement): JsonObject = http.newCall(request(base + path, body, null)).executeAsync().orThrow().use {
+    suspend fun post(path: String, body: JsonElement): JsonObject = http.newCall(request("POST", base + path, sent(body), null)).executeAsync().orThrow().use {
         it.readObject()
     }
 }
@@ -114,11 +118,13 @@ private suspend fun Response.readObject(): JsonObject = withContext(Dispatchers.
     body.string().let { if (it.isBlank()) JsonObject(emptyMap()) else json.parseToJsonElement(it).jsonObject }
 }
 
-private fun request(url: String, body: JsonElement?, token: String?): Request = Request.Builder().url(url).apply {
+private fun sent(body: JsonElement?): RequestBody = body?.toString().orEmpty().toRequestBody("application/json".toMediaType())
+
+private fun request(method: String, url: String, body: RequestBody?, token: String?): Request = Request.Builder().url(url).apply {
     if (token != null) header("Authorization", "Bearer $token")
     // A new account's Chess comes in this language.
     header("Accept-Language", Locale.getDefault().toLanguageTag())
-    if (body != null) post(body.toString().toRequestBody("application/json".toMediaType()))
+    method(method, body)
 }.build()
 
 private suspend fun Response.orThrow(): Response {

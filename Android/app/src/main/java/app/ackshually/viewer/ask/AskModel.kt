@@ -72,6 +72,16 @@ class AskModel(private val session: AnswerSession, private val scope: CoroutineS
         scope.launch { session.stop() }
     }
 
+    /** The screen is for something else now: the server finishes the question and keeps it. One waiting behind it goes back. */
+    fun letGo() {
+        asking?.cancel()
+        next?.let(::giveBack)
+        next = null
+        finish()
+        failure = null
+        session.letGo()
+    }
+
     /** Only what has no short answer yet. One already shown is still written to the end, so the next question can follow it. */
     fun takeBack() {
         val behind = next

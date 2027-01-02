@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.ackshually.viewer.R
 import app.ackshually.viewer.answer.LiveAnswer
+import app.ackshually.viewer.answer.Quote
 import app.ackshually.viewer.answer.evidenceOf
 import app.ackshually.viewer.answer.quote
 import app.ackshually.viewer.design.Words
@@ -51,7 +52,7 @@ import kotlinx.serialization.json.putJsonObject
 data class ShownAnswer(val id: String, val answer: LiveAnswer, val books: List<Book>, val isSaved: Boolean)
 
 /** One question on its way. */
-private data class Asked(val id: String, val at: Instant, val question: Question, val conversation: Conversation)
+private data class Asked(val id: String, val at: Instant, val question: Question, val conversation: Conversation, val books: List<Book>)
 
 /**
  * The conversation about a game: the answer on screen, and the question being asked. The next question follows that answer,
@@ -59,8 +60,9 @@ private data class Asked(val id: String, val at: Instant, val question: Question
  */
 class AnswerSession(
     private val game: () -> Game,
-    private val books: List<Book>,
-    private val language: String?,
+    /** In play now: what the next question is about. */
+    private val books: () -> List<Book>,
+    private val language: () -> String?,
     /** The app's: the answer is written in it. */
     private val reader: String,
     private val server: Server,
@@ -77,9 +79,29 @@ class AnswerSession(
 
     /** The answer a game opens on: the evening's last one. Nothing when its quotes can't be placed now. */
     suspend fun openRecent() {
-        val turn = library.library.recent(game().id, books, now()) ?: return
+        val turn = library.library.recent(game().id, books(), now()) ?: return
         val answer = placedOrNull(turn) ?: return
         if (shown == null && asked == null) show(answer)
+    }
+
+    /** One of Your Questions: read at once, and its quotes are shown when they are found again. The next question follows it. */
+    suspend fun open(turn: Turn) {
+        asked = null
+        show(unplaced(turn))
+        placedOrNull(turn)?.let { if (shown?.id == turn.id) shown = it }
+    }
+
+    /** The books changed: the next question starts afresh. */
+    fun startAfresh() {
+        if (asked != null) return
+        shown = null
+        follows = null
+    }
+
+    /** Nobody waits for the question any more. The server finishes it, and it goes in Your Questions. */
+    fun letGo() {
+        if (asked != null) giveUp(null)
+        asked = null
     }
 
     /**
@@ -88,6 +110,7 @@ class AnswerSession(
      */
     suspend fun ask(question: Question, onShort: (String) -> Unit = {}): Words? {
         val before = shown
+        val books = books()
         val pictures = try {
             question.photos.map { photos.read(it) }
         } catch (_: IOException) {
@@ -95,7 +118,7 @@ class AnswerSession(
         }
         val last = follows?.let { library.library.turn(it) }?.takeIf { it.isAbout(books) }
         val started = now()
-        val q = Asked(UUID.randomUUID().toString(), started, question, conversation(last))
+        val q = Asked(UUID.randomUUID().toString(), started, question, conversation(last, books), books)
         asked = q
         var isShort = false
         fun tell() {
@@ -131,7 +154,7 @@ class AnswerSession(
         return kept
     }
 
-    private fun conversation(last: Turn?): Conversation =
+    private fun conversation(last: Turn?, books: List<Book>): Conversation =
         last?.let { library.library.conversation(it.session) } ?: Conversation(UUID.randomUUID().toString(), game().id, books)
 
     private suspend fun stream(q: Asked, request: JsonObject, onChange: () -> Unit) {
@@ -145,11 +168,11 @@ class AnswerSession(
                 done = true
                 if (event.answer != null) {
                     val photos = q.question.photos.ifEmpty { null }
-                    library.add(Turn(q.id, q.conversation.id, q.at.toString(), q.question.text, event.answer, event.rawText, photos, books.map { it.id }), q.conversation)
+                    library.add(Turn(q.id, q.conversation.id, q.at.toString(), q.question.text, event.answer, event.rawText, photos, q.books.map { it.id }), q.conversation)
                 }
                 follows = q.id
             }
-            shown = ShownAnswer(q.id, answer, books, isSaved = done)
+            shown = ShownAnswer(q.id, answer, q.books, isSaved = done)
             onChange()
         }
         if (!done) throw IOException("The answer stopped half-way")
@@ -190,10 +213,18 @@ class AnswerSession(
         null
     }
 
+    private fun booksOf(turn: Turn): List<Book> {
+        val known = game().books + library.library.conversation(turn.session)?.books.orEmpty()
+        return turn.books.map { id -> known.firstOrNull { it.id == id } ?: Book(id, "") }
+    }
+
+    /** With the pages its quotes are on. */
+    private fun unplaced(turn: Turn) =
+        ShownAnswer(turn.id, LiveAnswer.of(turn.question, turn.saved, evidenceOf(turn.saved).map { Quote(it.page, emptyList()) }, turn.photos.orEmpty()), booksOf(turn), isSaved = true)
+
     /** The library keeps an answer's quotes, not where they are: the server finds them again. */
     private suspend fun placed(turn: Turn): ShownAnswer {
-        val known = library.library.conversation(turn.session)?.books.orEmpty() + game().books
-        val of = turn.books.map { id -> known.firstOrNull { it.id == id } ?: Book(id, "") }
+        val of = booksOf(turn)
         val evidence = evidenceOf(turn.saved)
         val request = buildJsonObject {
             put("books", references(of))
@@ -214,9 +245,9 @@ class AnswerSession(
     private fun request(q: Asked, last: Turn?, pictures: List<ByteArray>): JsonObject = buildJsonObject {
         val g = game()
         val at = q.at.toString()
-        put("books", references(books))
+        put("books", references(q.books))
         put("gameTitle", g.title)
-        put("notInPlay", JsonArray(g.notInPlay(language).map(::JsonPrimitive)))
+        put("notInPlay", JsonArray(g.notInPlay(language()).map(::JsonPrimitive)))
         put("question", q.question.text)
         if (pictures.isNotEmpty()) put("photos", JsonArray(pictures.map { JsonPrimitive(Base64.encode(it)) }))
         putJsonArray("history") {
@@ -244,8 +275,8 @@ class AnswerSession(
                 if (last == null) {
                     put("game", g.id)
                     put("started", at)
-                    put("language", language)
-                    put("books", json.encodeToJsonElement(books))
+                    put("language", language())
+                    put("books", json.encodeToJsonElement(q.books))
                 }
             }
             putJsonObject("game") { put("id", g.id); put("lastOpened", at) }

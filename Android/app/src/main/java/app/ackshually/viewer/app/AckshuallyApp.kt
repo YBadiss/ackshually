@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import app.ackshually.viewer.BuildConfig
 import app.ackshually.viewer.account.AccountStore
 import app.ackshually.viewer.account.EncryptedAccountStore
+import app.ackshually.viewer.add.NewBookFiles
 import app.ackshually.viewer.game.GameMode
 import app.ackshually.viewer.photo.PhotoFiles
 import app.ackshually.viewer.photo.cameraAuthority
@@ -22,6 +23,7 @@ class AckshuallyApp : Application() {
     val server by lazy { Server(BuildConfig.SERVER_URL, sessions) }
     val files by lazy { BookFiles(File(filesDir, "books"), server) }
     val photos by lazy { PhotoFiles(File(cacheDir, "photos"), server, contentResolver, cameraAuthority(this)) }
+    val newBooks by lazy { NewBookFiles(File(cacheDir, "adding"), server, contentResolver) }
 
     /** The mode a game was last used in: the next one opens in it. */
     var mode: GameMode

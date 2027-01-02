@@ -25,7 +25,9 @@ import app.ackshually.viewer.reading.details
 import app.ackshually.viewer.reading.says
 import app.ackshually.viewer.rulebook.BookFiles
 import app.ackshually.viewer.rulebook.PagePictures
+import app.ackshually.viewer.rulebook.RulebookState
 import app.ackshually.viewer.rulebook.Shelf
+import app.ackshually.viewer.rulebook.isOf
 import app.ackshually.viewer.rulebook.open
 import app.ackshually.viewer.rulebook.pictureFrom
 import app.ackshually.viewer.server.Server
@@ -38,6 +40,7 @@ import app.ackshually.viewer.talk.Voice
 import app.ackshually.viewer.talk.backdropOf
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -49,9 +52,9 @@ class ViewerModel(
     private val library: LibraryModel,
     private val files: BookFiles,
     private val photos: PhotoFiles,
-    server: Server,
+    private val server: Server,
     /** The app's language. */
-    reader: String,
+    private val reader: String,
     private val scope: CoroutineScope,
     ear: Ear,
     voice: Voice,
@@ -62,11 +65,14 @@ class ViewerModel(
 ) {
     private val first = opened
     val game: Game get() = library.library.game(first.id) ?: first
-    private val language = opened.language(reader)
-    private val books = opened.booksInPlay(language)
+    private val language get() = game.language(reader)
 
-    private val session = AnswerSession({ game }, books, language, reader, server, library, photos)
-    private val preparation = BookPreparationModel(server, books)
+    /** What the next question is about. */
+    val inPlay: List<Book> get() = game.booksInPlay(language)
+
+    private val session = AnswerSession({ game }, { inPlay }, { language }, reader, server, library, photos)
+    private var preparation by mutableStateOf(BookPreparationModel(server, inPlay))
+    private var watching: Job? = null
     val ask = AskModel(session, scope)
     private val table = object : TalkTable {
         override val answer get() = session.shown?.answer
@@ -74,7 +80,7 @@ class ViewerModel(
         override val readingLine get() = preparation.line
         override val title get() = game.title
     }
-    val talk = TalkModel(ask, table, Hearing(server, opened.title, books, reader), ear, voice, scope, read)
+    val talk = TalkModel(ask, table, Hearing(server, { game.title }, { inPlay }, reader), ear, voice, scope, read)
 
     var mode by mutableStateOf(mode)
         private set
@@ -83,23 +89,31 @@ class ViewerModel(
     var coverColor by mutableStateOf<Color?>(null)
         private set
 
-    var pictures by mutableStateOf<PagePictures?>(null)
-        private set
+    /** What is on the table: the books of the answer on screen, else those in play. */
+    val onTable: List<Book> get() = session.shown?.books?.map { book -> game.books.find { it.id == book.id } ?: book } ?: inPlay
+
+    private var open by mutableStateOf<PagePictures?>(null)
+
+    /** Null while the books on the table aren't here. */
+    val pictures: PagePictures? get() = open?.takeIf { it.shelf.isOf(onTable) }
     val shelf: Shelf? get() = pictures?.shelf
+
+    /** Where the reader is. */
+    val rulebook = RulebookState()
     var shelfProblem by mutableStateOf<Words?>(null)
         private set
 
     var navigator by mutableStateOf(CardNavigator())
         private set
+    private var opening: Job? = null
     private var isAnswerOpen by mutableStateOf(true)
 
     /** Nothing can be asked until the books are read. */
     val isReading get() = preparation.reading != null
 
     init {
-        openBooks()
         scope.launch { session.openRecent() }
-        scope.launch { preparation.watch() }
+        watching = scope.launch { preparation.watch() }
         scope.launch { coverColor = game.coverBook?.let { coverColor(it) } }
     }
 
@@ -122,14 +136,41 @@ class ViewerModel(
 
     /** Chess's questions to try: not those already asked. */
     val suggestions: List<String>
-        get() = if (!game.isStarter) emptyList() else library.library.asked(game.id).let { asked -> STARTERS.map { read(words(it)) }.filter { it !in asked } }
+        get() = if (!game.isStarter) emptyList() else library.library.questions(game.id).map { it.question }.let { asked -> STARTERS.map { read(words(it)) }.filter { it !in asked } }
+
+    /** Game Settings changed what is in play: the next question is a new conversation. */
+    fun booksChanged() {
+        if (preparation.books.map { it.id } == inPlay.map { it.id }) return
+        session.startAfresh()
+        navigator = CardNavigator()
+        watching?.cancel()
+        preparation = BookPreparationModel(server, inPlay)
+        watching = scope.launch { preparation.watch() }
+    }
+
+    /** One of Your Questions, in Rules. A question on its way goes there too. */
+    fun openQuestion(id: String) {
+        val turn = library.library.turn(id) ?: return
+        ask.letGo()
+        talk.stop()
+        navigator = CardNavigator()
+        enter(GameMode.Rules)
+        scope.launch { session.open(turn) }
+    }
+
+    /** The question whose answer is on screen. */
+    val questionShown: String? get() = session.shown?.id
 
     fun openBooks() {
+        if (pictures != null) return
         shelfProblem = null
-        scope.launch {
+        val books = onTable
+        opening?.cancel()
+        opening = scope.launch {
             try {
-                val open = coroutineScope { books.map { async { it.open(files.pages(it.id)) } }.awaitAll() }
-                pictures = PagePictures(Shelf(open), files, scope)
+                val shelf = Shelf(coroutineScope { books.map { async { it.open(files.pages(it.id)) } }.awaitAll() })
+                open?.close()
+                open = PagePictures(shelf, files, scope)
             } catch (_: IOException) {
                 shelfProblem = words(R.string.couldnt_download_the_rulebooks, game.title)
             } catch (_: ServerError) {
@@ -218,7 +259,7 @@ class ViewerModel(
     /** The game is closed. */
     fun end() {
         talk.quiet()
-        pictures?.close()
+        open?.close()
     }
 
     private companion object {
