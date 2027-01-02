@@ -14,15 +14,18 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /** A question asked out loud, written down by the server, which keeps nothing. */
-class Hearing(private val server: Server, private val title: String, private val books: List<Book>, private val language: String) {
+class Hearing(private val server: Server, private val title: () -> String, private val books: () -> List<Book>, private val language: String) {
     /** The game's own words, so "Eyrie" isn't heard as "area". */
     private var terms = emptyList<String>()
+    private var termsOf = emptyList<Book>()
 
     /** Without them it still hears. */
     suspend fun learnWords() {
-        if (terms.isNotEmpty()) return
+        val books = books()
+        if (terms.isNotEmpty() && termsOf == books) return
+        termsOf = books
         terms = try {
-            server.post("/v1/rulebooks/glossary", buildJsonObject { put("books", references(books)); put("gameTitle", title) })["terms"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+            server.post("/v1/rulebooks/glossary", buildJsonObject { put("books", references(books)); put("gameTitle", title()) })["terms"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
         } catch (_: IOException) {
             emptyList()
         } catch (_: ServerError) {
@@ -37,7 +40,7 @@ class Hearing(private val server: Server, private val title: String, private val
             put("audio", Base64.encode(r.sound))
             put("type", r.type)
             put("language", language)
-            put("words", JsonArray((listOf(title) + terms).map(::JsonPrimitive)))
+            put("words", JsonArray((listOf(title()) + terms).map(::JsonPrimitive)))
         },
     )["text"]?.jsonPrimitive?.content.orEmpty().trim()
 }

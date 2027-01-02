@@ -44,7 +44,7 @@ data class Game(
     val coverBook: Book? get() = books.firstOrNull { it.role == BookRole.Core } ?: books.firstOrNull()
 
     /** The languages it can be played in: each with a core book. */
-    private val languages get() = books.filter { it.role == BookRole.Core && it.language != null && it.language != MULTI }.mapNotNull { it.language }.distinct()
+    val languages: List<String> get() = books.filter { it.role == BookRole.Core && it.language != null && it.language != MULTI }.mapNotNull { it.language }.distinct()
 
     /** The one chosen last, else the reader's, else the game's first; null for a game with no known language. */
     fun language(reader: String): String? = playLanguage?.takeIf { it in languages } ?: reader.takeIf { it in languages } ?: languages.firstOrNull()
@@ -59,7 +59,8 @@ data class Game(
     fun notInPlay(language: String?): List<String> = books.filter { it.role == BookRole.AddOn && !it.ticked && it.isIn(language) }.map { it.title }
 }
 
-private const val MULTI = "multi"
+/** A book in several languages. */
+const val MULTI = "multi"
 
 private const val STARTER = "c4e55000-0000-4000-8000-000000000001"
 
@@ -119,6 +120,15 @@ data class Library(
         allTurns = allTurns + (turn.id to turn),
     )
 
+    /** A change made here, over what the server last said. */
+    fun with(edit: GameEdit): Library = edit.on(allGames[edit.id])?.let { copy(allGames = allGames + (it.id to it)) } ?: this
+
+    /** Also a deleted one: it can come back. */
+    fun anyGame(id: String): Game? = allGames[id]
+
+    /** In any game, deleted ones too. */
+    fun hasBook(id: String): Boolean = allGames.values.any { g -> g.books.any { it.id == id } }
+
     fun game(id: String): Game? = allGames[id]?.takeIf { !it.deleted }
 
     fun conversation(id: String): Conversation? = conversations[id]?.takeIf { !it.deleted }
@@ -128,12 +138,12 @@ data class Library(
     /** As they were asked. */
     private fun turns(conversation: String) = allTurns.values.filter { it.session == conversation && !it.deleted }.sortedBy { Instant.parse(it.asked) }
 
-    /** Every question asked about a game. */
-    fun asked(game: String): Set<String> = allTurns.values.filter { !it.deleted && conversation(it.session)?.game == game }.map { it.question }.toSet()
+    /** Every question asked about a game, latest first. */
+    fun questions(game: String): List<Turn> = allTurns.values.filter { !it.deleted && conversation(it.session)?.game == game }.sortedByDescending { Instant.parse(it.asked) }
 
     /** The answer a game opens on: its last one, if the evening goes on with the same books. */
     fun recent(game: String, books: List<Book>, now: Instant): Turn? {
-        val last = allTurns.values.filter { !it.deleted && conversation(it.session)?.game == game }.maxByOrNull { Instant.parse(it.asked) } ?: return null
+        val last = questions(game).firstOrNull() ?: return null
         return last.takeIf { Duration.between(Instant.parse(it.asked), now) < EVENING && it.isAbout(books) }
     }
 

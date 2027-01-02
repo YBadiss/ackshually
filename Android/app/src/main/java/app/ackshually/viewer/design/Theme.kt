@@ -49,6 +49,8 @@ object Theme {
         val grabberHeight = 4.dp
         val hairline = 1.dp
         val pageGap = 8.dp
+        /** So that the last row can be seen from under the button that floats over it. */
+        val underButton = 96.dp
         val shadow = 8.dp
         /** A page of text on wide screens. */
         val pageMaxWidth = 680.dp
@@ -116,5 +118,8 @@ private fun DesignColors.material(dark: Boolean) = (if (dark) darkColorScheme() 
     surfaceTint = sheet,
     outline = secondaryLabel,
     outlineVariant = separator,
+    inverseSurface = label,
+    inverseOnSurface = groupedBackground,
+    inversePrimary = groupedBackground,
     error = destructive,
 )

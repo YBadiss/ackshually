@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import http from 'node:http'
@@ -7,6 +8,7 @@ import { assemblePDF } from '../../Engine/src/pdf/pdfium.ts'
 import { OWNER, postgres, save, startApi, upload } from '../../Web/test/support/api.ts'
 import { startGoogle } from '../../Web/test/support/google.ts'
 import { startModel } from '../../Web/test/support/model.ts'
+import { startSearch } from '../../Web/test/support/search.ts'
 
 // A server to try the app with, on the emulator: the real one, on a throwaway database, with scripted answers. Nothing is
 // paid. From Web/ (README.md):
@@ -22,7 +24,15 @@ const model = await startModel(Number(process.env.PACE ?? 0.5))
 const google = await startGoogle(3)
 if (process.env.GOOGLE === 'off') google.fail = 503
 google.hears = process.env.HEARS ?? 'Can I build twice in one turn?'
-const api = await startApi(model, undefined, google, { INDEX_BOOKS: '1' })
+// Add a Game finds rulebooks for these names, and nothing for any other. Each is the made-up one.
+const search = await startSearch(
+  {
+    Carcassonne: [{ title: 'Carcassonne Rules' }, { title: 'Carcassonne Big Box', slow: true }, { title: 'A dead link', dead: true }],
+    Root: [{ title: 'Law of Root' }, { title: 'Riverfolk Expansion', slow: true }],
+  },
+  spawnSync('mutool', ['-v']).error === undefined,
+)
+const api = await startApi(model, search, google, { INDEX_BOOKS: '1' })
 const token = (await api.signIn(OWNER)).token
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const book = (id: string, title: string, role = 'core') => ({ id, title, role, language: 'en', ticked: true })

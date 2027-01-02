@@ -7,7 +7,7 @@ import android.icu.text.RelativeDateTimeFormatter.RelativeDateTimeUnit
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,10 +34,14 @@ import app.ackshually.viewer.design.Theme
 import java.time.Duration
 import java.time.Instant
 
-/** One game: its cover, name, how many rulebooks when there are several, and when it was last opened (null: it came with the account). */
+/**
+ * One game: its cover, name, how many rulebooks when there are several, and when it was last opened (null: it came with the
+ * account). [onHold]: a long press.
+ */
 @Composable
-fun GameRow(title: String, books: Int, opened: Instant?, cover: @Composable () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) = Row(
-    modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = Theme.spacing.xl, vertical = Theme.spacing.l),
+fun GameRow(title: String, books: Int, opened: Instant?, cover: @Composable () -> Unit, onOpen: () -> Unit, onHold: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().background(Theme.colors.groupedBackground)
+        .combinedClickable(onLongClickLabel = stringResource(R.string.more), onLongClick = onHold, onClick = onOpen).padding(horizontal = Theme.spacing.xl, vertical = Theme.spacing.l),
     Arrangement.spacedBy(Theme.spacing.l),
     Alignment.CenterVertically,
 ) {

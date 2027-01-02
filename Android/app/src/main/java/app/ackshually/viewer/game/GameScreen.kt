@@ -53,28 +53,34 @@ import kotlinx.coroutines.launch
 
 /** An open game, in Talk or in Rules. Back leaves the game from both. */
 @Composable
-fun GameScreen(model: ViewerModel, onBack: () -> Unit) {
+fun GameScreen(model: ViewerModel, onBack: () -> Unit, onQuestions: () -> Unit, onSettings: () -> Unit) {
+    // Also on the way back from Game Settings.
+    val inPlay = model.inPlay
+    LaunchedEffect(model, inPlay) { model.booksChanged() }
+    val onTable = model.onTable
+    LaunchedEffect(model, onTable) { model.openBooks() }
+    val pages = remember(onBack, onQuestions, onSettings) { GameBarActions(onBack, onQuestions, onSettings) }
     val photos = remember(model) { PhotoActions(model::addPhotos, model.ask::remove) }
     CompositionLocalProvider(LocalPhotos provides model::photo) {
         when (model.mode) {
             GameMode.Talk -> TalkScreen(model.talk, model.ask.photos, model.suggestions, model.coverColor, photos, model::retryAloud) {
-                GameBar(model.game.title, model.game.addOnsInPlay, model.mode, model::enter, onBack)
+                GameBar(model.game.title, model.game.addOnsInPlay, model.mode, model::enter, pages)
             }
-            GameMode.Rules -> RulesScreen(model, photos, onBack)
+            GameMode.Rules -> RulesScreen(model, photos, pages)
         }
     }
 }
 
 /** The rulebook (S4), the answer over it, and the text bar, always there. */
 @Composable
-private fun RulesScreen(model: ViewerModel, photos: PhotoActions, onBack: () -> Unit) {
-    val rulebook = remember(model) { RulebookState() }
+private fun RulesScreen(model: ViewerModel, photos: PhotoActions, pages: GameBarActions) {
+    val rulebook = model.rulebook
     val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             val shelf = model.shelf
             GameBar(
-                model.game.title, model.game.addOnsInPlay, model.mode, model::enter, onBack,
+                model.game.title, model.game.addOnsInPlay, model.mode, model::enter, pages,
                 books = shelf?.books?.takeIf { it.size > 1 }?.map { it.title }.orEmpty(),
                 onBook = { i -> scope.launch { shelf?.let { rulebook.goTo(it.firstPage(it.books[i])) } } },
                 onShowAnswer = model::showAnswer.takeIf { model.hasHiddenAnswer },

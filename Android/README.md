@@ -17,7 +17,10 @@ cd Android
 | Folder | What |
 |---|---|
 | `app/` | The app's start, who is signed in, which game is open |
-| `account/` `library/` | Sign In (S17), My Games (S1) |
+| `account/` | Sign In (S17) |
+| `library/` | My Games (S1), Game Settings (S13). `LibraryModel` keeps what the server said and what changed here since; `LibraryEditor` makes the changes |
+| `add/` | Add a Game (S14): by name (`AddGameModel`), or PDFs picked or shared (`ReviewModel`, and `Batch` for the sorting rules) |
+| `questions/` | Your Questions (S12) |
 | `game/` | An open game: `ViewerModel` ties the rest together, `GameScreen` shows it in Talk (S18) or Rules (S4) |
 | `talk/` | Asking out loud: `TalkModel` (the button's rules), the microphone, the voice, and the screen |
 | `photo/` | Photos that go with a question: made small, added, shown |
@@ -42,4 +45,5 @@ cd Android && ./gradlew :app:installDebug -PserverURL=http://10.0.2.2:44200
 adb shell pm grant app.ackshually.viewer android.permission.ACCESS_LOCAL_NETWORK   # Android 17 and later
 ```
 Sign in as `owner@example.com`; the code is printed by the server. Whatever is said in Talk, it hears `HEARS` ("Can I build twice in one
-turn?") and answers with a hum; `GOOGLE=off` tries the phone's own voice.
+turn?") and answers with a hum; `GOOGLE=off` tries the phone's own voice. Add a Game finds "Carcassonne" and "Root". In the review, a file whose
+name starts with "rush" goes to Power Plant Rush, and one with "score" in it isn't a rulebook.

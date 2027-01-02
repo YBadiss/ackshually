@@ -3,10 +3,13 @@ package app.ackshually.viewer.ask
 import app.ackshually.viewer.R
 import app.ackshually.viewer.answer.AnswerPhase
 import app.ackshually.viewer.design.words
+import app.ackshually.viewer.library.Conversation
 import app.ackshually.viewer.library.LibraryModel
 import app.ackshually.viewer.support.ANSWER
 import app.ackshually.viewer.support.ScriptedServer
+import app.ackshually.viewer.support.law
 import app.ackshually.viewer.support.root
+import app.ackshually.viewer.support.turn
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlin.io.encoding.Base64
@@ -30,7 +33,8 @@ import org.junit.Test
 class AskModelTest {
     private class Table(val web: ScriptedServer, scope: CoroutineScope) {
         val library = LibraryModel(web.server)
-        val session = AnswerSession({ root }, root.books, "en", "en", web.server, library, { id -> "jpeg $id".toByteArray() }) { Instant.parse("2027-01-02T20:00:00Z") }
+        var books = root.books
+        val session = AnswerSession({ root }, { books }, { "en" }, "en", web.server, library, { id -> "jpeg $id".toByteArray() }) { Instant.parse("2027-01-02T20:00:00Z") }
         val ask = AskModel(session, scope)
 
         fun send(q: String) {
@@ -169,6 +173,47 @@ class AskModelTest {
         assertNull(ask.failure)
         assertEquals(AnswerPhase.Done, session.shown?.answer?.phase)
         assertEquals(1, session.shown?.answer?.steps?.single()?.quotes?.single()?.rects?.size)
+    }
+
+    @Test fun `a question from before is read at once, then its quotes are found, and the next one follows it`() = table {
+        val old = turn("old", "2026-12-20T20:00:00Z")
+        library.add(old, Conversation("s1", "root", root.books))
+        web.on("/v1/rulebooks/highlights", "{}", status = 503)
+        session.open(old)
+        assertEquals("Yes, twice.", session.shown?.answer?.verdict)
+        assertEquals(3, session.shown!!.answer.steps.single().quotes.single().page)
+        web.replace("/v1/rulebooks/highlights") { MockResponse(body = """{"outcomes":[{"kind":"found","match":{"page":3,"rects":[{"x":0.1,"y":0.1,"w":0.2,"h":0.02}],"layout":"lines"}}]}""") }
+        session.open(old)
+        assertEquals(1, session.shown!!.answer.steps.single().quotes.single().rects.size)
+        web.on("/v1/answer", whole)
+        send("And then?")
+        answered()
+        assertEquals(1, asked().single()["history"]!!.jsonArray.size)
+        assertEquals("s1", asked().single()["save"]!!.jsonObject["session"]!!.jsonObject["id"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun `with other books the next question starts afresh`() = table {
+        web.on("/v1/answer", whole)
+        send("First?")
+        answered()
+        books = listOf(law)
+        send("Second?")
+        answered()
+        assertEquals(0, asked()[1]["history"]!!.jsonArray.size)
+        assertEquals(listOf("law"), session.shown!!.books.map { it.id })
+        session.startAfresh()
+        assertNull(session.shown)
+    }
+
+    @Test fun `a question let go is finished by the server`() = table {
+        web.reply("/v1/answer") { MockResponse.Builder().body(whole).throttleBody(10, 1, TimeUnit.SECONDS).build() }
+        send("Can I move twice?")
+        until { web.calls("/v1/answer").isNotEmpty() }
+        ask.letGo()
+        assertNull(ask.question)
+        assertEquals("", ask.draft)
+        delay(50)
+        assertTrue(web.calls("/v1/answer/stop").isEmpty())
     }
 
     @Test fun `without a connection it says so at once`() = table {
