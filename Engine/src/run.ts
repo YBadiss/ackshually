@@ -34,7 +34,7 @@ interface Question {
   add_ons?: string[]
   /** From the repository's root; not committed (assets/photos). */
   photos?: string[]
-  /** Asked in Game Night. */
+  /** Asked with a `spoken_answer` even with `--no-spoken`. */
   spoken?: boolean
   /** The app's language, when not `--answer-language`. */
   language?: string
@@ -102,6 +102,8 @@ export async function run(root: string, args: string[]): Promise<void> {
   const answerLanguage = option('--answer-language') ?? null
   // --old-client: asked as by builds that don't know setting up, points and needs_more.
   const kinds = !args.includes('--old-client')
+  // --no-spoken: without the short `spoken_answer`, which every client now asks for (2027-01-02, one ask screen).
+  const spoken = !args.includes('--no-spoken')
   // --repeat 3: each question that many times (an answer isn't the same twice).
   const repeat = Number(option('--repeat') ?? 1)
   const failed: string[] = []
@@ -132,7 +134,7 @@ export async function run(root: string, args: string[]): Promise<void> {
   const jsonl = join(outDir, 'results.jsonl')
   writeFileSync(
     join(outDir, 'config.txt'),
-    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}\nreasoning effort: ${reasoningEffort ?? '(provider default)'}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nclient: ${kinds ? 'knows the other kinds' : 'old'}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${wholeText ? 'whole book as text' : JSON.stringify(pages)}\njudge: (bench judge)\n`,
+    `engine: TypeScript (Engine/, PDFium)${pdfDir ? `\npdfs: ${pdfDir}` : ''}${answerLanguage ? `\nanswer language: ${answerLanguage}` : ''}${providerKind === 'openai' ? `\nprovider: OpenAI-compatible ${baseURL}\nprice: ${JSON.stringify(price)}\nreasoning effort: ${reasoningEffort ?? '(provider default)'}` : ''}\nmodel: ${model}\nmode: json\neffort: ${effort}\nclient: ${kinds ? 'knows the other kinds' : 'old'}\nspoken answer: ${spoken ? 'every question' : 'only where the set says so'}\nquestions: ${relative(join(root, 'evals'), questionsFile)}\npages: ${wholeText ? 'whole book as text' : JSON.stringify(pages)}\njudge: (bench judge)\n`,
   )
   if (!existsSync(jsonl)) writeFileSync(jsonl, '')
 
@@ -208,7 +210,7 @@ export async function run(root: string, args: string[]): Promise<void> {
       const sent: PageSelectionMode = wholeText
         ? { kind: 'pages', pages: Array.from({ length: doc.rulebook.pageCount }, (_, i) => i + 1), representation: 'text' }
         : pages
-      const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, q.language ?? answerLanguage, cost, kinds, photos)
+      const rec = await ask(provider, q, g, doc, history, position, sent, expected, timeout, model, effort, q.language ?? answerLanguage, cost, kinds, spoken || q.spoken === true, photos)
       spent += ((rec.costUSD as number) ?? 0) + ((rec.routerCostUSD as number) ?? 0)
       turnsByID.set(q.id, [...history, { question: q.question, photos, answer: rec.answer as Answer | null, rawAssistantText: (rec.rawText as string) ?? '' }])
       const hl = (rec.highlights as { quote: string | null; outcome: string }[]).filter((h) => h.quote)
@@ -248,6 +250,7 @@ async function ask(
   answerLanguage: string | null,
   cost: (model: string, u: TokenUsage) => number | null,
   kinds: boolean,
+  spoken: boolean,
   photos: Photo[],
 ): Promise<Record<string, unknown>> {
   const rec: Record<string, unknown> = {
@@ -284,7 +287,7 @@ async function ask(
     answerLanguage,
     kinds,
     photos,
-    spoken: q.spoken,
+    spoken,
   })
   let result: AnswerResult | null = null
   const deadline = new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), timeout * 1000).unref())
