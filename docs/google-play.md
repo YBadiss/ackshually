@@ -3,7 +3,7 @@
 What the owner does, in order. Nothing here has been done yet: no key, no app in the Play Console, no upload. This repo is public: no
 emails, passwords or test links in it.
 
-**Before the first tester:** #217 (privacy policy) is merged, and someone has tried the app on a real Android phone.
+**Before the first tester:** #223 (privacy policy) is merged, and someone has tried the app on a real Android phone.
 
 ## 1. Make the upload key (once)
 
