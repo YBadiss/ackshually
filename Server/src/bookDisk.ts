@@ -124,7 +124,14 @@ export class BookDisk {
   /** Nobody has the book any more: forget everything about it. */
   delete(id: string): void {
     for (const ext of ['.pdf', '.json', '.index.json']) rmSync(this.path(id, ext), { force: true })
-    rmSync(this.picturesDir(id), { recursive: true, force: true })
+    // Its pictures may still be being drawn: moved aside first, so nothing lands in the folder while it is emptied.
+    const pictures = this.picturesDir(id)
+    if (existsSync(pictures)) {
+      const gone = `${pictures}.gone`
+      rmSync(gone, { recursive: true, force: true })
+      renameSync(pictures, gone)
+      rmSync(gone, { recursive: true, force: true, maxRetries: 3, retryDelay: 10 })
+    }
     this.touched.delete(id)
   }
 
