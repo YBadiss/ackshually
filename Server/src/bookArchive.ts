@@ -9,7 +9,7 @@ import { starterPDF } from './starter.ts'
 
 // The books of accounts, kept for good (#141): which account has which book (`user_books`), and one copy of each book's
 // files in the file store. The disk (bookDisk.ts) is a cache of it: a book that isn't there any more comes back from here.
-// Books only devices have (App Attest, without an account) aren't kept here; they expire from the disk as before.
+// Books only a developer token has aren't kept here; they expire from the disk as before.
 //
 // The disk's claims (bookClaims.ts) say what still has to be saved, so a save that failed is done again later
 // (`catchUp`: at start, then every hour). Saves and removals run one at a time, in order.

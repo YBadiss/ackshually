@@ -2,7 +2,6 @@
 // deploy's health check instead of the first request.
 
 import { normalizeEmail } from './accounts.ts'
-import type { AttestEnvironment } from './attest.ts'
 
 export interface Config {
   port: number
@@ -13,16 +12,13 @@ export interface Config {
   /** Developer tokens for `/v1/auth/dev` (the simulator, local tools): sha256 hex → name. Empty (the default)
    *  turns the dev exchange off; no shipped build carries one. */
   devTokens: Map<string, string>
-  /** Subjects the clients treat as developers (`developer: true` on the exchanges and `GET /v1/me`): the
-   *  app shows its Settings to them. Exact subjects (`device:28321e727978`) or a prefix ending in `*` (`dev:*`).
+  /** Subjects the clients treat as developers (`developer: true` on the exchanges and `GET /v1/me`), besides the
+   *  admins: the app shows its developer settings to them. Exact subjects (`user:<id>`) or a prefix ending in `*` (`dev:*`).
    *  Empty (the default): nobody. It grants nothing on the server. */
   developerSubjects: string[]
-  /** Subjects that may read spend and set the daily caps (`/v1/admin/*`, `admin: true` on the exchanges and
-   *  `GET /v1/me`). Exact subjects only, never a `dev:` one: a developer token can't become an admin. */
-  adminSubjects: Set<string>
-  /** Daily spend cap per developer subject (`dev:<name>`), well under the per-device one. */
+  /** Daily spend cap per developer subject (`dev:<name>`), well under a person's. */
   dailyLimitPerDev: number
-  /** Session tokens' lifetime (every exchange: App Attest, developer token). */
+  /** Session tokens' lifetime (accounts and developer tokens). */
   sessionTTLMs: number
   /** Accounts and synced libraries (#141): Postgres. '' = off: their routes answer 404 and nothing else changes. */
   databaseURL: string
@@ -41,11 +37,6 @@ export interface Config {
   review: { email: string; code: string } | null
   /** Signs Resend's calls to `/v1/email/received` ('' = off). */
   resendWebhookSecret: string
-  /** App Attest: `<team ID>.<bundle ID>` and the environments accepted. */
-  attestAppID: string
-  attestEnvironments: Set<AttestEnvironment>
-  /** New attested devices per UTC day, across everyone (each attestation is a new device). */
-  maxNewDevicesPerDay: number
   /** Exchange requests (/v1/auth/*) per minute per IP address: they come before any session. */
   authRequestsPerMinute: number
   /** Answers every question. */
@@ -56,7 +47,7 @@ export interface Config {
   sortModels: Set<string>
   sortMaxTokens: number
   maxBodyBytes: number
-  /** Daily spend caps in USD (UTC day). The per-client cap applies to each device separately. */
+  /** Daily spend caps in USD (UTC day). The per-client cap applies to each person separately. */
   dailyLimitPerClient: number
   dailyLimitTotal: number
   /** Emails to the admins when something fails or costs more than usual (alerts.ts). */
@@ -150,14 +141,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const developerSubjects = list(env.DEVELOPER_SUBJECTS ?? '')
   for (const s of developerSubjects) {
     if (!/^[a-z]+:([0-9A-Za-z_.-]+|[0-9A-Za-z_.-]*\*)$/.test(s)) {
-      throw new Error(`DEVELOPER_SUBJECTS entry "${s}" must be a subject (device:1a2b3c4d5e6f) or a prefix ending in * (dev:*)`)
-    }
-  }
-
-  const adminSubjects = new Set(list(env.ADMIN_SUBJECTS ?? ''))
-  for (const s of adminSubjects) {
-    if (!/^[a-z]+:[0-9A-Za-z_.-]+$/.test(s) || s.startsWith('dev:')) {
-      throw new Error(`ADMIN_SUBJECTS entry "${s}" must be an exact subject (device:1a2b3c4d5e6f), not a prefix and not a dev: subject`)
+      throw new Error(`DEVELOPER_SUBJECTS entry "${s}" must be a subject (user:<id>) or a prefix ending in * (dev:*)`)
     }
   }
 
@@ -179,11 +163,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (reviewEmail === undefined || !reviewEmail !== !reviewCode || (reviewCode && !/^\d{6}$/.test(reviewCode))) throw new Error('REVIEW_EMAIL and REVIEW_CODE (6 digits) go together')
   if (reviewEmail && adminEmails.has(reviewEmail)) throw new Error("REVIEW_EMAIL can't be an admin")
 
-  const environments = new Set(list(env.APP_ATTEST_ENVIRONMENTS ?? 'production,development'))
-  for (const e of environments) {
-    if (e !== 'production' && e !== 'development') throw new Error(`APP_ATTEST_ENVIRONMENTS: "${e}" is not production or development`)
-  }
-
   return {
     port: number('PORT', 3002),
     host: env.HOST?.trim() || '127.0.0.1',
@@ -192,7 +171,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     anthropicVersion: env.ANTHROPIC_VERSION?.trim() || '2026-10-21',
     devTokens,
     developerSubjects,
-    adminSubjects,
     dailyLimitPerDev: number('DAILY_LIMIT_USD_PER_DEV', 1),
     sessionTTLMs: number('SESSION_TTL_MINUTES', 60) * 60_000,
     databaseURL,
@@ -204,9 +182,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     invitesPerPerson: number('INVITES_PER_PERSON', 5),
     review: reviewEmail ? { email: reviewEmail, code: reviewCode } : null,
     resendWebhookSecret: env.RESEND_WEBHOOK_SECRET?.trim() ?? '',
-    attestAppID: env.APP_ATTEST_APP_ID?.trim() || 'V6C8VFG8GJ.app.ackshually.viewer',
-    attestEnvironments: environments as Set<AttestEnvironment>,
-    maxNewDevicesPerDay: number('MAX_NEW_DEVICES_PER_DAY', 50),
     authRequestsPerMinute: number('AUTH_REQUESTS_PER_MINUTE', 20),
     answerModel: env.ANSWER_MODEL?.trim() || 'claude-sonnet-5-6',
     allowedModels: new Set(list(env.ALLOWED_MODELS ?? 'claude-sonnet-5-5,claude-opus-5-5')),
@@ -252,9 +227,4 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /** Whether a subject is listed in `DEVELOPER_SUBJECTS` (exactly, or under a `prefix*` entry). */
 export function isDeveloper(subject: string, patterns: readonly string[]): boolean {
   return patterns.some((p) => (p.endsWith('*') ? subject.startsWith(p.slice(0, -1)) : subject === p))
-}
-
-/** Whether a subject is listed in `ADMIN_SUBJECTS` (exactly; `dev:` subjects never are). */
-export function isAdmin(subject: string, admins: ReadonlySet<string>): boolean {
-  return !subject.startsWith('dev:') && admins.has(subject)
 }

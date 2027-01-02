@@ -14,7 +14,8 @@ with both: nobody else uses the app yet, so nobody is locked out.
 - Debug builds don't ask, because the simulator and UI tests use a developer token. They can sign in from Settings, and
   `-requireAccount YES` makes them ask at launch.
 
-**Next:** remove App Attest from the server once the owner's phone has the new build.
+**Next:** remove App Attest from the server once the owner's phone has the new build. Done:
+[2027-01-02-app-attest-off-the-server](2027-01-02-app-attest-off-the-server.md).
 
 **Replaces:** [App Attest in the app](2026-11-28-app-attest-in-app.md), and "older app builds keep working until the last
 step" in the #141 plan, for the app.

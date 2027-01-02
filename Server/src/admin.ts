@@ -4,7 +4,7 @@ import { HttpError } from './engine.ts'
 import { VOICE_MODEL } from './speech.ts'
 
 // Admin (decision 2026-12-05-admin-usage-and-caps): spend per subject, and the daily caps set from the app instead
-// of the env file. Only subjects listed in ADMIN_SUBJECTS reach these routes (server.ts); the env caps stay the
+// of the env file. Only an admin's account (ADMIN_EMAILS) reaches these routes (server.ts); the env caps stay the
 // defaults, and what an admin sets here overrides them until it's cleared.
 //
 //   GET /v1/admin/usage   → AdminUsage
@@ -20,10 +20,9 @@ export interface SubjectUsage {
   label: string | null
   /** The last session's platform (`ios`, `dev`…); null when none is left. */
   platform: string | null
-  /** ISO 8601: the device's attestation or the first request, whichever is earlier. */
+  /** ISO 8601: the first and last paid requests. */
   firstSeen: string | null
   lastSeen: string | null
-  revoked: boolean
   today: { usd: number; requests: number; voiceUSD: number }
   /** The last 7 UTC days, today included. `voiceUSD`: Game Night's voice, part of `usd`. */
   week: { usd: number; requests: number; voiceUSD: number }
@@ -45,7 +44,7 @@ export interface AdminUsage {
   /** Today, UTC (`YYYY-MM-DD`). */
   day: string
   total: CapSetting & { todayUSD: number; todayVoiceUSD: number }
-  /** The cap of every device without its own. */
+  /** The cap of everyone without their own. */
   defaultCap: CapSetting
   /** Developer tokens' cap (`DAILY_LIMIT_USD_PER_DEV`, env only). */
   devCapUSD: number
@@ -202,12 +201,6 @@ export class Caps {
       first: string
       last: string
     }[]
-    const devices = this.db.prepare(`SELECT subject, created, last_seen, revoked_at FROM devices`).all() as {
-      subject: string
-      created: string
-      last_seen: string | null
-      revoked_at: string | null
-    }[]
     const platforms = this.db
       .prepare(`SELECT subject, platform FROM sessions s WHERE created = (SELECT MAX(created) FROM sessions WHERE subject = s.subject)`)
       .all() as { subject: string; platform: string }[]
@@ -224,7 +217,6 @@ export class Caps {
           platform: null,
           firstSeen: null,
           lastSeen: null,
-          revoked: false,
           today: { usd: 0, requests: 0, voiceUSD: 0 },
           week: { usd: 0, requests: 0, voiceUSD: 0 },
           capUSD: cap.usd,
@@ -234,29 +226,20 @@ export class Caps {
       }
       return e
     }
-    const earliest = (a: string | null, b: string | null): string | null => (a && b ? (a < b ? a : b) : (a ?? b))
-    const latest = (a: string | null, b: string | null): string | null => (a && b ? (a > b ? a : b) : (a ?? b))
     const money = (n: number): number => Math.round(Number(n) * 10_000) / 10_000
 
-    // Who's listed: anyone who spent in the last 7 days, every device that isn't revoked, and anyone with a setting.
+    // Who's listed: anyone who spent in the last 7 days, and anyone with a setting.
     for (const r of spend) {
       const e = entry(r.client)
       e.today = { usd: money(r.today_usd), requests: Number(r.today_n), voiceUSD: money(r.today_voice) }
       e.week = { usd: money(r.week_usd), requests: Number(r.week_n), voiceUSD: money(r.week_voice) }
     }
-    for (const d of devices) {
-      if (d.revoked_at && !subjects.has(d.subject)) continue
-      const e = entry(d.subject)
-      e.revoked = d.revoked_at !== null
-      e.firstSeen = earliest(e.firstSeen, d.created)
-      e.lastSeen = latest(e.lastSeen, d.last_seen)
-    }
     for (const s of settings) entry(s.subject).label = s.label
     for (const r of seen) {
       const e = subjects.get(r.client)
       if (!e) continue
-      e.firstSeen = earliest(e.firstSeen, r.first)
-      e.lastSeen = latest(e.lastSeen, r.last)
+      e.firstSeen = r.first
+      e.lastSeen = r.last
     }
     for (const p of platforms) {
       const e = subjects.get(p.subject)

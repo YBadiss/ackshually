@@ -1,5 +1,7 @@
 # Admin: spend per device and the daily caps, from the app
 
+**`ADMIN_SUBJECTS` superseded by** [2027-01-02-app-attest-off-the-server](2027-01-02-app-attest-off-the-server.md): admins are accounts.
+
 **Superseded in part by [Admin on the web](2026-12-28-admin-on-the-web.md):** the routes and caps stand; the app's Admin section is gone.
 
 **Decision:**

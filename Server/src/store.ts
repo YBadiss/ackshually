@@ -16,7 +16,7 @@ export interface RequestRecord {
 
 /** One row per forwarded request (no prompt or answer content), and daily spend sums for the caps. */
 export class Store {
-  /** Shared with `Devices` (same file). */
+  /** Shared with `Sessions`, `Caps` and the others (same file). */
   readonly db: DatabaseSync
 
   constructor(path: string) {

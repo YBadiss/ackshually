@@ -40,7 +40,7 @@ export interface InviteLink {
 }
 
 export const userSubject = (id: string): string => `user:${id}`
-/** The account of a subject; undefined for devices and developer tokens. */
+/** The account of a subject; undefined for developer tokens. */
 export const subjectUser = (subject: string): string | undefined => /^user:([0-9a-f-]{36})$/.exec(subject)?.[1]
 
 /** Lower case, trimmed; undefined when it isn't an address. */

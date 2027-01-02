@@ -32,6 +32,9 @@ it('adds up what was spent each day, by person and by use', () => {
   assert.deepEqual(ann.uses.map((x) => x.use), ['night', 'question'], 'her other uses')
   assert.deepEqual(ann.subjects.map((x) => x.subject), ['user:ann'], 'who else used it')
   assert.equal(read(s, 'team=0').totalUSD, 14)
+  // The owner's iPhone, from before accounts.
+  spend(s, 'device:1a2b3c4d5e6f', 'question', 16)
+  assert.deepEqual([read(s).totalUSD, read(s, 'team=0').totalUSD], [31, 14])
   assert.throws(() => read(s, 'days=5'), /days must be/)
 })
 
