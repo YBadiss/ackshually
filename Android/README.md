@@ -26,7 +26,7 @@ cd Android
 | `talk/` | Asking out loud: `TalkModel` (the button's rules), the microphone, the voice, and the screen |
 | `photo/` | Photos that go with a question: made small, added, shown |
 | `ask/` `reading/` | The conversation both modes share, and the text bar (S3); a new book being read (S2) |
-| `answer/` | The answer as it arrives, its sheet and cards (S5, S9) |
+| `answer/` | The answer as it arrives, its sheet and cards (S5, S9), and the column beside the page on tablets and phones on their side (`AnswerColumn`) |
 | `rulebook/` | The pages: sizes and small pictures from the server, sharp ones drawn from the PDF, the highlight (S6) |
 | `server/` | The server's routes, the session, the answer's events |
 | `design/` | Theme, meeple, shared parts |
@@ -35,6 +35,7 @@ cd Android
   largest text). Only `app/` says where things really are.
 - **Colours and sizes:** `DesignTokens.kt` is generated. Edit `design/tokens.json`, run `node design/generate.mjs`.
 - **Texts** are the iPhone's, English and French. Write `R.string.the_english_words` in Kotlin, then run `node Android/scripts/texts.mjs`.
+- **TalkBack** reads each screen in order. What needs a drag or a swipe has a button or an action too (the sheet's grabber, the rulebook's pages).
 - **Tests** run on the computer, against a scripted server (`support/ScriptedServer.kt`).
 
 ## Trying it without paying

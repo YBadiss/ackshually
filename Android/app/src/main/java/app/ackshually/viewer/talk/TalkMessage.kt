@@ -46,7 +46,8 @@ fun TalkMessage(content: TalkContent, suggestions: List<String>, actions: TalkAc
                     suggestions.forEach { q -> FilledTonalButton({ actions.send(q) }, Modifier.fillMaxWidth()) { Text(q, Modifier.fillMaxWidth()) } }
                 }
                 is TalkContent.Listening -> {
-                    Says(stringResource(R.string.go_on_im_listening))
+                    // Not by TalkBack: the microphone would hear it.
+                    Says(stringResource(R.string.go_on_im_listening), isAnnounced = false)
                     Note(stringResource(if (content.isTapped) R.string.tap_to_ask else R.string.let_go_to_ask))
                 }
                 is TalkContent.Checking -> {
@@ -55,7 +56,8 @@ fun TalkMessage(content: TalkContent, suggestions: List<String>, actions: TalkAc
                 }
                 is TalkContent.Answered -> {
                     Asked(content.question)
-                    Says(content.answer)
+                    // The meeple says it.
+                    Says(content.answer, isAnnounced = false)
                     content.note?.let { Note(it.read()) }
                 }
                 is TalkContent.Failed -> {
@@ -83,7 +85,7 @@ private fun ColumnScope.Actions(content: TalkContent, actions: TalkActions) {
 }
 
 @Composable
-private fun Says(text: String) = Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Theme.colors.label, style = Theme.type.says)
+private fun Says(text: String, isAnnounced: Boolean = true) = Text(text, if (isAnnounced) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier, Theme.colors.label, style = Theme.type.says)
 
 @Composable
 private fun Note(text: String) = Text(text, color = Theme.colors.secondaryLabel, style = Theme.type.question)

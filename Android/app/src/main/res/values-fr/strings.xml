@@ -124,6 +124,7 @@
     <string name="name_a_game_well_find_its_rules_and_read_all_of_them_so_you">Donne un nom de jeu. On trouve ses règles et on lit tout, et tu les cites à tes amis.</string>
     <string name="new_game">Nouveau jeu</string>
     <string name="new_game_badge">Nouveau jeu</string>
+    <string name="next_page">Page suivante</string>
     <string name="next_step_loading">Étape suivante en cours de chargement</string>
     <string name="no_answer_came_back_try_again_in_a_moment">Aucune réponse reçue. Réessaie dans un instant.</string>
     <string name="no_arguments_yet">Aucun débat pour l’instant</string>
@@ -159,6 +160,7 @@
     <string name="part_of_the_passage_highlighted">Passage mis en évidence en partie</string>
     <string name="place_your_bets">Les paris sont ouverts.</string>
     <string name="playing_with">On joue avec</string>
+    <string name="previous_page">Page précédente</string>
     <string name="privacy_policy">Politique de confidentialité</string>
     <string name="quote_of">Citation %1$d sur %2$d</string>
     <string name="read_the_rules">Lire les règles</string>
@@ -188,6 +190,8 @@
     <string name="several_languages">Plusieurs langues</string>
     <string name="share">Partager</string>
     <string name="show_answer">Afficher la réponse</string>
+    <string name="show_less">Réduire</string>
+    <string name="show_the_whole_answer">Afficher toute la réponse</string>
     <string name="sign_in">Se connecter</string>
     <string name="sign_out">Se déconnecter</string>
     <string name="sign_out_and_lose_them">Se déconnecter et les perdre</string>

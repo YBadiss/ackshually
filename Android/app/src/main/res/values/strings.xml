@@ -121,6 +121,7 @@
     <string name="name_a_game_well_find_its_rules_and_read_all_of_them_so_you">Name a game. We\'ll find its rules and read all of them, so you can quote them at your friends.</string>
     <string name="new_game">New Game</string>
     <string name="new_game_badge">New game</string>
+    <string name="next_page">Next Page</string>
     <string name="next_step_loading">Next step loading</string>
     <string name="no_answer_came_back_try_again_in_a_moment">No answer came back. Try again in a moment.</string>
     <string name="no_arguments_yet">No Arguments Yet</string>
@@ -155,6 +156,7 @@
     <string name="part_of_the_passage_highlighted">Part of the passage highlighted</string>
     <string name="place_your_bets">Place your bets.</string>
     <string name="playing_with">Playing with</string>
+    <string name="previous_page">Previous Page</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="quote_of">Quote %1$d of %2$d</string>
     <string name="read_the_rules">Read the Rules</string>
@@ -184,6 +186,8 @@
     <string name="several_languages">Several languages</string>
     <string name="share">Share</string>
     <string name="show_answer">Show Answer</string>
+    <string name="show_less">Show less</string>
+    <string name="show_the_whole_answer">Show the whole answer</string>
     <string name="sign_in">Sign In</string>
     <string name="sign_out">Sign Out</string>
     <string name="sign_out_and_lose_them">Sign Out and Lose Them</string>

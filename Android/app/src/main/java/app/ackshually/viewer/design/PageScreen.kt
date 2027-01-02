@@ -15,6 +15,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.ackshually.viewer.R
 
@@ -36,7 +38,7 @@ fun PageScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(title, color = Theme.colors.label, style = Theme.type.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, Modifier.semantics { heading() }, Theme.colors.label, style = Theme.type.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (subtitle != null) Text(subtitle, color = Theme.colors.secondaryLabel, style = Theme.type.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },

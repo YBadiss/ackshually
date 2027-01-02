@@ -36,12 +36,18 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import app.ackshually.viewer.answer.Quote
+import app.ackshually.viewer.R
 import app.ackshually.viewer.design.Theme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -66,12 +72,22 @@ fun RulebookView(pictures: PagePictures, state: RulebookState, quote: Quote?, co
 
     val colors = Theme.colors
     val page = bookPage(pictures.shelf, state)
+    val next = stringResource(R.string.next_page)
+    val previous = stringResource(R.string.previous_page)
     val shown by rememberUpdatedState(quote)
     val scope = rememberCoroutineScope()
     val decay = splineBasedDecay<Offset>(LocalDensity.current)
     Canvas(
         modifier.fillMaxSize().clipToBounds().onSizeChanged { screen = it.toSize() }
-            .semantics { contentDescription = page }
+            .semantics {
+                contentDescription = page
+                liveRegion = LiveRegionMode.Polite
+                // For TalkBack. Not as something that scrolls: it would turn every page on its way to the answer.
+                customActions = listOf(
+                    CustomAccessibilityAction(next) { scope.launch { state.turn(1) }; true },
+                    CustomAccessibilityAction(previous) { scope.launch { state.turn(-1) }; true },
+                )
+            }
             .pointerInput(state) { detectTapGestures(onDoubleTap = { at -> scope.launch { state.doubleTap(at, shown) } }) }
             .pointerInput(state) { movePages(state, scope) { velocity -> state.fling(velocity, decay) } },
     ) {

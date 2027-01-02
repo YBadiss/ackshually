@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.AckshuallyTheme
@@ -53,7 +55,7 @@ fun GameBar(
         var isOpen by remember { mutableStateOf(false) }
         val hasMenu = books.isNotEmpty() || onShowAnswer != null
         Box {
-            Row(Modifier.clickable(hasMenu) { isOpen = true }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.semantics(mergeDescendants = true) { heading() }.then(if (hasMenu) Modifier.clickable { isOpen = true } else Modifier), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, fill = false)) {
                     Text(title, color = Theme.colors.label, style = Theme.type.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (addOns != null) Playing(addOns)

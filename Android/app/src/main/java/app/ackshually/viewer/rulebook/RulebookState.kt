@@ -55,6 +55,11 @@ class RulebookState {
         move(layout?.onPage(page) ?: return)
     }
 
+    val middlePage: Int get() = layout?.middlePage(camera) ?: 1
+
+    /** So many pages on, or back. */
+    suspend fun turn(pages: Int) = goTo((middlePage + pages).coerceIn(1, layout?.pages?.size ?: 1))
+
     /** From the quote to its whole page, and back. Without one, closer to what was tapped. */
     suspend fun doubleTap(at: Offset, quote: Quote?) {
         val l = layout ?: return
