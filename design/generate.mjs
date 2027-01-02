@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The look shared by the iPhone app and the web: design/tokens.json → Swift, CSS and the spec's table.
+// The look shared by the iPhone app, the Android app and the web: design/tokens.json → Swift, Kotlin, CSS and the spec's table.
 //   node design/generate.mjs           writes the files
 //   node design/generate.mjs --check   fails if one doesn't match tokens.json, or if a screen's spec page
 //                                      doesn't say how it is on the web (CI)
@@ -27,6 +27,36 @@ ${swiftNumbers('Radius', radius, () => 'CGFloat')}
 ${swiftNumbers('Spacing', spacing, () => 'CGFloat')}
 
 ${swiftNumbers('Evidence', evidence, (k) => (k.endsWith('Duration') ? 'TimeInterval' : 'CGFloat'))}
+}
+`
+
+const kotlinColor = (c, mode) => `Color(0x${Math.round((c.alpha ?? 1) * 255).toString(16).toUpperCase().padStart(2, '0')}${c[mode].slice(1).toUpperCase()})`
+const kotlinNumbers = (name, values, number) =>
+  `    object ${name} {\n${Object.entries(values).map(([k, v]) => `        ${number(k, v)}`).join('\n')}\n    }`
+const dp = (k, v) => `val ${k} = ${v}.dp`
+const kotlin = `package app.ackshually.viewer.design
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+/** ${note} Views read them through [Theme]. */
+@Immutable
+class DesignColors(
+${Object.keys({ ...colors, ...webColors }).map((k) => `    val ${k}: Color,`).join('\n')}
+) {
+    companion object {
+${['light', 'dark'].map((mode) => `        val ${mode} = DesignColors(\n${Object.entries({ ...colors, ...webColors }).map(([k, c]) => `            ${k} = ${kotlinColor(c, mode)},`).join('\n')}\n        )`).join('\n')}
+    }
+}
+
+object DesignTokens {
+${kotlinNumbers('Radius', radius, dp)}
+
+${kotlinNumbers('Spacing', spacing, dp)}
+
+    /** In PDF points, shares and seconds. */
+${kotlinNumbers('Evidence', evidence, (k, v) => `const val ${k} = ${v}f`)}
 }
 `
 
@@ -63,13 +93,14 @@ const rows = (set) => Object.entries(set).map(([k, c]) => `  <tr><td>${k}</td>${
 const table = `<div class="tbl"><table>
   <tr><th>Token</th><th>Light</th><th>Dark</th><th>Use</th></tr>
 ${rows(colors)}
-  <tr><th colspan="4">Web only: the iPhone uses the system's own</th></tr>
+  <tr><th colspan="4">Web and Android: the iPhone uses the system's own</th></tr>
 ${rows(webColors)}
 </table></div>`
 const stylePage = readFileSync(at('docs/spec/style.html'), 'utf8').replace(/(<!-- tokens:start[^>]*-->\n)[\s\S]*?(<!-- tokens:end -->)/, (_, a, b) => `${a}${table}\n${b}`)
 
 const files = {
   'App/Sources/DesignSystem/DesignTokens.swift': swift,
+  'Android/app/src/main/java/app/ackshually/viewer/design/DesignTokens.kt': kotlin,
   'design/tokens.css': stylesheet,
   'docs/spec/style.html': stylePage,
 }

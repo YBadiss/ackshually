@@ -1,0 +1,49 @@
+name: Android
+
+# The Android app (Android/): its texts match the iPhone's, lint, tests on a scripted server, and a build. No emulator: what
+# needs a phone is checked by hand before a merge.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/android.yml
+      - Android/**
+      - App/Sources/Resources/Localizable.xcstrings
+      - '!**/*.md'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Texts
+        run: node Android/scripts/texts.mjs --check
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Lint, test and build
+        working-directory: Android
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
