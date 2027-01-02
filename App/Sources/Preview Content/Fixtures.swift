@@ -185,4 +185,11 @@ enum Fixtures {
         m.detent = detent
         return m
     }
+
+    /// Rules, with a long new book being read.
+    static func readingModel(_ state: ModelState = .idle, seconds: Int = 110) -> ViewerModel {
+        let m = model(state)
+        m.preparation.show(.underway(pages: 283, seconds: seconds))
+        return m
+    }
 }
