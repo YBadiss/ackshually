@@ -35,8 +35,8 @@ a real browser, so the app has no per-search cost, no paid server route and no l
 device (not on the server) keeps the server from fetching URLs users type (no SSRF surface) and costs nothing there.
 The owner can still move it to the server later if a reason appears.
 
-**Replaces:** [2026-11-29 Find Online](2026-11-29-find-online.md),
-[2026-11-29 Find Online in steps](2026-11-29-find-online-steps.md),
-[2026-12-01 Find Online: any site](2026-12-01-find-online-any-site.md), and the Find Online parts of
+**Replaces:** 2026-11-29 Find Online,
+2026-11-29 Find Online in steps,
+2026-12-01 Find Online: any site, and the Find Online parts of
 [2026-12-02 API spend](2026-12-02-api-spend.md) (Opus for the search in production) and
 [2026-12-01 languages](2026-12-01-game-language-per-book.md) (the search's language).

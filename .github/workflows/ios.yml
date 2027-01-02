@@ -4,7 +4,7 @@ name: iOS
 # tests + the app's Unit plan (unit and layout tests), and the console check (Smoke UI tests + the app's console).
 # Since 2026-12-05 it no longer runs on pushes or PRs: it was slow, hung, and blocked merges
 # (docs/decisions/2026-12-05-no-ios-ci-on-prs.md). Agents test locally (CLAUDE.md).
-# No secrets: tests use stubs and fake tokens. See docs/m2-notes.md › CI.
+# No secrets: tests use stubs and fake tokens. See docs/app-notes.md › CI.
 on:
   workflow_dispatch:
 

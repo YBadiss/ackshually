@@ -14,4 +14,4 @@ and daily caps) for an admin. The developer sections are gone from the app peopl
 
 **Why:** the owner found too many settings. These were for choosing how the app works, and that is chosen.
 
-**Replaces:** [Settings for developers](2026-11-29-settings-for-developers.md).
+**Replaces:** Settings for developers.

@@ -4,4 +4,4 @@
 
 **Why:** #70: they added more than they gave. Games are sorted by last use, and the session is one tap away on the game page.
 
-**Replaces:** [2026-11-28-my-games-select-mode](2026-11-28-my-games-select-mode.md) and the Playing section of [2026-11-28-sessions](2026-11-28-sessions.md).
+**Replaces:** 2026-11-28-my-games-select-mode and the Playing section of 2026-11-28-sessions.

@@ -4,4 +4,4 @@
 
 **Why:** On iPhone `.inspector` falls back to a sheet beside the answer sheet, and the viewer's first layout never finished (100% CPU, observation loop).
 
-**Replaces:** [2026-11-21-wide-screens-inspector](2026-11-21-wide-screens-inspector.md).
+**Replaces:** 2026-11-21-wide-screens-inspector.

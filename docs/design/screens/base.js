@@ -1,8 +1,6 @@
 // ackshually screen mockups: shared helpers + renderer. Each screen is its own file, screens/sN.js, which sets
-// SCREENS.sN = {t: title, ms: milestone, li: interaction bullets, h: phone HTML}. Load base.js first, then the screens.
+// SCREENS.sN = {t: title, ms: where it is, li: interaction bullets, h: phone HTML}. Load base.js first, then the screens.
 window.SCREENS = window.SCREENS || {};
-const chrome = (title, right='⋯') => `<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>
-  <div class="nav"><span class="a">‹ Games</span><b>${title}</b><span class="a">${right}</span></div>`;
 const pageGeneral = `<div class="page"><h5>5 · Bureaucracy</h5><p>Players earn money for each city they power this round.</p>
   <p><span class="hl"><b>End of turn:</b> discard all unused energy</span> back to the supply.</p><p>Resources stored on plants are not affected.</p><div class="fig"></div></div>`;
 const pageBattery = (hl=true) => `<div class="page"><h5>7 · Items</h5><p>Items are bought during phase 3 and stay in front of you.</p>
@@ -24,6 +22,8 @@ const logo = document.currentScript.src.replace(/screens\/base\.js.*$/, 'meeple.
 const meeple = (w, style = '') => `<img src="${logo}" alt="" style="width:${w}px;${style}">`;
 const gameBar = (title, sub = '', light = true, go = '📖') => `<div class="notch"></div><div class="status"${light ? ' style="color:#fff"' : ''}><span>9:41</span><span>●●● ▮</span></div>
   <div class="nav" style="justify-content:flex-start;gap:7px${light ? ';background:none;color:#fff' : ''}"><span>‹</span><span style="flex:1;line-height:1.1"><b>${title}</b>${sub ? `<br><span style="font-size:7.5px;opacity:.7;white-space:nowrap">${sub}</span>` : ''}</span><span style="display:flex;gap:9px;align-items:center"><span style="background:var(--accent);color:#fff;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:9px">${go}</span><span>🕘</span><span>🎚</span></span></div>`;
+// The top bar of Rules, with the text bar at the bottom (S5–S10).
+const chrome = title => gameBar(title, '', false, '🎙') + textBar();
 const backdrop = `<div style="position:absolute;inset:0;background:linear-gradient(#5d2012,#120604)"></div>`;
 const bubble = (html, top = 64) => `<div style="position:absolute;top:${top}px;left:10px;right:10px;background:#fffdf9;color:#1f1a16;border-radius:14px;padding:10px 11px;z-index:2">${html}<i style="position:absolute;bottom:-5px;left:50%;width:11px;height:11px;margin-left:-5px;background:#fffdf9;transform:rotate(45deg)"></i></div>`;
 const says = (q, a) => `${q ? `<div style="font-size:8.5px;color:#6d6258;margin-bottom:3px">${q}</div>` : ''}<b style="font-size:12.5px;line-height:1.2;display:block">${a}</b>`;

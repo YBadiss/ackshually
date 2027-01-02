@@ -8,4 +8,4 @@
 
 **What replaces it:** agents run the tests they touched locally on their own simulator, plus the console check (Smoke) when `App/` changed and `swift test` when Core changed (CLAUDE.md). The full run stays available by hand for wide or risky changes.
 
-**Replaces:** "every push to a branch runs `iOS`; a PR merges only when its checks are green" (docs/m2-notes.md › CI, 2026-11-28).
+**Replaces:** "every push to a branch runs `iOS`; a PR merges only when its checks are green" (2026-11-28).

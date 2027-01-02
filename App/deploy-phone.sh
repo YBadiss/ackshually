@@ -9,7 +9,7 @@
 # Wi-Fi with "Connect via network" in Xcode → Devices). If it isn't, nothing is recorded and the next
 # run tries again. Signing and the app token come from the git-ignored App/Config/Secrets.xcconfig
 # (symlinked into the worktree). Log: ~/.t3/deploy/ackshually-phone.log.
-# Run every few minutes by a launchd agent on the owner's Mac (see docs/m2-notes.md, "Phone builds").
+# Run every few minutes by a launchd agent on the owner's Mac (see docs/app-notes.md, "Straight to a phone").
 set -euo pipefail
 
 UDID="${1:?usage: deploy-phone.sh <device-udid> [--force]}"

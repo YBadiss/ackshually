@@ -6,4 +6,4 @@
 
 **Why:** The owner's TestFlight build attested (`device:28321e727978`, production, refreshed by assertion, every request since on its session); the bundled token was the last secret in the binary. The simulator can't attest, so Debug keeps a dev path, which can't be used by anyone without a token the server lists.
 
-**Replaces:** the rollout fallback in [App Attest in the app](2026-11-28-app-attest-in-app.md) and the implicit dev exchange in [Session tokens](2026-11-28-session-tokens.md); [Bundled app token](2026-11-22-bundled-app-token.md) is superseded.
+**Replaces:** the rollout fallback in App Attest in the app and the implicit dev exchange in [Session tokens](2026-11-28-session-tokens.md); Bundled app token is superseded.
