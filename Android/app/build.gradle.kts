@@ -15,6 +15,8 @@ android {
         versionName = "0.1"
         // -PserverURL=http://10.0.2.2:44200 : a server on this computer, for the emulator (debug builds only).
         buildConfigField("String", "SERVER_URL", "\"https://ackshually.app/api\"")
+        // -Pcommit=abc1234 : said in Settings.
+        buildConfigField("String", "COMMIT", "\"${project.findProperty("commit") ?: "dev"}\"")
     }
     buildTypes {
         debug {
@@ -53,6 +55,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.squareup.okhttp3:okhttp-coroutines:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // Scan the Pages: Google Play has the scanner itself.
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1")

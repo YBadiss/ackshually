@@ -18,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -54,7 +55,7 @@ class MyGamesActions(
     val onDelete: (Game) -> Unit = {},
     val onAdd: () -> Unit = {},
     val onRetry: () -> Unit = {},
-    val onSignOut: () -> Unit = {},
+    val onAppSettings: () -> Unit = {},
 )
 
 /** My Games (S1): the app opens here. Tap a game and ask. [cover]: of a game, drawn by whoever has the pictures. */
@@ -74,7 +75,7 @@ fun MyGamesScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.my_games), style = Theme.type.barTitle) },
-                actions = { AccountMenu(actions.onSignOut) },
+                actions = { IconButton(actions.onAppSettings) { Symbol(R.drawable.settings, stringResource(R.string.settings), tint = Theme.colors.label) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Theme.colors.navigationBar, scrolledContainerColor = Theme.colors.navigationBar),
             )
         },

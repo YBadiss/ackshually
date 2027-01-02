@@ -25,6 +25,16 @@ fun ActionRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit, color: 
     Text(text, color = color, style = Theme.type.row)
 }
 
+/** A row of words that does one thing. [beside]: how it's going. */
+@Composable
+fun PlainRow(text: String, onClick: () -> Unit, color: Color = Theme.colors.tint, enabled: Boolean = true, beside: @Composable () -> Unit = {}) = Row(
+    Modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = Theme.Size.tapTarget).padding(horizontal = Theme.spacing.xl, vertical = Theme.spacing.m),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(text, Modifier.weight(1f), if (enabled) color else Theme.colors.secondaryLabel, style = Theme.type.row)
+    beside()
+}
+
 /** Under a group of rows: what they do. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, color: Color = Theme.colors.secondaryLabel) =

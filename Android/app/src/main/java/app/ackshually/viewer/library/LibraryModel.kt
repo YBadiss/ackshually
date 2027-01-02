@@ -79,6 +79,9 @@ class LibraryModel(private val server: Server, private val store: LibraryStore? 
         latest.value = account?.let { Kept(it, KeptLibrary(known.all, unsaved.map { edit -> edit.fields }, quotes)) }
     }
 
+    /** Everything done here is in the account. */
+    val isSaved: Boolean get() = unsaved.isEmpty()
+
     /** Everything here is in the account, and everything it has was asked for. */
     val isUpToDate: Boolean get() = isLoaded && problem == null && unsaved.isEmpty()
 
@@ -186,9 +189,8 @@ class LibraryModel(private val server: Server, private val store: LibraryStore? 
         if (account != this.account) throw SignedOut()
     }
 
-    /** They leave the phone. */
-    suspend fun forget() {
-        val of = account
+    /** The games [of] this account leave the phone. */
+    suspend fun forget(of: String? = account) {
         close()
         if (of != null) writing.withLock { store?.delete(of) }
     }

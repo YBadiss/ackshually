@@ -9,6 +9,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -55,5 +58,29 @@ class AccountModelTest {
         model.signOut()
         assertNull(model.signIn)
         assertNull(web.store.signIn)
+    }
+
+    private fun signedIn() = AccountModel(web.signIn, web.store.apply { signIn = SignIn("sam@example.com", "year") }, web.sessions)
+
+    @Test fun `signing out everywhere needs the server`() = runBlocking {
+        val model = signedIn()
+        web.error("/v1/auth/signout", 503, "api_error")
+        assertFalse(model.endEverywhere())
+        assertEquals("still signed in", "sam@example.com", model.signIn?.email)
+        assertNotNull(model.error)
+        web.again("/v1/auth/signout", "{}")
+        assertTrue(model.endEverywhere())
+        assertNull(model.error)
+        assertEquals(JsonPrimitive(true), web.calls("/v1/auth/signout").last().body?.get("everywhere"))
+    }
+
+    @Test fun `an account that couldn't be deleted is still there`() = runBlocking {
+        val model = signedIn()
+        web.error("/v1/account", 500, "api_error")
+        assertFalse(model.delete(web.server))
+        assertEquals("sam@example.com", model.signIn?.email)
+        web.again("/v1/account", "{}")
+        assertTrue(model.delete(web.server))
+        assertEquals("DELETE", web.calls("/v1/account").last().method)
     }
 }

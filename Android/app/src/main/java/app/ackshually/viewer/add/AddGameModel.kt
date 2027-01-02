@@ -119,6 +119,10 @@ class AddGameModel(
         }
     }
 
+    fun scannerFailed() {
+        problem = words(R.string.the_scanner_didnt_open_check_your_connection_or_choose_a_pdf)
+    }
+
     fun cancel() {
         work?.cancel()
     }
