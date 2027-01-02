@@ -1,7 +1,7 @@
 type HistoryLike = Pick<History, 'state' | 'pushState' | 'replaceState' | 'go'>
 
 /**
- * The browser's Back button, one press per layer: the book (0), its answer (1), the full sheet (2). Opening a layer
+ * The browser's Back button, one press per layer: the Ask screen (0), the rulebook (1), the full sheet (2). Opening a layer
  * adds a history entry; closing it on the page takes the entry back out, so Back never replays something already closed.
  */
 export class Layers {

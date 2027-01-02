@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 
-import { type Clock, coverBook, dayText, type Game, type Library, questionsText, startedText, withText } from '../library.ts'
+import { type Clock, coverBook, dayText, type Game, type Library } from '../library.ts'
 import { AddBooks } from '../public/add/add-books.tsx'
 import { FindGame } from '../public/add/find-game.tsx'
 import { Icon } from '../public/icon.tsx'
@@ -11,19 +11,17 @@ import { Document } from './document.tsx'
 import { Bar, Cover, Dialog, UndoBar } from './parts.tsx'
 import { logo } from '../files.ts'
 
-/** My Games: covers, with the session under way on top. */
+/** My Games: their covers, last asked about first. */
 export function HomePage(handle: Handle<{ library: Library; clock: Clock; email: string; removed?: Game }>) {
   return () => {
     const { library, clock, email, removed } = handle.props
     const t = words(clock.language)
     const { games } = library
-    const playing = games.find((g) => library.ongoing(g.id))
     const beginner = games.every(isStarter)
     const toTry = beginner ? games.flatMap((g) => suggestions(library, g, t)) : []
-    const session = playing && library.ongoing(playing.id)!
     const detail = (g: Game): string => {
-      const last = library.sessions(g.id)[0]
-      if (last) return last.ended ? dayText(last.started, clock, t) : t('Session in progress')
+      const last = library.questions(g.id)[0]
+      if (last) return dayText(last.asked, clock, t)
       if (isStarter(g)) return t('On the house')
       return g.books.length > 1 ? t('%@ rulebooks', g.books.length) : t('1 rulebook')
     }
@@ -42,22 +40,6 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
           </main>
         ) : (
           <main class="page">
-            {playing && session && (
-              <section class="now" style={{ '--cover': `url("${routes.picture.href({ book: coverBook(playing)!, page: '0' })}")` }} aria-label={t('Session in progress')}>
-                <Cover book={coverBook(playing)} title={playing.title} eager />
-                <div>
-                  <h2>{playing.title}</h2>
-                  <p>
-                    {startedText(session.started, clock, t)} · {questionsText(library.turns(session.id).length, t)}
-                    <span class="more"> · {withText(session, clock.language, t)}</span>
-                  </p>
-                </div>
-                <a class="button on-cover" href={routes.session.href({ game: playing.id, session: session.id })} aria-label={t('Continue Session')} data-rmx-document>
-                  <Icon name="play" />
-                  <span>{t('Continue')}</span>
-                </a>
-              </section>
-            )}
             <div class="heading">
               <h1>{t('My Games')}</h1>
               <button type="button" class="button" data-find-game>
@@ -76,7 +58,7 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
                   <button type="button" class="dots" aria-label={t('Rename or delete %@', g.title)} commandfor={`edit-${g.id}`} command="show-modal">
                     <Icon name="more" />
                   </button>
-                  <GameDialog game={g} clock={clock} from="home" />
+                  <GameDialog game={g} clock={clock} />
                 </li>
               ))}
               {beginner && (
@@ -92,21 +74,20 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
               )}
             </ul>
             {toTry.length > 0 && (
-              <form class="to-try" method="post" action={routes.changeGame.href({ game: STARTER_GAME })} data-rmx-document>
-                <input type="hidden" name="do" value="ask" />
+              <section class="to-try">
                 <h2>{t('Try it on chess')}</h2>
                 <p>{t('Tap a question. We’ll show you the exact rule.')}</p>
                 <ul class="rows">
                   {toTry.map(({ n, text }) => (
                     <li key={n}>
-                      <button name="question" value={String(n)}>
+                      <a href={`${routes.game.href({ game: STARTER_GAME })}?ask=${n}`} data-rmx-document>
                         <strong>{text}</strong>
                         <Icon name="next" />
-                      </button>
+                      </a>
                     </li>
                   ))}
                 </ul>
-              </form>
+              </section>
             )}
           </main>
         )}
@@ -118,14 +99,13 @@ export function HomePage(handle: Handle<{ library: Library; clock: Clock; email:
   }
 }
 
-export function GameDialog(handle: Handle<{ game: Game; clock: Clock; from: 'home' | 'game' }>) {
+function GameDialog(handle: Handle<{ game: Game; clock: Clock }>) {
   return () => {
-    const { game, clock, from } = handle.props
+    const { game, clock } = handle.props
     const t = words(clock.language)
     return (
       <Dialog id={`edit-${game.id}`} title={game.title} cancel={t('Cancel')}>
         <form method="post" action={routes.changeGame.href({ game: game.id })} data-rmx-document>
-          <input type="hidden" name="from" value={from} />
           <label for={`name-${game.id}`}>{t('Name')}</label>
           <input id={`name-${game.id}`} class="input" name="title" defaultValue={game.title} maxLength={300} autoComplete="off" />
           <button class="button wide" name="do" value="rename">

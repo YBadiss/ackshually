@@ -2,7 +2,7 @@ import { on, ref, type Handle } from 'remix/component'
 
 import { Icon } from '../icon.tsx'
 import type { Words } from '../words.ts'
-import { photoSource } from './photo.ts'
+import { photoSource } from '../ask/photo.ts'
 import { type Answer, type Step, cards, isBusy, proofLine } from './answer-state.ts'
 import type { Height } from './sheet-heights.ts'
 
@@ -30,8 +30,9 @@ type Props = {
   /** Undefined: not saved, so it can't be rated. */
   rating: boolean | null | undefined
   label: (page: number) => string
-  /** The game's page, where books are added. */
-  game: string
+  meeple: string
+  /** The game's settings, where books are added. */
+  settings: string
   t: Words
   actions: AnswerActions
 }
@@ -42,7 +43,7 @@ type Props = {
  */
 export function AnswerSheet(handle: Handle<Props>) {
   return () => {
-    const { answer, branch, card, height, column, rating, label, game, t, actions } = handle.props
+    const { answer, branch, card, height, column, rating, label, meeple, settings, t, actions } = handle.props
     if (!answer) {
       return (
         <section data-sheet data-height={height} inert aria-label={t('Answer')}>
@@ -79,12 +80,7 @@ export function AnswerSheet(handle: Handle<Props>) {
             ]}
           />
           <div data-header-row>
-            {answer.photos.length > 0 && (
-              <button type="button" data-photo aria-label={answer.photos.length > 1 ? t('Your %@ photos', answer.photos.length) : t('Your photo')} mix={on('click', actions.photos)}>
-                <img src={photoSource(answer.photos[0]!)} alt="" />
-                {answer.photos.length > 1 && <small>{answer.photos.length}</small>}
-              </button>
-            )}
+            <img data-meeple src={meeple} alt="" />
             <div data-header-text>
               <p data-question>{line}</p>
               <h2 data-verdict data-empty={verdict ? undefined : ''}>
@@ -130,6 +126,12 @@ export function AnswerSheet(handle: Handle<Props>) {
               </ol>
             )}
             <div data-foot>
+              {answer.photos.length > 0 && (
+              <button type="button" data-photo aria-label={answer.photos.length > 1 ? t('Your %@ photos', answer.photos.length) : t('Your photo')} mix={on('click', actions.photos)}>
+                <img src={photoSource(answer.photos[0]!)} alt="" />
+                {answer.photos.length > 1 && <small>{answer.photos.length}</small>}
+              </button>
+            )}
               <span data-dots aria-hidden="true">
                 {!list && steps.length > 1 && (steps.length > MOST_DOTS ? `${card + 1} / ${steps.length}` : steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />))}
               </span>
@@ -168,7 +170,7 @@ export function AnswerSheet(handle: Handle<Props>) {
             {!busy && branch === null && answer.confidence === 'not_covered' && (
               <p data-missing>
                 {t('Missing a book? An FAQ or an expansion may settle it.')}{' '}
-                <a href={game} data-rmx-document>
+                <a href={settings} data-rmx-document>
                   {t('Add a book')}
                 </a>
               </p>

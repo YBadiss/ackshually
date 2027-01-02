@@ -1,6 +1,6 @@
-import type { Words } from '../../words.ts'
+import type { Words } from '../words.ts'
 
-/** Said while the answer comes: true whatever it is, and short (decision 2026-12-31-one-voice-photo-menu-api-address). */
+/** What the meeple says while the answer comes, read or heard: true whatever it is, and short (decision 2026-12-31-one-voice-photo-menu-api-address). */
 const all = (t: Words): string[] => [
   t('Let me check.'),
   t('Hold on, I know this one.'),
@@ -32,7 +32,7 @@ const shuffled = (lines: string[]): string[] => lines.map((l) => [Math.random(),
 /** Fetched before they're needed. */
 const AHEAD = 2
 
-/** Each is heard once before any comes back. */
+/** Each comes once before any is back. */
 export class WaitingLines {
   private coming: string[]
   constructor(private readonly t: Words) {

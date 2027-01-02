@@ -33,18 +33,19 @@ function pick(question: string): ScriptedTurn {
   return all.reduce((best, t) => (score(t) > score(best) ? t : best))
 }
 
-/** With `spoken`, for Game Night: the words written to be heard, too. */
+/** With `spoken`: the short answer, too. */
 export function answerOf(turn: ScriptedTurn, spoken = false) {
   const step = (s: ScriptedStep) => ({ title: s.title, text: s.text, evidence: s.quotes.map((id) => ({ ...quotes.get(id)!, box: null })) })
   return {
     restated_question: turn.restated,
     verdict: turn.verdict,
     confidence: turn.confidence,
+    // Before the steps, as the server asks for it.
+    ...(spoken ? { spoken_answer: `Right. ${turn.verdict}` } : {}),
     steps: turn.steps.map(step),
     branches: (turn.branches ?? []).map((b) => ({ condition: b.condition, verdict: b.verdict, steps: b.steps.map(step) })),
     assumptions: turn.assumptions ?? [],
     needs_web: false,
-    ...(spoken ? { spoken_answer: `Right. ${turn.verdict}` } : {}),
   }
 }
 
@@ -63,7 +64,7 @@ export interface Model {
   readonly asked: { question: string; messages: number; photos: number; spoken: boolean }[]
   /** Times it was asked to sort new books. */
   sorts: number
-  /** 1: as slow as a real answer; 0: at once. */
+  /** 1: as slow as a real answer, as is a question that says "slowly"; 0: at once. */
   pace: number
   /** Refuses with this status instead. */
   fail: number
@@ -85,6 +86,7 @@ export async function startModel(pace = 0): Promise<Model> {
     }
     const last = messages.at(-1)!.content
     const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
+    const pace = question.includes('slowly') ? 1 : model.pace
     const photos = messages.flatMap((m) => (typeof m.content === 'string' ? [] : m.content)).filter((c) => c.type === 'image').length
     const spoken = body.includes('spoken_answer')
     model.asked.push({ question, messages: messages.length, photos, spoken })
@@ -92,11 +94,11 @@ export async function startModel(pace = 0): Promise<Model> {
     const send = (e: { type: string } & Record<string, unknown>) => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`)
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     send({ type: 'message_start', message: { model: 'claude-sonnet-5-5', usage: { input_tokens: 1000 } } })
-    await sleep(1500 * model.pace)
+    await sleep(1500 * pace)
     send({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })
     for (let i = 0; i < text.length && !res.destroyed; i += 24) {
       send({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } })
-      if (model.pace) await sleep(110 * model.pace)
+      if (pace) await sleep(110 * pace)
     }
     send({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 150 } })
     send({ type: 'message_stop' })

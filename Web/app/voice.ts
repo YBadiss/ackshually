@@ -3,21 +3,21 @@ import { clockOf, type Ctx, person } from './context.ts'
 import { find, why } from './games.tsx'
 import { words } from './public/words.ts'
 
-// Game Night (S18) on the web: what the browser can't do itself. The server hears and speaks; nothing is kept here.
+// Asking out loud: what the browser can't do itself. The server hears and speaks; nothing is kept here.
 
 /** As the server's (`Server/src/hearing.ts`). */
 const MOST_BYTES = 1024 * 1024
 const noStore = { headers: { 'cache-control': 'no-store' } }
 
 /** A recording of a question, as the request's body: its words. */
-export async function hear(c: Ctx & { params: Record<'game' | 'session', string> }): Promise<Response> {
+export async function hear(c: Ctx & { params: Record<'game', string> }): Promise<Response> {
   const { language } = clockOf(c)
   const t = words(language)
   if (Number(c.headers.get('content-length') ?? Infinity) > MOST_BYTES) return Response.json({ error: t('That was a long one. Try a shorter question.') }, { status: 413 })
   const [f, recording] = await Promise.all([find(c), c.request.arrayBuffer()])
-  if (!f || f.s.ended) return Response.json({ error: t('This session is over. Start another from the game.') }, { status: 409 })
-  const title = f.library.game(f.s.game)!.title
-  const books = f.s.books.map((b) => ({ id: b.id, title: b.title, role: b.role }))
+  if (!f) return Response.json({ error: t('Something went wrong. Try again in a moment.') }, { status: 404 })
+  const { title } = f.g
+  const books = f.books.map((b) => ({ id: b.id, title: b.title, role: b.role }))
   // The game's own words, so "Eyrie" isn't heard as "area". Without them it still hears.
   const { terms } = await f.p.api<{ terms: string[] }>('/v1/rulebooks/glossary', { json: { books, gameTitle: title } }).catch(() => ({ terms: [] }))
   const r = await f.p.fetch('/v1/hearing', {

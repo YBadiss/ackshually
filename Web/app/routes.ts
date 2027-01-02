@@ -9,13 +9,16 @@ export const routes = route({
   game: get('/games/:game'),
   /** Every change to a game, from the pages' forms: the field `do` says which. */
   changeGame: post('/games/:game/change'),
-  session: get('/games/:game/sessions/:session'),
-  answer: get('/games/:game/sessions/:session/answers/:answer'),
-  rate: post('/games/:game/sessions/:session/answers/:answer/rating'),
-  ask: post('/games/:game/sessions/:session/ask'),
-  /** Game Night: a recording becomes a question, and a line is said. */
-  hear: post('/games/:game/sessions/:session/hear'),
+  questions: get('/games/:game/questions'),
+  gameSettings: get('/games/:game/settings'),
+  answer: get('/games/:game/answers/:answer'),
+  rate: post('/games/:game/answers/:answer/rating'),
+  ask: post('/games/:game/ask'),
+  /** A recording becomes a question, and a line is said. */
+  hear: post('/games/:game/hear'),
   say: post('/say'),
+  /** Addresses from before the Ask screen. */
+  oldSession: get('/games/:game/sessions/:session'),
   stopAnswer: post('/stop-answer'),
   /** A PDF, as the request's body. */
   addBook: put('/books'),

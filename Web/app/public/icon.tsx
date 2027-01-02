@@ -13,15 +13,14 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
-  play: 'M8 5l11 7-11 7z',
-  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   phone: 'M8.5 2.5h7a2 2 0 012 2v15a2 2 0 01-2 2h-7a2 2 0 01-2-2v-15a2 2 0 012-2zM10.800 5h2.400',
   mic: 'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5.5 11.5a6.5 6.5 0 0013 0M12 18v3M9 21h6',
-  wave: 'M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3',
-  again: 'M4 5v5h5M4.6 10a8 8 0 11-.5 4',
+  speaker: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11',
+  hush: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5',
+  past: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
+  sliders: 'M4 7h9M17 7h3M15 5a2 2 0 100 4 2 2 0 000-4zM4 17h3M11 17h9M9 15a2 2 0 100 4 2 2 0 000-4z',
   book: 'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
 }
 
 export function Icon(handle: Handle<{ name: keyof typeof paths }>) {

@@ -71,7 +71,7 @@ export function SettingsPage(handle: Handle<{ clock: Clock; account: Account; in
             <a href="/privacy">{t('Privacy policy')}</a>
           </p>
           <Dialog id="delete-account" title={t('Delete your account?')} cancel={t('Cancel')}>
-            <p>{t('Your games, sessions, answers and rulebooks are deleted, here and on the iPhone app. This can’t be undone.')}</p>
+            <p>{t('Your games, questions, answers and rulebooks are deleted, here and on the iPhone app. This can’t be undone.')}</p>
             <form method="post" action={routes.deleteAccount.href()} data-rmx-document>
               <button class="button quiet danger wide">{t('Delete Account')}</button>
             </form>

@@ -93,12 +93,12 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     }
     const all = await read('')
     assert.equal(all.total, '$2.88')
-    assert.deepEqual(all.texts, ['All uses: $2.88', 'Scores: $2.00', 'Questions: $0.50', 'Game Night: $0.25', 'Finding and sorting rulebooks: $0.13', `Everyone: $2.88`, `${OWNER}: $2.00`, 'ann@example.com: $0.75', 'Deleted account: $0.13'])
+    assert.deepEqual(all.texts, ['All uses: $2.88', 'Scores: $2.00', 'Questions: $0.50', 'Asked out loud: $0.25', 'Finding and sorting rulebooks: $0.13', `Everyone: $2.88`, `${OWNER}: $2.00`, 'ann@example.com: $0.75', 'Deleted account: $0.13'])
     assert.match((await read('?days=90')).section, /The server: new rulebooks: \$1\.00/)
 
     const hers = await read(all.lines.find((l) => l.text.startsWith('ann@'))!.to.replace(/^\/admin|#.*/g, ''))
     assert.equal(hers.total, '$0.75')
-    assert.deepEqual(hers.texts.slice(0, 3), ['All uses: $0.75', 'Questions: $0.50', 'Game Night: $0.25'])
+    assert.deepEqual(hers.texts.slice(0, 3), ['All uses: $0.75', 'Questions: $0.50', 'Asked out loud: $0.25'])
     assert.deepEqual(hers.lines.filter((l) => l.chosen).map((l) => l.text), ['All uses: $0.75', 'ann@example.com: $0.75'])
     assert.equal(hers.lines.length, 7, 'the other people are still there')
 

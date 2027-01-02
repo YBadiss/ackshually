@@ -1,17 +1,16 @@
-import type { Voice } from './game-night.ts'
-import { loudness, sound, soundFor } from './sound.ts'
+import type { Voice } from './asking.ts'
+import { sound, soundFor } from './sound.ts'
 
 /** Past this, the browser's own voice says the line. */
 const TOO_LONG_MS = 5000
-/** Lines kept: Say It Again, and the ones fetched ahead. */
+/** Lines kept: to say again, and the ones fetched ahead. */
 const KEPT = 8
 
 /** Google's voice through our server, or the browser's own when a line doesn't come. */
 export class Speaker implements Voice {
-  pending = false
-  speaking = false
+  private pending = false
+  private speaking = false
   private source: AudioBufferSourceNode | null = null
-  private analyser: AnalyserNode | null = null
   private line = 0
   private readonly lines = new Map<string, Promise<AudioBuffer>>()
 
@@ -21,8 +20,8 @@ export class Speaker implements Voice {
     private readonly changed: () => void,
   ) {}
 
-  get level(): number {
-    return this.analyser ? loudness(this.analyser) : 0.3
+  get on(): boolean {
+    return this.pending || this.speaking
   }
 
   unlock(): void {
@@ -49,9 +48,9 @@ export class Speaker implements Voice {
   stop(): void {
     this.line++
     this.source?.stop()
-    this.source = this.analyser = null
+    this.source = null
     globalThis.speechSynthesis?.cancel()
-    const was = this.pending || this.speaking
+    const was = this.on
     this.pending = this.speaking = false
     if (was) this.changed()
   }
@@ -66,8 +65,7 @@ export class Speaker implements Voice {
     if (over()) return
     const source = context.createBufferSource()
     source.buffer = audio
-    this.analyser = context.createAnalyser()
-    source.connect(this.analyser).connect(context.destination)
+    source.connect(context.destination)
     source.addEventListener('ended', () => this.ended(n))
     this.source = source
     source.start()
@@ -96,7 +94,7 @@ export class Speaker implements Voice {
   private ended(n: number): void {
     if (n !== this.line) return
     this.pending = this.speaking = false
-    this.source = this.analyser = null
+    this.source = null
     this.changed()
   }
 

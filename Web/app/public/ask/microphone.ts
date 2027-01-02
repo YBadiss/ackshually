@@ -1,4 +1,4 @@
-import { type Ear, NoMicrophone } from './game-night.ts'
+import { type Ear, NoMicrophone } from './asking.ts'
 import { loudness, sound, soundFor } from './sound.ts'
 
 /** What the server takes, best first: Chrome and recent Safari, older Safari, Firefox. */
@@ -62,11 +62,11 @@ export class Microphone implements Ear {
 
 const turnOff = (stream: MediaStream): void => stream.getTracks().forEach((track) => track.stop())
 
-/** Allowed on an earlier visit, as far as the browser tells. */
-export async function microphoneAllowed(): Promise<boolean> {
+/** The browser will ask before it lets us listen, as far as it tells. */
+export async function willAskForMicrophone(): Promise<boolean> {
   try {
-    return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted'
+    return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'prompt'
   } catch {
-    return false
+    return true
   }
 }

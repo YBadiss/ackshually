@@ -10,7 +10,7 @@ export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion:
  */
 export class Sheet {
   heights: Heights = { collapsed: 0, medium: 0, full: 0 }
-  /** Null: no answer, only the ask field. */
+  /** Null: no answer, only the ask bar. */
   private at: Height | null = null
   private shown = 0
   private body = 0
@@ -22,17 +22,12 @@ export class Sheet {
 
   constructor(
     private readonly sheet: HTMLElement,
-    /** Looked up each time: the field, the wait and a past session's button are different elements. */
-    private readonly findDock: () => HTMLElement,
+    private readonly dock: HTMLElement,
     private readonly onSettle: (height: Height) => void,
     private readonly signal: AbortSignal,
   ) {
     this.listenToTouch()
     this.listenToMouse()
-  }
-
-  private get dock(): HTMLElement {
-    return this.findDock()
   }
 
   private part(name: string): HTMLElement {

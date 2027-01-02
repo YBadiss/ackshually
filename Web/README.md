@@ -20,18 +20,19 @@ Tests need Postgres (`brew install postgresql@17`). Nothing in them calls a mode
 | `app/join.tsx`, `app/code.ts`, `app/invites.ts` | an invitation link and what follows; the code by email; making links in Settings |
 | `app/person.ts` | staying signed in: the cookie, and the server's one-hour sessions |
 | `app/api.ts` | calls to the server |
-| `app/library.ts`, `app/my-library.ts` | games, sessions and answers: the iPhone app's rules, and a copy in memory kept up to date |
+| `app/library.ts`, `app/my-library.ts` | games, conversations (the server's sessions) and answers: the iPhone app's rules, and a copy in memory kept up to date |
 | `app/games.tsx`, `app/change-game.ts` | the pages of the games, and what their forms and the reader ask for |
 | `app/starter.ts` | Chess, which comes with a new account, and the questions to try on it |
 | `app/public/add/`, `app/add-books.ts` | adding games: `find-game.tsx` looks for a game's rulebook on the web (`finding.ts` reads the results), and for PDFs someone has, `upload.ts` sends them, `batch.ts` sorts them into games, `add-books.tsx` shows it; nothing is saved before Add |
-| `app/pages/front.tsx`, `app/pages/how-it-works.tsx` | the look of signing in and joining: the form, and the three steps and Game Night beside or under it (also linked from Settings); `app/public/how-it-works.ts` plays them while they're on screen |
+| `app/pages/front.tsx`, `app/pages/how-it-works.tsx` | the look of signing in and joining: the form, and the three steps and asking out loud beside or under it (also linked from Settings); `app/public/how-it-works.ts` plays them while they're on screen |
 | `app/problems.tsx` | the page for an address that leads nowhere, or something that broke |
 | `app/settings.tsx`, `app/look.ts` | Settings, and the colours chosen for this browser (a cookie) |
-| `app/public/viewer/` | the reader. `rulebook-viewer.tsx` owns what's shown; `sheet.ts`, `shelf.ts` and `page-renderer.ts` (PDF.js) move and draw; `answer-state.ts` turns events into an answer; `layers.ts` is the Back button |
-| `app/public/viewer/night/`, `app/night.ts` | Game Night, over the reader: `game-night.ts` is the button's rules (the iPhone's `GameNightModel`), `microphone.ts` records, `speaker.ts` says the lines, `night-screen.tsx` shows it; `night.ts` passes recordings and lines to the server |
+| `app/public/game/` | a game's screen: `game-screen.tsx` owns what's shown (Ask, or the rulebook), `game-bar.tsx` is the bar on top, `place.ts` remembers where you were |
+| `app/public/ask/` | asking, typed or out loud: `asking.ts` is the rules of the button and the bubble (the iPhone's `AskModel`), `conversation.ts` what the next question follows, `microphone.ts` records, `speaker.ts` says the answer; `ask-bar.tsx`, `bubble.tsx` and `ask-stage.tsx` show it. `app/voice.ts` passes recordings and lines to the server |
+| `app/public/viewer/` | the rulebook and the whole answer: `reader.ts` moves the page, `page-renderer.ts` (PDF.js) draws it, `sheet.ts` is the sheet; `answer-state.ts` turns events into an answer; `layers.ts` is the Back button |
 | `app/pages/` | pages made here; `app/public/` runs in the browser too |
 | `app/public/words.ts` | the texts, in English and French (a test finds missing ones) |
-| `app/app.css`, `app/viewer.css` | styles; colours and corners come from `design/tokens.css` |
+| `app/app.css`, `app/ask.css`, `app/viewer.css` | styles; colours and corners come from `design/tokens.css` |
 
 **Settings** (environment): `PORT`, `HOST`, `API_URL` (default `http://127.0.0.1:3002`), `TRUST_PROXY=1` behind nginx.
 

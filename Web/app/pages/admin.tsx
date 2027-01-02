@@ -32,7 +32,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
           </div>
           <dl class="tiles">
             <Tile name="Active people" value={i.active} detail={`of ${i.people} signed in`} />
-            <Tile name="Questions" value={i.questions} detail={`in ${i.sessions} ${i.sessions === 1 ? 'session' : 'sessions'}`} />
+            <Tile name="Questions" value={i.questions} detail={`in ${i.sessions} ${i.sessions === 1 ? 'conversation' : 'conversations'}`} />
             <Tile name="Thumbs down" value={i.bad} detail={`of ${i.rated} rated${share(i.bad, i.rated)}`} />
             <Tile name="“The rules don’t say”" value={i.notCovered} detail={`of ${i.questions} answers${share(i.notCovered, i.questions)}`} />
           </dl>
@@ -73,7 +73,7 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
             </div>
             <p class="hint">
               Only the services paid by use: Claude, the rulebook search and Google’s voice. The server, the database and email are fixed monthly costs, not recorded here. Questions include setup guides. What each request was for is a guess until early January 2027:
-              Game Night answers and scores from before then count as questions. Days are in UTC.
+              Questions asked out loud and scores from before then count as questions. Days are in UTC.
             </p>
           </section>
           <div class="columns">

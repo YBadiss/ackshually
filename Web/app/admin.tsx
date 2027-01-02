@@ -90,7 +90,7 @@ export interface PersonRow {
   questions: number | null
   today: number
   week: number
-  /** Game Night's voice over 7 days, part of `week`. */
+  /** The voice's over 7 days, part of `week`. */
   weekVoice: number
   cap: number | null
   /** Its own limit, not everyone's. */

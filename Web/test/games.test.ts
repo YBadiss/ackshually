@@ -53,44 +53,127 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     google.stop()
     await postgres!.stop()
   })
-  const begin = async (...ticked: string[]) => {
-    const r = await change([['do', 'start'], ['language', 'en'], ...ticked.map((b) => ['book', b])])
-    assert.match(r.to ?? '', new RegExp(`^${page}/sessions/`))
-    return r.to!
+  /** Asks, and waits until it is saved: its id. */
+  const ask = async (question: string, more: object = {}): Promise<string> => {
+    const id = randomUUID()
+    const r = await v.json(`${page}/ask`, { id, question, aloud: false, follows: null, ...more })
+    assert.equal(r.status, 200)
+    assert.equal(r.body.at(-1).type, 'completed')
+    await v.json(`${page}/answers/${id}/rating`, { rating: null })
+    return id
+  }
+  const turn = async (id: string) => (await library()).turns.find((t: { id: string }) => t.id === id)
+  const ids = (books: { id: string }[]) => books.map((b) => b.id)
+  /** What the page starts with. */
+  const starts = (html: string) => /"first":(null|\{"id":"([^"]+)")/.exec(html.replaceAll('&quot;', '"'))?.[2] ?? null
+  const live = async () => (await sessions()).filter((s: { deleted: boolean }) => !s.deleted)
+  const back = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+  const saved = async (hours: number, books = [core], more: object = {}) => {
+    const [session, id] = [randomUUID(), randomUUID()]
+    await save(api, token, {
+      sessions: [{ id: session, game, started: back(hours), ended: back(hours), language: 'en', books: [book(core, 'Core rules', 'core'), book(expansion, 'Night Shift', 'add_on')].filter((b) => books.includes(b.id)) }],
+      turns: [{ id, session, asked: back(hours), question: 'Before?', answer: answerOf(PLANTS), rawText: '{}', books, rating: null, ...more }],
+    })
+    return { session, id }
   }
 
-  it('shows the games, and a game with what can be played', async () => {
+  it('shows the games, and opens one on the screen to ask', async () => {
     const home = await v.go('/')
     assert.match(home.html, /Power Plant Rush/)
     assert.match(home.html, new RegExp(`/books/${core}/pages/0`))
     const g = (await v.go(page)).html
-    assert.match(g, /Always included/)
-    assert.match(g, new RegExp(`type="checkbox" name="book" value="${expansion}"`))
-    assert.doesNotMatch(g, /checked/)
+    assert.match(g, /What are we arguing about\?/)
+    assert.match(g, /Base game only/)
+    for (const to of ['questions', 'settings']) assert.match(g, new RegExp(`href="${page}/${to}"`))
     assert.equal((await v.go(`/games/${randomUUID()}`)).to, '/')
+    assert.equal((await live()).length, 0, 'opening it saves nothing')
   })
 
-  it('starts a session with the ticked books, remembers them, and has one session at a time', async () => {
-    const first = await begin(expansion)
-    let [s] = await sessions()
-    assert.deepEqual(s.books.map((b: { id: string }) => b.id), [core, expansion])
-    assert.equal((await theGame()).books[1].ticked, true)
-    assert.equal((await theGame()).playLanguage, 'en')
-    assert.match((await v.go('/')).html, /Session in progress/)
-    assert.match((await v.go(page)).html, /Start a New Session\?/)
+  it('continues the conversation of the answer on screen; without one, starts another', async () => {
+    const first = await ask('Can I own a fourth plant?')
+    const second = await ask('And with a fourth plant card?', { follows: first })
+    assert.ok(model.asked.at(-1)!.messages > model.asked.at(-2)!.messages, 'it has what came before')
+    assert.equal((await turn(second)).session, (await turn(first)).session)
+    const third = await ask('Can I own a fourth plant?')
+    assert.notEqual((await turn(third)).session, (await turn(first)).session)
+    assert.equal(model.asked.at(-1)!.messages, model.asked.at(-3)!.messages)
+    // From an answer in the middle: what came before it, not after.
+    const fourth = await ask('And with a fourth plant card?', { follows: first })
+    assert.equal(model.asked.at(-1)!.messages, model.asked.at(-3)!.messages)
+    assert.equal((await turn(fourth)).session, (await turn(first)).session)
+  })
 
-    const next = await begin()
-    assert.notEqual(next, first)
-    const all = (await sessions()).filter((x: { deleted: boolean }) => !x.deleted)
-    assert.equal(all.filter((x: { ended: string | null }) => !x.ended).length, 1)
-    s = all.find((x: { ended: string | null }) => !x.ended)
-    assert.deepEqual(s.books.map((b: { id: string }) => b.id), [core])
+  it('an answer from yesterday still on screen is followed, and its conversation is open again', async () => {
+    const { session, id } = await saved(30)
+    const next = await ask('And with a fourth plant card?', { follows: id })
+    assert.equal((await turn(next)).session, session)
+    assert.equal((await live()).find((s: { id: string }) => s.id === session).ended, null)
+  })
 
-    await change({ do: 'resume', session: first.split('/').at(-1)! })
-    const open = (await sessions()).filter((x: { ended: string | null; deleted: boolean }) => !x.ended && !x.deleted)
-    assert.deepEqual(open.map((x: { id: string }) => x.id), [first.split('/').at(-1)])
-    await change({ do: 'end' })
-    assert.doesNotMatch((await v.go('/')).html, /Session in progress/)
+  it('other books start another conversation, and the old answer keeps its own', async () => {
+    const first = await ask('Can I own a fourth plant?')
+    await change({ do: 'add-on', book: expansion, on: '1' })
+    assert.match((await v.go(page)).html, /With Night Shift/)
+    const second = await ask('And with a fourth plant card?', { follows: first })
+    const [a, b] = [await turn(first), await turn(second)]
+    assert.notEqual(a.session, b.session)
+    assert.deepEqual([a.books, b.books], [[core], [core, expansion]])
+    assert.deepEqual(ids((await live()).find((s: { id: string }) => s.id === b.session).books), [core, expansion])
+    assert.deepEqual(ids((await v.json(`${page}/answers/${first}`)).body.books), [core])
+  })
+
+  it('saves nothing until there is an answer', async () => {
+    model.fail = 529
+    const r = await v.json(`${page}/ask`, { id: randomUUID(), question: 'Can I own a fourth plant?', aloud: false, follows: null })
+    model.fail = 0
+    assert.equal(r.status, 529)
+    assert.match(r.body.error, /got lost/)
+    assert.deepEqual(await live(), [])
+  })
+
+  it('opens on the last answer for 4 hours, if the same books are in play', async () => {
+    await saved(5)
+    assert.equal(starts((await v.go(page)).html), null, 'too long ago')
+    const { id } = await saved(3.9)
+    assert.equal(starts((await v.go(page)).html), id)
+    await change({ do: 'add-on', book: expansion, on: '1' })
+    assert.equal(starts((await v.go(page)).html), null, 'other books')
+    assert.equal(starts((await v.go(`${page}?answer=${id}`)).html), id, 'asked for')
+  })
+
+  it('takes old addresses to the answer', async () => {
+    const { session, id } = await saved(50)
+    const other = randomUUID()
+    await save(api, token, { turns: [{ id: other, session, asked: back(49), question: 'Last?', answer: answerOf(PLANTS), rawText: '{}', books: [core], rating: null }] })
+    const old = `${page}/sessions/${session}`
+    assert.equal((await v.go(old)).to, `${page}?answer=${other}`)
+    assert.equal((await v.go(`${old}?night`)).to, `${page}?answer=${other}`)
+    assert.equal((await v.go(`${old}?answer=${id}`)).to, `${page}?answer=${id}`)
+    assert.equal((await v.go(`${page}/sessions/${randomUUID()}`)).to, page)
+  })
+
+  it('lists every question of the game, the good ones on top', async () => {
+    const good = await saved(60, [core], { question: 'Good?', rating: true, answer: { ...answerOf(PLANTS), restated_question: 'Good?' } })
+    const late = await saved(1, [core], { question: 'Late?', answer: { ...answerOf(PLANTS), restated_question: 'Late?' } })
+    const early = await saved(80, [core, expansion], { question: 'Early?', answer: { ...answerOf(PLANTS), restated_question: 'Early?' } })
+    const { html } = await v.go(`${page}/questions`)
+    assert.deepEqual([...html.matchAll(/\?answer=([0-9a-f-]+)/g)].map((m) => m[1]), [good.id, late.id, early.id])
+    assert.match(html, /Good Answers/)
+  })
+
+  it('changes what is played with at once', async () => {
+    const settings = `${page}/settings`
+    assert.match((await v.go(settings)).html, /role="switch" aria-checked="false"/)
+    assert.equal((await change({ do: 'add-on', book: expansion, on: '1' })).to, settings)
+    assert.match((await v.go(settings)).html, /role="switch" aria-checked="true"/)
+    await change({ do: 'add-on', book: expansion, on: '' })
+    assert.equal((await theGame()).books[1].ticked, false)
+    await change({ do: 'edit-book', book: expansion, title: 'Règles', role: 'core', language: 'fr' })
+    await change({ do: 'language', language: 'fr' })
+    assert.equal((await theGame()).playLanguage, 'fr')
+    assert.deepEqual((await turn(await ask('Can I own a fourth plant?'))).books, [expansion])
+    await change({ do: 'language', language: 'de' })
+    assert.equal((await theGame()).playLanguage, 'fr', 'no such rulebook')
   })
 
   it('renames, deletes and brings back', async () => {
@@ -119,40 +202,27 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
   })
 
   it('asks, saves the answer, and finds its quotes again later', async () => {
-    const s = await begin(expansion)
     const id = randomUUID()
-    const asked = await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?' })
+    const asked = await v.json(`${page}/ask`, { id, question: 'Can I own a fourth plant?', aloud: false, follows: null })
     assert.equal(asked.status, 200)
+    assert.deepEqual([asked.body[0].type, ids(asked.body[0].books), asked.body[0].books[0].sizes.length], ['books', [core], 4], 'the books come first')
     const live = asked.body.find((e: { type: string }) => e.type === 'highlight').outcome.match
-    assert.equal(asked.body.at(-1).type, 'completed')
-    assert.equal((await v.json(`${s}/answers/${id}/rating`, { rating: true })).status, 200)
-    const kept = await v.json(`${s}/answers/${id}`)
-    assert.equal(kept.body.verdict, PLANTS.verdict)
-    assert.deepEqual(kept.body.steps[0].quotes, [{ page: 2, rects: live.rects, note: null }])
-    assert.deepEqual(kept.body.assumptions, PLANTS.assumptions)
-    assert.match((await v.go(page)).html, /Good Answers/)
-
-    await v.json(`${s}/ask`, { id: randomUUID(), question: 'And with a fourth plant card?' })
-    assert.ok(model.asked.at(-1)!.messages > model.asked.at(-2)!.messages, 'the follow-up continues the conversation')
-    await change({ do: 'end' })
-    const refused = await v.json(`${s}/ask`, { id: randomUUID(), question: 'More?' })
-    assert.equal(refused.status, 409)
-    assert.match(refused.body.error, /session is over/)
-    assert.match((await v.go(s)).html, /Resume Session/)
+    assert.equal((await v.json(`${page}/answers/${id}/rating`, { rating: true })).status, 200)
+    const { answer, books, rating } = (await v.json(`${page}/answers/${id}`)).body
+    assert.deepEqual([answer.verdict, answer.spoken, answer.assumptions, rating, ids(books)], [PLANTS.verdict, `Right. ${PLANTS.verdict}`, PLANTS.assumptions, true, [core]])
+    assert.deepEqual(answer.steps[0].quotes, [{ page: 2, rects: live.rects, note: null }])
+    assert.equal((await v.json(`${page}/answers/${randomUUID()}`)).status, 202, 'not there yet')
   })
 
   it('asks with photos, which stay with their question', async () => {
-    const s = await begin(expansion)
-    const [id, jpeg] = [randomUUID(), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])]
-    assert.equal((await v.json(`${s}/ask`, { id, question: 'Can I own a fourth plant?', photos: [jpeg.toString('base64')] })).status, 200)
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+    const id = await ask('Can I own a fourth plant?', { photos: [jpeg.toString('base64')] })
     assert.equal(model.asked.at(-1)!.photos, 1)
-    // The server saves it just after it has sent it; rating waits for that.
-    await v.json(`${s}/answers/${id}/rating`, { rating: true })
-    const [photo] = (await v.json(`${s}/answers/${id}`)).body.photos
+    const [photo] = (await v.json(`${page}/answers/${id}`)).body.answer.photos
     assert.equal(photo, createHash('sha256').update(jpeg).digest('hex'))
     const r = await v.go(`/photos/${photo}`)
     assert.deepEqual([r.status, r.headers.get('content-type')], [200, 'image/jpeg'])
-    await v.json(`${s}/ask`, { id: randomUUID(), question: 'And with a fourth plant card?' })
+    await ask('And with a fourth plant card?', { follows: id })
     assert.equal(model.asked.at(-1)!.photos, 1, 'the follow-up still has it')
     await api.join('bob@example.com')
     assert.equal((await (await new Visitor(() => web.base).signIn(api, 'bob@example.com')).go(`/photos/${photo}`)).status, 404)
@@ -161,26 +231,13 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
   const say = (url: string, body: BodyInit, type: string) =>
     fetch(web.base + url, { method: 'POST', body, headers: { 'content-type': type, origin: web.base, cookie: [...v.cookies].map(([k, x]) => `${k}=${x}`).join('; ') } })
 
-  it('Game Night: writes down what was said, answers it to be heard, and says it', async () => {
-    assert.match((await v.go(page)).html, /name="night"/)
-    const r = await change([['do', 'start'], ['language', 'en'], ['book', expansion], ['night', '1']])
-    assert.match(r.to!, /\?night$/)
-    const s = r.to!.split('?')[0]!
-    assert.match((await v.go(page)).html, new RegExp(`${s}\\?night`))
-
+  it('writes down what was said, and says a line', async () => {
     google.hears = 'Can I own a fourth plant?'
-    const heard = await say(`${s}/hear`, Buffer.alloc(900, 1), 'audio/webm;codecs=opus')
+    const heard = await say(`${page}/hear`, Buffer.alloc(900, 1), 'audio/webm;codecs=opus')
     assert.deepEqual([heard.status, await heard.json()], [200, { text: google.hears }])
     assert.equal(heard.headers.get('cache-control'), 'no-store')
     const { type, bytes, language, words } = google.heard.at(-1)!
     assert.deepEqual([type, bytes, language, words[0]], ['audio/webm', 900, 'en-US', 'Power Plant Rush'])
-
-    const asked = await v.json(`${s}/ask`, { id: randomUUID(), question: google.hears, spoken: true })
-    assert.equal(model.asked.at(-1)!.spoken, true)
-    assert.match(JSON.stringify(asked.body), /Right\. No, three plants at most\./)
-    await v.json(`${s}/ask`, { id: randomUUID(), question: google.hears })
-    assert.equal(model.asked.at(-1)!.spoken, false, 'not when it is typed')
-
     const voice = await say('/say', JSON.stringify({ text: 'Three at most.' }), 'application/json')
     assert.equal(voice.status, 200)
     assert.match(voice.headers.get('content-type')!, /^audio\//)
@@ -188,35 +245,23 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal(google.said.at(-1), 'Three at most.')
   })
 
-  it('Game Night: says why it heard nothing', async () => {
-    const s = await begin()
+  it('always asks for the short answer, and tells the server which were asked out loud', async () => {
+    const use = () => api.store.db.prepare('SELECT use FROM requests ORDER BY id DESC LIMIT 1').get()!.use
+    await ask('Can I own a fourth plant?', { aloud: true })
+    assert.deepEqual([model.asked.at(-1)!.spoken, use()], [true, 'night'])
+    await ask('Can I own a fourth plant?')
+    assert.deepEqual([model.asked.at(-1)!.spoken, use()], [true, 'question'])
+  })
+
+  it('says why it heard nothing', async () => {
     const n = google.heard.length
-    assert.equal((await say(`${s}/hear`, Buffer.alloc(1024 * 1024 + 1), 'audio/webm')).status, 413)
-    assert.equal((await say(`${s}/hear`, 'hello', 'text/plain')).status, 400)
+    assert.equal((await say(`${page}/hear`, Buffer.alloc(1024 * 1024 + 1), 'audio/webm')).status, 413)
+    assert.equal((await say(`${page}/hear`, 'hello', 'text/plain')).status, 400)
     assert.equal(google.heard.length, n, 'neither reached Google')
     google.fail = 503
-    const down = await say(`${s}/hear`, Buffer.alloc(900), 'audio/mp4')
+    const down = await say(`${page}/hear`, Buffer.alloc(900), 'audio/mp4')
     google.fail = 0
     assert.ok(down.status >= 500 && ((await down.json()) as { error: string }).error.length > 10)
-    await change({ do: 'end' })
-    assert.equal((await say(`${s}/hear`, Buffer.alloc(900), 'audio/mp4')).status, 409)
-  })
-
-  it('puts a quote on the right page when the books changed since', async () => {
-    const s = await begin(expansion)
-    const id = randomUUID()
-    const answer = answerOf(PLANTS)
-    await save(api, token, { turns: [{ id, session: s.split('/').at(-1), asked: new Date().toISOString(), question: 'Q', answer, rawText: '{}', books: [expansion] }] })
-    assert.equal((await v.json(`${s}/answers/${id}`)).body.steps[0].quotes[0].page, 4 + 2)
-  })
-
-  it('says why there is no answer', async () => {
-    const s = await begin()
-    model.fail = 529
-    const r = await v.json(`${s}/ask`, { id: randomUUID(), question: 'Can I own a fourth plant?' })
-    model.fail = 0
-    assert.equal(r.status, 529)
-    assert.match(r.body.error, /got lost/)
   })
 
   it('gives rulebooks to who has them, in parts, and nothing to anyone else', async () => {
@@ -229,17 +274,17 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     for (const p of [`/books/${core}/pages/1`, `/books/${core}/pages/0`, `/books/${core}/pdf`]) assert.equal((await ann.go(p)).status, 404, p)
     assert.equal((await ann.go(page)).to, '/')
     assert.equal((await new Visitor(() => web.base).go(page)).to, '/sign-in')
-    assert.equal((await new Visitor(() => web.base).json(`${page}/sessions/${randomUUID()}/ask`, { id: randomUUID(), question: 'Q' })).status, 401)
+    assert.equal((await new Visitor(() => web.base).json(`${page}/ask`, { id: randomUUID(), question: 'Q' })).status, 401)
     assert.equal((await v.go('/pdfjs/../../package.json')).status, 404)
   })
 
-  it('opens a session with its scripts as they are in production (`npm test`): minified', async () => {
+  it('opens a game with its scripts as they are in production (`npm test`): minified', async () => {
     assert.equal(process.env.NODE_ENV, 'production')
-    const r = await v.go(await begin())
+    const r = await v.go(page)
     assert.equal(r.status, 200)
     // The files themselves have a fingerprint (`name.@abc.js`); the import map's other names don't.
     const scripts = new Set(r.html.match(/\/assets\/[^"'\\\s<>&]+\.@[\w-]+\.[jt]sx?\b/g))
-    assert.ok([...scripts].some((x) => x.includes('rulebook-viewer')), 'the viewer is on the page')
+    assert.ok([...scripts].some((x) => x.includes('game-screen')), 'the screen is on the page')
     for (const x of scripts) assert.equal((await v.go(x)).status, 200, x)
   })
 })
