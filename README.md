@@ -14,6 +14,7 @@ Settle a board-game rules dispute mid-game: ask about the rulebook PDF, get the 
 | `docs/decisions/` | Decision log, one file per decision (`YYYY-MM-DD-slug.md`) |
 | [Architecture whiteboard](https://claude.ai/artifact/Wv4rbfpuJmvZqPFjT8nyA1) | Living diagram of modules and dependencies (private Claude whiteboard) |
 | `docs/design/` | `screens/sN.js` (one mockup per screen, helpers in `screens/base.js`) + `screens.css`, used by the spec; `explorations/` = superseded design work |
+| `docs/keys.md` | Every key we use: where it comes from, what uses it, how to replace it |
 | `docs/m1-report.md` | M1 assumption check: results and recommendation |
 | `docs/m2-notes.md` | M2 iOS viewer: how to run, what was verified, component map, proposed spec changes |
 | `docs/original/` | The original concept and test-plan notes |
