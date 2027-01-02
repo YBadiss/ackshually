@@ -66,7 +66,7 @@ import { SEARCH_USD } from './find/search.ts'
 //   GET  /v1/rulebooks/found/<sha256>/<0|1>  the first page of one of them, small or big (JPEG); …/pdf: the file
 //   POST /v1/rulebooks/found/<sha256>  keeps it, as if the caller had uploaded it; the same reply as PUT
 //   POST /v1/answer               {books: [{id, title, role}], gameTitle, notInPlay?, question, photos? (JPEGs in base64), history? (last 10 kept; `photos`: earlier ones' ids),
-//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (Game Night: a "spoken_answer" too), kinds?: true (the client knows
+//                                  pages?: "auto", language?: "fr" (the answer's, #102), spoken?: true (a short "spoken_answer" too), aloud?: boolean (asked out loud; without it, `spoken` means it: older apps), kinds?: true (the client knows
 //                                  "needs_more" and steps' points)} → NDJSON, one engine event per line ("highlight" after each
 //                                  evidence item; "error" if the stream fails after it started)
 //   POST /v1/rulebooks/glossary   {books, gameTitle} → {terms: [...]}: the books' glossary terms (rulebook terms, then
@@ -1131,7 +1131,8 @@ export class EngineRoutes {
       const u = usage ?? engineUsage({ inputTokens: 0, outputTokens: 0, cacheCreationInputTokens: 0, cacheReadInputTokens: 0, cacheCreation1hInputTokens: 0 }, model)
       const cost = costUSD(u)
       const durationMs = Date.now() - started
-      const use: Use = b.spoken === true ? 'night' : countsPoints(result?.answer) ? 'score' : 'question'
+      const aloud = typeof b.aloud === 'boolean' ? b.aloud : b.spoken === true
+      const use: Use = aloud ? 'night' : countsPoints(result?.answer) ? 'score' : 'question'
       this.deps.record({ client, use, status, durationMs, usage: u, costUSD: cost })
       // The page router's call is its own model: its own row.
       if (routeUsage) this.deps.record({ client, use, status, durationMs: (retrieval.routeMs as number) ?? 0, usage: routeUsage, costUSD: costUSD(routeUsage) })

@@ -50,7 +50,7 @@ export interface ReviewDay {
 export const USES: Record<string, string> = {
   question: 'Questions',
   score: 'Scores',
-  night: 'Game Night',
+  night: 'Asked out loud',
   read: 'Reading new rulebooks',
   find: 'Finding and sorting rulebooks',
   review: 'Daily review',

@@ -1,5 +1,7 @@
 # Game Night on the web
 
+*Partly superseded by [2027-01-02-one-ask-screen](2027-01-02-one-ask-screen.md): no separate mode any more. The button, the voice and the hearing stay.*
+
 **Decision (owner, 2027-01-01):** Game Night (S18) is on the web too, in any recent browser (#204). The page records while the
 button is held, our server has Google write the question down, Claude answers as in the app, and the same Google voice says it.
 
