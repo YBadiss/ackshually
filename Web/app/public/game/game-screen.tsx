@@ -6,6 +6,7 @@ import { AskStage } from '../ask/ask-stage.tsx'
 import { Conversation } from '../ask/conversation.ts'
 import { Microphone, willAskForMicrophone } from '../ask/microphone.ts'
 import { MOST, type Photo, readPhoto } from '../ask/photo.ts'
+import { ReadingNote } from '../ask/reading-note.tsx'
 import { type Reading, ReadingWatch } from '../ask/reading.ts'
 import { GameServer, Refused, type Shown } from '../ask/server.ts'
 import { Speaker } from '../ask/speaker.ts'
@@ -73,7 +74,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
   const conversation = new Conversation(first, server, t, changed, (unanswered) => {
     if (!photos.length) photos = unanswered
   })
-  const reading = new ReadingWatch(handle.props.reading, server, render)
+  const reading = new ReadingWatch(handle.props.reading, server, () => (asking.state === 'reading' ? render() : void show()))
   const reader = new Reader(() => conversation.shown?.answer ?? null, () => !!turn(), show, render)
   const asking = new Asking(
     {
@@ -405,6 +406,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
               {problem}
             </p>
           )}
+          {rules && content.state === 'reading' && !says && <ReadingNote meeple={meeple} line={content.text} hint={content.hint} />}
           {rules ? (
             <AskBar key="text" waits={waits} draft={draft} photos={waiting} t={t} actions={barActions} />
           ) : (

@@ -1169,10 +1169,22 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.eval(`document.querySelector('[data-switch]').click()`)
       await c.until(`document.querySelector('[data-mode=rules] [data-page]')`)
       assert.deepEqual(await c.eval(`[...document.querySelectorAll('[data-ask-bar] :is(textarea, button)')].map(x => x.disabled)`), [true, true, true])
+      // The meeple says the same there: on the bar, or in the sheet beside the rulebook.
+      const small = (await c.eval<boolean>(`!!document.querySelector('[data-reading-note]')`)) ? '[data-reading-note] [data-line]' : '[data-sheet] [data-verdict]'
+      const line = () => c.eval<string>(`document.querySelector('${small}').textContent`)
+      assert.equal(await c.eval(`[...document.querySelectorAll('[data-book]')].filter(x => x.checkVisibility()).length`), 1, 'one meeple reads')
+      const before = await line()
+      assert.ok(before)
       await sleep(300)
       await shot(c, `reading-${s.name}-rules`)
-      await c.eval(`document.querySelector('[data-switch]').click()`)
+      const top = (await c.box('[data-ask-bar]')).y
+      await c.until(`document.querySelector('${small}').textContent !== ${JSON.stringify(before)}`)
+      near((await c.box('[data-ask-bar]')).y, top, 0.5, 'the bar stays where it is')
+      await shot(c, `reading-${s.name}-rules-aside`)
       read()
+      await c.until(`!document.querySelector('[data-ask-bar] textarea').disabled`)
+      assert.equal(await c.eval(`!!document.querySelector('[data-reading-note]')`), false)
+      await c.eval(`document.querySelector('[data-switch]').click()`)
       await c.until(`document.querySelector('[data-stage][data-state=ready]')`)
       assert.equal(await says(), 'Done! What are we arguing about?')
       assert.equal(await c.eval(`document.querySelectorAll('[data-talk-bar] :disabled').length`), 0)
