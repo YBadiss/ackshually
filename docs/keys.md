@@ -60,8 +60,8 @@ It's only on the droplet, so it's changed by hand:
 1. Make the new key in the Claude Console.
 2. On the droplet, replace the value, then restart:
    ```sh
-   sudo -u deploy nano /home/deploy/secrets/ackshually-server.env
-   sudo -u deploy pm2 restart ackshually-server
+   sudo -u ackshually nano /home/ackshually/secrets/ackshually-server.env
+   sudo -iu ackshually pm2 restart ackshually-server
    ```
 3. Ask a question, then delete the old key in the Console.
 
@@ -85,15 +85,15 @@ The evals use `ANTHROPIC_API_KEY` from your own machine. Use a separate key ther
    ```sh
    ssh-keygen -t ed25519 -N '' -C ci-deploy-ackshually-production@github-actions -f ackshually-deploy
    ```
-2. On the droplet, add a line to `/home/deploy/.ssh/authorized_keys`: the same options as the line it replaces
-   (`no-agent-forwarding,no-port-forwarding,no-X11-forwarding,no-pty`), then `ackshually-deploy.pub`. Leave the other lines: they
-   belong to other sites.
+2. On the droplet, add a line to two files, `/home/ackshually/.ssh/authorized_keys` and `/home/vhosts/.ssh/authorized_keys`: the
+   same options as the line it replaces (`no-agent-forwarding,no-port-forwarding,no-X11-forwarding,no-pty`), then
+   `ackshually-deploy.pub`. In the second, leave the other lines: they belong to other sites.
 3. Save it, and delete both files:
    ```sh
    gh secret set SSH_DEPLOY_KEY --env production < ackshually-deploy
    rm ackshually-deploy ackshually-deploy.pub
    ```
-4. Run the **Server** workflow. Once it has deployed, remove the old line from `authorized_keys`.
+4. Run the **Server** and **Server nginx** workflows. Once both have worked, remove the old line from both files.
 
 ## Sign-ins and developer tokens
 

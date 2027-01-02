@@ -6,9 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SERVER="${DEPLOY_USER:-deploy}@${DEPLOY_HOST:-167.71.143.97}"
+SERVER="${DEPLOY_USER:-ackshually}@${DEPLOY_HOST:-167.71.143.97}"
 BASE=/var/www/ackshually
-ENV_FILE="${ACKSHUALLY_ENV_FILE:-/home/deploy/secrets/ackshually-server.env}"
+ENV_FILE="${ACKSHUALLY_ENV_FILE:-/home/ackshually/secrets/ackshually-server.env}"
 NAME=ackshually-server
 PORT=3002
 timestamp=$(date +%s)

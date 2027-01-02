@@ -41,5 +41,6 @@ jobs:
       - name: Deploy
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          # Not the user the app runs as: see nginx/deploy.sh.
+          DEPLOY_USER: vhosts
         run: bash Server/nginx/deploy.sh
