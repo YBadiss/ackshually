@@ -21,18 +21,25 @@ class MainActivity : ComponentActivity() {
         volumeControlStream = AudioManager.STREAM_MUSIC
         setContent { AckshuallyTheme { RootScreen(model) } }
         // Not again when the phone turns.
-        if (savedInstanceState == null) model.share(intent.sharedFiles())
+        if (savedInstanceState == null) model.share(intent.sharedFiles(packageName))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        model.share(intent.sharedFiles())
+        model.share(intent.sharedFiles(packageName))
     }
 }
 
-/** PDFs another app shares with this one. */
-private fun Intent.sharedFiles(): List<Uri> = when (action) {
+/** PDFs another app shares with this one, [app]. */
+private fun Intent.sharedFiles(app: String): List<Uri> = when (action) {
     Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java))
     Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
     else -> emptyList()
+}.filter { isFromAnotherApp(it.scheme, it.authority, app) }
+
+/** Whether a shared address is another app's to give. We'd open a path, or our own provider, with our rights: that could be one of our private files. */
+internal fun isFromAnotherApp(scheme: String?, authority: String?, app: String): Boolean {
+    // Android ignores what's before the @ (a user of the phone) when it looks for the provider.
+    val provider = authority?.substringAfterLast('@')
+    return scheme == "content" && !provider.isNullOrEmpty() && provider != app && !provider.startsWith("$app.")
 }
