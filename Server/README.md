@@ -309,7 +309,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
 
 Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
 (`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`, `GEMINI_API_KEY`) come from GitHub's `production` environment: change them there and run
-the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). The
+the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). Replacing any key: [docs/keys.md](../docs/keys.md). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 
 ### First deploy (once, by hand)
