@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.AckshuallyTheme
@@ -74,7 +76,7 @@ fun MyGamesScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.my_games), style = Theme.type.barTitle) },
+                title = { Text(stringResource(R.string.my_games), Modifier.semantics { heading() }, style = Theme.type.barTitle) },
                 actions = { IconButton(actions.onAppSettings) { Symbol(R.drawable.settings, stringResource(R.string.settings), tint = Theme.colors.label) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Theme.colors.navigationBar, scrolledContainerColor = Theme.colors.navigationBar),
             )

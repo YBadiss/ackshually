@@ -32,10 +32,12 @@ private fun StepRow(index: Int, step: Step, isCurrent: Boolean, pages: List<Page
     Row(Modifier.clickable(onClick = onClick).semantics { selected = isCurrent }.padding(Theme.spacing.xl, Theme.spacing.l), Arrangement.spacedBy(Theme.spacing.l)) {
         Text("${index + 1}", color = Theme.colors.secondaryLabel, style = Theme.type.row)
         Column(Modifier.weight(1f), Arrangement.spacedBy(Theme.spacing.xxs)) {
-            Text(step.title.ifEmpty { stringResource(R.string.step_number, index + 1) }, color = if (isCurrent) Theme.colors.tint else Theme.colors.label, style = Theme.type.row)
+            Row(horizontalArrangement = Arrangement.spacedBy(Theme.spacing.s)) {
+                Text(step.title.ifEmpty { stringResource(R.string.step_number, index + 1) }, Modifier.weight(1f), if (isCurrent) Theme.colors.tint else Theme.colors.label, style = Theme.type.row)
+                if (pages.isNotEmpty()) Text(pages.read(), color = Theme.colors.secondaryLabel, style = Theme.type.rowValue)
+            }
             Text(step.text, color = Theme.colors.secondaryLabel, style = Theme.type.rowValue)
         }
-        if (pages.isNotEmpty()) Text(pages.read(), color = Theme.colors.secondaryLabel, style = Theme.type.rowValue)
     }
 
 /** "Without a Battery · Discard all 3 ›": tap a case to see its steps, and Main Answer to come back. */

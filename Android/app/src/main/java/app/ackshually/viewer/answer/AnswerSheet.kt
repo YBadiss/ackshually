@@ -1,6 +1,7 @@
 package app.ackshually.viewer.answer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +27,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.AckshuallyTheme
 import app.ackshually.viewer.design.Looks
 import app.ackshually.viewer.design.Theme
+import app.ackshually.viewer.design.isReadAloud
 import app.ackshually.viewer.design.words
 import app.ackshually.viewer.rulebook.PageLabel
 import app.ackshually.viewer.server.Confidence
@@ -71,6 +78,9 @@ fun AnswerSheet(
 
     val scope = rememberCoroutineScope()
     val isWhole = drag.height == SheetHeight.Expanded && steps.isNotEmpty()
+    // Cards to swipe keep the later steps out of TalkBack's reach: it gets the whole answer, where they are a list.
+    val opensWhole = isReadAloud() && steps.any { it.isReady }
+    LaunchedEffect(opensWhole, answer?.question) { if (opensWhole) drag.to(SheetHeight.Expanded) }
     val scroll = rememberScrollState()
     LaunchedEffect(isWhole) { if (!isWhole) scroll.scrollTo(0) }
     val side = Modifier.padding(horizontal = Theme.spacing.sheetMargin)
@@ -83,10 +93,12 @@ fun AnswerSheet(
             .padding(bottom = with(LocalDensity.current) { bar.toDp() }),
     ) {
         Column(Modifier.onSizeChanged { if (!isWhole) measured = measured.copy(header = it.height.toFloat()) }) {
-            Grabber()
+            Grabber(isWhole) { scope.launch { drag.to(if (isWhole) SheetHeight.Medium else SheetHeight.Expanded) } }
             AnswerHeader(state, navigator.branch, labels(steps.flatMap { it.quotes }), isWhole, actions, side.padding(bottom = Theme.spacing.l))
         }
-        Column(Modifier.onSizeChanged { if (!isWhole) measured = measured.copy(cards = it.height.toFloat()) }) {
+        // Pulled down, they are below the screen: TalkBack doesn't go there.
+        val isHidden = drag.height == SheetHeight.Collapsed
+        Column(Modifier.onSizeChanged { if (!isWhole) measured = measured.copy(cards = it.height.toFloat()) }.then(if (isHidden) Modifier.clearAndSetSemantics {} else Modifier)) {
             if (steps.isNotEmpty() && !isWhole) {
                 // A new set of cards starts from its first.
                 key(answer?.question, navigator.branch) {
@@ -102,12 +114,22 @@ fun AnswerSheet(
     }
 }
 
+/** A tap does what dragging does, for those who can't drag. */
 @Composable
-private fun Grabber() = Box(Modifier.fillMaxWidth().height(Theme.spacing.xxl), Alignment.Center) {
+private fun Grabber(isWhole: Boolean, onClick: () -> Unit) {
+    val name = stringResource(if (isWhole) R.string.show_less else R.string.show_the_whole_answer)
+    Box(
+        Modifier.fillMaxWidth().height(Theme.spacing.xxl).semantics { contentDescription = name }.clickable(null, null, role = Role.Button, onClick = onClick),
+        Alignment.Center,
+    ) { GrabberLine() }
+}
+
+@Composable
+private fun GrabberLine() {
     Box(Modifier.size(Theme.Size.grabberWidth, Theme.Size.grabberHeight).background(Theme.colors.separator, CircleShape))
 }
 
-private val sample = LiveAnswer(
+internal val sample = LiveAnswer(
     question = "Can I move twice?",
     phase = AnswerPhase.Done,
     verdict = "Yes, once per turn for each warrior.",

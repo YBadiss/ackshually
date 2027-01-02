@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.DesignTokens
@@ -69,7 +70,7 @@ fun StepCards(steps: List<Step>, current: Int, busy: Boolean, pages: (Step) -> L
 
 @Composable
 private fun StepCard(step: Step, index: Int, pages: List<PageLabel>, onMore: () -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(horizontal = Theme.spacing.xl, vertical = Theme.spacing.l), Arrangement.spacedBy(Theme.spacing.xs)) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = Theme.spacing.xl, vertical = Theme.spacing.l), Arrangement.spacedBy(Theme.spacing.xs)) {
         if (!step.isReady) return@Column Placeholder()
         var isCut by remember(step.text) { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Theme.spacing.s)) {

@@ -20,6 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,7 +59,12 @@ fun AskBar(text: String, onText: (String) -> Unit, photos: List<String>, photoAc
             AddPhotoButton(photos.size, !isReading, photoActions, Modifier.heightIn(min = Theme.Size.askBar))
             BasicTextField(
                 text, onText,
-                Modifier.weight(1f).semantics { contentDescription = prompt },
+                Modifier.weight(1f).semantics { contentDescription = prompt }.onPreviewKeyEvent { key ->
+                    // A real keyboard: Enter sends, Shift+Enter is a new line.
+                    val isEnter = key.key == Key.Enter && !key.isShiftPressed
+                    if (isEnter && key.type == KeyEventType.KeyDown) send()
+                    isEnter
+                },
                 enabled = !isReading,
                 textStyle = Theme.type.field.copy(color = Theme.colors.label),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
