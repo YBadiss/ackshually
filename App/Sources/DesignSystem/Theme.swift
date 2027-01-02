@@ -57,13 +57,17 @@ struct Theme: Sendable, Equatable {
         /// …and the passage (word lines or figure box) gets a solid outline in the app tint
         /// (brick), a colour rulebooks don't use for their own frames.
         var highlightOutline: Color
-        /// The ask screen's backdrop when the game's cover has no colour of its own (grey or white). The same in both
+        /// Talk's backdrop when the game's cover has no colour of its own (grey or white). The same in both
         /// appearances, like the cover tint.
         var heroFallback: Color
-        /// On the ask screen and the talk button.
+        /// On Talk's dark screen and the talk button.
         var onCover: Color
         /// The round talk button. The same in both appearances.
         var recordButton: Color
+        /// The rulebook the meeple reads: its outline (the meeple's own), its pages and its cover. The same in both appearances.
+        var bookInk: Color
+        var bookPaper: Color
+        var bookCover: Color
     }
 
     struct Radius: Sendable, Equatable {
@@ -106,9 +110,11 @@ struct Theme: Sendable, Equatable {
     struct Sizes: Sendable, Equatable {
         /// HIG minimum tap area.
         var minTapTarget: CGFloat = 44
-        /// The ask bar, and its round button, a bit taller.
+        /// Rules' ask bar, and the round button that sends, inside it.
         var askBar: CGFloat = 52
-        var talkButton: CGFloat = 62
+        var sendButton: CGFloat = 40
+        /// Talk's round button.
+        var talkButton: CGFloat = 92
         /// The meeple over a rulebook.
         var smallMeeple: CGFloat = 52
         var cardMinHeight: CGFloat = 92
@@ -127,6 +133,7 @@ struct Theme: Sendable, Equatable {
             s.dot *= min(f, 1.4)
             s.coverWidth *= min(f, 1.8)
             s.askBar *= min(f, 1.3)
+            s.sendButton *= min(f, 1.3)
             s.talkButton *= min(f, 1.3)
             return s
         }
@@ -151,7 +158,7 @@ struct Theme: Sendable, Equatable {
         /// My Games and past questions rows: the name or verdict, and "Opened …" or the question.
         var gameTitle = Font.body.weight(.semibold)
         var gameDetail = Font.subheadline
-        /// What the meeple says on the ask screen, read from across the table.
+        /// What the meeple says in Talk, read from across the table.
         var says = Font.title2.weight(.bold)
         /// My Games' "Deleted Root · Undo" bar.
         var undoBar = Font.subheadline
@@ -222,7 +229,10 @@ extension Theme {
             highlightOutline: DesignTokens.Colors.highlightOutline,
             heroFallback: DesignTokens.Colors.heroFallback,
             onCover: .white,
-            recordButton: Color(uiColor: UIColor(DesignTokens.Colors.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))),
+            recordButton: Color(uiColor: UIColor(DesignTokens.Colors.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))),
+            bookInk: Color(red: 0.24, green: 0.086, blue: 0.008),
+            bookPaper: Color(red: 0.992, green: 0.941, blue: 0.855),
+            bookCover: Color(red: 0.184, green: 0.435, blue: 0.451)),
         radius: Radius(), spacing: Spacing(), size: Sizes(), font: Fonts(), layout: Layout())
 
     /// Spacing and control sizes grow with text (clamped so AX sizes stay usable).

@@ -2,7 +2,7 @@ import XCTest
 import UIKit
 @testable import Ackshually
 
-/// The ask screen's colour, taken from the game's cover.
+/// Talk's colour, taken from the game's cover.
 @MainActor
 final class CoverTintTests: XCTestCase {
     private func solid(_ hex: UInt32) -> UIImage {

@@ -66,7 +66,7 @@
 [data-shelf] { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 3px 8% 0; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x }
 [data-card] { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; height: 9.6rem; padding: 13px 15px; border-radius: var(--radius-card); background: var(--card); position: relative; user-select: none; -webkit-user-select: none }
 /* Written: as tall as the longest card's text, so nothing under them waits for room they don't use. */
-[data-sheet]:not([aria-busy=true]) [data-card] { height: auto }
+[data-sheet]:not([aria-busy=true]) [data-card], [data-waits] [data-card] { height: auto }
 [data-card][aria-current] { box-shadow: inset 0 0 0 2px var(--tint) }
 [data-caption] { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--secondary-label); margin-bottom: 4px }
 [data-caption] strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }

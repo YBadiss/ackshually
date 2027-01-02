@@ -37,7 +37,7 @@ extension AppDependencies {
 /// copy, and what was uploaded and forgotten. Unavailable (no server) by default.
 final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
     let isAvailable: Bool
-    private let state: Mutex<(statuses: [ServerOCRStatus?], next: Int, uploads: Int, forgotten: [String])>
+    private let state: Mutex<(statuses: [ServerOCRStatus?], next: Int, uploads: Int, forgotten: [String], readAgain: Int)>
     let copyData: Data
     /// The language the server replies with on upload.
     let uploadLanguage: String?
@@ -46,12 +46,13 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
          uploadLanguage: String? = nil, books: ServerBooks? = nil) {
         self.books = books
         isAvailable = available
-        state = Mutex((statuses, 0, 0, []))
+        state = Mutex((statuses, 0, 0, [], 0))
         copyData = copy
         self.uploadLanguage = uploadLanguage
     }
 
     var uploads: Int { state.withLock { $0.uploads } }
+    var readsAgain: Int { state.withLock { $0.readAgain } }
     var forgotten: [String] { state.withLock { $0.forgotten } }
 
     /// The account's books by id, when the test gives them.
@@ -71,6 +72,8 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
             return s.statuses[i]
         }
     }
+
+    func readAgain(id: String) async throws { state.withLock { $0.readAgain += 1 } }
 
     func copy(id: String) async throws -> Data { try books?.get(id) ?? copyData }
 

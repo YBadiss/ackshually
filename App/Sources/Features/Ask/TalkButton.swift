@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// The ask bar's round button, one place for everything a question needs: a microphone to hold, sending what was typed or
-/// said, and stopping what's being checked or said. Pure: reports press, release and a touch the system took away.
+/// Talk's round button, one place for everything a question needs: a microphone to hold or tap, asking what was said, and
+/// stopping what's being checked or said. Pure: reports press, release and a touch the system took away.
 struct TalkButton: View {
-    enum Face: Equatable { case microphone, listening, send, stop }
+    enum Face: Equatable { case microphone, listening, stop }
 
     var face: Face
-    /// An arc runs around it while the answer comes.
-    var isChecking = false
     /// The voice heard, read where it is drawn: it changes many times a second.
     var level: () -> Float = { 0 }
     var press: () -> Void
@@ -30,7 +28,6 @@ struct TalkButton: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .background { if face == .listening { VoiceRings(level: level) } }
-            .overlay { if isChecking { CheckingRing().transition(.opacity) } }
             .scaleEffect(isPressed ? 1.08 : 1)
             .animation(.snappy, value: isPressed)
             .contentShape(.circle)
@@ -68,7 +65,6 @@ struct TalkButton: View {
         switch face {
         case .microphone: "mic.fill"
         case .listening: "waveform"
-        case .send: "arrow.up"
         case .stop: "stop.fill"
         }
     }
@@ -77,7 +73,6 @@ struct TalkButton: View {
         switch face {
         case .microphone: "Ask out loud"
         case .listening: "Done, ask it"
-        case .send: "Send"
         case .stop: "Stop"
         }
     }
@@ -87,8 +82,7 @@ struct TalkButton: View {
     HStack(spacing: 40) {
         TalkButton(face: .microphone, press: {}, release: {}, cancel: {})
         TalkButton(face: .listening, level: { 0.8 }, press: {}, release: {}, cancel: {})
-        TalkButton(face: .send, press: {}, release: {}, cancel: {})
-        TalkButton(face: .stop, isChecking: true, press: {}, release: {}, cancel: {})
+        TalkButton(face: .stop, press: {}, release: {}, cancel: {})
     }
     .padding(40).themed()
 }

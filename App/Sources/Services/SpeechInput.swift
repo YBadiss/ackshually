@@ -59,10 +59,12 @@ final class SpeechInput {
             }
 
             try await AudioUse.shared.take(audioID, category: .record, mode: .measurement)
-            let feed = try await picked()
-
             let input = audio.inputNode
             let format = input.outputFormat(forBus: 0)
+            // No microphone at all (the Simulator on some Macs): nothing to record, and the system logs an error for trying.
+            guard format.sampleRate > 0, format.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
+            let feed = try await picked()
+
             input.removeTap(onBus: 0)
             let tap = Self.tapBlock(feed: feed) { [weak self] lvl in
                 Task { @MainActor in self?.level = lvl }

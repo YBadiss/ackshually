@@ -37,9 +37,6 @@ final class ViewerLayoutTests: XCTestCase {
 
         model.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
         await h.settle()
-        XCTAssertNotNil(h.frame("shortAnswerPanel"), "the short answer first, and the page doesn't move")
-        XCTAssertEqual(h.element("pdfView")?.value, "Whole page")
-        model.seeRule()
         let zoomed = await h.settle { h.element("pdfView")?.value.hasPrefix("Zoomed, spotlight") == true }
         XCTAssertTrue(zoomed, "evidence zoom with a spotlight: \(h.element("pdfView")?.value ?? "nil")")
         let verdict = try XCTUnwrap(h.frame("verdict"), "the answer is in the column")

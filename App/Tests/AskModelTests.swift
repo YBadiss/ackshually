@@ -315,17 +315,65 @@ final class AskModelTests: XCTestCase {
         XCTAssertTrue(viewer.presentation.settings)
     }
 
-    // MARK: See the Rule
+    // MARK: Rules
 
-    func testTheButtonUnderTheAnswerSaysWhatIsBehindIt() {
-        func rule(_ edit: (inout Answer) -> Void) -> RuleLink? {
-            var a = battery
-            edit(&a)
-            return RuleLink(LiveAnswer(question: "q", answer: a), contents: Fixtures.rulebook().contents)
-        }
-        XCTAssertEqual(rule { _ in }?.label, "See the Rule · p.3")
-        XCTAssertEqual(rule { $0.steps = Array(repeating: $0.steps[0], count: 5) }?.label, "See the Steps")
-        XCTAssertEqual(rule { $0.steps[0].points = 4 }?.label, "See the Count")
-        XCTAssertNil(rule { $0.confidence = .needsMore }, "it only asks for what's missing")
+    func testRulesIsSilentAndTheAnswerStillComes() async {
+        await askOutLoud()
+        XCTAssertTrue(voice.isSpeaking)
+        asking.isSilent = true
+        XCTAssertFalse(voice.isSpeaking, "the voice stops")
+        let n = voice.said.count
+        await arrives(.firstToken, .spokenAnswer(aloud))
+        await finish()
+        XCTAssertEqual(voice.said.count, n, "asked out loud, answered in writing")
+        XCTAssertEqual(asking.content.state, .answered)
+        asking.isSilent = false
+        await askOutLoud()
+        XCTAssertGreaterThan(voice.said.count, n, "back in Talk it speaks")
+    }
+
+    func testAMicrophoneStillOnIsGivenUpInRules() async {
+        tap()
+        await until { ear.isRecording }
+        asking.isSilent = true
+        XCTAssertFalse(ear.isRecording)
+        XCTAssertEqual(asking.content.state, .ready)
+        XCTAssertTrue(provider.requests.isEmpty)
+    }
+
+    /// Chess's questions, tapped in Talk.
+    func testATappedQuestionIsAnsweredOutLoud() async {
+        asking.ask(batteryQuestion, aloud: true)
+        await until("asked") { provider.requests.count == 1 }
+        XCTAssertEqual(voice.said.count, 1)
+        await arrives(.firstToken, .spokenAnswer(aloud))
+        XCTAssertEqual(voice.said.last, aloud)
+    }
+
+    // MARK: The wait
+
+    func testTheWaitingWordsChangeAndOnlyTheFirstAreSaid() async {
+        await askOutLoud()
+        let first = asking.content.waitingLine
+        asking.sayMore()
+        XCTAssertNotEqual(asking.content.waitingLine, first)
+        XCTAssertEqual(voice.said, [first])
+    }
+
+    /// Every book is read before its first question.
+    func testNothingCanBeAskedUntilTheBookIsRead() async {
+        let books = BookPreparationModel(preparation: ScriptedPreparation())
+        asking = AskModel(session: viewer.session, preparation: books, ear: ear, voice: voice, language: "en", tail: .zero) { [unowned self] in clock }
+        books.show(.underway(pages: 283, seconds: 110))
+        XCTAssertEqual(asking.content.waitingLine, "283 pages! Let me read it first.")
+        asking.sayMore()
+        XCTAssertEqual(asking.content.waitingLine, "So far, so good.")
+        tap()
+        asking.ask(batteryQuestion)
+        XCTAssertFalse(ear.isRecording)
+        XCTAssertNil(viewer.session.answer)
+        books.show(nil)
+        XCTAssertEqual(asking.content.state, .ready)
+        await askOutLoud()
     }
 }

@@ -12,6 +12,8 @@ final class HapticsTests: XCTestCase {
         XCTAssertEqual(Haptics.asking(from: .listening(tapToSend: false), to: .checking), .success)
         XCTAssertNil(Haptics.asking(from: .checking, to: .speaking))
         XCTAssertNil(Haptics.asking(from: .speaking, to: .answered))
+        XCTAssertEqual(Haptics.asking(from: .reading(.underway(pages: 9, seconds: nil)), to: .ready), .success, "the book is read")
+        XCTAssertNil(Haptics.asking(from: .answered, to: .ready))
         XCTAssertEqual(Haptics.asking(from: .checking, to: .failed(AnswerFailure(message: "No."))), .error)
     }
 

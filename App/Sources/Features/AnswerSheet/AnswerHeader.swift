@@ -18,7 +18,7 @@ struct AnswerHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: theme.spacing.l) {
-            SmallMeeple()
+            SmallMeeple(mood: content.state == .arriving ? .reading : .calm)
             VStack(alignment: .leading, spacing: theme.spacing.xs) {
                 switch content.state {
                 case .arriving: arriving
@@ -38,7 +38,7 @@ struct AnswerHeader: View {
             Text(content.question)
                 .font(theme.font.question)
                 .foregroundStyle(theme.colors.secondaryLabel)
-                .lineLimit(showsQuestion || content.state == .arriving ? nil : 2)
+                .lineLimit(showsQuestion ? nil : content.state == .arriving ? 1 : 2)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("You asked: \(content.question)")
         }
@@ -46,13 +46,12 @@ struct AnswerHeader: View {
 
     @ViewBuilder private var arriving: some View {
         question
-        // Native placeholders (redacted text) for the verdict and proof line on their way.
-        Group {
-            Text(verbatim: "Keep 2 energy on the Battery, discard 1.").font(theme.font.verdict)
-            Text(verbatim: "It's in the rules · p.3").font(theme.font.proof)
-        }
-        .redacted(reason: .placeholder)
-        .accessibilityHidden(true)
+        // As tall as a two-line verdict, whatever it says: the cards hold still.
+        Text(content.waitingLine)
+            .font(theme.font.verdict)
+            .foregroundStyle(theme.colors.label)
+            .lineLimit(2, reservesSpace: true)
+            .accessibilityIdentifier("waitingLine")
     }
 
     @ViewBuilder private var answered: some View {

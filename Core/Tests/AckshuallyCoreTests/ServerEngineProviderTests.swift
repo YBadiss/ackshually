@@ -9,6 +9,8 @@ final class EngineStubAPI: URLProtocol {
     nonisolated(unsafe) static var ndjson = ""
     /// `GET /v1/rulebooks/<id>`'s "ocr" object (JSON), nil for an older server that doesn't send one.
     nonisolated(unsafe) static var ocr: String? = #"{"state":"reading","pages":8,"done":3}"#
+    /// Its "reading" object, nil for an older server.
+    nonisolated(unsafe) static var reading: String?
     /// The books the server has under this id, with `copy` as their text (another account's).
     nonisolated(unsafe) static var knowsCopyOf = Set<String>()
     nonisolated(unsafe) static var copy = Data("%PDF-copy".utf8)
@@ -53,7 +55,9 @@ final class EngineStubAPI: URLProtocol {
         case ("GET", let p) where p.hasPrefix("/v1/rulebooks/"):
             let id = String(p.dropFirst("/v1/rulebooks/".count))
             guard Self.uploaded.contains(id) else { return reply(404, #"{"id":"\#(id)","present":false}"#) }
-            reply(200, #"{"id":"\#(id)","present":true\#(Self.ocr.map { ",\"ocr\":\($0)" } ?? "")}"#)
+            reply(200, #"{"id":"\#(id)","present":true\#(Self.ocr.map { ",\"ocr\":\($0)" } ?? "")\#(Self.reading.map { ",\"reading\":\($0)" } ?? "")}"#)
+        case ("POST", let p) where p.hasPrefix("/v1/rulebooks/") && p.hasSuffix("/read"):
+            reply(204, "")
         case ("DELETE", let p) where p.hasPrefix("/v1/rulebooks/"):
             Self.uploaded.remove(String(p.dropFirst("/v1/rulebooks/".count)))
             reply(204, "")
@@ -278,6 +282,19 @@ final class ServerEngineProviderTests: XCTestCase {
         let gone = try await s.status(id: id)
         XCTAssertNil(gone)
         try await s.forget(id: id)  // already gone: fine
+    }
+
+    /// A book is read before its first question; one that couldn't be is tried again.
+    func testReadingStatusAndReadingAgain() async throws {
+        EngineStubAPI.uploaded = []
+        EngineStubAPI.reading = #"{"state":"reading","pages":283,"seconds":110}"#
+        defer { EngineStubAPI.reading = nil }
+        let pdf = Data("%PDF-long".utf8), s = server(), id = RulebookServer.id(of: pdf)
+        try await s.upload(pdf)
+        let status = try await s.status(id: id)
+        XCTAssertEqual(status?.reading, .init(state: .reading, pages: 283, seconds: 110))
+        try await s.readAgain(id: id)
+        XCTAssertTrue(EngineStubAPI.seen.contains { $0.method == "POST" && $0.path == "/v1/rulebooks/\(id)/read" })
     }
 
     func testOCRStatusFromAnOlderOrNewerServer() async throws {

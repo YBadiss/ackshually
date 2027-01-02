@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ackshually spec · S18 · Ask</title>
+<title>ackshually spec · S18 · Talk</title>
 <link rel="stylesheet" href="../../design/screens.css">
 <link rel="stylesheet" href="../spec.css">
 </head><body><main>
@@ -9,23 +9,27 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s18"><div>
-  <h3>S18 · Ask <span class="mtag">M4</span></h3>
-  <p>Where a game opens: a tap on it in My Games, and you can ask. The phone can sit in the middle of the table; nobody has to read a page to get an answer (<a href="../../decisions/2027-01-02-one-ask-screen.md">decision</a>).</p>
-  <ul><li><b>The meeple</b> and its speech bubble: an invitation, the question as it’s heard, a few words to cover the wait ("Nobody touch anything."; two dozen of them, shuffled, <a href="../../decisions/2026-12-31-one-voice-photo-menu-api-address.md">decision</a>), then the short answer. The longer the answer, the smaller the meeple; past that the words scroll, and the buttons under them stay. It leans in to listen, wobbles while it checks and bounces when it talks (not with Reduce Motion).</li>
-  <li><b>The short answer</b> is the same typed or said out loud: one to three sentences written to be heard (<code>spoken_answer</code>; the verdict for an answer without one). It says itself when the rules don’t spell it out or don’t say. For a setup it says how many steps and the first; for points, the total; when something is missing, what to add (<a href="../../decisions/2026-12-31-setup-points-needs-more.md">decision</a>).</li>
-  <li><b>See the Rule · p.12</b> under it opens the rulebook on the whole answer (S5). <b>See the Count</b> for points, <b>See the Steps</b> for a how-to of more than four; nothing when the answer only asks for what’s missing.</li>
-  <li><b>Out loud:</b> a question asked with the microphone is also answered out loud, and so are its errors. The speaker button says the short answer, or hushes it, whichever way it was asked.</li>
+  <h3>S18 · Talk <span class="mtag">M4</span></h3>
+  <p>The meeple and a microphone. The phone can sit in the middle of the table; nobody has to read a page to get an answer (<a href="../../decisions/2027-01-02-talk-and-rules.md">decision</a>).</p>
+  <ul><li><b>The big microphone:</b> hold it, ask, let go. A tap starts too, and another tap asks (VoiceOver does this). The camera beside it adds photos (S3).</li>
+  <li><b>While it checks or talks,</b> the button is Stop. A tap hushes the voice, or takes the question back; holding it hushes it and listens. The microphone and the voice are never on together.</li>
+  <li><b>The meeple</b> and its speech bubble: an invitation, the question as it’s heard, a few words to cover the wait ("Nobody touch anything."; two dozen of them, shuffled, a new one every 4 seconds, <a href="../../decisions/2026-12-31-one-voice-photo-menu-api-address.md">decision</a>), then the short answer. The longer the answer, the smaller the meeple; past that the words scroll. It leans in to listen, flips through a little rulebook while it checks and bounces when it talks (not with Reduce Motion).</li>
+  <li><b>The short answer</b> is written and said: one to three sentences written to be heard (<code>spoken_answer</code>; the verdict for an answer without one). It says itself when the rules don’t spell it out or don’t say. For a setup it says how many steps and the first; for points, the total; when something is missing, what to add (<a href="../../decisions/2026-12-31-setup-points-needs-more.md">decision</a>). The speaker says it again, or hushes it.</li>
+  <li><b>A new book</b> is read before its first question (S2, <a href="../../decisions/2027-01-02-read-first.md">decision</a>): the meeple reads, says about how long is left, and the microphone is grey.</li>
+  <li><b>On top:</b> the game’s name, the add-ons in play under it, the coloured book that goes to Rules (S4) with the same answer, your questions (S12), game settings (S13). Back leaves the game.</li>
   <li><b>The voice</b> is Google’s, through our server, in the app’s language (<a href="../../decisions/2026-12-29-game-night-google-voice.md">decision</a>). When a line doesn’t come (no internet, the daily limit, over 5 seconds), the phone’s own voice says it. It is heard with the phone on silent, and lowers the music.</li>
-  <li><b>On top:</b> the game’s name, the add-ons in play under it, and the same three buttons on every screen of a game: the rulebook, your questions (S12), game settings (S13).</li>
-  <li><b>The ask bar</b> at the bottom is S3’s, the same everywhere.</li>
-  <li><b>Opening a game</b> again within 4 hours of its last question brings that answer back, with the same books in play. Later, or with other books, the screen is blank. A question follows the answer on screen; with none, or with other books, it starts a new conversation. Nothing is saved until there is an answer.</li>
-  <li><b>Chess</b> (the starter game) suggests three questions in the bubble; a tap asks one. One that was answered leaves the list.</li>
-  <li><b>The look:</b> dark in both appearances, in the cover’s colour, so it doesn’t light up the table. The screen stays on. In landscape the meeple is beside its bubble.</li></ul>
+  <li><b>It listens</b> in the app’s language, the one it answers in, primed with the game’s words (its title and the books’ glossary, up to 100; <a href="../../decisions/2026-12-05-voice-input-priming.md">decision</a>). Developers can switch the voice engine in Settings.</li>
+  <li><b>Opening a game</b> again within 4 hours of its last question brings that answer back, with the same books in play, in the mode used last. Later, or with other books, it’s blank. A question follows the answer on screen; with none, or with other books, it starts a new conversation. Nothing is saved until there is an answer.</li>
+  <li><b>Chess</b> (the starter game) suggests three questions; a tap asks one. One that was answered leaves the list.</li>
+  <li><b>Haptics,</b> for a phone held without looking: a knock when the microphone goes on, success when the question leaves and when a book is read.</li>
+  <li><b>The look:</b> dark in both appearances, in the cover’s colour, so it doesn’t light up the table. The screen stays on. In landscape the meeple is beside its bubble and the microphone at the side.</li></ul>
 </div><div class="shot" data-screen="s18"></div></section>
 <section class="onweb"><h3>On the web</h3>
   <p>The same screen, the same rules and the same words.</p>
-  <ul><li><b>Hearing:</b> a web page has no recognizer of its own. It records while the button is held, and our server has Google write it down, with the game’s own words as hints. The recording isn’t kept (<a href="../../decisions/2027-01-01-game-night-on-the-web.md">decision</a>, #204).</li>
-  <li><b>The microphone:</b> the browser asks the first time, so the page says so before. Refused: how to allow it. None: try on a phone.</li>
+  <ul><li><b>Computer:</b> holding the space bar is holding the microphone.</li>
+  <li><b>Stop</b> is a button in the bubble, and holding the microphone hushes it and listens.</li>
+  <li><b>Hearing:</b> a web page has no recognizer of its own. It records while the button is held, and our server has Google write it down, with the game’s own words as hints. The recording isn’t kept (<a href="../../decisions/2027-01-01-game-night-on-the-web.md">decision</a>, #204).</li>
+  <li><b>The microphone:</b> the browser asks the first time, so the page says so before. Refused: how to allow it. None: try on a phone, or type in Rules.</li>
   <li><b>Another tab, or a locked phone,</b> turns off the microphone and the voice; the answer is still written.</li>
   <li><b>Losing the connection</b> or reloading in the middle of an answer doesn’t lose it: the server finishes it and the page picks it up.</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s18" title="Web: s18" loading="lazy"></iframe>

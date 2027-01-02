@@ -14,6 +14,9 @@ export class Sheet {
   private at: Height | null = null
   private shown = 0
   private body = 0
+  /** The header and the body, as last measured. */
+  private content = 0
+  private checking = false
   private keyboard = 0
   /** A column beside the rulebook: CSS places it and it doesn't move. */
   private column = false
@@ -43,7 +46,7 @@ export class Sheet {
     const appearing = this.at === null && height !== null
     this.at = height
     this.column = column
-    this.measure()
+    this.measure(appearing)
     if (this.dragging && height) return
     if (appearing) this.move(0, false)
     this.move(height ? this.heights[height] : 0, animated)
@@ -56,17 +59,25 @@ export class Sheet {
     if (!this.dragging) this.move(this.shown, true)
   }
 
-  private measure(): void {
+  private measure(appearing = false): void {
     const style = getComputedStyle(this.sheet)
+    const header = this.part('header').offsetHeight
+    // Asked again, it waits at the very height it had.
+    const checking = this.sheet.dataset.turn === 'checking'
+    if (!checking || !this.checking) this.sheet.toggleAttribute('data-waits', checking && !appearing && this.content > 0)
+    this.checking = checking
+    const waits = this.sheet.hasAttribute('data-waits')
     const body = this.part('body').offsetHeight
     // Full shows a list where the cards were: medium keeps the height it had with the cards.
     // While an answer is on its way the sheet may make room, but never shrinks: it settles once, when it's done.
-    if (this.sheet.dataset.height !== 'full' && body) this.body = this.sheet.ariaBusy === 'true' ? Math.max(this.body, body) : body
+    if (waits) this.body = this.content - header
+    else if (this.sheet.dataset.height !== 'full' && body) this.body = this.sheet.ariaBusy === 'true' ? Math.max(this.body, body) : body
+    this.content = this.body && header + this.body
     this.heights = heightsFor({
       screen: this.sheet.offsetParent?.clientHeight ?? document.documentElement.clientHeight,
       safeTop: parseFloat(style.getPropertyValue('scroll-margin-top')) || 0,
       safeBottom: parseFloat(style.getPropertyValue('scroll-margin-bottom')) || 0,
-      header: this.part('header').offsetHeight,
+      header,
       body: this.body || 220,
       dock: this.dock.offsetHeight,
     })

@@ -1,8 +1,8 @@
 import Foundation
 import AckshuallyCore
 
-/// The server's side of a book (#56): it is uploaded when its viewer opens, the server OCRs pages without a
-/// text layer in the background, and the app shows the progress and keeps the OCR'd copy. Live:
+/// The server's side of a book (#56): it is uploaded when its game opens, the server reads all of it (scanned pages too)
+/// before it answers, and the app shows the progress and keeps the OCR'd copy. Live:
 /// `LiveBookPreparation` (`RulebookServer` with the credentials' route); previews and tests: `ScriptedPreparation`.
 protocol BookPreparation: Sendable {
     /// False without a server route: nothing is uploaded or shown.
@@ -12,6 +12,8 @@ protocol BookPreparation: Sendable {
     @discardableResult func upload(_ pdf: Data, id: String) async throws -> String?
     /// The book's OCR progress; nil when the server doesn't have it.
     func status(id: String) async throws -> ServerOCRStatus?
+    /// A book the server couldn't read: once more.
+    func readAgain(id: String) async throws
     /// The copy with the invisible text layer (once `status` says `hasCopy`).
     func copy(id: String) async throws -> Data
     /// A small picture of its first page, for a book whose PDF isn't on this device.
@@ -39,6 +41,8 @@ struct LiveBookPreparation: BookPreparation {
     func upload(_ pdf: Data, id: String) async throws -> String? { try await server?.upload(pdf, id: id) }
 
     func status(id: String) async throws -> ServerOCRStatus? { try await server?.status(id: id) }
+
+    func readAgain(id: String) async throws { try await server?.readAgain(id: id) }
 
     func copy(id: String) async throws -> Data {
         guard let server else { throw CancellationError() }

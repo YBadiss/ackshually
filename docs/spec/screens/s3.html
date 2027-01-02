@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ackshually spec · S3 · The ask bar</title>
+<title>ackshually spec · S3 · The text bar</title>
 <link rel="stylesheet" href="../../design/screens.css">
 <link rel="stylesheet" href="../spec.css">
 </head><body><main>
@@ -9,19 +9,17 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s3"><div>
-  <h3>S3 · The ask bar <span class="mtag">M2</span></h3>
-  <p>The one way to ask, the same on every screen of a game: the camera, the words, and one round button (<a href="../../decisions/2027-01-02-one-ask-screen.md">decision</a>).</p>
-  <ul><li><b>Hold the microphone,</b> ask, let go. The bar says "Let go to ask". A tap starts too, and another tap asks (VoiceOver does this).</li>
-  <li><b>Type,</b> and the microphone becomes Send.</li>
-  <li><b>While it checks or talks,</b> the button is Stop. A tap hushes the voice, or takes the question back (typed words return to the bar); holding it hushes it and listens. The microphone and the voice are never on together.</li>
-  <li><b>Photos</b> (<a href="../../decisions/2026-12-30-photos-in-questions.md">decision</a>, #192): the camera takes one, or picks some from the photo library or the files, up to 4. They wait in the bar, each with an ✕, and go with the next question, typed or said. They are kept with it.</li>
+  <h3>S3 · The text bar <span class="mtag">M2</span></h3>
+  <p>How to ask in Rules: the camera, the words, Send (<a href="../../decisions/2027-01-02-talk-and-rules.md">decision</a>). Asking out loud is Talk (S18).</p>
+  <ul><li><b>Type,</b> then Send. Send is grey until there is something to send. The keyboard’s own dictation works.</li>
+  <li><b>Stop,</b> at the top of the answer while it checks, takes the question back: the words return to the bar.</li>
+  <li><b>Photos</b> (<a href="../../decisions/2026-12-30-photos-in-questions.md">decision</a>, #192): the camera takes one, or picks some from the photo library or the files, up to 4. They wait in the bar, each with an ✕, and go with the next question. They are kept with it. Talk has the same camera.</li>
   <li><b>Asking over an answer</b> still being written: the question waits for the end of it, so it can follow up on it.</li>
-  <li><b>It listens</b> in the app’s language, the one it answers in, primed with the game’s words (its title and the books’ glossary, up to 100; <a href="../../decisions/2026-12-05-voice-input-priming.md">decision</a>). Developers can switch the voice engine in Settings.</li>
-  <li><b>Haptics,</b> for a phone held without looking: a knock when the microphone goes on, success when the question leaves.</li></ul>
+  <li>A book not read yet (S2): the bar is grey and says "Reading the rules…".</li></ul>
 </div><div class="shot" data-screen="s3"></div></section>
 <section class="onweb"><h3>On the web</h3>
   <p>The same bar.</p>
-  <ul><li><b>Computer:</b> <kbd>/</kbd> puts the cursor in the field, Return sends, and holding the space bar is holding the microphone.</li>
+  <ul><li><b>Computer:</b> <kbd>/</kbd> puts the cursor in the field, Return sends.</li>
   <li><b>Photos:</b> the phone or computer offers its own camera or files.</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s3" title="Web: s3" loading="lazy"></iframe>
 </section>

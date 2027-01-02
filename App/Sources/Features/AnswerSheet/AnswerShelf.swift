@@ -6,7 +6,7 @@ struct AnswerShelf: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let items = model.navigator.cardItems
+        let items = model.cards
         if !items.isEmpty {
             VStack(spacing: theme.spacing.m) {
                 StepCarousel(items: items, selection: Bindable(model.navigator).cardID, onMore: showMore)

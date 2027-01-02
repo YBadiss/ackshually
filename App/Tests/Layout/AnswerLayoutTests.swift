@@ -136,31 +136,33 @@ final class AnswerLayoutTests: XCTestCase {
 
     // MARK: Over the rulebook
 
-    /// The short answer first: small, the ask bar under it, as under the whole
-    /// answer.
-    func testThePanelHasTheShortAnswerThenTheWholeOneAndAlwaysTheBar() async throws {
+    /// Asked again, only the panel's words change: what the meeple says to cover the wait, and a card on its way. The ask bar
+    /// stays under it.
+    func testAskingAgainOnlyChangesTheWords() async throws {
         for size in [Self.phone, CGSize(width: 320, height: 568)] {
             for typeSize in [DynamicTypeSize.large, .accessibility3] {
-                let m = presented()
+                let m = ViewerModel(rulebook: Fixtures.rulebook(), providers: ScriptedProviders())
+                m.enter(.rules)
+                m.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
                 func panel() async -> HostedView {
                     let h = HostedView(size: size, typeSize: typeSize) { AnswerPanel(model: m, placement: .sheet(.medium)).themeBackground(\.sheet) }
                     await h.settle()
                     return h
                 }
                 let what = "\(size) \(typeSize)"
-                let short = await panel()
-                let line = try unwrap(short, "shortAnswer"), close = try unwrap(short, "closeAnswer"), bar = try unwrap(short, "askBar")
-                XCTAssertGreaterThan(line.minX, 0, what)
-                XCTAssertLessThanOrEqual(line.maxX, close.minX, what)
-                XCTAssertLessThan(line.minY, bar.minY, what)
-                XCTAssertNil(short.frame("stepCard"), what)
-                short.close()
+                let answered = await panel()
+                XCTAssertNotNil(answered.frame("stepCard"), what)
+                let bar = try unwrap(answered, "askBar")
+                answered.close()
 
-                m.seeRule()
-                let whole = await panel()
-                XCTAssertNotNil(whole.frame("stepCard"), what)
-                XCTAssertEqual(try unwrap(whole, "askBar"), bar, "the bar doesn't move: \(what)")
-                whole.close()
+                m.asking.ask("and with two?")
+                let arriving = await panel()
+                let line = try unwrap(arriving, "waitingLine"), stop = try unwrap(arriving, "stop")
+                XCTAssertGreaterThan(line.minX, 0, what)
+                XCTAssertLessThanOrEqual(line.maxX, stop.minX, what)
+                XCTAssertNil(arriving.frame("verdict"), what)
+                XCTAssertEqual(try unwrap(arriving, "askBar"), bar, "the bar doesn't move: \(what)")
+                arriving.close()
             }
         }
     }

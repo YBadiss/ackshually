@@ -33,6 +33,8 @@ struct AnswerFailure: Equatable {
                 return .init(message: String(localized: "Out of questions for today. Back tomorrow!", comment: "Answer error: the server's daily cap"))
             }
             return .init(message: wait(e.retryAfter))
+        case 503 where e.code == "still_reading":
+            return .init(message: String(localized: "I'm still reading this one. Try again in a minute.", comment: "Answer error: the server hasn't read the whole rulebook yet"))
         case 529, 503:
             return .init(message: String(localized: "Busy night! Try again in a moment.", comment: "Answer error"))
         case 502 where server:

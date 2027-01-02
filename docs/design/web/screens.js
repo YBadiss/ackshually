@@ -9,19 +9,19 @@ const stop=`<span class="btn q" style="padding:6px 13px;font-size:13.500px">Stop
 const q=`<p class="mu" style="font-size:14px;margin-bottom:6px">${Q}</p>`;
 const ghost=n=>`<div class="st" style="background:var(--card);margin-bottom:6px"><div class="stp s" style="height:11px"></div><div class="stp"></div>${n?'<div class="stp s"></div>':''}</div>`;
 const one=`<div class="st on"><div class="c"><span>1 · General rule</span><span>p.14</span></div><div>Unused energy is discarded at the end of your</div></div>`;
-// The Ask screen: dark in both appearances, in the cover's colour. Typing and talking are the same bar.
-const stage=(o,w)=>`<div class="app ${w?'d':'m'}">${w?url(o.at||'/power-plant-rush'):''}<div class="stage" style="height:${w?764:o.keys?510:748}px">${gbar(o.t||'Power Plant Rush',o.t?'':'With Night Shift','',0)}<div class="in2"><div class="bub">${o.q?`<small style="margin-bottom:5px">${o.q}</small>`:''}${o.say}${o.hint?`<small style="margin-top:4px">${o.hint}</small>`:''}${o.see?`<div class="do"><span class="see">${i('book')} ${o.see}</span>${i('say')}</div>`:''}${o.stop?`<div class="do"><span class="see q">Stop</span></div>`:''}</div>${o.keys?'':`<img class="mee" src="logo.png" alt="" style="rotate:${o.lean||0}deg">`}${o.try?`<div class="try">${o.try.map(t=>`<span>${t}</span>`).join('')}</div>`:''}</div><div class="foot">${o.bar||fld()}</div></div>${o.keys?`<div class="keys">${[10,9,7].map(n=>`<div>${'<i></i>'.repeat(n)}</div>`).join('')}<div><i style="width:200px"></i></div></div>`:w?'':murl}</div>`;
-const typed=fld('3 energy left and I have a Battery, what happens at the<span class="caret"></span>',{cls:'typed',send:1});
-const HI={say:'What are we arguing about?',hint:'Hold the mic, or type.'};
-const SAID={q:Q,say:'You keep two on the Battery. The third goes back to the supply.',see:'See the Rule · p. 14'};
-const AS={ready:HI,typing:{...HI,bar:typed,keys:1},listening:{say:'Go on, I’m listening.',bar:fld('Let go to ask',{cls:'hear'}),lean:-5},checking:{q:Q,say:'Let’s see what the rules say.',stop:1,lean:3},answered:SAID,
- blocked:{say:'I can’t hear you.',hint:'Allow the microphone for this page in your browser’s settings. Or just type.'},chess:{...HI,t:'Chess',at:'/chess',try:['Can I castle out of check?','Is stalemate a win?','What is en passant?']}};
-const asP=k=>stage(AS[k]), asW=k=>stage({...AS[k],keys:0},1);
-const askW=asW('typing'), askP=asP('typing'), chessP=asP('chess');
-// Asked over the rulebook: the short answer above the ask bar; the page stays where it is
-const bub=`<div class="bub"><small style="margin-bottom:5px">And without a Battery?</small>Then all three go back to the supply.<div class="do"><span class="see">${i('book')} See the Rule · p. 14</span>${i('say')}</div></div>`;
-const overP=`<div class="app m">${mtop()}${mpage}<div style="position:absolute;left:0;right:0;bottom:52px;background:var(--sheet);padding:10px 12px 8px;z-index:3"><div class="pan">${face}${bub}</div>${fld()}</div>${murl}</div>`;
-const overW=wide(`${bub}<img class="mee" src="logo.png" alt="" style="width:140px;margin-top:18px"><div style="flex:1"></div>${fld()}`,2);
+// Talk: dark in both appearances, in the cover's colour. The microphone, and the camera beside it.
+const talk=(hint='Hold to ask',cls='')=>`<div class="talk ${cls}"><div>${i('mic')}<b>${i('cam')}</b></div>${hint}</div>`;
+const stage=(o,w)=>`<div class="app ${w?'d':'m'}">${w?url(o.at||'/power-plant-rush'):''}<div class="stage" style="height:${w?764:748}px">${gbar(o.t||'Power Plant Rush',o.t?'':'With Night Shift','',0)}<div class="in2"><div class="bub">${o.q?`<small style="margin-bottom:5px">${o.q}</small>`:''}${o.say}${o.hint?`<small style="margin-top:4px">${o.hint}</small>`:''}${o.stop?`<div class="do"><span class="see q">Stop</span></div>`:''}${o.said?`<div class="do" style="justify-content:flex-end">${i('say')}</div>`:''}</div>${o.reads?`<div class="reads"><img class="mee" src="logo.png" alt="">${i('book')}</div>`:`<img class="mee" src="logo.png" alt="" style="rotate:${o.lean||0}deg">`}${o.try?`<div class="try">${o.try.map(t=>`<span>${t}</span>`).join('')}</div>`:''}</div><div class="foot">${o.bar||talk()}</div></div>${w?'':murl}</div>`;
+const typed=fld('And without a Battery?<span class="caret"></span>',{cls:'typed'});
+const HI={say:'What are we arguing about?',hint:'Hold the button and ask.'};
+const AS={ready:HI,reading:{say:'283 pages! Let me read it first.',hint:'About 2 minutes left. Only this once.',reads:1,bar:talk('Reading the rules…','off')},listening:{say:'Go on, I’m listening.',bar:talk('Let go to ask','hear'),lean:-5},checking:{q:Q,say:'Let’s see what the rules say.',reads:1,stop:1},answered:{q:Q,say:'You keep two on the Battery. The third goes back to the supply.',said:1},
+ blocked:{say:'I can’t hear you.',hint:'Allow the microphone for this page in your browser’s settings. Or type, with the rulebook: the book button on top.',bar:talk('No microphone','off')},chess:{...HI,t:'Chess',at:'/chess',try:['Can I castle out of check?','Is stalemate a win?','What is en passant?']}};
+const asP=k=>stage(AS[k]), asW=k=>stage(AS[k],1), chessP=asP('chess');
+// Rules with nothing asked yet, and asked again: the same sheet, only its words change
+const readP=`<div class="app m">${mtop()}${flat}<div style="position:absolute;left:12px;right:12px;bottom:58px;z-index:3">${fld()}</div>${murl}</div>`;
+const readW=wide(`<div style="flex:1"></div>${fld()}`,0);
+const again=h=>`${headed(`<p class="mu" style="font-size:14px;margin-bottom:6px">And without a Battery?</p><h4 class="ver">Nobody touch anything.</h4>`)}<div style="height:${h}px"></div>`;
+const againW=wide(`${again(0)}<div style="flex:1"></div>${fld()}`,2), againP=phone(`${again(160)}${fld()}`,300);
 // Arriving
 const mpage1=`<div style="position:absolute;left:0;top:50px;width:390px;height:420px;overflow:hidden">${page(640,1300,1,{s:'margin-left:-14px;margin-top:-480px',in:'font-size:16.500px;padding:40px 34px;columns:1;width:430px'})}</div>`;
 const arrW=wide(`${headed(`${q}<div style="display:flex;align-items:flex-start;gap:12px"><h4 class="ver" style="flex:1">Keep 2 energy, discard 1.</h4>${stop}</div><div style="margin:7px 0 16px">${proof}</div>`)}${one}<div style="height:6px"></div>${ghost(1)}${ghost()}${foot(fld(),'')}`,1);
@@ -70,7 +70,7 @@ const findP=`<div class="app m" style="background:var(--sheet)"><div class="top"
 // sN → rows of [computer, phone, name]
 const WEB={
  s1:[[G,Gm,'games']], s1new:[[null,newP,'new-account']], s13chess:[[null,chessP,'chess']], s1empty:[[null,emptyP,'empty']],
- s3:[[askW,askP,'asking'],[overW,overP,'asking-rulebook']], s4:[[arrW,arrP,'arriving']], s5:[[A(),P1(),'answer']], s5dark:[[A('dark'),P1('dark'),'answer-dark']],
+ s2:[[asW('reading'),asP('reading'),'reading']], s3:[[wide(`<div style="flex:1"></div>${typed}`,0),readP.replace(fld(),typed),'typing']], s4:[[readW,readP,'rules'],[arrW,arrP,'arriving'],[againW,againP,'asked-again']], s5:[[A(),P1(),'answer']], s5dark:[[A('dark'),P1('dark'),'answer-dark']],
  s5nc:[[ncW,ncP,'not-covered']], s5inf:[[inf,null,'inferred']], s12:[[qW,qP,'questions']], s13:[[gsW,gsP,'game-settings']],
  s14:[[D,Dm,'add']], s14find:[[findW,findP,'add-a-game']], s16:[[setW,setP,'settings']], s17:[[S,Sm,'sign-in']], s17code:[[null,codeP,'code']], s17join:[[null,joinP,'join']], s17app:[[null,appP,'get-the-app']],
  s18:[[asW('answered'),asP('ready'),'ask'],[null,asP('listening'),'listening'],[null,asP('checking'),'checking'],[null,asP('answered'),'short-answer'],[null,asP('blocked'),'blocked']]};

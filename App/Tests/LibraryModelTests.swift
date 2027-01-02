@@ -54,11 +54,21 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(library.path, [game])
         XCTAssertNil(v.session.answer)
         XCTAssertTrue(library.sessions.log("game-1.pdf").isEmpty, "opening a game saves nothing")
-        library.openRulebook(game.place)
-        XCTAssertEqual(library.path, [game, .rulebook(game.place)])
-        XCTAssertTrue(library.current === v, "the same one on both screens")
-        library.navigationPath = [game]
-        XCTAssertTrue(library.current === v, "Back lands on the questions")
+        XCTAssertEqual(v.mode, .talk, "the first time")
+    }
+
+    /// One button between Talk and Rules, on the same page: Back always leaves the game.
+    func testAGameOpensInTheModeUsedLast() throws {
+        let games = try addGames(2)
+        let v = try XCTUnwrap(open(games[0]))
+        library.switchMode(v)
+        XCTAssertEqual(v.mode, .rules)
+        XCTAssertEqual(library.path, [games[0]], "nothing to go back through")
+        back()
+        XCTAssertEqual(try XCTUnwrap(open(games[1])).mode, .rules, "another game")
+        library.switchMode(try XCTUnwrap(library.current))
+        back()
+        XCTAssertEqual(try XCTUnwrap(open(games[0])).mode, .talk, "one still open, too")
     }
 
     func testAQuestionStillBeingAnsweredIsThereWhenTheGameIsOpenedAgain() throws {
@@ -79,7 +89,7 @@ final class LibraryModelTests: XCTestCase {
         let first = try XCTUnwrap(open(games[0]))
         for g in games.dropFirst() { back(); _ = open(g) }
         XCTAssertEqual(library.viewers.count, LibraryModel.viewerLimit)
-        XCTAssertNil(library.viewer(for: games[0].place))
+        XCTAssertNil(library.viewer(for: games[0]))
         back()
         XCTAssertFalse(open(games[0]) === first)
     }
@@ -163,7 +173,7 @@ final class LibraryModelTests: XCTestCase {
 
     func testLaunchArgumentDocumentDoesNotJoinTheList() throws {
         library.openSampleTransient()
-        XCTAssertEqual(library.path, [.ask(.file(try storage.sampleRulebook()))])
+        XCTAssertEqual(library.path, [.file(try storage.sampleRulebook())])
         XCTAssertTrue(library.games.isEmpty, "-sample is not added to My Games")
     }
 }

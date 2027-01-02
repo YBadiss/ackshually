@@ -46,10 +46,10 @@ extension Fixtures {
 
     /// The viewer on the two-book game, answered (or idle).
     static func setModel(answered: Bool = true, card: Int? = nil, dependencies: AppDependencies = .preview) -> ViewerModel {
-        let m = ViewerModel(rulebook: setRulebook(), providers: dependencies.providers, place: .game(id: Library.sampleFileName))
+        let m = ViewerModel(rulebook: setRulebook(), providers: dependencies.providers, place: .game(Library.sampleFileName))
         guard answered else { return m }
         m.present(LiveAnswer(question: "battery with solar, keep 2 or 3?", answer: solarAnswer), phase: .done)
-        m.seeRule()
+        m.enter(.rules)
         if let card { m.navigator.selectStep(card) }
         return m
     }

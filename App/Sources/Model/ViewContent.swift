@@ -7,7 +7,7 @@ import AckshuallyCore
 /// Answer header (S4/S5): verdict + one proof line, fixed while stepping.
 struct HeaderContent: Equatable {
     enum State: Equatable {
-        /// S4: nothing but the (restated) question yet.
+        /// S4: nothing but the (restated) question yet, and `waitingLine`.
         case arriving
         case answered
         case failed(AnswerFailure)
@@ -16,6 +16,8 @@ struct HeaderContent: Equatable {
     /// Restated question when known, else what the user asked.
     var question: String
     var photos: [QuestionPhoto] = []
+    /// While arriving: what the meeple says to cover the wait.
+    var waitingLine = ""
     var verdict: String?
     var confidence: Confidence?
     /// Cited pages ("p.3", or "Riverfolk p.4" with several books).

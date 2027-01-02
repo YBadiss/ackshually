@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// Asking, typed or out loud, on every screen of a game: one `AnswerSession`, one microphone, one voice. An answer is the
-/// same either way; asked out loud, its short version is also said. Hold the button to talk and let go to ask; a tap
+/// Asking, out loud (Talk) or typed (Rules): one `AnswerSession`, one microphone, one voice. An answer is the same either
+/// way; asked out loud, its short version is also said. Hold the button to talk and let go to ask; a tap
 /// starts, and another one asks. A press while it talks or checks hushes it (a tap does only that). The microphone and
 /// the voice are never on together.
 @MainActor
@@ -15,6 +15,8 @@ final class AskModel {
     static let tail: Duration = .milliseconds(300)
     /// A tap started it and nobody ended it.
     static let longestQuestion: Duration = .seconds(45)
+    /// The meeple says something else this often while it checks or reads: it isn't stuck.
+    static let nextLine: Duration = .seconds(4)
 
     private enum Mic: Equatable { case off, on(tapToSend: Bool), ending }
 
@@ -30,6 +32,7 @@ final class AskModel {
     }
 
     let session: AnswerSession
+    private let preparation: BookPreparationModel?
     private let ear: any SpeechListening
     private let voice: any SpeechOutput
     private let language: String
@@ -42,7 +45,10 @@ final class AskModel {
     private var next: Question?
     /// The question on screen was asked out loud: its answer is said.
     private var aloud = false
-    private var waitingLine = ""
+    /// What covers the wait.
+    private(set) var waitingLine = ""
+    /// Lines said while it reads a book.
+    private var asides = 0
     @ObservationIgnored private var waiting = WaitingLines()
     @ObservationIgnored private var pressedAt: ContinuousClock.Instant?
     /// This press hushed the voice or cancelled the question: a tap does nothing more.
@@ -52,9 +58,10 @@ final class AskModel {
     @ObservationIgnored private var dropsQuestion = false
     @ObservationIgnored private var micTask: Task<Void, Never>?
 
-    init(session: AnswerSession, ear: any SpeechListening, voice: any SpeechOutput, language: String = LanguageDisplay.app(),
+    init(session: AnswerSession, preparation: BookPreparationModel? = nil, ear: any SpeechListening, voice: any SpeechOutput, language: String = LanguageDisplay.app(),
          tail: Duration = AskModel.tail, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         self.session = session
+        self.preparation = preparation
         self.ear = ear
         self.voice = voice
         self.language = language
@@ -70,14 +77,36 @@ final class AskModel {
         let answer = isNew ? nil : session.answer
         let state = state
         var c = AskContent(state: state, question: mic != .off ? ear.transcript : (next?.text ?? answer?.question ?? ""),
-                           photos: answer?.photos ?? [], waitingLine: state == .checking ? waitingLine : "",
+                           photos: answer?.photos ?? [], waitingLine: coveringLine(state),
                            note: ear.error ?? (nothingHeard
                               ? String(localized: "Didn't catch that. Hold the button while you talk.", comment: "Asking out loud: nothing was heard") : nil))
         if c.hasAnswer, let answer {
             c.answer = shortAnswer(answer)
-            c.rule = RuleLink(answer, contents: session.rulebook.contents)
         }
         return c
+    }
+
+    private func coveringLine(_ state: AskContent.State) -> String {
+        switch state {
+        case .reading(let r): r.words(line: asides)
+        case .checking: waitingLine
+        default: ""
+        }
+    }
+
+    /// A question on its way that the session doesn't have yet.
+    var isAskingNext: Bool { mic == .ending || next != nil }
+
+    /// Something to cover: run `keepTalking` while it's on screen.
+    var isWaiting: Bool { content.isBusy }
+
+    /// Another line every few seconds until there is nothing to wait for.
+    func keepTalking() async {
+        while isWaiting, (try? await Task.sleep(for: Self.nextLine)) != nil { sayMore() }
+    }
+
+    func sayMore() {
+        if case .reading = state { asides += 1 } else if state == .checking { waitingLine = waiting.next() }
     }
 
     /// The voice heard, theirs or its own.
@@ -86,6 +115,7 @@ final class AskModel {
     private var isListening: Bool { if case .on = mic { true } else { false } }
 
     private var state: AskContent.State {
+        if let reading = preparation?.reading { return .reading(reading) }
         if case .on(let tapToSend) = mic { return .listening(tapToSend: tapToSend) }
         if mic == .ending || next != nil { return .checking }
         guard session.answer != nil else { return .ready }
@@ -97,7 +127,7 @@ final class AskModel {
     // MARK: The button
 
     func press() {
-        guard pressedAt == nil else { return }
+        guard pressedAt == nil, preparation?.reading == nil else { return }
         pressedAt = now()
         interrupted = false
         pressSends = isListening
@@ -187,20 +217,18 @@ final class AskModel {
             let question = ear.stop().trimmingCharacters(in: .whitespacesAndNewlines)
             mic = .off
             dropQuestion()
-            if question.isEmpty { nothingHeard = true } else { ask(question, aloud: true) }
+            if question.isEmpty { nothingHeard = !isSilent } else { ask(question, aloud: !isSilent) }
         }
     }
 
     // MARK: Asking
 
-    /// Typed, tapped (Chess's questions), or heard (`aloud`).
+    /// Typed, or `aloud`: heard, or tapped in Talk (Chess's questions).
     func ask(_ text: String, aloud: Bool = false) {
         let question = Question(text: text.trimmingCharacters(in: .whitespacesAndNewlines), aloud: aloud)
-        guard !question.text.isEmpty else { return }
-        if !aloud {
-            hush()
-            dropQuestion()
-        }
+        guard !question.text.isEmpty, preparation?.reading == nil else { return }
+        hush()
+        dropQuestion()
         nothingHeard = false
         waitingLine = waiting.next()
         if aloud { say(waitingLine) }
@@ -212,10 +240,25 @@ final class AskModel {
         }
     }
 
+    /// The same question once more, or the book that couldn't be read.
     func retry() {
+        if let preparation, preparation.reading != nil {
+            asides = 0
+            return preparation.again()
+        }
         guard let q = session.answer?.question else { return }
         session.reusePhotos()
-        ask(q, aloud: aloud)
+        ask(q, aloud: aloud && !isSilent)
+    }
+
+    /// Stop, in Rules: the question is taken back, its words to rephrase.
+    func stop() {
+        if let next {
+            session.draft = next.text
+            self.next = nil
+        } else {
+            session.stop()
+        }
     }
 
     private func start(_ question: Question) {
@@ -265,6 +308,22 @@ final class AskModel {
     /// The words written to be read at a glance or heard; an answer from before them has its verdict.
     private func shortAnswer(_ a: LiveAnswer) -> String? {
         a.spokenAnswer ?? (session.phase == .done ? a.verdict : nil)
+    }
+
+    // MARK: Rules
+
+    /// In Rules nothing is said. The voice stops, a microphone still listening is given up, and a question already asked (or
+    /// being written down) gets its answer there, unsaid.
+    var isSilent = false {
+        didSet {
+            guard isSilent, !oldValue else { return }
+            pressedAt = nil
+            aloud = false
+            next?.aloud = false
+            nothingHeard = false
+            voice.stop()
+            if isListening { stopListening() }
+        }
     }
 
     // MARK: Leaving

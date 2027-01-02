@@ -838,13 +838,13 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(DONE)
       await sleep(400) // It settles once, when it's done.
       await r.settled()
-      // The next question, from here: the same sheet waits (a little taller at most), and nothing moves until the answer is written.
+      // The next question, from here: the same sheet waits at the same height, and nothing moves until the answer is written.
       const page = await r.page()
       const sheetTop = await r.sheetTop()
       await r.send(' (slowly)')
       await c.until(WAITS)
       await sleep(350)
-      near(await r.sheetTop(), sheetTop, 90, 'the sheet, when the next question is asked')
+      near(await r.sheetTop(), sheetTop, 0.5, 'the sheet, when the next question is asked')
       near((await r.page()).top, page.top, 0.5, 'the page, when the next question is asked')
       const still = await r.stillness(['[data-page="3"]', '[data-sheet]', '[data-header]', '[data-dock]', '[data-switch]'], async () => {
         assert.match(await c.eval(`document.querySelector('[data-question]').textContent`), /slowly/, 'their question')

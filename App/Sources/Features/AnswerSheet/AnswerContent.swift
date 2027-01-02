@@ -15,16 +15,17 @@ struct AnswerContent: View {
     @State private var metrics = AnswerMetrics()
 
     private nonisolated static let space = "answerContent"
-    private var answered: Bool { model.navigator.header?.state == .answered }
+    private var header: HeaderContent? { model.header }
+    private var answered: Bool { header?.state == .answered }
     /// Once answered, and as a placeholder while the answer streams.
-    private var showsShelf: Bool { answered || model.session.isBusy }
+    private var showsShelf: Bool { answered || model.isBusy }
     private var topMargin: CGFloat { placement == .inspector ? theme.spacing.xl : theme.spacing.sheetTop }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: theme.spacing.l) {
-                    if let h = model.navigator.header {
+                    if let h = header {
                         AnswerHeader(content: h, showsQuestion: placement.isExpanded,
                                      onStop: stop, onRetry: model.asking.retry,
                                      onSettings: { model.presentation.settings = true }, onClose: close)
@@ -86,7 +87,7 @@ struct AnswerContent: View {
         }
         .accessibilityIdentifier("answerSheet")
         // The verdict landing after the wait, or the answer failing (#30).
-        .sensoryFeedback(trigger: model.navigator.header?.state) { Haptics.answer(from: $0, to: $1) }
+        .sensoryFeedback(trigger: header?.state) { Haptics.answer(from: $0, to: $1) }
     }
 
     /// The expanded sheet shows the step list where the cards were (so nothing appears twice).
@@ -98,7 +99,7 @@ struct AnswerContent: View {
         withAnimation(.snappy) { model.detent = .medium }
     }
 
-    private func stop() { withAnimation(.snappy) { model.session.stop() } }
+    private func stop() { withAnimation(.snappy) { model.asking.stop() } }
     private func close() { withAnimation(.snappy) { model.dismissSheet() } }
     private func selectBranch(_ i: Int?) { withAnimation(.snappy) { model.navigator.selectBranch(i) } }
 }

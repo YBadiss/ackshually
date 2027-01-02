@@ -18,7 +18,6 @@ final class ViewerModelTests: XCTestCase {
 
     private func presented() -> ViewerModel {
         viewer.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
-        viewer.seeRule()
         return viewer
     }
 
@@ -139,7 +138,6 @@ final class ViewerModelTests: XCTestCase {
         let first = battery.steps[0].evidence[0]
         XCTAssertEqual(viewer.highlights[first]?.kind, .words([NormalizedBox(x: 0.1, y: 0.2, w: 0.6, h: 0.03)]))
         XCTAssertEqual(viewer.highlights[first]?.match.result, .matched)
-        viewer.seeRule()
         XCTAssertEqual(viewer.pdfFocus.focus?.highlight.page, first.page)
     }
 
@@ -170,7 +168,6 @@ final class ViewerModelTests: XCTestCase {
         viewer.navigator.selectStep(0)
         await until("branch placed") { all.allSatisfy { viewer.highlights[$0] != nil } }
         for e in all { XCTAssertEqual(placer.count(e), 1, e.quote ?? "") }
-        viewer.seeRule()
         XCTAssertEqual(viewer.pdfFocus.focus?.highlight.page, battery.steps[0].evidence[0].page)
         XCTAssertNotNil(viewer.currentHighlight)
     }
@@ -181,7 +178,6 @@ final class ViewerModelTests: XCTestCase {
     func testHighlightOverlayOnlyWhenItHasSomethingToSay() {
         let m = ViewerModel(rulebook: Fixtures.rulebook(), providers: providers)  // Core's real matcher
         m.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
-        m.seeRule()
         XCTAssertEqual(m.currentHighlight?.match.result, .matched)
         XCTAssertNil(m.highlightChrome, "one passage, spotlit exactly: no overlay")
         m.navigator.selectStep(2)
@@ -195,7 +191,6 @@ final class ViewerModelTests: XCTestCase {
         missing.steps = [Step(title: "Missing", text: "Not in the book.",
                               evidence: [Evidence(page: 3, quote: "players may trade energy freely during the auction phase of the game")])]
         m.present(LiveAnswer(question: "q", answer: missing), phase: .done)
-        m.seeRule()
         XCTAssertEqual(m.highlightChrome?.note, HighlightPlacer.notFoundNote, "a miss always says so")
         XCTAssertEqual(m.highlightChrome?.noteKind, .miss)
         XCTAssertEqual(m.highlightChrome?.evidenceCount, 1)
@@ -240,23 +235,50 @@ final class ViewerModelTests: XCTestCase {
         XCTAssertNil(m.pdfFocus.focus, "the PDF goes back to the whole page")
         m.showSheet()
         XCTAssertTrue(m.sheetVisible)
-        XCTAssertFalse(m.seesRule, "the short answer first")
     }
 
-    /// Asking while reading the rules: the next short answer comes in the panel, and the page only moves on See the Rule.
-    func testThePageStaysUntilSeeTheRule() async {
+    /// Asked again in Rules: the same panel stays, at the height it's at, and the page waits for the new answer.
+    func testAskingAgainKeepsThePanelAndThePage() async {
         let m = presented()
+        m.enter(.rules)
         XCTAssertNotNil(m.pdfFocus.focus)
         m.detent = .expanded
         await ask(m, "again", provider)
-        XCTAssertFalse(m.seesRule)
         XCTAssertTrue(m.sheetVisible)
-        XCTAssertEqual(m.detent, .medium)
+        XCTAssertEqual(m.detent, .expanded)
+        XCTAssertNil(m.highlightChrome, "the last answer's highlight is gone")
+        XCTAssertEqual(m.header?.state, .arriving)
+        XCTAssertEqual(m.header?.question, "again")
         provider.send(contentsOf: ScriptedProvider.events(for: battery))
         await until("done") { m.session.phase == .done }
-        XCTAssertNil(m.pdfFocus.focus)
-        XCTAssertNil(m.highlightChrome)
-        m.seeRule()
         XCTAssertEqual(m.pdfFocus.focus?.highlight.page, battery.steps[0].evidence[0].page)
+    }
+
+    /// Asked in Talk, read in Rules: the whole answer on its page, even if it was closed there before.
+    func testRulesShowsTheAnswerHeardInTalk() {
+        let m = presented()
+        m.enter(.rules)
+        m.dismissSheet()
+        m.enter(.talk)
+        XCTAssertTrue(m.presentation.sheetLeaving)
+        m.enter(.rules)
+        XCTAssertTrue(m.sheetVisible)
+        XCTAssertFalse(m.presentation.sheetLeaving)
+        XCTAssertEqual(m.pdfFocus.focus?.highlight.page, battery.steps[0].evidence[0].page)
+    }
+
+    /// Typed while the last answer is still being written: the panel is already about the next one.
+    func testThePanelIsAboutTheQuestionThatWaits() async {
+        viewer.enter(.rules)
+        await ask(viewer, batteryQuestion, provider)
+        provider.send(.firstToken, .verdict(battery.verdict), .spokenAnswer("Keep two."))
+        await until { viewer.session.answer?.spokenAnswer != nil }
+        viewer.asking.ask("and with two?")
+        XCTAssertEqual(viewer.header?.question, "and with two?")
+        XCTAssertEqual(viewer.header?.state, .arriving)
+        XCTAssertEqual(viewer.cards.map(\.id), [.loading])
+        viewer.asking.stop()
+        XCTAssertEqual(viewer.session.draft, "and with two?", "its words to rephrase")
+        XCTAssertEqual(viewer.header?.verdict, battery.verdict)
     }
 }

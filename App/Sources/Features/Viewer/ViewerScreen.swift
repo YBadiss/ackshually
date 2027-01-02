@@ -1,24 +1,17 @@
 import SwiftUI
 
-/// A game's rulebook, above its questions: the page, the answer over or beside it, and the same bar and buttons as the
-/// ask screen. Back, or the book again, goes back to the questions. The title menu has what only matters here: the books,
-/// the answer that was closed, its details.
+/// Rules: the rulebook's page, the whole answer over or beside it, and the bar to type in. The title menu has what only
+/// matters here: the books, the answer that was closed, its details.
 struct ViewerScreen: View {
     var model: ViewerModel
     /// The whole window, measured by the root stack (outside the answer column, so opening it can't
     /// flip the layout).
     var windowSize: CGSize
-    @Environment(LibraryModel.self) private var library: LibraryModel?
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         AdaptiveViewerLayout(model: model, document: model.rulebook.pdf, windowSize: windowSize)
             .viewerChrome()
-            .gameHeading(GameHeading(model, in: library))
             .toolbarTitleMenu { titleMenu }
-            .toolbar {
-                GameToolbar(isOnRulebook: true, isInLibrary: model.place?.gameID != nil, presentation: model.presentation) { dismiss() }
-            }
             .viewerDialogs(model: model, active: !model.presentation.answerSheetPresented)
     }
 
