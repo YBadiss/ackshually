@@ -294,7 +294,9 @@ Anthropic, Google and Brave cover that.
 
 ## Deploy
 
-Same setup as the other services on the droplet: PM2 behind nginx, deployed by GitHub Actions over SSH.
+PM2 behind nginx, deployed by GitHub Actions over SSH. The droplet has other sites on it, so ackshually runs as its own user,
+`ackshually`, and its secrets and data are closed to the others
+([decision](../docs/decisions/2027-01-02-own-droplet-user.md)). The nginx file belongs to another user, `vhosts`.
 
 - Pushing `Server/**` to `main` runs [`deploy-server.yml`](../.github/workflows/deploy-server.yml): typecheck and
   tests, then [`scripts/deploy.sh`](scripts/deploy.sh) copies `src/` to `/var/www/ackshually/server-<timestamp>`,
@@ -307,7 +309,7 @@ Same setup as the other services on the droplet: PM2 behind nginx, deployed by G
   [`test/nginx.test.ts`](test/nginx.test.ts) runs the file in a real nginx on every PR (locally only if nginx is
   installed).
 
-Secrets: `/home/deploy/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
+Secrets: `/home/ackshually/secrets/ackshually-server.env` on the droplet (see [`.env.example`](.env.example)). The accounts' ones
 (`DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_EMAILS`, `BRAVE_API_KEY`, `GOOGLE_TTS_API_KEY`, `GEMINI_API_KEY`) come from GitHub's `production` environment: change them there and run
 the **Server** workflow, which writes them to that file ([`scripts/set-env.sh`](scripts/set-env.sh)). Replacing any key: [docs/keys.md](../docs/keys.md). The
 request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
@@ -318,18 +320,17 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
    `CNAME` `www` → `ackshually.app`.
 2. GitHub settings: secrets `SSH_DEPLOY_KEY` and `SSH_KNOWN_HOSTS` in the `production` environment, which only `main`
    can use (#143), and repository variables `DEPLOY_HOST` and `DEPLOY_USER`
-   (`deploy`), same values as recip.it.
-3. On the droplet, as `admin`:
+   (`ackshually`).
+3. On the droplet, as `admin`, make the users and folders with the badyass repo's
+   [`add-app-user.sh`](https://github.com/YBadiss/badyass/blob/main/config/server/add-app-user.sh) (`ackshually` and the public
+   half of `SSH_DEPLOY_KEY`), then:
    ```sh
    # Env file (fill in the key; DEV_TOKENS only if a simulator or tool should reach production)
-   sudo -u deploy install -m 600 /dev/null /home/deploy/secrets/ackshually-server.env
-   sudo -u deploy nano /home/deploy/secrets/ackshually-server.env
-   # Certificate, then an empty vhost owned by deploy so CI can update it
-   # (one for the three names: a renewal needs all of them to still point here)
+   sudo -u ackshually install -m 600 /dev/null /home/ackshually/secrets/ackshually-server.env
+   sudo -u ackshually nano /home/ackshually/secrets/ackshually-server.env
+   # Certificate (one for the three names: a renewal needs all of them to still point here)
    sudo certbot certonly --nginx --cert-name ackshually.app \
      -d ackshually.app -d www.ackshually.app -d ackshually.badyass.xyz
-   sudo install -m 644 -o deploy -g deploy /dev/null /etc/nginx/sites-available/ackshually
-   sudo ln -s /etc/nginx/sites-available/ackshually /etc/nginx/sites-enabled/ackshually
    ```
 4. Run the two workflows (Actions → Run workflow): **Server nginx**, then **Server**.
 5. Check: `curl https://ackshually.app/health` → `ok`.
@@ -341,7 +342,7 @@ A developer token (the simulator, a local tool):
 1. On your machine, in `Server/`: `npm run token -- <name>` (e.g. `yacine-mac`). It prints the token (goes in the
    app's `Secrets.xcconfig` or Settings → Developer; only shown once) and a `<name>:<sha256>` entry.
 2. On the droplet, append the entry to `DEV_TOKENS` (comma-separated) in
-   `/home/deploy/secrets/ackshually-server.env`, then `sudo -u deploy pm2 restart ackshually-server`.
+   `/home/ackshually/secrets/ackshually-server.env`, then `sudo -iu ackshually pm2 restart ackshually-server`.
 
 The server reads the env file only at startup, hence the restart (a plain one: PM2 keeps the PORT and DATA_FOLDER the
 deploy script set). To revoke a developer token, delete its entry and restart: its sessions end.
@@ -349,7 +350,7 @@ deploy script set). To revoke a developer token, delete its entry and restart: i
 ### Developer subjects
 
 Admins are developers already. To make someone else one (their app's Settings show the developer sections): add their
-subject, `user:<id>`, to `DEVELOPER_SUBJECTS` in the env file, then `sudo -u deploy pm2 restart ackshually-server`. The
+subject, `user:<id>`, to `DEVELOPER_SUBJECTS` in the env file, then `sudo -iu ackshually pm2 restart ackshually-server`. The
 flag comes with the next session (within `SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it
 away the same way.
 
@@ -412,7 +413,7 @@ stay the defaults; the daily cap check reads the overrides on every request (a s
 From the website: `/admin` (above). On the droplet:
 
 ```sh
-sudo -u deploy sqlite3 /var/www/ackshually/data/ackshually.db \
+sudo -u ackshually sqlite3 /var/www/ackshually/data/ackshually.db \
   "SELECT day, client, COUNT(*), ROUND(SUM(cost_usd), 3) FROM requests GROUP BY day, client ORDER BY day DESC LIMIT 20"
 ```
 
@@ -422,7 +423,7 @@ itself; `known` = the server had the book before it expired) and HEAD misses are
 numbers only):
 
 ```sh
-sqlite3 -readonly /var/www/ackshually/data/ackshually.db \
+sudo -u ackshually sqlite3 -readonly /var/www/ackshually/data/ackshually.db \
   "SELECT ts, event, json_extract(detail, '$.step1Ms'), json_extract(detail, '$.pagesSent'), detail FROM engine_events ORDER BY id DESC LIMIT 20"
 ```
 

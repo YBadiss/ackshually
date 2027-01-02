@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SERVER="${DEPLOY_USER:-deploy}@${DEPLOY_HOST:-167.71.143.97}"
+SERVER="${DEPLOY_USER:-ackshually}@${DEPLOY_HOST:-167.71.143.97}"
 BASE=/var/www/ackshually
 NAME=ackshually-web
 PORT=3003
