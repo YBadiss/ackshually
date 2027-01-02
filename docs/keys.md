@@ -11,7 +11,7 @@ the leak is still open. If the leak is being used right now, revoke first and ac
 |---|---|
 | One key | That one |
 | The server's env file, or the droplet | Anthropic, database, Resend, Google voice, Gemini, Brave, reviewers' code. For the droplet, the deploy SSH key too |
-| GitHub's `production` environment | Deploy SSH key, database, App Store Connect, then the rest of the table below |
+| GitHub's `production` environment | Deploy SSH key, database, App Store Connect, Android upload key, then the rest of the table below |
 
 Then look at the spend on each provider's site: ours (`/admin`) only counts calls made through our server.
 
@@ -27,6 +27,7 @@ Then look at the spend on each provider's site: ours (`/admin`) only counts call
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey), a project with billing | Hearing questions on the web | GitHub | Ask out loud on the website |
 | `REVIEW_CODE` | Any 6 digits | Apple's reviewers signing in | GitHub | See below |
 | `ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID` | [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) | Signing and uploading the iPhone app | GitHub | See below |
+| `ANDROID_UPLOAD_KEY_BASE64`, `ANDROID_UPLOAD_KEY_PASSWORD` | `keytool` ([how](google-play.md)) | Signing the Android app for Google Play | GitHub, and the owner's password manager | See below |
 | `SSH_DEPLOY_KEY` | `ssh-keygen` | GitHub deploying to the droplet | GitHub | See below |
 
 "GitHub" is the repository's `production` environment, which only `main` can use. Never add a key as a repository secret: any
@@ -78,6 +79,18 @@ The evals use `ANTHROPIC_API_KEY` from your own machine. Use a separate key ther
    ```
 3. Run the **TestFlight** workflow. It uploads a build, which is the test.
 4. Revoke the old key, and delete the `.p8`.
+
+## The Android upload key
+
+It only proves to Google Play that a build comes from us. Google keeps the key that signs what people install, so this one can be
+replaced, and people notice nothing.
+
+1. Make a new key and export its certificate: [google-play.md](google-play.md), step 1, then
+   ```sh
+   keytool -export -rfc -keystore ackshually-upload.jks -alias upload -file upload-certificate.pem
+   ```
+2. In the Play Console, open the app's page about app signing, ask to reset the upload key, and give it `upload-certificate.pem`.
+3. Save the two new values in GitHub, as in step 1. Once Google says the new key works, run **Android release** and upload the bundle.
 
 ## The deploy SSH key
 

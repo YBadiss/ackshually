@@ -11,18 +11,29 @@ android {
         applicationId = "app.ackshually.viewer"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
+        // -PbuildNumber=12 : Google Play wants a higher number each time. The release workflow gives its run number.
+        versionCode = (project.findProperty("buildNumber") as String?)?.toInt() ?: 1
         versionName = "0.1"
         // -PserverURL=http://10.0.2.2:44200 : a server on this computer, for the emulator (debug builds only).
         buildConfigField("String", "SERVER_URL", "\"https://ackshually.app/api\"")
         // -Pcommit=abc1234 : said in Settings.
         buildConfigField("String", "COMMIT", "\"${project.findProperty("commit") ?: "dev"}\"")
     }
+    // The upload key stays outside the repo (docs/google-play.md). Without it, a release build comes out unsigned.
+    val uploadKey = System.getenv("ANDROID_UPLOAD_KEY_FILE")?.takeIf { it.isNotEmpty() }?.let { file ->
+        signingConfigs.create("upload") {
+            storeFile = File(file)
+            storePassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            keyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS") ?: "upload"
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
         debug {
             (project.findProperty("serverURL") as String?)?.let { buildConfigField("String", "SERVER_URL", "\"$it\"") }
         }
         release {
+            signingConfig = uploadKey
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -32,6 +43,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // Both languages on every phone: the app's language can be changed without a connection.
+    bundle { language { enableSplit = false } }
     androidResources { localeFilters += listOf("en", "fr") }
     lint {
         warningsAsErrors = true
