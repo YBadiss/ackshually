@@ -381,3 +381,32 @@ test('escalation: the cheap model answers; a quote not on its page sends the sam
   // The stronger model's own retry (the PDF) comes only if it says not_covered too.
   assert.equal(nc.answers.length, 2)
 })
+
+// A 283-page book sent whole cost $2.42 a question (docs/decisions/2027-01-02-read-first.md).
+test('a long book is never sent whole as PDF: not with a photo, not after not_covered', async () => {
+  const { rb, gi } = await setup()
+  const ask = async (o: Partial<Parameters<typeof defaultIndexOptions>[0]>, photos: Photo[] = []) => {
+    bodies = []
+    const provider = new ClaudeProvider(defaultConfig({ kind: 'apiKey', key: 'k' }, { baseURL }))
+    for await (const _ of provider.answer({ pdf, documentTitle: 'P', question: 'q', photos, history: [], pageSelection: { kind: 'index', options: defaultIndexOptions({ ...o, wholePDFPages: 3 }) }, rulebook: rb, index: gi })) void _
+    return bodies.filter((b) => b.stream).map((b) => JSON.stringify(b).includes(Buffer.from(pdf).toString('base64')))
+  }
+  assert.deepEqual(await ask({}, [{ jpeg: new Uint8Array([1]) } as Photo]), [false])
+  confidence = 'not_covered'
+  assert.ok((await ask({ wholeTextTokens: 0, widerRetryPages: 0, fallbackPages: 2 })).every((whole) => !whole))
+})
+
+test('book index: a part too big is halved; a timeout or a broken connection is tried again', async () => {
+  const rb = await RulebookIndex.open(pdf)
+  let calls = 0
+  const flaky: typeof fetch = async (url, init) => {
+    if (calls++ === 0) throw new DOMException('timed out', 'TimeoutError')
+    return fetch(url, init)
+  }
+  const c = { apiKey: 'k', baseURL, anthropicVersion: '2023-06-01', fetch: flaky }
+  await assert.rejects(buildBookIndex(c, pdf, rb.pageTexts, 'P'), /timed out/)
+  calls = 0
+  const index = await buildBookIndex({ ...c, networkRetries: 1 }, pdf, rb.pageTexts, 'P', { maxPartBytes: pdf.length - 1 })
+  assert.deepEqual(index.pages.map((p) => p.topics.length), [1, 1, 1, 1])
+  assert.ok(calls >= 3, 'two halves and a retry')
+})

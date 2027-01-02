@@ -20,7 +20,8 @@ import { BookDisk } from './bookDisk.ts'
 import { type MatchOutcome, QuoteMatcher } from '../../Engine/src/match/quoteMatcher.ts'
 import type { OcrEngine } from '../../Engine/src/ocr/ocr.ts'
 import type { Config } from './config.ts'
-import { OcrQueue, type OcrStatus } from './ocr.ts'
+import { isReading, OcrQueue, type OcrStatus } from './ocr.ts'
+import { PARTS_AT_ONCE, type Reading, RETRY_MS, secondsLeft, Turns } from './reading.ts'
 import type { Use } from './spend.ts'
 import { costUSD, emptyUsage, type Usage } from './usage.ts'
 import { type PageDrawer, PagePictures } from './pagePictures.ts'
@@ -357,6 +358,8 @@ export interface EngineDeps {
   shrinker?: Shrinker | null
   /** Draws pages for the web version (pagePictures.ts); null or absent: no pictures. */
   drawer?: PageDrawer | null
+  /** Pauses between tries at reading a book the model didn't answer about; default `RETRY_MS`. */
+  retryMs?: number[]
   /** Finds rulebooks on the web; null or absent: off. */
   finder?: Finder | null
 }
@@ -384,10 +387,12 @@ export class EngineRoutes {
   /** Answers being written that will be saved, by client and id: they finish even when the client is gone. */
   private readonly saving = new Map<string, { stopped: boolean }>()
   private readonly answering = new Set<Promise<void>>()
-  /** Rule indexes by book id (loaded from disk or built), and the books waiting to be indexed, one at a time. */
+  /** Rule indexes by book id (loaded from disk or built), and the books being indexed. */
   private readonly indexes = new Map<string, KeptIndex>()
-  private indexChain: Promise<void> = Promise.resolve()
-  private readonly indexWanted = new Set<string>()
+  private readonly indexing = new Map<string, { since: number; done: Promise<void> }>()
+  /** Books the model couldn't read, after every retry: until someone tries again. */
+  private readonly failed = new Set<string>()
+  private readonly parts = new Turns(PARTS_AT_ONCE)
   /** The indexed books waiting for their glossary, one at a time; the indexes don't wait for it. */
   private glossaryChain: Promise<void> = Promise.resolve()
   private readonly glossaryWanted = new Set<string>()
@@ -404,16 +409,20 @@ export class EngineRoutes {
     this.rulebooks = new RulebookStore(deps.config.rulebookCacheBytes, deps.config.rulebookTTLMinutes * 60_000, now)
     this.ocr = new OcrQueue({
       engine: deps.ocr ?? null,
+      readers: 2,
       log: deps.log,
       // The OCR'd copy takes the upload's place; documents joined from the old bytes are rebuilt on next use.
       onDone: (id, pdf) => {
+        const entry = this.bookIndex(id) && this.indexes.get(id)
         this.rulebooks.replace(id, pdf)
+        // The same pages, now with their words: the index stands.
+        if (entry) this.keepIndex(id, { ...entry, bytes: this.bytesHash(id, pdf) })
       },
-      // Kept with the book, so a restart doesn't read it again; then the book (its final text) is indexed.
+      // Kept with the book, so a restart doesn't read it again; its glossary was waiting for the words.
       onFinished: (id, status) => {
         if (status.state !== 'failed') this.disk?.updateMeta(id, { ocr: status })
         void this.archive?.save(id)
-        this.wantIndex(id)
+        this.wantGlossary(id)
         // The OCR'd text can tell the language the upload's text layer couldn't.
         if (!this.languages.has(id)) void this.language(id)
       },
@@ -421,6 +430,7 @@ export class EngineRoutes {
     this.rulebooks.onDrop = (id) => {
       this.ocr.cancel(id)
       this.languages.delete(id)
+      this.failed.delete(id)
     }
     const c = deps.config
     this.disk = c.rulebookDir ? new BookDisk(c.rulebookDir, c.rulebookDiskDays, now) : null
@@ -431,7 +441,7 @@ export class EngineRoutes {
       const meta = this.disk?.readMeta<{ ocr?: OcrStatus }>(id)
       if (meta?.ocr && this.ocr.enabled) this.ocr.restore(id, meta.ocr)
       else this.ocr.add(id, pdf)
-      if (meta?.ocr || !this.ocr.enabled) this.wantIndex(id)
+      this.wantIndex(id)
     }
     if (this.disk) {
       const removed = this.disk.sweep((id) => this.archive?.mayExpire(id) ?? true)
@@ -496,21 +506,46 @@ export class EngineRoutes {
     return sha
   }
 
-  /** Index the book (its current bytes) when it has no index yet, then write its glossary; one book at a time. */
+  /** Index the book when it has no index yet, then write its glossary. Side by side with its OCR: the model sees the
+   *  scanned pages themselves. */
   private wantIndex(id: string): void {
-    if (!this.deps.config.indexBooks || this.indexWanted.has(id)) return
+    if (!this.deps.config.indexBooks || this.indexing.has(id)) return
     if (this.bookIndex(id)) return this.wantGlossary(id)
-    this.indexWanted.add(id)
-    this.indexChain = this.indexChain.then(async () => {
-      try {
-        await this.buildIndex(id)
-        this.wantGlossary(id)
-      } catch (e) {
-        this.deps.log({ event: 'book_index_failed', id: id.slice(0, 12), error: String(e).slice(0, 300) })
-      } finally {
-        this.indexWanted.delete(id)
+    this.failed.delete(id)
+    const since = Date.now()
+    const done = (async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await this.buildIndex(id)
+          return
+        } catch (e) {
+          this.deps.log({ event: 'book_index_failed', id: id.slice(0, 12), attempt: attempt + 1, error: String(e).slice(0, 300) })
+          const pause = (this.deps.retryMs ?? RETRY_MS)[attempt]
+          if (pause === undefined) return void this.failed.add(id)
+          await new Promise((r) => setTimeout(r, pause).unref())
+          if (!this.rulebooks.has(id)) return
+        }
       }
+    })().finally(() => {
+      this.indexing.delete(id)
+      this.wantGlossary(id)
     })
+    this.indexing.set(id, { since, done })
+  }
+
+  /** Whether the book can be asked about yet. */
+  private async reading(id: string): Promise<Reading> {
+    const pdf = this.rulebooks.get(id)
+    const pages = pdf ? (await this.parsed.get(pdf)).pageCount : 0
+    const ready: Reading = { state: 'ready', pages, seconds: 0 }
+    if (!this.deps.config.indexBooks) return ready
+    const ocr = this.ocrStatus(id)
+    const indexed = this.bookIndex(id) !== null
+    if (indexed && !isReading(ocr)) return ready
+    if (!indexed && this.failed.has(id)) return { state: 'failed', pages, seconds: 0 }
+    if (!indexed) this.wantIndex(id)
+    const since = (Date.now() - (this.indexing.get(id)?.since ?? Date.now())) / 1000
+    return { state: 'reading', pages, seconds: secondsLeft({ pages, indexed, since, ocr }) }
   }
 
   private async buildIndex(id: string): Promise<void> {
@@ -518,26 +553,34 @@ export class EngineRoutes {
     const pdf = this.rulebooks.get(id)
     if (!pdf) return
     const rb = await this.parsed.get(pdf)
-    const index = await buildBookIndex(this.jsonConfig, pdf, rb.pageTexts, rb.pageTexts[0]?.trim().split('\n')[0]?.slice(0, 80) || 'rulebook')
-    // The bytes may have changed meanwhile (OCR'd copy): then this index is stale and the next one follows.
-    const entry: KeptIndex = { bytes: this.bytesHash(id, pdf), index }
-    this.indexes.set(id, entry)
-    this.disk?.writeIndex(id, entry)
-    void this.archive?.save(id)
+    const index = await buildBookIndex({ ...this.jsonConfig, networkRetries: 2 }, pdf, rb.pageTexts, rb.pageTexts[0]?.trim().split('\n')[0]?.slice(0, 80) || 'rulebook', {
+      concurrency: PARTS_AT_ONCE,
+      turn: this.parts.take,
+    })
+    // Its words may have been added meanwhile (OCR): the same pages.
+    const now = this.rulebooks.get(id)
+    if (now) this.keepIndex(id, { bytes: this.bytesHash(id, now), index })
     const u = engineUsage(index.usage, index.model)
     const cost = costUSD(u)
     this.deps.record({ client: 'server:index', use: 'read', status: 200, durationMs: index.ms, usage: u, costUSD: cost })
     this.deps.log({ event: 'book_index', id: id.slice(0, 12), pages: index.pageCount, figures: index.pages.reduce((n, p) => n + p.figures.length, 0), durationMs: index.ms, costUSD: cost })
   }
 
+  private keepIndex(id: string, entry: KeptIndex): void {
+    this.indexes.set(id, entry)
+    this.disk?.writeIndex(id, entry)
+    void this.archive?.save(id)
+  }
+
   /** Resolves when every book asked for is indexed and has its glossary (tests). */
   async indexed(): Promise<void> {
-    await this.indexChain
+    while (this.indexing.size) await Promise.all([...this.indexing.values()].map((i) => i.done))
     await this.glossaryChain
   }
 
   private wantGlossary(id: string): void {
-    if (this.glossaryWanted.has(id) || this.bookIndex(id)?.glossary !== null) return
+    // It starts from the book's first words: a scan's aren't there yet.
+    if (this.glossaryWanted.has(id) || this.bookIndex(id)?.glossary !== null || isReading(this.ocrStatus(id))) return
     this.glossaryWanted.add(id)
     this.glossaryChain = this.glossaryChain.then(async () => {
       try {
@@ -563,9 +606,7 @@ export class EngineRoutes {
     // Indexed again meanwhile (OCR'd copy): that index gets its own.
     if (this.indexes.get(id) !== entry) return
     const kept: KeptIndex = { ...entry, glossary }
-    this.indexes.set(id, kept)
-    this.disk?.writeIndex(id, kept)
-    void this.archive?.save(id)
+    this.keepIndex(id, kept)
   }
 
   /** The books' game index, when every book is indexed; with the glossaries built so far. */
@@ -792,7 +833,7 @@ export class EngineRoutes {
     this.everSeen.add(id)
     if (this.rulebooks.has(id)) {
       this.ocr.add(id, kept)
-      if (!this.ocr.enabled) this.wantIndex(id)
+      this.wantIndex(id)
       void this.drawAhead(id)
     }
     const language = await this.language(id)
@@ -851,7 +892,17 @@ export class EngineRoutes {
       // A book kept from before languages were detected gets one now (the app asks after it opens a game).
       const language = has ? await this.language(id) : null
       res.writeHead(has ? 200 : 404, { 'content-type': 'application/json', ...(language ? { 'x-rulebook-language': language } : {}) })
-      res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id), language } : {}) }) : undefined)
+      res.end(req.method === 'GET' ? JSON.stringify({ id, present: has, ...(has ? { ocr: this.ocrStatus(id), language, reading: await this.reading(id) } : {}) }) : undefined)
+      return true
+    }
+    const again = /^\/v1\/rulebooks\/([0-9a-f]{64})\/read$/.exec(path)
+    if (req.method === 'POST' && again) {
+      const id = again[1]!
+      if (!(await this.open(id, client))) throw new HttpError(404, 'not_found_error', 'Unknown rulebook')
+      this.failed.delete(id)
+      this.wantIndex(id)
+      res.writeHead(204)
+      res.end()
       return true
     }
     if (req.method === 'DELETE' && head) {
@@ -1018,14 +1069,16 @@ export class EngineRoutes {
     for (const [i, open] of (await Promise.all(refs.map((r) => this.open(r.id, client)))).entries()) {
       if (!open) throw new HttpError(404, 'not_found_error', `Unknown rulebook ${refs[i]!.id}: upload it first`)
     }
-    const document = this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
     // Every book is here (else a 404 above).
     for (const r of refs) this.deps.claims.add(r.id, client, true)
-    const d = await document
+    // The apps wait for it themselves; one from before says to try again in a moment.
+    for (const r of b.pages === 'auto' ? [] : refs) {
+      if ((await this.reading(r.id)).state !== 'ready') throw new HttpError(503, 'overloaded_error', 'I’m still reading this one. Try again in a minute.', { code: 'still_reading' })
+    }
+    const d = await this.document(refs, gameTitle, strings(b.notInPlay, 'notInPlay'))
     // Stage timings (ms since the request started), logged with the answer: docs/index-report.md.
     const timing: Record<string, number> = { documentMs: Date.now() - t0, readMs: t0 - started }
     let highlightMs = 0
-    const ocrPending = refs.map((r) => this.ocrStatus(r.id).state).filter((s) => s === 'checking' || s === 'queued' || s === 'reading').length
     const index = b.pages === 'auto' ? null : await this.gameIndex(refs, d)
     const pages: PageSelectionMode =
       b.pages === 'auto'
@@ -1150,7 +1203,6 @@ export class EngineRoutes {
         documentBytes: d.pdf.length,
         pagesMode: pages.kind,
         followUp: (Array.isArray(b.history) && b.history.length > 0) || undefined,
-        ocrPending: ocrPending || undefined,
         ...timing,
         highlightMs: Math.round(highlightMs),
         pagesSent: d.rulebook.pageCount,

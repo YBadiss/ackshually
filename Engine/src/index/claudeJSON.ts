@@ -10,6 +10,8 @@ export interface ClaudeJSONConfig {
   baseURL: string
   anthropicVersion: string
   timeoutMs?: number
+  /** Tries again after a timeout or a broken connection: for work nobody is holding a phone for. Default 0. */
+  networkRetries?: number
   fetch?: typeof fetch
 }
 
@@ -36,13 +38,22 @@ export async function claudeJSON<T>(c: ClaudeJSONConfig, body: Record<string, un
   else headers['x-api-key'] = c.apiKey
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(c.timeoutMs ?? 120_000)
-    const res = await f(`${c.baseURL.replace(/\/+$/, '')}/v1/messages`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ ...body, stream: false }),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    })
-    const text = await res.text()
+    let res: Response
+    let text: string
+    try {
+      res = await f(`${c.baseURL.replace(/\/+$/, '')}/v1/messages`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...body, stream: false }),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      })
+      text = await res.text()
+    } catch (e) {
+      // Timed out, or the connection broke.
+      if (attempt >= (c.networkRetries ?? 0) || signal?.aborted) throw e
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))
+      continue
+    }
     if (res.status !== 200) {
       if ((res.status === 429 || res.status === 529 || res.status >= 500) && attempt < 3 && !signal?.aborted) {
         await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))

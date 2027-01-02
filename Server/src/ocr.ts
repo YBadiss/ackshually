@@ -34,6 +34,9 @@ export interface OcrStatus {
   firstPages?: string
 }
 
+/** Still going: checking, in line, or reading. */
+export const isReading = (s: OcrStatus): boolean => s.state === 'checking' || s.state === 'queued' || s.state === 'reading'
+
 /** Pages read for `firstPages`, and how much of their text is kept (as RulebookSorter.File). */
 const leadPages = 2
 const firstPagesLimit = 1500
@@ -52,6 +55,8 @@ interface Job {
 
 export interface OcrQueueOptions {
   engine: OcrEngine | null
+  /** Books read at the same time, a page each in turn: a long scan doesn't hold up the next book. Default 1. */
+  readers?: number
   /** The OCR'd copy of book `id` is ready. */
   onDone: (id: string, pdf: Uint8Array) => void
   /** The book's OCR is over (any outcome but a cancel): it can be indexed, and its outcome kept. */
@@ -64,7 +69,8 @@ export class OcrQueue {
   private readonly jobs = new Map<string, Job>()
   /** Finished books keep their outcome (until removed), so a re-upload of the same bytes isn't read again. */
   private readonly finished = new Map<string, OcrStatus>()
-  private running: Job | null = null
+  private checking: Job | null = null
+  private readonly reading = new Set<Job>()
   private readonly o: OcrQueueOptions
   private readonly now: () => number
   private seq = 0
@@ -126,83 +132,96 @@ export class OcrQueue {
 
   /** Resolves once nothing is checking, queued or reading. */
   idle(): Promise<void> {
-    if (this.jobs.size === 0 && !this.running) return Promise.resolve()
+    if (this.jobs.size === 0 && !this.checking && !this.reading.size) return Promise.resolve()
     return new Promise((r) => this.idleWaiters.push(r))
   }
 
-  private next(): Job | undefined {
+  private next(state: OcrState): Job | undefined {
     let best: Job | undefined
     for (const j of this.jobs.values()) {
+      if (j.status.state !== state) continue
       if (!best || j.wanted > best.wanted || (j.wanted === best.wanted && j.added < best.added)) best = j
     }
     return best
   }
 
+  /** Checking takes a moment and never waits for a book being read: most books have nothing to read. */
   private pump(): void {
-    if (this.running) return
-    const j = this.next()
-    if (!j) {
-      const w = this.idleWaiters
-      this.idleWaiters = []
-      for (const r of w) r()
-      return
+    if (!this.checking) {
+      const j = this.next('checking')
+      if (j) {
+        this.checking = j
+        this.run(j, this.check(j), () => (this.checking = null))
+      }
     }
-    this.running = j
-    void this.process(j).finally(() => {
-      this.running = null
-      setImmediate(() => this.pump())
-    })
+    while (this.reading.size < (this.o.readers ?? 1)) {
+      const j = this.next('queued')
+      if (!j) break
+      this.reading.add(j)
+      this.run(j, this.read(j), () => this.reading.delete(j))
+    }
+    if (this.jobs.size || this.checking || this.reading.size) return
+    const w = this.idleWaiters
+    this.idleWaiters = []
+    for (const r of w) r()
   }
 
-  private async process(j: Job): Promise<void> {
+  private run(j: Job, work: Promise<void>, over: () => void): void {
+    void work
+      .catch((e) => {
+        if (j.abort.signal.aborted) return
+        this.finish(j, { state: 'failed', pages: j.pages.length, done: j.status.done })
+        this.o.log({ event: 'ocr_failed', id: j.id.slice(0, 12), error: String(e) })
+      })
+      .finally(() => {
+        over()
+        setImmediate(() => this.pump())
+      })
+  }
+
+  private finish(j: Job, s: OcrStatus): void {
+    if (this.jobs.get(j.id) !== j) return
+    this.jobs.delete(j.id)
+    const done = j.status.firstPages === undefined ? s : { ...s, firstPages: j.status.firstPages }
+    this.finished.set(j.id, done)
+    this.o.onFinished?.(j.id, done)
+  }
+
+  private async check(j: Job): Promise<void> {
+    const checks = await checkPages(j.pdf)
+    j.pages = checks.filter((c) => c.needsOcr).map((c) => c.page)
+    if (j.pages.length === 0) return this.finish(j, { state: 'none', pages: 0, done: 0 })
+    j.status = { state: 'queued', pages: j.pages.length, done: 0, ...(j.pages.some((p) => p <= leadPages) ? {} : { firstPages: '' }) }
+    this.o.log({ event: 'ocr_queued', id: j.id.slice(0, 12), pages: j.pages.length, of: checks.length })
+  }
+
+  private async read(j: Job): Promise<void> {
     const started = this.now()
-    const finish = (s: OcrStatus): void => {
-      if (this.jobs.get(j.id) !== j) return
-      this.jobs.delete(j.id)
-      const done = j.status.firstPages === undefined ? s : { ...s, firstPages: j.status.firstPages }
-      this.finished.set(j.id, done)
-      this.o.onFinished?.(j.id, done)
-    }
     // Pages are read in order, so the first ones come within seconds of the book's turn.
     const leadNeeded = (): number[] => j.pages.filter((p) => p <= leadPages)
     const leadText = (): string | undefined =>
       leadNeeded().every((p) => j.lead.has(p))
         ? leadNeeded().map((p) => j.lead.get(p)).join('\n').slice(0, firstPagesLimit)
         : undefined
-    try {
-      if (j.status.state === 'checking') {
-        const checks = await checkPages(j.pdf)
-        j.pages = checks.filter((c) => c.needsOcr).map((c) => c.page)
-        if (j.pages.length === 0) return finish({ state: 'none', pages: 0, done: 0 })
-        j.status = { state: 'queued', pages: j.pages.length, done: 0, ...(leadNeeded().length ? {} : { firstPages: '' }) }
-        this.o.log({ event: 'ocr_queued', id: j.id.slice(0, 12), pages: j.pages.length, of: checks.length })
-        // Back in line: another book may be wanted more.
-        if (this.next() !== j) return
-      }
-      j.status = { ...j.status, state: 'reading' }
-      const r = await addTextLayer(j.pdf, j.pages, {
-        engine: this.o.engine!,
-        signal: j.abort.signal,
-        onPage: (done, _total, read) => {
-          if (read.page <= leadPages) j.lead.set(read.page, read.text)
-          const firstPages = j.status.firstPages ?? leadText()
-          j.status = { ...j.status, done, ...(firstPages === undefined ? {} : { firstPages }) }
-        },
-      })
-      if (j.abort.signal.aborted || this.jobs.get(j.id) !== j) return
-      if (r.pdf !== j.pdf) this.o.onDone(j.id, r.pdf)
-      finish({ state: 'done', pages: j.pages.length, done: j.pages.length })
-      this.o.log({
-        event: 'ocr_done',
-        id: j.id.slice(0, 12),
-        pages: j.pages.length,
-        words: r.pages.reduce((n, p) => n + p.words, 0),
-        ms: this.now() - started,
-      })
-    } catch (e) {
-      if (j.abort.signal.aborted) return
-      finish({ state: 'failed', pages: j.pages.length, done: j.status.done })
-      this.o.log({ event: 'ocr_failed', id: j.id.slice(0, 12), error: String(e) })
-    }
+    j.status = { ...j.status, state: 'reading' }
+    const r = await addTextLayer(j.pdf, j.pages, {
+      engine: this.o.engine!,
+      signal: j.abort.signal,
+      onPage: (done, _total, read) => {
+        if (read.page <= leadPages) j.lead.set(read.page, read.text)
+        const firstPages = j.status.firstPages ?? leadText()
+        j.status = { ...j.status, done, ...(firstPages === undefined ? {} : { firstPages }) }
+      },
+    })
+    if (j.abort.signal.aborted || this.jobs.get(j.id) !== j) return
+    if (r.pdf !== j.pdf) this.o.onDone(j.id, r.pdf)
+    this.finish(j, { state: 'done', pages: j.pages.length, done: j.pages.length })
+    this.o.log({
+      event: 'ocr_done',
+      id: j.id.slice(0, 12),
+      pages: j.pages.length,
+      words: r.pages.reduce((n, p) => n + p.words, 0),
+      ms: this.now() - started,
+    })
   }
 }

@@ -90,6 +90,8 @@ export interface AppOptions {
   machine?: () => Promise<Machine>
   /** Tests give their own; production reads find/rulebooks.tsv. */
   rulebooks?: Listed[]
+  /** Pauses between tries at reading a book; default: seconds. */
+  retryMs?: number[]
   /** Sends sign-in codes and invites; default: Resend per the config (tests keep what's sent). */
   mailer?: Mailer | null
 }
@@ -173,7 +175,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   // Each search is paid for.
   const searchLimiter = new RateLimiter(config.searchesPerDay, now, 86_400_000)
   const allSearches = new RateLimiter(config.searchesPerDayTotal, now, 86_400_000)
-  const engine = new EngineRoutes({ config, finder, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, photos, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer })
+  const engine = new EngineRoutes({ config, finder, claims, archive, saveAnswer: library ? saveAnswer(library) : undefined, photos, record: (r) => store.record(r), log: engineLog, ocr, shrinker, drawer, retryMs: options.retryMs })
   void engine.archive?.catchUp()
   void engine.drawAllAhead()
   const catchUp = setInterval(() => void engine.archive?.catchUp(), 3_600_000)

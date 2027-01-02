@@ -247,7 +247,13 @@ export class PdfiumDocument {
 export async function readPages(bytes: Uint8Array): Promise<PageText[]> {
   const d = await PdfiumDocument.open(bytes)
   try {
-    return d.pages()
+    const pages: PageText[] = []
+    for (let p = 1; p <= d.pageCount; p++) {
+      pages.push(d.page(p))
+      // A long book takes seconds: whoever else the server talks to isn't kept waiting.
+      if (p % 4 === 0) await new Promise((r) => setImmediate(r))
+    }
+    return pages
   } finally {
     d.close()
   }

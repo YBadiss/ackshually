@@ -12,6 +12,7 @@ import { BookDisk } from '../src/bookDisk.ts'
 import { loadConfig, type Config } from '../src/config.ts'
 import { createApp } from '../src/server.ts'
 import { RateLimiter, Store } from '../src/store.ts'
+import { rasterize } from '../../Engine/src/ocr/rasterize.ts'
 
 // Books on disk and the rule index (docs/index-report.md): the index is built once after upload, answers go
 // through it, and a restart finds the book (and its index) without an upload.
@@ -46,6 +47,9 @@ describe('books on disk and the rule index', () => {
   let upstream: Server
   let bodies: Record<string, any>[] = []
   let dir: string
+  /** Replies to the next index calls, before the real one. */
+  let indexReplies: number[] = []
+  let holdIndex: Promise<void> | null = null
   let config: Config
   /** The database outlives a restart, like the books on disk. */
   const kept = new Store(':memory:')
@@ -61,6 +65,12 @@ describe('books on disk and the rule index', () => {
         return void res.end(sse())
       }
       const glossary = 'glossary' in body.output_config.format.schema.properties
+      if (!glossary) await holdIndex
+      const bad = glossary ? undefined : indexReplies.shift()
+      if (bad) {
+        res.writeHead(bad, { 'content-type': 'application/json' })
+        return void res.end('{}')
+      }
       const value = glossary
         ? { glossary: [{ says: ['gens'], means: 'power plants' }] }
         : { pages: [1, 2, 3, 4].map((page) => ({ page, topics: [`topic ${page}`], figures: [] })) }
@@ -83,17 +93,22 @@ describe('books on disk and the rule index', () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   })
 
-  async function start(store = kept) {
-    const app = createApp(config, store, { limiter: new RateLimiter(100) })
+  async function start(store = kept, changes: Partial<Config> = {}) {
+    const app = createApp({ ...config, ...changes }, store, { retryMs: [5], limiter: new RateLimiter(10_000) })
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
     const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`
     const res = await fetch(`${base}/v1/auth/dev`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: TOKEN }) })
     const auth = { authorization: `Bearer ${((await res.json()) as { token: string }).token}` }
-    const ask = async () => {
-      const r = await fetch(`${base}/v1/answer`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ books, gameTitle: 'Power Plant Rush', question: 'Fourth plant?' }) })
+    const reading = async (book = id) => ((await (await fetch(`${base}/v1/rulebooks/${book}`, { headers: auth })).json()) as { reading: { state: string; pages: number; seconds: number } }).reading
+    const ready = async (book = id) => {
+      for (let i = 0; i < 400 && (await reading(book)).state !== 'ready'; i++) await new Promise((r) => setTimeout(r, 25))
+      assert.equal((await reading(book)).state, 'ready')
+    }
+    const ask = async (book = id) => {
+      const r = await fetch(`${base}/v1/answer`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ books: [{ ...books[0]!, id: book }], gameTitle: 'Power Plant Rush', question: 'Fourth plant?' }) })
       return { status: r.status, text: await r.text() }
     }
-    return { app, base, auth, store, ask }
+    return { app, base, auth, store, ask, reading, ready }
   }
 
   const keptIndex = (): Record<string, unknown> => JSON.parse(readFileSync(join(dir, `${id}.index.json`), 'utf8'))
@@ -189,5 +204,67 @@ describe('books on disk and the rule index', () => {
       await over
       assert.ok(!existsSync(pictures) && !disk.has(id))
     }
+  })
+
+  // docs/decisions/2027-01-02-read-first.md: a 283-page book asked about before its index was ready went whole ($2.42).
+  it('a book is read before its first question: refused until then, and never sent whole', async () => {
+    const s = await start(new Store(':memory:'))
+    let go = () => {}
+    holdIndex = new Promise((r) => (go = r))
+    bodies = []
+    await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: fixture })
+    const r = await s.reading()
+    assert.equal(r.state, 'reading')
+    assert.equal(r.pages, 4)
+    assert.ok(r.seconds > 0 && r.seconds <= 15, String(r.seconds))
+    const early = await s.ask()
+    assert.equal(early.status, 503)
+    assert.equal(JSON.parse(early.text).error.code, 'still_reading')
+    go()
+    holdIndex = null
+    await s.ready()
+    assert.equal((await s.ask()).status, 200)
+    assert.equal(bodies.filter((b) => b.stream).length, 1)
+    await fetch(`${s.base}/v1/rulebooks/${id}`, { method: 'DELETE', headers: s.auth })
+    s.app.close()
+  })
+
+  it('a book that could not be read is tried again by itself', async () => {
+    const s = await start(new Store(':memory:'))
+    indexReplies = [400]
+    await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: fixture })
+    await s.ready()
+    await fetch(`${s.base}/v1/rulebooks/${id}`, { method: 'DELETE', headers: s.auth })
+    s.app.close()
+  })
+
+  it('a book that could not be read at all says so, and is read when asked again', async () => {
+    const s = await start(new Store(':memory:'))
+    indexReplies = [400, 400]
+    await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: fixture })
+    for (let i = 0; i < 200 && (await s.reading()).state !== 'failed'; i++) await new Promise((r) => setTimeout(r, 10))
+    assert.equal((await s.reading()).state, 'failed')
+    assert.equal((await s.ask()).status, 503)
+    assert.equal((await fetch(`${s.base}/v1/rulebooks/${id}/read`, { method: 'POST', headers: s.auth })).status, 204)
+    await s.ready()
+    await fetch(`${s.base}/v1/rulebooks/${id}`, { method: 'DELETE', headers: s.auth })
+    s.app.close()
+  })
+
+  it('a scan is indexed while its words are read, once, and its index stands for the copy with its words', async () => {
+    const s = await start(new Store(':memory:'), { ocrWorkers: 1 })
+    const scan = await rasterize(fixture, 100)
+    const scanID = createHash('sha256').update(scan).digest('hex')
+    bodies = []
+    await fetch(`${s.base}/v1/rulebooks`, { method: 'PUT', headers: s.auth, body: Buffer.from(scan) })
+    await until(() => existsSync(join(dir, `${scanID}.index.json`)))
+    assert.equal((await s.reading(scanID)).state, 'reading', 'its words are still being read')
+    assert.equal(bodies.length, 1, 'no glossary before its words')
+    await s.ready(scanID)
+    assert.equal((await s.ask(scanID)).status, 200)
+    await until(() => 'glossary' in JSON.parse(readFileSync(join(dir, `${scanID}.index.json`), 'utf8')))
+    assert.deepEqual(bodies.map((b) => (b.stream ? 'answer' : 'glossary' in b.output_config.format.schema.properties ? 'glossary' : 'index')).sort(), ['answer', 'glossary', 'index'])
+    assert.ok(/own more\W+than\W+three/.test(JSON.stringify(bodies.find((b) => b.stream)!.messages).replaceAll('\\n', ' ')), 'the answer has the scanned words')
+    s.app.close()
   })
 })

@@ -609,7 +609,8 @@ export class ClaudeProvider {
     const start = performance.now()
     const gi = r.index!
     const photos = r.photos?.length || r.history.some((t) => t.photos?.length)
-    if ((o.singleBookAsPDF === 'always' || (o.singleBookAsPDF === 'photos' && photos)) && gi.books.length === 1 && !isOversize(r)) {
+    const canSendWhole = !isOversize(r) && gi.pageCount <= o.wholePDFPages
+    if ((o.singleBookAsPDF === 'always' || (o.singleBookAsPDF === 'photos' && photos)) && gi.books.length === 1 && canSendWhole) {
       const info: RetrievalInfo = {
         selection: fullSelection(gi.pageCount),
         representation: 'pdf',
@@ -746,7 +747,7 @@ export class ClaudeProvider {
           fallbacks.push({ kind: 'wider_text', body: this.requestBody(r, { attachments: [...attachments.slice(0, -1), last], seen: part(wide) }), selection: part(wide) })
         }
       }
-      if (!isOversize(r) && !whole) {
+      if (canSendWhole && !whole) {
         // The full PDF first: every retry on the book shares that prefix, whatever the conversation.
         fallbacks.push({ kind: 'whole_pdf', body: this.requestBody(r), selection: null })
       } else {
