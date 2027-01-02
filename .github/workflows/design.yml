@@ -11,6 +11,7 @@ on:
       - docs/spec/style.html
       - docs/spec/screens/**
       - App/Sources/DesignSystem/**
+      - Android/app/src/main/java/app/ackshually/viewer/design/DesignTokens.kt
   pull_request:
     paths: *paths
   workflow_dispatch:

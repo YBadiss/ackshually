@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ackshually</string>
+    <!-- groupedBackground in design/tokens.json: what's seen before the first screen. -->
+    <color name="launch_background">#f3ece1</color>
+    <color name="launcher_background">#f3ece1</color>
+    <style name="Launch" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+    </style>
+</resources>
