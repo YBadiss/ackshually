@@ -4,7 +4,7 @@ import AckshuallyCore
 /// Root of the app (S1 · My Games): the games in a `NavigationStack`, under an inline title (#70). A game row pushes
 /// it, in Talk or in Rules; Back returns. The same stack on every size: on wide screens the
 /// rulebook already uses a trailing column for the answer, so a sidebar for the list would leave the PDF a third of the
-/// window (see m2-notes, My Games).
+/// window.
 struct LibraryScreen: View {
     @Bindable var library: LibraryModel
     @State private var settings = false

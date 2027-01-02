@@ -31,6 +31,43 @@ final class AskBarTests: XCTestCase {
         XCTAssertTrue(h.elements.contains { $0.label.contains("Reading the rules…") || $0.value.contains("Reading the rules…") }, "\(h.elements)")
     }
 
+    /// Never look stuck: Rules says what is being read and how long is left, as Talk does, above the bar.
+    func testRulesSaysHowLongTheReadingTakes() async throws {
+        for surface in [AskBar.Surface.glass, .filled] {
+            for typeSize in [DynamicTypeSize.large, .accessibility5] {
+                let model = Fixtures.readingModel()
+                let h = HostedView(size: CGSize(width: 375, height: 700), typeSize: typeSize) { GameAskBar(model: model, surface: surface).themed() }
+                defer { h.close() }
+                await h.settle()
+                XCTAssertEqual(h.element("readingLine")?.label, "283 pages! Let me read it first.")
+                XCTAssertEqual(h.element("readingHint")?.label, "About 2 minutes left. Only this once.")
+                let note = try XCTUnwrap(h.frame("readingNote")), bar = try XCTUnwrap(h.frame("askBar"))
+                XCTAssertLessThanOrEqual(note.maxY, bar.minY)
+
+                if typeSize == .large {
+                    for _ in 0..<6 {  // every line it has: the bar and the note hold still
+                        model.asking.sayMore()
+                        await h.settle()
+                        XCTAssertEqual(try XCTUnwrap(h.frame("readingNote")).height, note.height, accuracy: 1, h.element("readingLine")?.label ?? "")
+                    }
+                }
+                model.preparation.show(nil)
+                await h.settle()
+                XCTAssertNil(h.frame("readingNote"))
+            }
+        }
+    }
+
+    /// A book that couldn't be read says so in the sheet, with Try Again: not here too.
+    func testNothingIsSaidAboutABookThatFailed() async {
+        let model = Fixtures.readingModel()
+        model.preparation.show(.failed(title: "Power Plant Rush"))
+        let h = HostedView(size: CGSize(width: 375, height: 700)) { GameAskBar(model: model).themed() }
+        defer { h.close() }
+        await h.settle()
+        XCTAssertNil(h.frame("readingNote"))
+    }
+
     func testThePhotosWaitInTheBar() async throws {
         for typeSize in [DynamicTypeSize.large, .accessibility3] {
             let h = await bar(photos: Fixtures.photos, typeSize: typeSize)

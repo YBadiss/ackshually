@@ -2,7 +2,7 @@ name: TestFlight
 
 # A merge to main that changes what goes into the app: archive the Release build, sign it (automatic signing through the App Store Connect API
 # key), upload it to TestFlight, then wait for processing and hand it to internal testers. See "CI" in
-# docs/m2-notes.md.
+# docs/app-notes.md.
 on:
   push:
     branches: [main]

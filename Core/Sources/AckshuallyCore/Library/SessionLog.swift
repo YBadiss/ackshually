@@ -35,7 +35,7 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
 }
 
 /// One conversation about a game: its books and every answer. A question follows the answer on screen,
-/// or starts a new one (decision 2027-01-02-one-ask-screen); nobody starts or ends one by hand.
+/// or starts a new one (decision 2027-01-02-talk-and-rules); nobody starts or ends one by hand.
 public struct GameSession: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var started: Date
