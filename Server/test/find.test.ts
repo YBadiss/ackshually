@@ -10,6 +10,8 @@ import { hashToken } from '../src/auth.ts'
 import { loadConfig } from '../src/config.ts'
 import { checkURL, downloadPDF, isPublicAddress, Refused } from '../src/find/download.ts'
 import type { Found, Inspector } from '../src/find/finder.ts'
+import { allows, checkLink } from '../src/find/linkCheck.ts'
+import { type Listed, listedRulebooks, nameWords, ourFile, OURS, parseList, picker } from '../src/find/picks.ts'
 import { searchQuery } from '../src/find/search.ts'
 import { foundTitle } from '../src/find/title.ts'
 import { createApp } from '../src/server.ts'
@@ -63,6 +65,88 @@ it('names a file from its title, its file name, or what was typed', () => {
   assert.equal(t('Règle de jeu', 'https://a.com/regle.pdf', 'Azul'), 'Azul')
 })
 
+const book = (game: string, url: string, language = 'en', otherNames: string[] = []): Listed => ({ game, otherNames, language, source: 'publisher', url, pages: 4, bytes: null, notes: '', checked: '2027-01-01' })
+
+describe('our list of rulebooks', () => {
+  const pick = picker([
+    book('Ticket to Ride', 'u1', 'en', ['Les Aventuriers du Rail']),
+    book('Ticket to Ride', 'u2', 'fr', ['Les Aventuriers du Rail']),
+    book('Ticket to Ride: Europe', 'u3', 'en', ["Les Aventuriers du Rail : Europe"]),
+    book('Brass: Birmingham', 'u4'),
+    book('Brass: Lancashire', 'u5'),
+    book('Wingspan', '', 'en'),
+    ...['A', 'B', 'C', 'D'].map((x) => book(`Star Wars: ${x}x`, x)),
+  ])
+  const urls = (typed: string, language = 'en') => [pick(typed, language).exact, ...pick(typed, language).results.map((r) => r.url)]
+
+  it('knows a game by its name in either language, however it is typed', () => {
+    for (const typed of ['Ticket to Ride', ' ticket  TO ride!', 'aventuriers du rail', 'Les Aventuriers du Rail']) assert.deepEqual(urls(typed), [true, 'u1'], typed)
+    assert.deepEqual(urls('tickettoride', 'fr'), [true, 'u2'])
+    assert.equal(pick('ticket to ride', 'fr').results[0]!.title, 'Les Aventuriers du Rail')
+    assert.deepEqual(nameWords('Les Châteaux de Bourgogne'), ['chateaux', 'bourgogne'])
+  })
+
+  it('suggests the games a part of a name fits, and nothing when it fits many or the list has no link', () => {
+    assert.deepEqual(urls('brass'), [false, 'u4', 'u5'])
+    assert.deepEqual(urls('star wars'), [false])
+    assert.deepEqual(urls('wingspan'), [false])
+    assert.deepEqual(urls('ticket to ride 2015'), [false])
+    assert.deepEqual(urls('the'), [false])
+  })
+
+  it('obeys robots.txt when it checks links', () => {
+    const robots = 'User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /private/\nDisallow: /*.zip$\nAllow: /private/rules/\n'
+    assert.equal(allows(robots, '/a.pdf'), true)
+    assert.equal(allows(robots, '/private/a.pdf'), false)
+    assert.equal(allows(robots, '/private/rules/a.pdf'), true)
+    assert.equal(allows(robots, '/a.zip'), false)
+    assert.equal(allows('', '/a.pdf'), true)
+  })
+
+  it('tells a link that works from a dead or changed one', async () => {
+    const bytes = pdf(english)
+    const answer = (status: number, body: Buffer | string, length?: number) => async () =>
+      new Response(new Uint8Array(Buffer.from(body)), { status, headers: length ? { 'content-length': String(length) } : {} })
+    const check = (f: () => Promise<Response>, size: number | null = 100) => checkLink({ ...book('Azul', 'https://a.com/a.pdf'), bytes: size }, f as typeof fetch)
+    assert.equal(await check(answer(200, bytes, 100)), 'ok')
+    assert.equal(await check(answer(200, bytes)), 'ok')
+    assert.equal(await check(answer(200, bytes, 200)), 'changed')
+    assert.equal(await check(answer(404, '')), 'dead')
+    assert.equal(await check(answer(200, '<html>')), 'dead')
+    assert.equal(await check(answer(403, '')), 'not checked')
+    assert.equal(await check(async () => Promise.reject(new Error('reset'))), 'not checked')
+  })
+
+  it('ships with a list that reads well', () => {
+    const list = listedRulebooks()
+    const ours: Listed[] = []
+    const seen = new Set<string>()
+    const names = new Map<string, string>()
+    for (const b of list) {
+      const at = `${b.game} (${b.language})`
+      assert.ok(b.game && ['en', 'fr'].includes(b.language), at)
+      assert.match(b.checked, /^20\d\d-\d\d-\d\d$/, at)
+      if (b.url) {
+        if (b.source === 'ours') ours.push(b)
+        else assert.doesNotThrow(() => checkURL(b.url, undefined, true), at)
+        assert.ok(b.pages && b.pages > 0, at)
+        assert.match(b.source, /^(publisher|ours$)/, at)
+        assert.ok(!seen.has(`${at} ${b.url}`), `twice: ${at}`)
+        seen.add(`${at} ${b.url}`)
+      }
+      for (const n of [b.game, ...b.otherNames]) {
+        const key = nameWords(n).join('')
+        assert.ok(!names.has(key) || names.get(key) === b.game, `"${n}" is both ${names.get(key)} and ${b.game}`)
+        names.set(key, b.game)
+      }
+    }
+    // Each book we wrote is there, as the list says, and is on the list. One may serve several games (French Tarot, for 3, 4 or 5).
+    for (const b of ours) assert.equal(readFileSync(ourFile(b.url)!).length, b.bytes, b.url)
+    assert.deepEqual(readdirSync(OURS).sort(), [...new Set(ours.map((b) => b.url.slice('ours:'.length)))].sort())
+    assert.throws(() => parseList('game\tlink\n'))
+  })
+})
+
 describe('finding rulebooks', () => {
   let site: Server
   let brave: Server
@@ -73,15 +157,16 @@ describe('finding rulebooks', () => {
   let results: { title: string; url: string }[]
   let asked: { url: URL; key: string | undefined }[]
   let braveStatus = 200
+  let listed: Listed[] = []
   let store: Store
   const files = new Map<string, Buffer | number | string>()
   const listen = async (s: Server) => (await new Promise<void>((r) => s.listen(0, '127.0.0.1', r)), `http://127.0.0.1:${(s.address() as AddressInfo).port}`)
 
-  const start = async (env: Record<string, string> = {}, limit = 100) => {
+  const start = async (env: Record<string, string> = {}, limit = 100, inspect = inspector) => {
     app?.close()
     store = new Store(':memory:')
     const config = loadConfig({ DEV_TOKENS: `phone:${hashToken(TOKEN)},other:${hashToken(OTHER)}`, ANTHROPIC_API_KEY: 'k', OCR_WORKERS: '0', PORT: '45871', BRAVE_API_KEY: 'brave-key', BRAVE_BASE_URL: await braveURL, ...env })
-    app = createApp(config, store, { limiter: new RateLimiter(limit), inspector, isAllowedAddress: anywhere })
+    app = createApp(config, store, { limiter: new RateLimiter(limit), inspector: inspect, isAllowedAddress: anywhere, rulebooks: listed })
     base = await listen(app)
     auth = await signIn(TOKEN)
   }
@@ -112,6 +197,7 @@ describe('finding rulebooks', () => {
     results = []
     asked = []
     braveStatus = 200
+    listed = []
     await start()
   })
   after(() => {
@@ -201,6 +287,49 @@ describe('finding rulebooks', () => {
     assert.equal(left(), 0)
   })
 
+  it("shows our list's rulebook without a web search, and searches when its link fails", async () => {
+    listed = [book('Azul', `${at}/ours.pdf`), book('Brass: Birmingham', `${at}/brass.pdf`)]
+    await start()
+    files.set('/ours.pdf', pdf(french))
+    put('/web.pdf', pdf(english))
+    const found = await lines(await find())
+    // Its language is the list's, whatever its first pages look like.
+    assert.deepEqual(found.map((f) => [f.type, f.title, f.language]), [['found', 'Azul', 'en'], ['done', undefined, undefined]])
+    assert.equal((await get(`found/${found[0]!.id}/0`)).status, 200)
+    assert.equal(asked.length, 0)
+    assert.equal(store.spentToday('dev:phone'), 0)
+    files.set('/ours.pdf', 404)
+    assert.deepEqual((await lines(await find())).map((f) => f.title), ['Azul rules', undefined])
+    assert.equal(asked.length, 1)
+    assert.equal(store.spentToday('dev:phone'), 0.005)
+  })
+
+  it('shows a book we wrote, from our own files, and never one a search names', async () => {
+    const scopa = listedRulebooks().find((b) => b.url === 'ours:scopa-fr.pdf')!
+    listed = [scopa]
+    await start({}, 100, async (file) => (assert.equal(readFileSync(file).length, scopa.bytes), { pages: 5, texts: [french] }))
+    const [found] = await lines(await find({ game: 'scopa', language: 'fr' }))
+    assert.deepEqual([found!.title, found!.site, found!.pages, found!.language], ['Scopa', 'ackshually', 5, 'fr'])
+    assert.equal(asked.length, 0)
+    listed = []
+    results.push({ title: 'Scopa', url: 'ours:scopa-fr.pdf' })
+    await start()
+    assert.deepEqual((await lines(await find({ game: 'scopa', language: 'fr' }))).map((f) => f.type), ['done'])
+    for (const bad of ['ours:../picks.ts', 'ours:', 'https://a.com/scopa-fr.pdf', 'ours:a/b.pdf']) assert.equal(ourFile(bad), undefined, bad)
+  })
+
+  it("puts our list's rulebook first when only a part of a name was typed", async () => {
+    listed = [book('Brass: Birmingham', `${at}/brass.pdf`)]
+    await start()
+    files.set('/brass.pdf', pdf(`${english} Birmingham`))
+    put('/web.pdf', pdf(english), 'Brass rules')
+    results.push({ title: 'again', url: `${at}/brass.pdf` })
+    const found = (await lines(await find({ game: 'brass', language: 'en' }))).filter((f) => f.type === 'found')
+    assert.deepEqual(found.sort((a, b) => a.rank - b.rank).map((f) => f.title), ['Brass: Birmingham', 'Brass rules'])
+    braveStatus = 429
+    assert.deepEqual((await lines(await find({ game: 'brass', language: 'en' }))).map((f) => f.type), ['found', 'done'])
+  })
+
   it('says when the search itself fails, and checks what is asked', async () => {
     braveStatus = 429
     const r = await find()
@@ -220,6 +349,14 @@ describe('finding rulebooks', () => {
     assert.equal((await find(undefined, await signIn(OTHER))).status, 429)
     await start({ BRAVE_API_KEY: '' })
     assert.equal((await find()).status, 404)
+  })
+
+  it("downloads from a publisher's Dropbox or Google Drive only when the link is on our list", () => {
+    for (const url of ['https://www.dropbox.com/scl/fi/x/rules.pdf?dl=1', 'https://uc1.dl.dropboxusercontent.com/x', 'https://drive.google.com/uc?export=download&id=x', 'https://drive.usercontent.google.com/download?id=x']) {
+      assert.throws(() => checkURL(url), { reason: 'blocked_host' }, url)
+      assert.doesNotThrow(() => checkURL(url, undefined, true), url)
+    }
+    assert.throws(() => checkURL('https://www.scribd.com/x.pdf', undefined, true), { reason: 'blocked_host' })
   })
 
   it('never follows a redirect to a private address, and leaves no file behind', async () => {

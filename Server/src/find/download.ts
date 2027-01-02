@@ -31,13 +31,18 @@ const blockedHosts = [
   'archive.org', '1library.net', 'studylib.net', 'vdocuments.net', 'vdocuments.mx', 'pdfslide.net', 'fliphtml5.com',
   'idoc.pub', 'kupdf.net', 'pdfroom.com', 'manualslib.com', 'manualzz.com', 'slideshare.net', 'academia.edu',
   'coursehero.com', 'studocu.com', 'docplayer.net', 'docplayer.fr', 'docplayer.org', 'docplayer.es', 'docplayer.it',
-  'calameo.com', 'dokumen.tips', 'pdfhost.io', 'drive.google.com', 'docs.google.com', 'dropbox.com',
+  'calameo.com', 'dokumen.tips', 'pdfhost.io', 'drive.google.com', 'drive.usercontent.google.com', 'docs.google.com', 'dropbox.com',
   'dropboxusercontent.com', 'mediafire.com', 'mega.nz', 'box.com', 'onedrive.live.com', '1drv.ms', 'wetransfer.com',
   'reddit.com', 'redd.it', 'imgur.com', 'geekdo-files.com', 'geekdo-static.com', 'ultraboardgames.com',
   'boardgamegeek.com',
 ]
 
-export const isBlockedHost = (host: string): boolean => blockedHosts.some((b) => host === b || host.endsWith(`.${b}`))
+/** Where some publishers keep their own files: fine for a link on our list, which was looked at; anyone's copy in a search. */
+const sharedHosts = ['dropbox.com', 'dropboxusercontent.com', 'drive.google.com', 'drive.usercontent.google.com']
+
+const isOn = (host: string, hosts: string[]): boolean => hosts.some((b) => host === b || host.endsWith(`.${b}`))
+
+export const isBlockedHost = (host: string, listed = false): boolean => isOn(host, blockedHosts) && !(listed && isOn(host, sharedHosts))
 
 const blocked = new BlockList()
 for (const [net, prefix] of [
@@ -97,10 +102,12 @@ export interface DownloadOptions {
   isAllowedAddress?: (address: string) => boolean
   /** Nobody waits for it any more: stop downloading. */
   signal?: AbortSignal
+  /** The link is on our own list: a publisher's Dropbox or Google Drive is fine. */
+  listed?: boolean
 }
 
 /** Checks a URL before any connection: scheme, port, credentials, blocked hosts, IP literals. */
-export function checkURL(raw: string, allowed: (a: string) => boolean = isPublicAddress): URL {
+export function checkURL(raw: string, allowed: (a: string) => boolean = isPublicAddress, listed = false): URL {
   let url: URL
   try {
     url = new URL(raw)
@@ -111,7 +118,7 @@ export function checkURL(raw: string, allowed: (a: string) => boolean = isPublic
   if (url.username || url.password) throw new Refused('bad_url', 'credentials')
   if (url.port && allowed === isPublicAddress) throw new Refused('bad_url', `port ${url.port}`)
   const host = url.hostname.toLowerCase().replace(/\.$/, '')
-  if (isBlockedHost(host)) throw new Refused('blocked_host', host)
+  if (isBlockedHost(host, listed)) throw new Refused('blocked_host', host)
   const literal = host.replace(/^\[|\]$/g, '')
   if (isIP(literal) && !allowed(literal)) throw new Refused('blocked_address', literal)
   if (/^(localhost|.*\.localhost|.*\.local|.*\.internal)$/.test(host) && allowed === isPublicAddress) throw new Refused('blocked_address', host)
@@ -153,7 +160,7 @@ export async function downloadPDF(raw: string, file: string, o: DownloadOptions)
   const allowed = o.isAllowedAddress ?? isPublicAddress
   const timeout = AbortSignal.timeout(o.timeoutMs)
   const signal = o.signal ? AbortSignal.any([timeout, o.signal]) : timeout
-  let url = checkURL(raw, allowed)
+  let url = checkURL(raw, allowed, o.listed)
   for (let hop = 0; ; hop++) {
     let res: IncomingMessage
     try {
@@ -172,7 +179,7 @@ export async function downloadPDF(raw: string, file: string, o: DownloadOptions)
       } catch {
         throw new Refused('bad_url', 'redirect')
       }
-      url = checkURL(next, allowed)
+      url = checkURL(next, allowed, o.listed)
       continue
     }
     if (status !== 200) {

@@ -41,7 +41,7 @@ export async function startSearch(web: FakeWeb, hasTool: boolean) {
   return {
     asked,
     env: { BRAVE_API_KEY: 'k', BRAVE_BASE_URL: base, SEARCHES_PER_DAY: '1000', SEARCHES_PER_DAY_TOTAL: '1000' },
-    options: { inspector, isAllowedAddress: () => true },
+    options: { inspector, isAllowedAddress: () => true, rulebooks: [] },
     stop: () => [site, brave].forEach((s) => (s.closeAllConnections(), s.close())),
   }
 }

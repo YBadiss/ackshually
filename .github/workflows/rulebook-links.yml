@@ -1,0 +1,32 @@
+name: Rulebook links
+
+# Once a week: which links of our list (Server/src/find/rulebooks.tsv) are dead or give another file. A failed run
+# means some are: the run's summary lists them. Look at the new file before changing its line.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Check the links
+        working-directory: Server
+        run: npm run -s check-links

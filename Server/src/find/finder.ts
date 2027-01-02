@@ -1,15 +1,17 @@
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, rmSync } from 'node:fs'
-import { mkdir, readFile, rm } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { detectLanguage, type BookLanguage } from '../language.ts'
 import { mutoolCommand } from '../shrink.ts'
 import { type DownloadOptions, downloadPDF, Refused } from './download.ts'
+import { ourFile, type Picks } from './picks.ts'
 import type { Result } from './search.ts'
 import { foundTitle } from './title.ts'
 
-// Finding a game's rulebooks on the web (decision 2026-12-28): a search, then each PDF it lists is downloaded and opened
+// Finding a game's rulebooks (decisions 2026-12-28 and 2027-01-01): our own list of links (picks.ts), then a web search
+// when the list doesn't have the game. Each PDF they give is downloaded and opened
 // here, so that only files that work are shown, with their first page and page count. They stay in a temporary folder
 // while the search is on screen: one that's added becomes a book like an uploaded one, the rest go. Whoever searched
 // refers to a file by its hash, never by an address: nobody can make the server fetch one of their choosing.
@@ -18,7 +20,7 @@ export interface Found {
   /** sha256 of the file: the book's id once added. */
   id: string
   title: string
-  /** The site it's from, without `www.`. */
+  /** The site it's from, without `www.`; `ackshually` for a book we wrote. */
   site: string
   pages: number
   /** From its first pages: null when they don't have enough text (a scan). */
@@ -50,6 +52,8 @@ export function mutoolInspector(o: { bin: string; memoryBytes: number }): Inspec
 
 export interface FinderDeps {
   search: (game: string, language: string, signal: AbortSignal) => Promise<Result[]>
+  /** Our own list, looked up first. */
+  picks?: (game: string, language: string) => Picks
   inspect: Inspector
   /** Its own folder: emptied at the start. */
   dir: string
@@ -88,9 +92,9 @@ export class Finder {
 
   /**
    * Searches and calls `found` for each rulebook as it's ready. Those in another language are held back, and only
-   * shown when there are none in the one asked for.
+   * shown when there are none in the one asked for. A game on our list is not searched for, unless its links fail.
    */
-  async find(client: string, game: string, language: string, found: (f: Found) => void, signal: AbortSignal): Promise<number> {
+  async find(client: string, game: string, language: string, found: (f: Found) => void, signal: AbortSignal): Promise<{ shown: number; searched: boolean }> {
     const mine = this.searches.get(client) ?? []
     for (const old of mine.slice(0, Math.max(0, mine.length - MAX_SEARCHES + 1))) this.drop(client, old)
     const search: Search = { dir: join(this.deps.dir, randomUUID()), abort: new AbortController(), files: new Map() }
@@ -102,7 +106,9 @@ export class Finder {
     const enough = new AbortController()
     const downloads = AbortSignal.any([stop, enough.signal])
     const started = Date.now()
-    const results = await this.deps.search(game, language, stop)
+    const picks = this.deps.picks?.(game, language) ?? { exact: false, results: [] }
+    /** The list's first, then the search's: a book's rank is its place here. */
+    const results: (Result & { language?: string })[] = [...picks.results]
     const left: Record<string, number> = {}
     const others: Found[] = []
     const texts = new Set<string>()
@@ -127,27 +133,42 @@ export class Finder {
         }
       }
     }
-    await Promise.all(Array.from({ length: DOWNLOADS }, worker))
+    const check = (): Promise<unknown> => Promise.all(Array.from({ length: DOWNLOADS }, worker))
+    await check()
+    const picked = shown
+    const searched = !stop.aborted && shown < MAX_FOUND && !(picks.exact && shown > 0)
+    if (searched) {
+      try {
+        const known = new Set(picks.results.map((r) => r.url))
+        results.push(...(await this.deps.search(game, language, stop)).filter((r) => !known.has(r.url)))
+      } catch (e) {
+        if (!shown) throw e
+      }
+      await check()
+    }
     if (!shown && !stop.aborted) {
       for (const f of others.sort((a, b) => a.rank - b.rank).slice(0, MAX_FOUND)) {
         shown++
         found(f)
       }
     }
-    this.deps.log({ event: 'find', client, language, results: results.length, shown, otherLanguage: others.length, left, durationMs: Date.now() - started })
+    this.deps.log({ event: 'find', client, language, results: results.length, picked, searched, shown, otherLanguage: others.length, left, durationMs: Date.now() - started })
     // Given up while files were still arriving.
     if (stop.aborted) {
       this.drop(client, search)
       await rm(search.dir, { recursive: true, force: true })
     }
-    return shown
+    return { shown, searched }
   }
 
-  private async check(search: Search, result: Result, rank: number, game: string, seen: Set<string>, signal: AbortSignal): Promise<Found> {
+  private async check(search: Search, result: Result & { language?: string }, rank: number, game: string, seen: Set<string>, signal: AbortSignal): Promise<Found> {
     const dir = join(search.dir, String(rank))
     await mkdir(dir, { recursive: true })
     const pdf = join(dir, 'book.pdf')
-    await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal })
+    // Only our list names our own files: a search's results are always downloaded.
+    const ours = result.language ? ourFile(result.url) : undefined
+    if (ours) await copyFile(ours, pdf)
+    else await downloadPDF(result.url, pdf, { maxBytes: this.deps.maxBytes, maxRedirects: 5, timeoutMs: DOWNLOAD_MS, isAllowedAddress: this.deps.isAllowedAddress, signal, listed: result.language !== undefined })
     // One at a time: the server has one processor.
     const run = this.inspecting.then(() => (signal.aborted ? null : this.deps.inspect(pdf, dir)))
     this.inspecting = run.catch(() => {})
@@ -160,7 +181,9 @@ export class Finder {
     if (seen.has(id) || seen.has(same)) throw new Refused('twice')
     seen.add(id).add(same)
     search.files.set(id, dir)
-    return { id, title: foundTitle(result, game), site: new URL(result.url).hostname.replace(/^www\./, ''), pages: read.pages, language: detectLanguage(read.texts), rank }
+    // What's on our list was looked at: its name and language are known.
+    const { title, language } = result.language ? { title: result.title, language: result.language as BookLanguage } : { title: foundTitle(result, game), language: detectLanguage(read.texts) }
+    return { id, title, site: ours ? 'ackshually' : new URL(result.url).hostname.replace(/^www\./, ''), pages: read.pages, language, rank }
   }
 
   /** The first page of a file this person's search found: small (0) or big (1); undefined when it's gone. */
