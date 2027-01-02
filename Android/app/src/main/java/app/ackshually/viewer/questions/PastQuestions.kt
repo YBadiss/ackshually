@@ -3,11 +3,11 @@ package app.ackshually.viewer.questions
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.Words
 import app.ackshually.viewer.design.words
+import app.ackshually.viewer.design.written
 import app.ackshually.viewer.library.Turn
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
@@ -39,6 +39,6 @@ fun dayOf(t: ZonedDateTime, now: ZonedDateTime, locale: Locale): Words {
 
 /** French days are written small; a heading starts with a capital. */
 private fun said(t: ZonedDateTime, pattern: String, locale: Locale) =
-    Words.Exactly(DateTimeFormatter.ofPattern(pattern, locale).format(t).replaceFirstChar { it.titlecase(locale) })
+    Words.Exactly(written(t, pattern, locale).replaceFirstChar { it.titlecase(locale) })
 
 private const val EVENING = 17
