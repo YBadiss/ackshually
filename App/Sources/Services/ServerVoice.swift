@@ -1,7 +1,7 @@
 import AVFoundation
 import Observation
 
-/// Game Night's voice: the server's, the same good one on every phone. A line it can't get (no internet, the day's limit)
+/// The meeple's voice: the server's, the same good one on every phone. A line it can't get (no internet, the day's limit)
 /// is said by the phone's own voice.
 @MainActor
 @Observable

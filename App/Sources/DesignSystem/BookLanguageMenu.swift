@@ -1,7 +1,7 @@
 import SwiftUI
 import AckshuallyCore
 
-/// "Language" in a book's menu (#102: the game page's covers, the S14 review's rows): a submenu to set the book's
+/// "Language" in a book's menu (#102: game settings' books, the S14 review's rows): a submenu to set the book's
 /// language by hand when the server's detection is wrong or unknown. Shows the current one under its title.
 struct BookLanguageMenu: View {
     /// ISO 639-1, "multi", or nil while unknown.

@@ -32,6 +32,7 @@ enum AskFixtures {
             AskView(content: content(m), text: .constant(""), photos: .constant([]), suggestions: suggestions, tint: tint, level: { 0.6 }, actions: .none)
                 .gameHeading(GameHeading(title: "Power Plant Rush", playing: "With Solar Expansion"))
                 .toolbar { GameToolbar(isOnRulebook: false, isInLibrary: true, presentation: ViewerPresentation()) {} }
+                .toolbarColorScheme(.dark, for: .navigationBar)
         }
         .themed()
     }

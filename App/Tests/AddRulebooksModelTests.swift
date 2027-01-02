@@ -158,8 +158,9 @@ final class AddRulebooksModelTests: XCTestCase {
         await eventually("suggested") { l.review?.origin == .suggested }
         l.confirmReview()
         l.reviewDismissed()
-        XCTAssertEqual(l.path, [.game(try game(titled: "X", in: l).id)], "its page, where its add-ons are ticked")
-        XCTAssertNil(l.current, "no viewer before a session starts")
+        await eventually("its books joined") { l.opening == nil }
+        XCTAssertEqual(l.path, [.game(try game(titled: "X", in: l).id)], "ready for a question")
+        XCTAssertNotNil(l.current)
     }
 
     /// #141: a book is named after its bytes. The same PDF added to another game is the same file, which stays until no

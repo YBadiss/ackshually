@@ -31,6 +31,7 @@ struct GameRow: View {
                 Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // the width is the words'
                     .accessibilityHidden(true)
             }
         }

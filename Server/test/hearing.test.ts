@@ -12,7 +12,7 @@ import { emptyUsage } from '../src/usage.ts'
 const TOKEN = 'ack_test-token'
 const listen = (s: Server) => new Promise<string>((r) => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${(s.address() as AddressInfo).port}`)))
 
-describe('Game Night’s ear on the web', () => {
+describe('The ear on the web', () => {
   let google: Server
   let googleURL: string
   let asked: { key: unknown; path: string; body: any }[]

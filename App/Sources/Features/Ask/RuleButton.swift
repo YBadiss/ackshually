@@ -5,10 +5,14 @@ struct RuleButton: View {
     var rule: RuleLink
     var action: () -> Void
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: action) {
-            Label(rule.label, systemImage: "book").foregroundStyle(theme.colors.onCover)
+            Label(rule.label, systemImage: "book")
+                .foregroundStyle(theme.colors.onCover)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.8)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)

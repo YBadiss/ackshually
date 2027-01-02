@@ -129,7 +129,7 @@ final class ScriptedLibraryRemote: LibraryRemote {
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
 }
 
-/// No server: Game Night speaks with the phone's voice.
+/// No server: the phone's own voice speaks.
 struct NoSpokenLines: SpokenLines {
     func audio(_ text: String, language: String) async throws -> Data { throw URLError(.notConnectedToInternet) }
 }

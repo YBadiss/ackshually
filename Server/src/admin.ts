@@ -24,7 +24,7 @@ export interface SubjectUsage {
   firstSeen: string | null
   lastSeen: string | null
   today: { usd: number; requests: number; voiceUSD: number }
-  /** The last 7 UTC days, today included. `voiceUSD`: Game Night's voice, part of `usd`. */
+  /** The last 7 UTC days, today included. `voiceUSD`: the spoken answers, part of `usd`. */
   week: { usd: number; requests: number; voiceUSD: number }
   /** This subject's daily cap; null: no per-subject cap (the server's own work, `server:*`). */
   capUSD: number | null

@@ -49,7 +49,7 @@ final class LibraryModel {
     @ObservationIgnored private var afterAddGame: (@MainActor () -> Void)?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
-    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
+    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game settings): the latest removal, until the next action or a timeout.
     private(set) var undoBar: Removal?
     /// The window's undo manager the removals were registered with, cleared when they're purged.
     @ObservationIgnored private weak var undoManager: UndoManager?

@@ -31,6 +31,10 @@ three empty sessions after trying the buttons.
 - **Every answer asks for `spoken_answer`**, so typing and talking share one prompt and one prompt cache. `aloud` tells the server
   which were asked out loud, for the spend by use.
 
+- **What a question follows:** the conversation up to the answer on screen, not what was asked after it. Going back to an older
+  answer and asking from there starts again from that answer.
+- **On the web** the same, and: the space bar holds the mic, My Games has no Continue card, 👍 shows only under Good Answers.
+
 **Given up:** the rulebook as the first thing on screen, and dictating into the text field with our own mic (the keyboard's still does it).
 Distilling a session's memories when it ends (#51) has no ending to hook on to any more.
 

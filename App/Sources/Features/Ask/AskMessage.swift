@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// What the meeple has to say right now: an invitation, what it hears, why it takes a moment, the short answer and the
-/// way to the rule, or what went wrong. In its bubble on the ask screen, in the panel over a rulebook.
+/// What the meeple has to say right now: an invitation, what it hears, why it takes a moment, the short answer, or what
+/// went wrong. In its bubble on the ask screen, in the panel over a rulebook; `AskMessageActions` goes under it.
 struct AskMessage: View {
     var content: AskContent
     /// Chess's questions to tap, before the first one.
@@ -69,19 +69,11 @@ struct AskMessage: View {
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("shortAnswer")
         if let note = content.note { footnote(Text(note)) }
-        HStack(spacing: theme.spacing.m) {
-            SayButton(isTalking: content.state == .speaking, action: actions.toggleVoice)
-            Spacer(minLength: 0)
-            if let rule = content.rule { RuleButton(rule: rule, action: actions.seeRule) }
-        }
     }
 
     @ViewBuilder private func failed(_ failure: AnswerFailure) -> some View {
         question
         Text(failure.message).font(words).accessibilityIdentifier("failureMessage")
-        HStack(spacing: theme.spacing.m) {
-            FailureActions(onRetry: actions.retry, onSettings: failure.opensSettings ? actions.openSettings : nil)
-        }
     }
 
     @ViewBuilder private var question: some View {

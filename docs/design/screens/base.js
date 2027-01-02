@@ -20,6 +20,17 @@ const lrow = (left, right='', o={}) => `<div class="qrow" style="display:flex;al
 const crow = (l, r='') => lrow(l, r, {style:';padding:3px 8px;margin-bottom:2px'});
 const chev = `<span style="color:var(--muted)">›</span>`;
 const two = (a, b) => `<b style="font-weight:600;display:block">${a}</b><span style="color:var(--muted);font-size:8px">${b}</span>`;
+// The ask screen and its parts (S3, S4, S12, S13, S18): the top bar, the meeple, its bubble, the ask bar.
+const logo = document.currentScript.src.replace(/screens\/base\.js.*$/, 'meeple.png');
+const meeple = (w, style = '') => `<img src="${logo}" alt="" style="width:${w}px;${style}">`;
+const gameBar = (title, sub = '', light = true, book = '📖') => `<div class="notch"></div><div class="status"${light ? ' style="color:#fff"' : ''}><span>9:41</span><span>●●● ▮</span></div>
+  <div class="nav" style="justify-content:flex-start;gap:7px${light ? ';background:none;color:#fff' : ''}"><span>‹</span><span style="flex:1;line-height:1.1"><b>${title}</b>${sub ? `<br><span style="font-size:7.5px;opacity:.7;white-space:nowrap">${sub}</span>` : ''}</span><span style="display:flex;gap:9px"><span>${book}</span><span>🕘</span><span>🎚</span></span></div>`;
+const backdrop = `<div style="position:absolute;inset:0;background:linear-gradient(#5d2012,#120604)"></div>`;
+const bubble = (html, top = 64) => `<div style="position:absolute;top:${top}px;left:10px;right:10px;background:#fffdf9;color:#1f1a16;border-radius:14px;padding:10px 11px;z-index:2">${html}<i style="position:absolute;bottom:-5px;left:50%;width:11px;height:11px;margin-left:-5px;background:#fffdf9;transform:rotate(45deg)"></i></div>`;
+const says = (q, a) => `${q ? `<div style="font-size:8.5px;color:#6d6258;margin-bottom:3px">${q}</div>` : ''}<b style="font-size:12.5px;line-height:1.2;display:block">${a}</b>`;
+const seeRule = label => `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px"><span>🔊</span><span class="btn" style="white-space:nowrap">📖 ${label}</span></div>`;
+// icon: 🎙 hold, ↑ send, ■ stop.
+const askBar = ({text = 'Ask a question…', icon = '🎙', photos = '', dark = false, big = false} = {}) => `<div style="position:absolute;left:10px;right:10px;bottom:14px;z-index:8;border-radius:17px;padding:${photos ? '7px' : '0'} 44px 0 10px;background:${dark ? 'rgba(70,62,56,.95)' : 'var(--bg)'};color:${dark ? '#cfc6bd' : 'var(--muted)'};font-size:9.5px">${photos}<div style="height:30px;display:flex;align-items:center;gap:7px"><span>📷</span><span>${text}</span></div><span style="position:absolute;right:-2px;bottom:-4px;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:15px${big ? ';box-shadow:0 0 0 6px rgba(226,119,92,.35)' : ''}">${icon}</span></div>`;
 const dots = n => `<div class="dots">${[0,1,2].map(i=>`<i${i===n?' class="on"':''}></i>`).join('')}</div>`;
 
 

@@ -9,10 +9,13 @@ struct ShortAnswerPanel: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(alignment: .top, spacing: theme.spacing.l) {
-            SmallMeeple(mood: Meeple.Mood(content.state))
-            AskMessage(content: content, actions: actions)
-            CloseAnswerButton(action: onClose)
+        VStack(alignment: .leading, spacing: theme.spacing.m) {
+            HStack(alignment: .top, spacing: theme.spacing.l) {
+                SmallMeeple(mood: Meeple.Mood(content.state))
+                AskMessage(content: content, actions: actions)
+                CloseAnswerButton(action: onClose)
+            }
+            AskMessageActions(content: content, actions: actions)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shortAnswerPanel")

@@ -15,6 +15,7 @@ struct AskView: View {
     var actions: AskActions
     @Environment(\.theme) private var theme
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Its feet go behind the bar, as if it stood there.
     private var standsBehindBar: CGFloat { theme.size.askBar / 2 + theme.spacing.m }
@@ -58,14 +59,27 @@ struct AskView: View {
 
     private func bubble(tail: Edge) -> some View {
         SpeechBubble(tail: tail) {
-            ViewThatFits(in: .vertical) {
-                message
-                ScrollView { message }.scrollBounceBehavior(.basedOnSize)
+            VStack(alignment: .leading, spacing: theme.spacing.m) {
+                ViewThatFits(in: .vertical) {
+                    words
+                    ScrollView { words }.scrollBounceBehavior(.basedOnSize)
+                }
+                if !scrollsActions { messageActions }
             }
         }
     }
 
-    private var message: some View { AskMessage(content: content, suggestions: suggestions, isLarge: true, actions: actions) }
+    /// What can be done with an answer stays in view while its words scroll, unless there is no room for both.
+    private var scrollsActions: Bool { isLandscape && typeSize.isAccessibilitySize }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.m) {
+            AskMessage(content: content, suggestions: suggestions, isLarge: true, actions: actions)
+            if scrollsActions { messageActions }
+        }
+    }
+
+    private var messageActions: some View { AskMessageActions(content: content, actions: actions) }
 
     private var meeple: some View { Meeple(mood: Meeple.Mood(content.state)) }
 

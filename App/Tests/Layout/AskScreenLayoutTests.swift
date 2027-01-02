@@ -41,12 +41,29 @@ final class AskScreenLayoutTests: XCTestCase {
             defer { h.close() }
             let line = try XCTUnwrap(h.frame("shortAnswer"), "\(size)"), rule = try XCTUnwrap(h.element("seeRule"), "\(size)")
             XCTAssertEqual(rule.label, "See the Rule · p.3")
-            XCTAssertGreaterThanOrEqual(rule.frame.minY, line.maxY - 1, "\(size)")
+            // Words too long for the bubble scroll behind it, by a line at most here.
+            XCTAssertGreaterThan(rule.frame.midY, line.maxY, "\(size)")
             XCTAssertGreaterThanOrEqual(rule.frame.height, 44, "\(size)")
+            XCTAssertLessThan(rule.frame.height, 60, "one line: \(size)")
+            XCTAssertLessThanOrEqual(rule.frame.maxY, try XCTUnwrap(h.frame("askBar")).minY, "whole, not scrolled away: \(size)")
         }
         let more = await screen(.needsMore, size: Self.phone)
         defer { more.close() }
         XCTAssertNil(more.frame("seeRule"), "nothing to see: it asks for what's missing")
+    }
+
+    /// Over the rulebook the words are narrow, between the meeple and ✕; the button under them is not.
+    func testSeeTheRuleIsOneLineOverTheRulebook() async throws {
+        for width in [320.0, 402.0] {
+            let h = HostedView(size: CGSize(width: width, height: 500)) {
+                ShortAnswerPanel(content: AskFixtures.content(.answered), actions: .none) {}.padding()
+            }
+            defer { h.close() }
+            await h.settle()
+            let rule = try XCTUnwrap(h.frame("seeRule"))
+            XCTAssertLessThan(rule.height, 60, "\(width): \(rule)")
+            XCTAssertLessThanOrEqual(rule.maxX, width)
+        }
     }
 
     func testTheSameThreeButtonsOnTop() async throws {

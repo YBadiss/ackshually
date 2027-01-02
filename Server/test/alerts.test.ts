@@ -81,7 +81,7 @@ describe('alerts', () => {
     await alerts.tick()
     assert.equal(await mail(), '')
     alerts.saw({ event: 'speech' })
-    assert.match(await mail(), /^Ackshually: back to normal\nOver: Game Night/)
+    assert.match(await mail(), /^Ackshually: back to normal\nOver: The app’s voice/)
     alerts.saw({ event: 'speech' })
     assert.equal(await mail(), '')
   })

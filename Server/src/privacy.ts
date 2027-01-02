@@ -1,6 +1,6 @@
 // GET /privacy: the privacy policy, in English and French. Change it with what the server keeps or who it shares with.
 
-const UPDATED = '2027-01-01'
+const UPDATED = '2027-01-02'
 const escape = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function privacyPage(contact: string): string {
@@ -35,7 +35,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <ul>
 <li><b>Anthropic</b> (Claude) receives your questions, their photos and the rulebooks, to answer, and the questions and answers again for the nightly list. It doesn't train its models on them.</li>
 <li><b>Brave Search</b> receives the names of the games you search for, not who is searching.</li>
-<li><b>Google</b> receives the words Game Night says out loud, to turn them into speech. On the web, it also receives the recording of your question, with the game's vocabulary, to turn it into text. It isn't told who asked. It doesn't train its models on them, and keeps recordings and their text for up to 55 days to detect abuse.</li>
+<li><b>Google</b> receives the answers said out loud, to turn them into speech. On the web, it also receives the recording of your question, with the game's vocabulary, to turn it into text. It isn't told who asked. It doesn't train its models on them, and keeps recordings and their text for up to 55 days to detect abuse.</li>
 <li><b>DigitalOcean</b> runs our server and <b>PlanetScale</b> our database.</li>
 <li><b>Resend</b> sends our emails.</li>
 <li><b>Apple</b> distributes the app, with TestFlight.</li>
@@ -64,7 +64,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <ul>
 <li><b>Anthropic</b> (Claude) reçoit tes questions, leurs photos et les livrets, pour y répondre, puis de nouveau les questions et les réponses pour la liste de la nuit. Il n'entraîne pas ses modèles avec.</li>
 <li><b>Brave Search</b> reçoit les noms des jeux que tu cherches, pas qui les cherche.</li>
-<li><b>Google</b> reçoit les mots que le mode Soirée jeu dit à voix haute, pour en faire de la parole. Sur le web, il reçoit aussi l'enregistrement de ta question, avec le vocabulaire du jeu, pour la transcrire. Il ne sait pas qui l'a posée. Il n'entraîne pas ses modèles avec, et garde les enregistrements et leur texte jusqu'à 55 jours pour repérer les abus.</li>
+<li><b>Google</b> reçoit les réponses dites à voix haute, pour en faire de la parole. Sur le web, il reçoit aussi l'enregistrement de ta question, avec le vocabulaire du jeu, pour la transcrire. Il ne sait pas qui l'a posée. Il n'entraîne pas ses modèles avec, et garde les enregistrements et leur texte jusqu'à 55 jours pour repérer les abus.</li>
 <li><b>DigitalOcean</b> héberge notre serveur et <b>PlanetScale</b> notre base de données.</li>
 <li><b>Resend</b> envoie nos e-mails.</li>
 <li><b>Apple</b> distribue l'app, avec TestFlight.</li>

@@ -1,6 +1,6 @@
 import UIKit
 
-/// The game page hero's backdrop (S13): the top cover's average colour, darkened and saturated so white text stays
+/// The ask screen's backdrop (S18): the top cover's average colour, darkened and saturated so white text stays
 /// readable. Grey, white or black covers have no colour to take (nil): the hero uses the theme's fallback instead.
 enum CoverTint {
     /// Below this saturation the average is a grey: no tint of its own.

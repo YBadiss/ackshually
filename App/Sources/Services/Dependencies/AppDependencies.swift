@@ -23,7 +23,7 @@ struct AppDependencies: Sendable {
     var finder: any RulebookFinding
     /// The photos of earlier questions.
     var photos: any QuestionPhotos
-    /// Game Night's voice, from the server.
+    /// The meeple's voice, from the server.
     var speech: any SpokenLines
     /// Inviting people from Settings.
     var inviting: any Inviting

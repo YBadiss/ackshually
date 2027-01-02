@@ -303,7 +303,7 @@ public struct LibraryIndex: Codable, Equatable, Sendable {
         return !ids.isEmpty
     }
 
-    /// The language picked on the game page for the next session (#102).
+    /// The language picked in game settings for the next question (#102).
     public mutating func setPlayLanguage(_ id: String, _ language: String?) {
         guard let i = index(of: id) else { return }
         entries[i].playLanguage = language

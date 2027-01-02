@@ -18,7 +18,7 @@ SCREENS.s14 = {t:'14 · Adding your own PDFs', ms:'The review · M3', li:['Add a
 
 // Add a Game: the results of a search (the first page of one is the next step).
 const fnd = (c, t, d) => `<div class="qrow" style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:3px"><span class="cover" style="background:${c}"></span><span style="flex:1"><b style="display:block">${t}</b><span style="color:var(--muted);font-size:8px">${d}</span></span>${chev}</div>`;
-SCREENS.s14find = {t:'14 · Add a Game', ms:'＋', li:['Type a name, <b>Search</b> → up to 5 rulebooks that open','<b>Tap one</b> → its first page → <b>Add to My Games</b> → its game page, no review','<b>I already have the rules</b> → a PDF or a scan → the review'],
+SCREENS.s14find = {t:'14 · Add a Game', ms:'＋', li:['Type a name, <b>Search</b> → up to 5 rulebooks that open','<b>Tap one</b> → its first page → <b>Add to My Games</b> → ready for a question, no review','<b>I already have the rules</b> → a PDF or a scan → the review'],
  h:`${chrome('My Games')}
   <div class="sheet" style="top:58px;padding:10px 12px">
    <div style="display:flex;align-items:center"><span style="color:var(--muted);flex:1">Cancel</span><b style="font-size:10.5px">Add a Game</b><span style="flex:1"></span></div>

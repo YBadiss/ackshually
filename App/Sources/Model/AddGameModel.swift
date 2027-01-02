@@ -13,7 +13,7 @@ final class AddGameModel: Identifiable {
 
     /// The field: empty from My Games, the game's name from its page.
     var name: String
-    /// The game page it was opened from.
+    /// The game whose settings it was opened from.
     let gameID: String?
     private(set) var search = Search.notYet
     /// In the search's order, whichever arrived first.

@@ -33,7 +33,7 @@ struct GameBookRow<BookMenu: View>: View {
                     .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
                     .contentShape(.rect)
             }
-                .accessibilityIdentifier("bookMenu-\(book.fileName)")
+            .accessibilityIdentifier("bookMenu-\(book.fileName)")
         }
         .contextMenu { menu }
         .accessibilityElement(children: .contain)
