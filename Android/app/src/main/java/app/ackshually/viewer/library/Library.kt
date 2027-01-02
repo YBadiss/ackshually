@@ -106,6 +106,9 @@ data class Library(
     /** Last used first. */
     val games: List<Game> = allGames.values.filter { !it.deleted }.sortedByDescending { it.opened }
 
+    /** To keep. */
+    val all: Changes get() = Changes(allGames.values.toList(), conversations.values.toList(), allTurns.values.toList(), revision)
+
     operator fun plus(c: Changes) = Library(
         revision = c.revision,
         allGames = allGames + c.games.associateBy { it.id },

@@ -10,12 +10,14 @@ import app.ackshually.viewer.server.SavedStep
 import app.ackshually.viewer.server.json
 import java.math.BigDecimal
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.Serializable
 
 // The answer as the screen shows it, built one event at a time, or from one saved before.
 
 enum class QuoteNote { Partial, Missing, Figure }
 
 /** Where a quote is. No [rects]: it wasn't found, and the whole page is shown. */
+@Serializable
 data class Quote(val page: Int, val rects: List<PageRect>, val note: QuoteNote? = null)
 
 /** [isReady]: its words are here; its quotes come before them. */
@@ -96,6 +98,9 @@ data class LiveAnswer(
         }
     }
 }
+
+/** In the order of [evidenceOf]. */
+val LiveAnswer.quotes: List<Quote> get() = (steps + branches.flatMap { it.steps }).flatMap { it.quotes }
 
 fun evidenceOf(a: SavedAnswer): List<Evidence> = (a.steps + a.branches.flatMap { it.steps }).flatMap { it.evidence }
 

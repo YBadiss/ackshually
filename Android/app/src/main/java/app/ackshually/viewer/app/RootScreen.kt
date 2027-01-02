@@ -6,7 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
+import app.ackshually.viewer.R
 import app.ackshually.viewer.account.SignInActions
 import app.ackshually.viewer.account.SignInScreen
 import app.ackshually.viewer.add.AddGameModel
@@ -14,6 +16,7 @@ import app.ackshually.viewer.add.AddGameScreen
 import app.ackshually.viewer.add.FoundScreen
 import app.ackshually.viewer.add.ReviewActions
 import app.ackshually.viewer.add.ReviewScreen
+import app.ackshually.viewer.design.ConfirmDialog
 import app.ackshually.viewer.game.GameScreen
 import app.ackshually.viewer.game.ViewerModel
 import app.ackshually.viewer.library.GameSettingsActions
@@ -57,12 +60,18 @@ fun RootScreen(model: AppModel) {
 @Composable
 private fun MyGames(model: AppModel) {
     val actions = remember(model) {
-        MyGamesActions(model::open, { model.show(AppPage.GameSettings(it.id)) }, { model.deleteGame(it.id) }, { model.showAddGame() }, model::refresh, model::signOut)
+        MyGamesActions(model::open, { model.show(AppPage.GameSettings(it.id)) }, { model.deleteGame(it.id) }, { model.showAddGame() }, model::refresh) { model.signOut() }
     }
     MyGamesScreen(
         model.library.library.games, model.library.isLoaded, model.library.problem, { BookCover(it.coverBook?.id, model.files) }, actions,
         notice = { UndoBar(model.editor.undo, model.editor::forgetUndo) },
     )
+    if (model.wouldLose) {
+        ConfirmDialog(
+            stringResource(R.string.some_changes_arent_in_your_account_yet), stringResource(R.string.this_device_couldnt_send_them_check_your_connection_and_try),
+            stringResource(R.string.sign_out_and_lose_them), { model.signOut(loses = true) }, model::staySignedIn,
+        )
+    }
 }
 
 @Composable
