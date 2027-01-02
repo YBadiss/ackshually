@@ -26,6 +26,18 @@ class NewBookFiles(private val folder: File, private val server: Server, private
         override suspend fun copy() = copy(file)
     }
 
+    /** Pages just scanned. The scanner leaves its PDF with us. */
+    fun scanned(file: Uri, title: String) = object : PickedFile {
+        init {
+            file.path?.let { scans += File(it) }
+        }
+
+        override suspend fun name() = title
+        override suspend fun copy() = copy(file)
+    }
+
+    private val scans = mutableListOf<File>()
+
     private suspend fun name(of: Uri): String = withContext(Dispatchers.IO) {
         val named = try {
             resolver.query(of, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
@@ -52,5 +64,12 @@ class NewBookFiles(private val folder: File, private val server: Server, private
         File(folder, "$found-$size.jpg").also { if (!it.exists()) server.download("/v1/rulebooks/found/$found/$size", it) }
     }
 
-    suspend fun clear() = withContext(Dispatchers.IO) { folder.deleteRecursively() }
+    suspend fun clear() {
+        val old = scans.toList()
+        scans.clear()
+        withContext(Dispatchers.IO) {
+            old.forEach(File::delete)
+            folder.deleteRecursively()
+        }
+    }
 }

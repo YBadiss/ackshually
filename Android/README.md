@@ -19,7 +19,8 @@ cd Android
 | `app/` | The app's start, who is signed in, which game is open |
 | `account/` | Sign In (S17) |
 | `library/` | My Games (S1), Game Settings (S13). `LibraryModel` keeps what the server said and what changed here since; `LibraryEditor` makes the changes. `LibraryFiles` keeps both on the phone, a file for each account, so games and past answers open without a connection; changes are sent when it's back |
-| `add/` | Add a Game (S14): by name (`AddGameModel`), or PDFs picked or shared (`ReviewModel`, and `Batch` for the sorting rules) |
+| `add/` | Add a Game (S14): by name (`AddGameModel`), or PDFs picked, scanned (`Scanner`) or shared (`ReviewModel`, and `Batch` for the sorting rules) |
+| `settings/` | Settings (S16): light or dark, the account, inviting people |
 | `questions/` | Your Questions (S12) |
 | `game/` | An open game: `ViewerModel` ties the rest together, `GameScreen` shows it in Talk (S18) or Rules (S4) |
 | `talk/` | Asking out loud: `TalkModel` (the button's rules), the microphone, the voice, and the screen |

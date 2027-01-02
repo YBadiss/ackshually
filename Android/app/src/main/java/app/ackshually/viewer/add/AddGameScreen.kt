@@ -61,6 +61,8 @@ fun AddGameScreen(
     onSearch: () -> Unit,
     onChoose: (Found) -> Unit,
     onFiles: () -> Unit,
+    /** Null: no camera. */
+    onScan: (() -> Unit)?,
     onBack: () -> Unit,
 ) = PageScreen(stringResource(if (isForGame) R.string.add_a_rulebook else R.string.add_a_game), onBack) {
     Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(Theme.spacing.xl), Arrangement.spacedBy(Theme.spacing.xxl)) {
@@ -75,7 +77,10 @@ fun AddGameScreen(
         }
         // Not while results come in: they would push it from under a finger.
         if (search != Search.Running) {
-            GroupedSection(title = stringResource(R.string.i_already_have_the_rules), rows = listOf { ActionRow(R.drawable.folder, stringResource(R.string.choose_a_pdf), onFiles) })
+            GroupedSection(title = stringResource(R.string.i_already_have_the_rules), rows = listOfNotNull<@Composable () -> Unit>(
+                { ActionRow(R.drawable.folder, stringResource(R.string.choose_a_pdf), onFiles) },
+                onScan?.let { { ActionRow(R.drawable.scan, stringResource(R.string.scan_the_pages), it) } },
+            ))
         }
     }
 }
@@ -126,7 +131,7 @@ private fun Looking() = Row(Modifier.fillMaxWidth().padding(Theme.spacing.xl), A
 private val some = listOf(Found("a", "Azul", "nextmovegames.com", 6, "en", 0), Found("b", "Azul : règles du jeu", "planbgames.com", 8, "fr", 1))
 
 @Composable
-private fun Sample(search: Search, found: List<Found>, name: String = "Azul") = AckshuallyTheme { AddGameScreen(false, name, search, found, null, "en", { GameCover(null) }, {}, {}, {}, {}, {}) }
+private fun Sample(search: Search, found: List<Found>, name: String = "Azul") = AckshuallyTheme { AddGameScreen(false, name, search, found, null, "en", { GameCover(null) }, {}, {}, {}, {}, {}, {}) }
 
 @Looks
 @Composable

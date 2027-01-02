@@ -1,6 +1,7 @@
 package app.ackshually.viewer.app
 
 import android.app.Application
+import android.app.UiModeManager
 import androidx.core.content.edit
 import app.ackshually.viewer.BuildConfig
 import app.ackshually.viewer.account.AccountStore
@@ -14,6 +15,7 @@ import app.ackshually.viewer.rulebook.BookFiles
 import app.ackshually.viewer.server.Server
 import app.ackshually.viewer.server.Sessions
 import app.ackshually.viewer.server.SignInServer
+import app.ackshually.viewer.settings.Appearance
 import java.io.File
 
 /** What outlives the screens, and the only place that says where things really are. */
@@ -31,9 +33,24 @@ class AckshuallyApp : Application() {
     var mode: GameMode
         get() = if (choices.getBoolean(RULES, false)) GameMode.Rules else GameMode.Talk
         set(mode) = choices.edit { putBoolean(RULES, mode == GameMode.Rules) }
+
+    /** Android keeps it too, and applies it: to the first picture of the app as well. */
+    var appearance: Appearance
+        get() = choices.getString(APPEARANCE, null).let { kept -> Appearance.entries.find { it.name == kept } } ?: Appearance.System
+        set(appearance) {
+            choices.edit { putString(APPEARANCE, appearance.name) }
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                when (appearance) {
+                    Appearance.System -> UiModeManager.MODE_NIGHT_AUTO
+                    Appearance.Light -> UiModeManager.MODE_NIGHT_NO
+                    Appearance.Dark -> UiModeManager.MODE_NIGHT_YES
+                },
+            )
+        }
     private val choices by lazy { getSharedPreferences("choices", MODE_PRIVATE) }
 
     private companion object {
         const val RULES = "rules"
+        const val APPEARANCE = "appearance"
     }
 }

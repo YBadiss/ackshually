@@ -6,9 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
-import app.ackshually.viewer.R
 import app.ackshually.viewer.account.SignInActions
 import app.ackshually.viewer.account.SignInScreen
 import app.ackshually.viewer.add.AddGameModel
@@ -16,7 +14,7 @@ import app.ackshually.viewer.add.AddGameScreen
 import app.ackshually.viewer.add.FoundScreen
 import app.ackshually.viewer.add.ReviewActions
 import app.ackshually.viewer.add.ReviewScreen
-import app.ackshually.viewer.design.ConfirmDialog
+import app.ackshually.viewer.add.rememberScanner
 import app.ackshually.viewer.game.GameScreen
 import app.ackshually.viewer.game.ViewerModel
 import app.ackshually.viewer.library.GameSettingsActions
@@ -27,7 +25,7 @@ import app.ackshually.viewer.library.UndoBar
 import app.ackshually.viewer.questions.QuestionsScreen
 import app.ackshually.viewer.questions.byDay
 
-private const val PRIVACY_POLICY = "https://ackshually.app/privacy"
+internal const val PRIVACY_POLICY = "https://ackshually.app/privacy"
 private const val PDF = "application/pdf"
 
 /** Sign in, then My Games, then a game: no page in between, and Back always leaves the game. */
@@ -38,6 +36,7 @@ fun RootScreen(model: AppModel) {
         model.refresh()
         onStopOrDispose {}
     }
+    val scanner = rememberScanner(model::scanned, model::scannerFailed)
     val viewer = model.viewer
     val page = model.pages.lastOrNull()
     when {
@@ -46,7 +45,10 @@ fun RootScreen(model: AppModel) {
             SignInActions(model::sendCode, model::signIn, account::changeEmail),
         )
         model.review.batch != null -> Review(model)
-        page is AppPage.AddGame -> AddGame(page.model, model)
+        page is AppPage.AddGame -> AddGame(page.model, model, scanner?.let { scan -> { model.scans(page.model.from); scan() } })
+        page == AppPage.Settings -> SettingsPage(model)
+        page == AppPage.Account -> AccountPage(model)
+        page == AppPage.Invites -> InvitesPage(model)
         page is AppPage.GameSettings -> Settings(page.game, model)
         page is AppPage.Questions && viewer != null -> Questions(viewer, model)
         viewer != null -> {
@@ -60,18 +62,12 @@ fun RootScreen(model: AppModel) {
 @Composable
 private fun MyGames(model: AppModel) {
     val actions = remember(model) {
-        MyGamesActions(model::open, { model.show(AppPage.GameSettings(it.id)) }, { model.deleteGame(it.id) }, { model.showAddGame() }, model::refresh) { model.signOut() }
+        MyGamesActions(model::open, { model.show(AppPage.GameSettings(it.id)) }, { model.deleteGame(it.id) }, { model.showAddGame() }, model::refresh, model::showSettings)
     }
     MyGamesScreen(
         model.library.library.games, model.library.isLoaded, model.library.problem, { BookCover(it.coverBook?.id, model.files) }, actions,
         notice = { UndoBar(model.editor.undo, model.editor::forgetUndo) },
     )
-    if (model.wouldLose) {
-        ConfirmDialog(
-            stringResource(R.string.some_changes_arent_in_your_account_yet), stringResource(R.string.this_device_couldnt_send_them_check_your_connection_and_try),
-            stringResource(R.string.sign_out_and_lose_them), { model.signOut(loses = true) }, model::staySignedIn,
-        )
-    }
 }
 
 @Composable
@@ -102,7 +98,7 @@ private fun Settings(id: String, model: AppModel) {
 }
 
 @Composable
-private fun AddGame(adding: AddGameModel, model: AppModel) {
+private fun AddGame(adding: AddGameModel, model: AppModel, scan: (() -> Unit)?) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.review(it, adding.from) }
     val chosen = adding.chosen
     if (chosen != null) {
@@ -111,7 +107,7 @@ private fun AddGame(adding: AddGameModel, model: AppModel) {
     }
     AddGameScreen(
         adding.from != null, adding.name, adding.search, adding.found, adding.problem, model.reader, { FoundCover(it, model.newBooks) },
-        { adding.name = it }, adding::start, adding::choose, { picker.launch(arrayOf(PDF)) }, model::back,
+        { adding.name = it }, adding::start, adding::choose, { picker.launch(arrayOf(PDF)) }, scan, model::back,
     )
 }
 

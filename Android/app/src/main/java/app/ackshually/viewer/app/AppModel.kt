@@ -9,9 +9,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import app.ackshually.viewer.R
 import app.ackshually.viewer.account.AccountModel
+import app.ackshually.viewer.account.SignOut
 import app.ackshually.viewer.add.AddGameModel
 import app.ackshually.viewer.add.ReviewModel
+import app.ackshually.viewer.design.dayAndMonth
 import app.ackshually.viewer.design.read
 import app.ackshually.viewer.game.ViewerModel
 import app.ackshually.viewer.library.Adding
@@ -20,10 +23,14 @@ import app.ackshually.viewer.library.LibraryEditor
 import app.ackshually.viewer.library.LibraryModel
 import app.ackshually.viewer.server.SignIn
 import app.ackshually.viewer.server.connections
+import app.ackshually.viewer.settings.Appearance
+import app.ackshually.viewer.settings.InviteLink
+import app.ackshually.viewer.settings.InvitesModel
 import app.ackshually.viewer.talk.Microphone
 import app.ackshually.viewer.talk.PhoneVoice
 import app.ackshually.viewer.talk.SoundPlayer
 import app.ackshually.viewer.talk.Speaker
+import java.time.Instant
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -58,8 +65,17 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
         private set
     private var viewerScope: CoroutineScope? = null
 
-    /** Signing out would lose changes that couldn't be sent: asks first. */
-    var wouldLose by mutableStateOf(false)
+    val invites = InvitesModel(app.server)
+
+    var appearance by mutableStateOf(app.appearance)
+        private set
+
+    /** Signing out this way would lose changes that couldn't be sent: asks first. */
+    var wouldLose by mutableStateOf<SignOut?>(null)
+        private set
+
+    /** Signing out, or deleting the account. */
+    var isLeaving by mutableStateOf(false)
         private set
 
     init {
@@ -108,24 +124,61 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     }
 
     /** What isn't in the account yet is sent first. [loses]: signs out even if it can't be. */
-    fun signOut(loses: Boolean = false) {
-        wouldLose = false
-        viewModelScope.launch {
-            if (!loses && !library.save()) {
-                wouldLose = true
-                return@launch
-            }
-            leave()
-            library.forget()
-            files.clear()
-            app.photos.clear()
-            account.signOut()
+    fun signOut(how: SignOut, loses: Boolean = false) {
+        wouldLose = null
+        leaving {
+            if (!loses && !library.save()) wouldLose = how
+            else if (how == SignOut.Here || account.endEverywhere()) erase()
         }
     }
 
     fun staySignedIn() {
-        wouldLose = false
+        wouldLose = null
     }
+
+    fun deleteAccount() = leaving { if (account.delete(app.server)) erase() }
+
+    private fun leaving(steps: suspend () -> Unit) {
+        if (isLeaving) return
+        isLeaving = true
+        account.forgetProblem()
+        viewModelScope.launch {
+            try {
+                steps()
+            } finally {
+                isLeaving = false
+            }
+        }
+    }
+
+    /** Nothing of theirs stays on the phone. */
+    private suspend fun erase() {
+        val who = account.signIn?.email
+        leave()
+        library.forget(who)
+        files.clear()
+        app.photos.clear()
+        account.signOut()
+    }
+
+    fun choose(appearance: Appearance) {
+        this.appearance = appearance
+        app.appearance = appearance
+    }
+
+    fun showSettings() {
+        show(AppPage.Settings)
+        viewModelScope.launch { invites.load() }
+    }
+
+    fun showAccount() {
+        account.forgetProblem()
+        show(AppPage.Account)
+    }
+
+    fun invite() = viewModelScope.launch { invites.make() }
+
+    fun cancel(link: InviteLink) = viewModelScope.launch { invites.cancel(link) }
 
     fun open(game: Game) {
         val scope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext.job))
@@ -179,6 +232,24 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
         review.add(files.map(newBooks::picked), from)
     }
 
+    /** The scanner opens, for the game whose settings asked for it. Kept: Android may close the app behind it. */
+    fun scans(from: String?) {
+        saved[SCANS_FOR] = from
+    }
+
+    fun scanned(pages: Uri) {
+        if (this.pages.lastOrNull() is AppPage.AddGame) back()
+        val title = app.getString(R.string.scan, dayAndMonth(Instant.now(), Locale.getDefault(), isShort = true))
+        viewModelScope.launch {
+            starting?.join()
+            review.add(listOf(newBooks.scanned(pages, title)), saved[SCANS_FOR])
+        }
+    }
+
+    fun scannerFailed() {
+        (pages.lastOrNull() as? AppPage.AddGame)?.model?.scannerFailed()
+    }
+
     /** One new game opens, ready to be asked about. Books added from a game's settings show there. */
     private fun added(games: List<Adding>) {
         if (pages.lastOrNull() is AppPage.AddGame) back()
@@ -196,6 +267,7 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     private fun leave() {
         endGame()
         pages = emptyList()
+        invites.clear()
         review.discard()
         editor.clear()
     }
@@ -206,5 +278,6 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
 
     private companion object {
         const val OPEN = "open"
+        const val SCANS_FOR = "scansFor"
     }
 }
