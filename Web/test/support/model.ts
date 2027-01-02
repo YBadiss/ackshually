@@ -93,7 +93,8 @@ export async function startModel(pace = 0): Promise<Model> {
       return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 900, output_tokens: 60 } }))
     }
     const last = messages.at(-1)!.content
-    const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
+    // The question comes last, after the rulebook's text.
+    const question = typeof last === 'string' ? last : (last.filter((c) => c.type === 'text').at(-1)?.text ?? '')
     const pace = question.includes('slowly') ? 1 : model.pace
     const photos = messages.flatMap((m) => (typeof m.content === 'string' ? [] : m.content)).filter((c) => c.type === 'image').length
     const spoken = body.includes('spoken_answer')
