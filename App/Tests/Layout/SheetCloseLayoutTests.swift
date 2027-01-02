@@ -3,7 +3,7 @@ import SwiftUI
 @testable import Ackshually
 
 /// How sheets close (#34): ✕ (`role: .close`) on the leading side where nothing is committed (Settings, Answer
-/// Details, the session's Questions); ✓ or a named action only to commit (Add, End Session).
+/// Details, a game's questions and settings); ✓ or a named action only to commit (Add).
 @MainActor
 final class SheetCloseLayoutTests: XCTestCase {
     private var host: HostedView?
@@ -39,12 +39,13 @@ final class SheetCloseLayoutTests: XCTestCase {
         try assertClosesWithX(h, "closeAnswerDetails", "Answer Details")
     }
 
-    /// The session's Questions (S12) are read-only: ✕, and End Session as the named action.
     func testQuestionsCloseWithX() async throws {
-        let h = await hosted {
-            SessionQuestionsSheet(content: GamePageFixtures.questions, onSelect: { _ in }, onEnd: {}, onClose: {})
-        }
+        let h = await hosted { PastQuestionsView(content: GameFixtures.questions, onSelect: { _ in }, onClose: {}) }
         try assertClosesWithX(h, "closeQuestions", "Questions")
-        XCTAssertEqual(h.element("questionsEndSession")?.label, "End Session")
+    }
+
+    func testGameSettingsCloseWithX() async throws {
+        let h = await hosted { GameFixtures.settings(GameFixtures.withAddOns) }
+        try assertClosesWithX(h, "closeGameSettings", "Game Settings")
     }
 }

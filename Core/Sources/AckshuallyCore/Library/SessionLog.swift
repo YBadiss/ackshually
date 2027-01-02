@@ -1,8 +1,8 @@
 import Foundation
 
 /// One question of a session and what came back (S12): the full answer (verdict, steps with their evidence pages,
-/// branches, assumptions), the raw model text replayed as conversation context, the books it was asked with, and
-/// its rating. Follow-ups are just later turns of the same session.
+/// branches, assumptions), the raw model text replayed as conversation context, and the books it was asked with.
+/// Follow-ups are just later turns of the same session.
 public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var asked: Date
@@ -14,13 +14,11 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     /// The rulebook files of the document it was asked about, in order. Its evidence pages are pages of that document,
     /// so only turns asked with the same files can be replayed as context.
     public var books: [String]
-    /// 👍 (true) / 👎 (false), nil when unrated.
-    public var rating: Bool?
     public var model: String?
     public var usage: TokenUsage?
 
     public init(id: UUID = UUID(), asked: Date = .now, question: String, photos: [String]? = nil, answer: Answer, rawAssistantText: String,
-                books: [String], rating: Bool? = nil, model: String? = nil, usage: TokenUsage? = nil) {
+                books: [String], model: String? = nil, usage: TokenUsage? = nil) {
         self.id = id
         self.asked = asked
         self.question = question
@@ -28,7 +26,6 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
         self.answer = answer
         self.rawAssistantText = rawAssistantText
         self.books = books
-        self.rating = rating
         self.model = model
         self.usage = usage
     }
@@ -37,14 +34,14 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var conversationTurn: Turn { Turn(question: question, photos: photos, answer: answer, rawAssistantText: rawAssistantText) }
 }
 
-/// One game night (S12): when it started and ended, the books in play, and every answer with its rating. Turns keep
-/// stable ids, so later work (#51: memories distilled at End Session) can point at the answers it came from.
+/// One conversation about a game: its books and every answer. A question follows the answer on screen,
+/// or starts a new one (decision 2027-01-02-one-ask-screen); nobody starts or ends one by hand.
 public struct GameSession: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var started: Date
-    /// nil while ongoing.
+    /// nil for the latest one. Older app versions call it the ongoing session.
     public var ended: Date?
-    /// The books in play when it started (core books and the ticked add-ons), in the game's order. Fixed for the session.
+    /// The books in play (core books and the add-ons in use), in the game's order. Other books: another conversation.
     public var books: [LibraryBook]
     /// Oldest first.
     public var turns: [SessionTurn]
@@ -79,8 +76,8 @@ public struct GameSession: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// A game's sessions (S12), saved as one JSON file per game next to the library index. Keeps the one rule:
-/// at most one session is ongoing; starting or resuming one ends the other.
+/// A game's conversations, saved as one JSON file per game next to the library index. At most one is ongoing: the one
+/// asked in last (older app versions rely on it).
 public struct SessionLog: Codable, Equatable, Sendable {
     public static let currentVersion = 1
 
@@ -97,65 +94,37 @@ public struct SessionLog: Codable, Equatable, Sendable {
 
     public var isEmpty: Bool { sessions.isEmpty }
 
-    public var ongoing: GameSession? { sessions.last { $0.isOngoing } }
-
-    /// Ended sessions, most recently started first.
-    public var past: [GameSession] { sessions.filter { !$0.isOngoing }.reversed() }
-
-    /// Every 👍 answer with its session, most recently asked first (the game page's Good Answers; #51 turns them
-    /// into rulings).
-    public var goodAnswers: [(session: GameSession, turn: SessionTurn)] {
-        sessions.flatMap { s in s.turns.filter { $0.rating == true }.map { (s, $0) } }.sorted { $0.turn.asked > $1.turn.asked }
+    /// Every answer with its conversation, most recently asked first.
+    public var answers: [(session: GameSession, turn: SessionTurn)] {
+        sessions.flatMap { s in s.turns.map { (s, $0) } }.sorted { $0.turn.asked > $1.turn.asked }
     }
 
     public func session(_ id: UUID) -> GameSession? { sessions.first { $0.id == id } }
 
-    // MARK: Starting and ending
+    /// The conversation an answer belongs to.
+    public func session(of turnID: UUID) -> GameSession? { sessions.first { $0.turn(turnID) != nil } }
 
-    /// Start Session: a new ongoing session with `books`, played in `language`; the one ongoing before it ends now.
-    @discardableResult
-    public mutating func start(books: [LibraryBook], language: String? = nil, id: UUID = UUID(), at date: Date = .now) -> GameSession {
-        endOngoing(at: date)
-        let s = GameSession(id: id, started: date, books: books, language: language)
-        sessions.append(s)
-        return s
-    }
-
-    /// End Session. Already ended or unknown: nothing changes.
-    public mutating func end(_ id: UUID, at date: Date = .now) {
-        update(id) { if $0.ended == nil { $0.ended = date } }
-    }
-
-    /// Resume Session (a past one): it becomes the ongoing session; the one ongoing before it ends now.
-    public mutating func resume(_ id: UUID, at date: Date = .now) {
-        guard let s = session(id), !s.isOngoing else { return }
-        endOngoing(at: date)
-        update(id) { $0.ended = nil }
-    }
-
-    private mutating func endOngoing(at date: Date) {
-        for i in sessions.indices where sessions[i].ended == nil { sessions[i].ended = date }
+    /// The answer a game opens on: its last one, when it was asked less than `age` ago about the same books.
+    public func recent(files: [String], within age: TimeInterval = 4 * 3600, now: Date = .now) -> (session: GameSession, turn: SessionTurn)? {
+        guard let last = answers.first, now.timeIntervalSince(last.turn.asked) < age, last.turn.books == files else { return nil }
+        return last
     }
 
     // MARK: Recording
 
-    /// A completed answer (or the same turn again: it replaces it).
-    public mutating func record(_ turn: SessionTurn, in id: UUID) {
-        update(id) { s in
-            if let i = s.turns.firstIndex(where: { $0.id == turn.id }) { s.turns[i] = turn } else { s.turns.append(turn) }
+    /// A completed answer (or the same one again: it replaces it) in conversation `id`, which starts here if it is new.
+    public mutating func record(_ turn: SessionTurn, in id: UUID, books: [LibraryBook], language: String? = nil) {
+        if session(id) == nil {
+            sessions.append(GameSession(id: id, started: turn.asked, books: books, language: language))
         }
-    }
-
-    public mutating func rate(_ turnID: UUID, _ rating: Bool?, in id: UUID) {
-        update(id) { s in
-            guard let i = s.turns.firstIndex(where: { $0.id == turnID }) else { return }
-            s.turns[i].rating = rating
+        for i in sessions.indices {
+            if sessions[i].id != id {
+                if sessions[i].ended == nil { sessions[i].ended = turn.asked }
+                continue
+            }
+            sessions[i].ended = nil
+            if let j = sessions[i].turns.firstIndex(where: { $0.id == turn.id }) { sessions[i].turns[j] = turn } else { sessions[i].turns.append(turn) }
         }
-    }
-
-    private mutating func update(_ id: UUID, _ change: (inout GameSession) -> Void) {
-        guard let i = sessions.firstIndex(where: { $0.id == id }) else { return }
-        change(&sessions[i])
     }
 
     // MARK: File

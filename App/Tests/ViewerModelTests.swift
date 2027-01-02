@@ -18,6 +18,7 @@ final class ViewerModelTests: XCTestCase {
 
     private func presented() -> ViewerModel {
         viewer.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
+        viewer.seeRule()
         return viewer
     }
 
@@ -138,6 +139,7 @@ final class ViewerModelTests: XCTestCase {
         let first = battery.steps[0].evidence[0]
         XCTAssertEqual(viewer.highlights[first]?.kind, .words([NormalizedBox(x: 0.1, y: 0.2, w: 0.6, h: 0.03)]))
         XCTAssertEqual(viewer.highlights[first]?.match.result, .matched)
+        viewer.seeRule()
         XCTAssertEqual(viewer.pdfFocus.focus?.highlight.page, first.page)
     }
 
@@ -168,6 +170,7 @@ final class ViewerModelTests: XCTestCase {
         viewer.navigator.selectStep(0)
         await until("branch placed") { all.allSatisfy { viewer.highlights[$0] != nil } }
         for e in all { XCTAssertEqual(placer.count(e), 1, e.quote ?? "") }
+        viewer.seeRule()
         XCTAssertEqual(viewer.pdfFocus.focus?.highlight.page, battery.steps[0].evidence[0].page)
         XCTAssertNotNil(viewer.currentHighlight)
     }
@@ -178,6 +181,7 @@ final class ViewerModelTests: XCTestCase {
     func testHighlightOverlayOnlyWhenItHasSomethingToSay() {
         let m = ViewerModel(rulebook: Fixtures.rulebook(), providers: providers)  // Core's real matcher
         m.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
+        m.seeRule()
         XCTAssertEqual(m.currentHighlight?.match.result, .matched)
         XCTAssertNil(m.highlightChrome, "one passage, spotlit exactly: no overlay")
         m.navigator.selectStep(2)
@@ -191,6 +195,7 @@ final class ViewerModelTests: XCTestCase {
         missing.steps = [Step(title: "Missing", text: "Not in the book.",
                               evidence: [Evidence(page: 3, quote: "players may trade energy freely during the auction phase of the game")])]
         m.present(LiveAnswer(question: "q", answer: missing), phase: .done)
+        m.seeRule()
         XCTAssertEqual(m.highlightChrome?.note, HighlightPlacer.notFoundNote, "a miss always says so")
         XCTAssertEqual(m.highlightChrome?.noteKind, .miss)
         XCTAssertEqual(m.highlightChrome?.evidenceCount, 1)
@@ -210,7 +215,7 @@ final class ViewerModelTests: XCTestCase {
 
     func testSheetNeverHidesWhileStreaming() async {
         await ask(viewer, batteryQuestion, provider)
-        XCTAssertFalse(viewer.sheetVisible, "S4: the ask bar shows progress until the first token")
+        XCTAssertTrue(viewer.sheetVisible, "from the question on")
         var seen: [Bool] = []
         for e in ScriptedProvider.events(for: battery) {
             provider.send(e)
@@ -224,11 +229,9 @@ final class ViewerModelTests: XCTestCase {
 
     func testClosingAndReopeningTheSheet() async {
         await ask(viewer, batteryQuestion, provider)
-        provider.send(.firstToken)
-        await until { viewer.sheetVisible }
         viewer.dismissSheet()
         XCTAssertFalse(viewer.sheetVisible)
-        XCTAssertFalse(viewer.session.isBusy, "closing while streaming stops the answer")
+        XCTAssertTrue(viewer.session.isBusy, "the answer still comes")
 
         let m = presented()
         XCTAssertTrue(m.sheetVisible)
@@ -237,26 +240,23 @@ final class ViewerModelTests: XCTestCase {
         XCTAssertNil(m.pdfFocus.focus, "the PDF goes back to the whole page")
         m.showSheet()
         XCTAssertTrue(m.sheetVisible)
-        XCTAssertNotNil(m.pdfFocus.focus)
+        XCTAssertFalse(m.seesRule, "the short answer first")
+    }
 
+    /// Asking while reading the rules: the next short answer comes in the panel, and the page only moves on See the Rule.
+    func testThePageStaysUntilSeeTheRule() async {
+        let m = presented()
+        XCTAssertNotNil(m.pdfFocus.focus)
         m.detent = .expanded
         await ask(m, "again", provider)
-        XCTAssertFalse(m.sheetVisible)
+        XCTAssertFalse(m.seesRule)
+        XCTAssertTrue(m.sheetVisible)
         XCTAssertEqual(m.detent, .medium)
-        provider.send(.firstToken)
-        await until { m.sheetVisible }
-    }
-
-    func testDemoNote() {
-        XCTAssertFalse(presentedWith(route: .server).showsDemoNote)
-        XCTAssertTrue(presented().showsDemoNote)
-        providers.route = nil
-        viewer = makeViewer(providers)
-        XCTAssertTrue(viewer.showsDemoNote, "no credential: the ⋯ menu says demo answers")
-    }
-
-    private func presentedWith(route: AnswerRoute.Kind) -> ViewerModel {
-        viewer.session.present(LiveAnswer(question: "q", answer: battery), phase: .done, route: route)
-        return viewer
+        provider.send(contentsOf: ScriptedProvider.events(for: battery))
+        await until("done") { m.session.phase == .done }
+        XCTAssertNil(m.pdfFocus.focus)
+        XCTAssertNil(m.highlightChrome)
+        m.seeRule()
+        XCTAssertEqual(m.pdfFocus.focus?.highlight.page, battery.steps[0].evidence[0].page)
     }
 }

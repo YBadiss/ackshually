@@ -5,17 +5,14 @@ import SwiftUI
 /// Which haptic each event plays (#30). The haptics themselves can't be asserted; their triggers can.
 @MainActor
 final class HapticsTests: XCTestCase {
-    /// Hold-to-talk (S3): releasing sends what was said (success); a slide-left release, or a hold where
-    /// nothing was heard, cancels (soft impact).
-    func testHoldOutcome() {
-        XCTAssertEqual(AskController.HoldEnd.Outcome(cancelArmed: false, said: "can I keep energy?"), .sent)
-        XCTAssertEqual(AskController.HoldEnd.Outcome(cancelArmed: true, said: "can I keep energy?"), .cancelled)
-        XCTAssertEqual(AskController.HoldEnd.Outcome(cancelArmed: false, said: ""), .cancelled)
-        XCTAssertEqual(Haptics.holdEnded(.init(outcome: .sent)), .success)
-        XCTAssertEqual(Haptics.holdEnded(.init(outcome: .cancelled)), .impact(flexibility: .soft))
-        XCTAssertNil(Haptics.holdEnded(nil))
-        XCTAssertNotEqual(AskController.HoldEnd(outcome: .sent), AskController.HoldEnd(outcome: .sent),
-                          "two sends in a row are two events")
+    /// Asking: a knock when the microphone goes on, a success when the question leaves, nothing for what follows.
+    func testAsking() {
+        XCTAssertEqual(Haptics.asking(from: .ready, to: .listening(tapToSend: false)), .impact(weight: .medium))
+        XCTAssertNil(Haptics.asking(from: .listening(tapToSend: false), to: .listening(tapToSend: true)), "the same microphone")
+        XCTAssertEqual(Haptics.asking(from: .listening(tapToSend: false), to: .checking), .success)
+        XCTAssertNil(Haptics.asking(from: .checking, to: .speaking))
+        XCTAssertNil(Haptics.asking(from: .speaking, to: .answered))
+        XCTAssertEqual(Haptics.asking(from: .checking, to: .failed(AnswerFailure(message: "No."))), .error)
     }
 
     /// The answer arriving (S4): success when the verdict lands after the wait, error on a failure; nothing when

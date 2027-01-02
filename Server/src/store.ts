@@ -53,7 +53,7 @@ export class Store {
   }
 
   /** Requests from before January 2027 didn't say what they were for: their model and client do, mostly. An answer that
-   *  counted points, or that was asked in Game Night, stays a question. */
+   *  counted points, or that was asked out loud, stays a question. */
   private addUse(): void {
     if (this.db.prepare(`SELECT 1 FROM pragma_table_info('requests') WHERE name = 'use'`).get()) return
     this.db.exec(`

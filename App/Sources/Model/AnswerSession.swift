@@ -4,11 +4,11 @@ import OSLog
 import AckshuallyCore
 
 /// One game's conversation: asking, streaming events into a `LiveAnswer`, stop, retry, follow-ups (Core
-/// replays `turns`), failures and feedback. Where answers come from is injected (`AnswerProviderFactory`), so
+/// replays `turns`) and failures. Where answers come from is injected (`AnswerProviderFactory`), so
 /// all of this runs in unit tests with a scripted provider. Knows nothing about cards, the PDF or the sheet:
-/// it reports what changed through `onChange` and `ViewerModel` reacts. Opened from a session (S12) it starts
-/// from the session's conversation (`restore`) and reports each completed answer and rating through `onRecord`, so
-/// the session is saved as it goes.
+/// it reports what changed through `onChange` and `ViewerModel` reacts. A question follows the answer on screen: with a
+/// saved one there (`resume`), its conversation goes on; with none, or other books, a new one starts. Completed answers
+/// are reported through `onRecord`, and saved as they come.
 @MainActor
 @Observable
 final class AnswerSession {
@@ -29,6 +29,8 @@ final class AnswerSession {
         /// Any other field of the answer.
         case updated
         case completed
+        /// Nothing is on screen any more: the next question starts a conversation.
+        case cleared
         case failed
         case stopped
     }
@@ -41,12 +43,10 @@ final class AnswerSession {
     private(set) var phase: AnswerPhase = .done
     /// Which route answered (or is answering) the current answer: Answer Details shows it.
     private(set) var route: AnswerRoute.Kind?
-    /// Thumbs up/down per answer (saved in the session through `onRecord`).
-    private(set) var feedback: [UUID: Bool] = [:]
-    /// A past session (S12): its answers can be read and rated, not followed up (Resume Session first).
-    var isReadOnly = false
-    /// Questions are asked out loud (Game Night, S18): their answers come with a sentence to say.
-    @ObservationIgnored var spoken = false
+    /// Which saved conversation answers go to: the one of the answer on screen, or a new one.
+    private(set) var conversation = UUID()
+    /// The next question is asked out loud (the server counts those apart).
+    @ObservationIgnored var aloud = false
 
     /// The document answers use and the viewer shows: the game's books in play.
     private(set) var rulebook: LoadedRulebook
@@ -55,7 +55,7 @@ final class AnswerSession {
     private(set) var staged: Task<LoadedRulebook?, Never>?
 
     @ObservationIgnored var onChange: (Change) -> Void = { _ in }
-    /// Where the session's answers and ratings go (nil outside a session: a file, previews).
+    /// Where the session's answers go (nil outside the library: a file, previews).
     @ObservationIgnored var onRecord: ((SessionEvent) -> Void)?
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -85,17 +85,33 @@ final class AnswerSession {
         // Earlier turns cite pages of the old document and were answered without (or with) other books:
         // a new set of books starts a new conversation.
         turns = []
+        conversation = UUID()
         onChange(.rulebookChanged)
     }
 
-    // MARK: Session (S12)
+    /// The books in play are the ones on screen again: nothing to change.
+    func unstage() { staged = nil }
 
-    /// Starts from a saved session: its conversation for follow-ups (the turns asked about this document) and its
-    /// ratings.
-    func restore(_ session: GameSession) {
-        turns = session.context(for: rulebook.fileNames)
-        feedback = Dictionary(uniqueKeysWithValues: session.turns.compactMap { t in t.rating.map { (t.id, $0) } })
-        isReadOnly = !session.isOngoing
+    // MARK: Conversations
+
+    /// A saved answer's conversation, so the next question follows it, with the document it was asked about.
+    func resume(_ saved: GameSession, with document: LoadedRulebook? = nil) {
+        cancel()
+        phase = .done
+        if let document { apply(document) }
+        conversation = saved.id
+        turns = saved.context(for: rulebook.fileNames)
+    }
+
+    /// A blank screen: the next question follows nothing.
+    func startOver() {
+        cancel()
+        phase = .done
+        answer = nil
+        route = nil
+        turns = []
+        conversation = UUID()
+        onChange(.cleared)
     }
 
     var isDemo: Bool { route == .demo }
@@ -104,17 +120,15 @@ final class AnswerSession {
 
     /// Follow-ups keep the conversation (Core replays prior turns).
     var canFollowUp: Bool {
-        guard let a = answer, !isBusy, !isReadOnly else { return false }
+        guard let a = answer, !isBusy else { return false }
         return a.complete || a.stopped || { if case .failed = phase { true } else { false } }()
     }
-
-    var currentRating: Bool? { answer.flatMap { feedback[$0.id] } }
 
     // MARK: Asking
 
     func ask(_ raw: String) {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, !isReadOnly else { return }
+        guard !q.isEmpty else { return }
         let pending = staged
         // Never answer a real rulebook with the scripted demo: keep the question and ask for a credential.
         // (A staged change keeps the game's books, so whether it is the sample doesn't change.)
@@ -156,7 +170,8 @@ final class AnswerSession {
                               contents: rulebook.contents.needsPromptNote ? rulebook.contents : nil,
                               sources: rulebook.sources)
         r.answerLanguage = LanguageDisplay.app()
-        r.spoken = spoken
+        r.spoken = true
+        r.aloud = aloud
         r.photos = photos
         return r
     }
@@ -188,12 +203,6 @@ final class AnswerSession {
 
     /// Asking the same thing again: with its photos, unless new ones were added since.
     func reusePhotos() { if draftPhotos.isEmpty { draftPhotos = answer?.photos ?? [] } }
-
-    func rate(_ up: Bool) {
-        guard let id = answer?.id else { return }
-        feedback[id] = feedback[id] == up ? nil : up
-        onRecord?(.rated(id, feedback[id]))
-    }
 
     /// Shows an answer without streaming (previews, `-present`), as if `route` had answered it.
     func present(_ live: LiveAnswer, phase: AnswerPhase, route: AnswerRoute.Kind? = .demo) {
@@ -251,7 +260,7 @@ final class AnswerSession {
             turns.append(Turn(question: a.question, photos: a.photoIDs, answer: final, rawAssistantText: r.rawText))
             onRecord?(.answered(SessionTurn(id: a.id, asked: a.asked, question: a.question, photos: a.photoIDs, answer: final,
                                             rawAssistantText: r.rawText, books: rulebook.fileNames,
-                                            rating: feedback[a.id], model: r.model, usage: r.usage)))
+                                            model: r.model, usage: r.usage)))
             phase = .done
             answer = a
             onChange(.evidence(final.steps.flatMap(\.evidence)))
@@ -261,7 +270,7 @@ final class AnswerSession {
         onChange(change)
     }
 
-    /// Keeps the answer's id (feedback and the carousel are keyed on it) while taking the final fields.
+    /// Keeps the answer's id (the carousel is keyed on it) while taking the final fields.
     private static func merged(_ old: LiveAnswer, with new: LiveAnswer) -> LiveAnswer {
         var a = old
         a.restated = new.restated; a.verdict = new.verdict; a.confidence = new.confidence

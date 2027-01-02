@@ -20,8 +20,8 @@ describe('insights', { skip: !db && 'no Postgres here' }, () => {
   afterEach(() => s.stop())
   after(() => db!.stop())
 
-  /** Questions about a game, asked this long ago; `confidence` and `rating` of each. */
-  const play = async (who: SignedIn, title: string, turns: { ago: number; confidence?: string; rating?: boolean }[]): Promise<void> => {
+  /** Questions about a game, asked this long ago; `confidence` of each. */
+  const play = async (who: SignedIn, title: string, turns: { ago: number; confidence?: string }[]): Promise<void> => {
     const [game, session] = [randomUUID(), randomUUID()]
     const at = (ago: number) => new Date(NOW - ago).toISOString()
     const books = [{ id: BOOK, title: 'Rules', role: 'core', language: 'en', ticked: true }]
@@ -31,7 +31,7 @@ describe('insights', { skip: !db && 'no Postgres here' }, () => {
       {
         games: [{ id: game, title, added: at(40 * DAY), lastOpened: at(0), books, deleted: false }],
         sessions: [{ id: session, game, started: at(40 * DAY), books }],
-        turns: turns.map((t) => ({ id: randomUUID(), session, asked: at(t.ago), question: 'A secret question', answer: { confidence: t.confidence ?? 'stated' }, rawText: '{}', books: [BOOK], rating: t.rating ?? null })),
+        turns: turns.map((t) => ({ id: randomUUID(), session, asked: at(t.ago), question: 'A secret question', answer: { confidence: t.confidence ?? 'stated' }, rawText: '{}', books: [BOOK] })),
       },
       who.token,
     )
@@ -46,13 +46,13 @@ describe('insights', { skip: !db && 'no Postgres here' }, () => {
   it('counts the period, and never shows a question', async () => {
     const [ann, bob] = [await s.join('ann@example.com'), await s.join('bob@example.com')]
     const owner = await s.signIn(OWNER)
-    await play(ann, 'Root', [{ ago: 0, rating: true }, { ago: DAY, rating: false }, { ago: 10 * DAY, confidence: 'not_covered' }, { ago: 35 * DAY }])
+    await play(ann, 'Root', [{ ago: 0 }, { ago: DAY }, { ago: 10 * DAY, confidence: 'not_covered' }, { ago: 35 * DAY }])
     await play(bob, 'root ', [{ ago: 2 * DAY }])
     await play(bob, 'Azul', [{ ago: 2 * DAY }])
     await s.call('POST', '/v1/invite-links', undefined, ann.token)
 
     const r = await read(owner.token)
-    assert.deepEqual([r.days, r.questions, r.sessions, r.rated, r.bad, r.notCovered], [28, 5, 3, 2, 1, 1])
+    assert.deepEqual([r.days, r.questions, r.sessions, r.notCovered], [28, 5, 3, 1])
     assert.deepEqual([r.active, r.people], [3, 3])
     assert.deepEqual(r.start, { invited: 4, signedIn: 3, added: 2, asked: 2, cameBack: 1 })
     assert.deepEqual(r.games, [{ title: 'Root', questions: 4, people: 2 }, { title: 'Azul', questions: 1, people: 1 }])

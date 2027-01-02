@@ -354,14 +354,14 @@ subject, `user:<id>`, to `DEVELOPER_SUBJECTS` in the env file, then `sudo -iu ac
 flag comes with the next session (within `SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it
 away the same way.
 
-### Game Night's voice
+### The voice of spoken answers
 
 `POST /v1/speech` `{text, language: "en"|"fr"}` → `audio/wav`, from Google Cloud Text-to-Speech
 ([`src/speech.ts`](src/speech.ts), [decision](../docs/decisions/2026-12-29-game-night-google-voice.md)). Same sessions and daily
 caps as the answers; `voiceUSD` in the usage below is its share. `GOOGLE_TTS_API_KEY` turns it on; without it, the route is a
 404 and the app speaks with the phone's voice. The text is never logged.
 
-### Hearing a question (Game Night on the web)
+### Hearing a question (on the web)
 
 `POST /v1/hearing` `{audio: base64, type, language: "en"|"fr", words?}` → `{text}`, `''` when nobody spoke. Google's
 `gemini-transcribe-1` writes it down ([`src/hearing.ts`](src/hearing.ts),

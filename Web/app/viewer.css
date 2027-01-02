@@ -1,18 +1,15 @@
 /* A rulebook and its answer. Comments with "needed" mark what the interactions rely on (positions, touch-action, fixed
    heights that keep things still); the rest is looks. */
 /* Needed: the viewer never scrolls or resizes itself; only the scroller does. */
-[data-viewer] { --bar: calc(54px + env(safe-area-inset-top)); position: fixed; inset: 0; overflow: clip; background: var(--canvas); touch-action: none; -webkit-tap-highlight-color: transparent }
+[data-viewer] { --bar: calc(54px + env(safe-area-inset-top)); position: fixed; inset: 0; overflow: clip; background: var(--canvas); color: var(--label); touch-action: none; -webkit-tap-highlight-color: transparent }
 [data-viewer] button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer }
 [data-viewer] [hidden] { display: none !important }
 [data-viewer] > .bar { position: absolute; inset: 0 0 auto; height: var(--bar); padding-top: env(safe-area-inset-top); z-index: 1 }
-[data-viewer] a.back { align-self: stretch }
-[data-viewer] a.back img { align-self: flex-end; flex: none }
-[data-viewer] a.back span { margin-left: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-[data-tools] { display: flex; align-items: center; gap: 6px; flex: none }
-[data-tools] button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--field-fill); color: var(--secondary-label) }
+[data-view-tools] { display: flex; align-items: center; margin-right: 4px }
 [data-page-number] { color: var(--secondary-label); font-size: 14px; margin-right: 6px }
-@media (pointer: coarse) { [data-zoom] { display: none !important } }
-@media (max-width: 639px) { [data-page-number] { display: none } }
+/* Fingers zoom by themselves. */
+@media (pointer: coarse) { [data-view-tools] .tool { display: none } }
+@media (max-width: 719px) { [data-page-number] { display: none } }
 
 [data-scroller] { position: absolute; inset: var(--bar) 0 0; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; overflow-anchor: none; outline: none }
 [data-content] { width: 100%; transform-origin: 0 0; box-sizing: content-box }
@@ -34,13 +31,10 @@
 [data-handle] { display: block; width: 100%; height: 24px; padding: 0; border: 0; background: none }
 [data-handle]::after { content: ''; display: block; width: 38px; height: 5px; margin: 0 auto; border-radius: 3px; background: light-dark(#0003, #fff4) }
 [data-header-row] { display: flex; gap: 12px; align-items: flex-start }
+[data-header-row] > [data-meeple] { flex: none; width: 50px; height: 50px; margin: 2px -2px 0 -6px; object-fit: contain }
 /* Needed: Stop turns into ✕ without the verdict wrapping again. */
 [data-header-row] > button { width: 68px; min-height: 40px; padding: 0; flex: none; border: 0; border-radius: 11px; background: var(--field-fill); font-size: 14px; font-weight: 600 }
 [data-header-row] > [data-close] { width: 40px; margin-left: 28px; display: grid; place-items: center; color: var(--secondary-label) }
-[data-header-row] > [data-photo] { width: 56px; height: 56px; margin-top: 2px; overflow: hidden }
-[data-header-row] > [data-photo] { position: relative }
-[data-photo] img { width: 100%; height: 100%; object-fit: cover }
-[data-photo] small { position: absolute; right: 3px; bottom: 3px; min-width: 20px; border-radius: 10px; background: #000a; color: #fff; font-size: 12px; line-height: 20px }
 [data-photo-dialog] { width: auto; max-width: calc(100vw - 24px); padding: 0; background: #14100e; overflow: hidden }
 [data-photo-dialog] div { display: flex; align-items: center; gap: 12px; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory }
 [data-photo-dialog] img { flex: none; max-width: 100%; max-height: calc(100dvh - 24px); scroll-snap-align: center; border-radius: var(--radius-group) }
@@ -65,6 +59,8 @@
 [data-height='full'] [data-scroll] { overflow: hidden auto; touch-action: pan-y }
 [data-shelf] { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 3px 8% 0; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x }
 [data-card] { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; height: 9.6rem; padding: 13px 15px; border-radius: var(--radius-card); background: var(--card); position: relative; user-select: none; -webkit-user-select: none }
+/* Written: as tall as the longest card's text, so nothing under them waits for room they don't use. */
+[data-sheet]:not([aria-busy=true]) [data-card] { height: auto }
 [data-card][aria-current] { box-shadow: inset 0 0 0 2px var(--tint) }
 [data-caption] { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--secondary-label); margin-bottom: 4px }
 [data-caption] strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -76,14 +72,11 @@
 [data-loading], [data-ghost] { background: var(--card); opacity: .7 }
 [data-loading]::before, [data-ghost]::before { content: ''; display: block; height: 58px; border-radius: 9px; background: linear-gradient(var(--field-fill) 0 0) 0 0 / 55% 12px, linear-gradient(var(--field-fill) 0 0) 0 23px / 100% 12px, linear-gradient(var(--field-fill) 0 0) 0 46px / 80% 12px; background-repeat: no-repeat }
 [data-ghost] { padding: 14px; border-radius: 14px }
-[data-foot] { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 44px; padding: 0 16px }
-[data-dots] { grid-column: 2; display: flex; gap: 6px }
+[data-foot] { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 26px; padding: 0 16px }
+[data-foot] > [data-photo] { grid-area: 1 / 1; margin: 6px 0 }
+[data-dots] { grid-area: 1 / 2; display: flex; gap: 6px }
 [data-dots] i { width: 7px; height: 7px; border-radius: 50%; background: var(--secondary-label); opacity: .4 }
 [data-dots] [data-on] { background: var(--label); opacity: 1 }
-[data-thumbs] { grid-column: 3; justify-self: end; display: flex }
-[data-thumbs] button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--secondary-label) }
-[data-thumbs] [aria-pressed=true] { color: var(--tint) }
-[data-thumbs] [aria-pressed=true] .icon { fill: color-mix(in srgb, var(--tint) 30%, transparent) }
 [data-list] { list-style: none; margin: 0; padding: 2px 16px 0; display: grid; gap: 6px }
 [data-list] button { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 0; border-radius: 14px; background: none; font-size: 15px; scroll-margin: 8px }
 [data-list] [aria-current] { background: var(--card); box-shadow: inset 0 0 0 2px var(--tint) }
@@ -97,120 +90,24 @@
 [data-missing] { padding: 8px 20px 16px; font-size: 14.5px; color: var(--secondary-label) }
 [data-assumes] h3 { font-size: 14px; font-weight: 500; color: var(--secondary-label) }
 
-/* Ask field. Needed: 16px text, or Safari zooms the page into the field. */
-[data-dock] { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-width: 640px; margin: 0 auto; padding: 8px max(12px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-bottom)); touch-action: none; will-change: transform }
-[data-answer] [data-dock] { background: var(--sheet) }
-[data-ask-row] { display: flex; align-items: flex-end; gap: 6px; min-height: 52px; padding: 4px; border-radius: 26px; background: var(--card); border: 1px solid var(--separator); box-shadow: 0 2px 14px #0003 }
-[data-answer] [data-ask-row] { background: var(--field-fill); box-shadow: none; border-color: transparent }
-[data-ask-row] textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; line-height: 22px; padding: 10px 14px; border: 0; background: none; color: inherit; resize: none; field-sizing: content; max-height: 108px; outline: none; touch-action: pan-y }
-[data-ask-row] textarea::placeholder { color: var(--secondary-label); opacity: 1 }
-[data-ask-row]:focus-within { border-color: var(--tint); background: var(--card) }
-[data-ask-row] button { display: grid; place-items: center; min-width: 42px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 21px; background: var(--field-fill); font-weight: 600 }
-[data-ask-row] [data-send] { padding: 0; background: var(--tint); color: var(--on-tint) }
-[data-ask-row] [data-send]:disabled { background: var(--separator); color: var(--secondary-label) }
-[data-ask-row] [data-add-photo] { padding: 0; background: none; color: var(--secondary-label) }
-[data-ask-row] [data-add-photo] ~ textarea { padding-left: 2px }
-[data-ask-row]:has([data-added-photos]) { flex-wrap: wrap }
-[data-added-photos] { flex: 0 0 100%; display: flex; gap: 8px; padding: 8px 8px 2px }
-[data-added-photos] > span { position: relative; flex: 0 1 76px; min-width: 0 }
-[data-added-photos] img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px }
-[data-ask-row] [data-added-photos] button { position: absolute; right: -4px; top: -8px; min-width: 44px; min-height: 44px; padding: 0; background: none; color: #fff }
-[data-added-photos] .icon { width: 24px; height: 24px; padding: 5px; border-radius: 12px; background: #000a; stroke-width: 2.6 }
-[data-waiting] { flex: 1; min-width: 0; padding: 2px 14px }
-[data-waiting] small { display: block; color: var(--secondary-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-[data-message] { margin-bottom: 8px; padding: 10px 14px; border-radius: 14px; background: var(--card); box-shadow: 0 2px 10px #0003; color: var(--destructive) }
-[data-past] { display: flex; align-items: center; gap: 12px; padding-top: 10px; background: var(--sheet); font-size: 14px }
-[data-past] span { flex: 1; color: var(--secondary-label) }
-[data-viewer] .button { color: var(--on-tint); font-weight: 600 }
-[data-viewer] .button.quiet { color: var(--label) }
-[data-none] { color: var(--secondary-label) }
-[data-aside] { display: none }
-[data-list-dialog] .rows { margin-bottom: 14px }
 [data-announce] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
-/* Wide and lower than it is wide: a column beside the rulebook, for the questions and the answer. */
+/* Wide and lower than it is wide: a column beside the rulebook, for the answer. */
 @media (min-width: 640px) and (orientation: landscape) {
   [data-viewer] { --column: clamp(320px, 36vw, 440px); --page: 1040px; --side: max(0px, (100vw - var(--column) - var(--page)) / 2) }
   /* On a big screen the page keeps a size it can be read at. */
   [data-scroller] { left: var(--side); right: calc(var(--column) + var(--side)) }
   [data-float] { right: var(--column) }
-  [data-questions], [data-reopen] { display: none !important }
-  [data-aside], [data-sheet] { left: auto; right: 0; top: var(--bar); bottom: 0; width: var(--column); margin: 0; border-radius: 0; border-left: 1px solid var(--chrome-separator); background: var(--sheet); padding-right: env(safe-area-inset-right) }
-  [data-aside] { display: block; position: absolute; overflow: hidden auto; padding: 20px 20px 90px; touch-action: pan-y }
-  [data-aside] h2 { font-size: 17px; margin-bottom: 12px }
+  [data-sheet] { left: auto; right: 0; top: var(--bar); bottom: 0; width: var(--column); margin: 0; border-radius: 0; border-left: 1px solid var(--chrome-separator); background: var(--sheet); padding-right: env(safe-area-inset-right) }
   [data-sheet] { transform: none; height: auto; box-shadow: none }
   [data-handle] { visibility: hidden; height: 14px }
   [data-sheet] [data-scroll] { overflow: hidden auto; touch-action: pan-y }
   /* Needed: a narrow column can take three lines for the verdict, so they are kept from the start. */
   [data-sheet][data-sheet] [data-verdict] { font-size: 22px; min-height: 3lh; -webkit-line-clamp: unset }
   [data-sheet][data-sheet] [data-question] { white-space: normal; min-height: 2lh }
-  [data-dock] { left: auto; width: var(--column); padding-left: 13px; padding-right: max(12px, env(safe-area-inset-right)); background: var(--sheet) }
-  [data-ask-row] { background: var(--field-fill); box-shadow: none }
+  [data-screen=rulebook] [data-dock] { left: auto; width: var(--column); padding-left: 13px; padding-right: max(12px, env(safe-area-inset-right)); background: var(--sheet) }
   [data-viewer]:not([data-answer]) [data-sheet] { visibility: hidden }
 }
 @media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
   [data-sheet][data-sheet] [data-verdict] { font-size: 18px }
-}
-
-/* Game Night (S18), over everything: dark in both looks, in the cover's colour, so it doesn't light up the table. */
-[data-in-night] > :not([data-night], dialog) { visibility: hidden !important }
-[data-night] {
-  position: absolute; inset: 0; z-index: 5; overflow: hidden auto; color-scheme: dark; color: #fff; text-align: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  display: grid; grid-template: auto minmax(108px, 1fr) auto minmax(150px, 1fr) / 1fr; gap: 22px;
-  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: #1d0a07; isolation: isolate;
-}
-[data-night]::before { content: ''; position: fixed; inset: -60px; z-index: -1; background: linear-gradient(#0000, #000c), linear-gradient(#8e382566 0 0), var(--cover) center / cover; filter: blur(38px) saturate(1.4) brightness(.42) }
-[data-night] header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; margin: 0 -8px }
-[data-night] header > * { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 8px; border: 0; background: none; color: #fff; font-weight: 600 }
-[data-night] header > button { flex: none }
-[data-night] header span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-[data-night-words] { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; min-height: 0 }
-[data-night-words] h1 { font-size: clamp(22px, 7vw, 30px); line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden }
-[data-night-words] p { margin-top: 10px; max-width: 34em; opacity: .85; text-wrap: balance }
-[data-night-asked] { display: flex; gap: 8px }
-[data-night-asked] img { width: 56px; height: 56px; object-fit: cover; border-radius: 12px }
-[data-night-talk] { display: grid; justify-items: center; gap: calc(var(--size) * .2); --size: min(62vw, 36dvh, 300px); padding-top: calc(var(--size) * .12) }
-/* Needed: holding it never scrolls, selects or opens a menu. */
-[data-viewer] [data-talk] { position: relative; width: var(--size); height: var(--size); padding: 0; border: 4px solid #ffffffe6; border-radius: 50%; background: #a2412b; color: #fff; display: grid; place-items: center; touch-action: none; transition: scale .15s }
-[data-talk]:active { scale: .96 }
-[data-talk]:focus-visible { outline: 3px solid #fff; outline-offset: 6px }
-[data-talk] .icon { width: 38%; height: 38%; stroke-width: 1.6 }
-[data-talk] .icon.mic { fill: #ffffff2e }
-[data-talk] img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6% 4% 0; border-radius: 50%; background: #fbf1e2; object-fit: cover; opacity: 0; transition: opacity .2s; pointer-events: none }
-:is([data-state=checking], [data-state=speaking]) [data-talk] img { opacity: 1 }
-/* The rings grow with the voice, theirs or its own. */
-[data-talk]::before, [data-talk]::after { content: ''; position: absolute; z-index: -1; inset: -4px; border-radius: 50%; background: #ffffff1a; opacity: 0; transition: scale .12s ease-out, opacity .2s }
-:is([data-state=listening], [data-state=tapped], [data-state=speaking]) [data-talk]::before { opacity: 1; scale: calc(1.03 + max(var(--level, 0), .15) * .16) }
-:is([data-state=listening], [data-state=tapped], [data-state=speaking]) [data-talk]::after { opacity: 1; scale: calc(1.03 + max(var(--level, 0), .15) * .32) }
-/* An arc runs around it while it checks. */
-[data-state=checking] [data-talk]::before { opacity: 1; inset: -14px; background: conic-gradient(#fff0 30%, #fff); mask: radial-gradient(closest-side, #0000 calc(100% - 5px), #000 calc(100% - 4px)); animation: around 1.4s linear infinite }
-@keyframes around { to { rotate: 1turn } }
-@media (prefers-reduced-motion: reduce) { [data-state=checking] [data-talk]::before { animation-duration: 6s } }
-[data-night-talk] p { opacity: .85 }
-[data-night-talk] kbd { display: none; margin-left: 8px; padding: 1px 9px; border: 1px solid #fff9; border-radius: 6px; font: inherit; font-size: 14px }
-@media (pointer: fine) { [data-night-talk] kbd { display: inline-block } }
-[data-night-more] { display: flex; flex-direction: column; align-items: center; gap: 16px }
-[data-night-more] > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
-[data-night-more] > div > button:not([data-night-add]) { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 99px; background: #ffffff26; color: #fff; font-weight: 600 }
-[data-night-photos] img, [data-viewer] [data-night-add] { width: 56px; height: 56px; border-radius: 14px; object-fit: cover }
-[data-viewer] [data-night-add] { display: grid; place-items: center; padding: 0; border: 1.5px dashed #ffffffa0; background: none; color: #fff }
-[data-night-add] .icon { width: 24px; height: 24px }
-[data-night-photos] > span { position: relative }
-[data-night-photos] > span > button { position: absolute; right: -14px; top: -14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff }
-[data-night-photos] > span .icon { width: 24px; height: 24px; padding: 5px; border-radius: 12px; background: #000a; stroke-width: 2.6 }
-/* On its side, or on a computer: the button beside the words. */
-@media (min-width: 640px) and (orientation: landscape) {
-  [data-night] { grid-template: auto 1fr 1fr / 1fr 1fr; gap: 16px 40px }
-  [data-night] header { grid-column: 1 / -1 }
-  [data-night-words] { grid-area: 2 / 1 }
-  [data-night-words] h1 { font-size: clamp(20px, 3vw, 38px) }
-  [data-night-more] { grid-area: 3 / 1 }
-  [data-night-talk] { grid-area: 2 / 2 / span 2; align-content: center; --size: min(34vw, 50dvh, 320px); padding-top: 0 }
-}
-@media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) { [data-night-more] { flex-direction: row; align-items: flex-start; justify-content: center } }
-/* A short phone, or one with the browser's bars. */
-@media (orientation: portrait) and (max-height: 660px) {
-  [data-night] { grid-template-rows: auto minmax(84px, 1fr) auto minmax(124px, 1fr); gap: 12px }
-  [data-night-talk] { --size: min(62vw, 27dvh); gap: 16px }
-  [data-night-more] { gap: 10px }
 }

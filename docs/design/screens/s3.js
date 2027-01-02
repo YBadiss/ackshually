@@ -1,7 +1,7 @@
 // Mockup for spec screen S3 (docs/spec/screens/s3.html). Helpers: base.js.
-SCREENS.s3 = {t:'3 · Ask: hold to talk', ms:'Viewer idle · M2', li:['<b>Hold 🎙</b>: live transcript, <b>release</b> sends','<b>Slide left</b> cancels','<b>Tap 🎙</b>: dictation, edit before sending','<b>📷</b> in front of the field: up to 4 photos go with the question'],
- h:`${chrome('Power Grid')}${pageGeneral.replace('<span class="hl">','<span>')}
-  <div class="ask" style="flex-direction:column;align-items:stretch;gap:5px;padding:8px 8px 8px 10px;border-radius:16px;color:var(--ink)">
-   <div>“what happens to my energy at end of turn if I have the batt…”</div>
-   <div style="display:flex;align-items:center;gap:8px;color:var(--muted)"><span>‹ slide to cancel</span><div class="wave" style="margin-left:auto"><i style="height:4px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:7px"></i><i style="height:11px"></i><i style="height:5px"></i></div><span class="mic" style="margin-left:0;transform:scale(1.25)">🎙</span></div></div>
-  <div class="tap" style="bottom:12px;right:9px"></div><div class="gest" style="bottom:72px;right:8px">hold</div>`};
+SCREENS.s3 = {t:'3 · The ask bar', ms:'Every screen of a game · M2', li:['<b>Hold 🎙</b>, ask, <b>let go</b>; a tap starts and another asks','<b>Type</b> and the microphone is Send; <b>■</b> while it checks or talks','<b>📷</b> up to 4 photos wait in the bar and go with the question, typed or said'],
+ h:`${backdrop}${gameBar('Power Grid','With Solar Expansion')}
+  ${bubble(says('', 'what happens to my energy at the end of my turn if I have the batt…'))}
+  ${meeple(150, 'position:absolute;left:50%;margin-left:-75px;bottom:34px;transform:rotate(-4deg)')}
+  ${askBar({text:'Let go to ask', dark:true, big:true, photos:`<span style="display:flex;gap:5px">${['#cfe0bd','#d9c3a0'].map(c=>`<span style="width:26px;height:26px;border-radius:6px;background:${c};position:relative"><i style="position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#1f1a16;color:#fff;font-size:6px;font-style:normal;display:grid;place-items:center">✕</i></span>`).join('')}</span>`})}
+  <div class="tap" style="bottom:6px;right:5px"></div><div class="gest" style="bottom:62px;right:8px">hold</div>`};

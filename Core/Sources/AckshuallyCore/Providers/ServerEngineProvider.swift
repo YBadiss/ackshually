@@ -74,7 +74,10 @@ public final class ServerEngineProvider: AnswerProvider, @unchecked Sendable {
             },
         ]) { a, _ in a }
         if let language = r.answerLanguage { body["language"] = language }
-        if r.spoken { body["spoken"] = true }
+        if r.spoken {
+            body["spoken"] = true
+            body["aloud"] = r.aloud
+        }
         if !r.photos.isEmpty { body["photos"] = r.photos.compactMap { $0.jpeg?.base64EncodedString() } }
         return (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
     }

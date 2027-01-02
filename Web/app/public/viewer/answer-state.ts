@@ -7,7 +7,8 @@ import type { Quote } from './book.ts'
 
 // The answer as the screen shows it, built one stream event at a time, or from one saved before.
 
-export type Step = { title: string; text: string; quotes: Quote[]; ready: boolean }
+/** `counted`: it says what something scores. */
+export type Step = { title: string; text: string; quotes: Quote[]; ready: boolean; counted?: boolean }
 export type Branch = { condition: string; verdict: string; steps: Step[] }
 export type Phase = 'waiting' | 'streaming' | 'done' | 'stopped' | 'failed'
 export type Confidence = Extract<AnswerEvent, { type: 'confidence' }>['confidence']
@@ -18,7 +19,7 @@ export type Answer = {
   phase: Phase
   restated: string
   verdict: string
-  /** Written to be heard: only asked for by Game Night. */
+  /** The short answer, to read at a glance or to hear; '' for an answer from before it. */
   spoken: string
   confidence: Confidence | null
   steps: Step[]
@@ -41,6 +42,8 @@ const withStep = (steps: Step[], index: number, change: (s: Step) => Step): Step
 
 /** What scores, with its points when they were counted ("Trees: 18"). */
 const titleOf = (s: Saved['steps'][number]): string => (s.points === undefined ? (s.title ?? '') : [s.title, s.points].filter((x) => x !== null).join(': '))
+
+const counted = (s: Saved['steps'][number]): Pick<Step, 'counted'> => (typeof s.points === 'number' ? { counted: true } : {})
 
 export function apply(a: Answer, e: StreamEvent): Answer {
   switch (e.type) {
@@ -67,7 +70,7 @@ export function apply(a: Answer, e: StreamEvent): Answer {
       return { ...a, branches: a.branches.map((b, i) => (i === target.branch ? { ...b, steps: withStep(b.steps, target.step, place) } : b)) }
     }
     case 'step':
-      return { ...a, steps: withStep(a.steps, e.index, (s) => ({ ...s, title: titleOf(e.step), text: e.step.text, ready: true })) }
+      return { ...a, steps: withStep(a.steps, e.index, (s) => ({ ...s, title: titleOf(e.step), text: e.step.text, ready: true, ...counted(e.step) })) }
     case 'branch': {
       const steps = e.branch.steps.map((s) => ({ title: s.title ?? '', text: s.text, quotes: [], ready: true }))
       return { ...a, branches: [...a.branches, { condition: e.branch.condition, verdict: e.branch.verdict, steps }] }
@@ -90,7 +93,7 @@ export const evidenceOf = (a: Saved): Evidence[] => [...a.steps, ...a.branches.f
 
 export function fromSaved(question: string, a: Saved, places: Quote[], photos: string[] = []): Answer {
   let n = 0
-  const steps = (all: Saved['steps']): Step[] => all.map((s) => ({ title: titleOf(s), text: s.text, quotes: s.evidence.map(() => places[n++]!), ready: true }))
+  const steps = (all: Saved['steps']): Step[] => all.map((s) => ({ title: titleOf(s), text: s.text, quotes: s.evidence.map(() => places[n++]!), ready: true, ...counted(s) }))
   return {
     question,
     photos,

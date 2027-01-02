@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { HttpError } from './engine.ts'
 
-// Game Night's voice (decision 2026-12-29-game-night-google-voice): Google's text-to-speech, behind the same session,
+// The voice of spoken answers (decision 2026-12-29-game-night-google-voice): Google's text-to-speech, behind the same session,
 // daily caps and usage log as the answers.
 //
 //   POST /v1/speech {text, language: "en"|"fr"} → audio/wav

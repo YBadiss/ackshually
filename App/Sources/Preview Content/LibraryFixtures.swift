@@ -38,7 +38,7 @@ enum LibraryFixtures {
     /// My Games on a new account: Chess alone.
     static func newAccount() -> LibraryModel {
         let m = model(games: [chess])
-        m.setCover(GamePageFixtures.madeUpCover("The Rules of Chess", color: 0x8E3825), for: "chess-en.pdf")
+        m.setCover(GameFixtures.madeUpCover("The Rules of Chess", color: 0x8E3825), for: "chess-en.pdf")
         return m
     }
 

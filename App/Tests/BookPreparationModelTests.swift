@@ -79,8 +79,7 @@ final class BookPreparationModelTests: XCTestCase {
         let id = Library.sampleFileName
         let solar = Library.sampleExpansionFileName
         XCTAssertEqual(library.game(id)?.booksInPlay.count, 2, "the sample with its add-on ticked")
-        library.navigationPath = [.game(id: id)]
-        library.startSession(id)
+        library.navigationPath = [.game(id)]
         for _ in 0..<500 where server.uploads < 2 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(server.uploads, 2, "both books in play go to the server when the viewer opens")
         library.removeBook(solar, from: id)

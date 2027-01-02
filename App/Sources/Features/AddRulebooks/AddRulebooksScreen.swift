@@ -1,8 +1,8 @@
 import SwiftUI
 import AckshuallyCore
 
-/// "Add N Rulebooks" bound to the library (`LibraryModel`, from the environment): shown from My Games and from a
-/// game's "Playing with" while a review is open. A swipe down cancels (removes the copies) until something is
+/// "Add N Rulebooks" bound to the library (`LibraryModel`, from the environment): shown from My Games and from an
+/// open game while a review is open. A swipe down cancels (removes the copies) until something is
 /// changed in the sheet; then only Cancel closes it, after asking (#31).
 struct AddRulebooksScreen: View {
     @Environment(LibraryModel.self) private var library: LibraryModel?
@@ -37,10 +37,10 @@ struct AddRulebooksScreen: View {
 }
 
 extension View {
-    /// Presents "Add N Rulebooks" while `library` reviews a batch started here (`gameID` nil: My Games). A batch
-    /// of shared files shows from `sharedRulebooksSheet` instead.
-    func addRulebooksSheet(_ library: LibraryModel, from gameID: String? = nil) -> some View {
-        sheet(isPresented: Binding(get: { library.review != nil && !library.reviewIsShared && library.review?.preferredGameID == gameID },
+    /// Presents "Add N Rulebooks" while `library` reviews a batch, from the view in front (`active`). A batch of shared
+    /// files shows from `sharedRulebooksSheet` instead.
+    func addRulebooksSheet(_ library: LibraryModel, active: Bool = true) -> some View {
+        sheet(isPresented: Binding(get: { active && library.review != nil && !library.reviewIsShared },
                                    set: { if !$0 { library.cancelReview() } }),
               onDismiss: { library.reviewDismissed() }) {
             AddRulebooksScreen().themed()

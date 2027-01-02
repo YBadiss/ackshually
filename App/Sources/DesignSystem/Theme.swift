@@ -57,19 +57,13 @@ struct Theme: Sendable, Equatable {
         /// …and the passage (word lines or figure box) gets a solid outline in the app tint
         /// (brick), a colour rulebooks don't use for their own frames.
         var highlightOutline: Color
-        /// Game page hero (S13): the backdrop when the top cover has no colour of its own (grey or white). The same in
-        /// both appearances, like the cover tint: the hero doesn't change in dark mode.
+        /// The ask screen's backdrop when the game's cover has no colour of its own (grey or white). The same in both
+        /// appearances, like the cover tint.
         var heroFallback: Color
-        /// Text, the Continue button and the ring of a ticked add-on, on the hero and on covers.
+        /// On the ask screen and the talk button.
         var onCover: Color
-        /// Game Night's big button (S18). The same in both appearances: its screen is always dark.
+        /// The round talk button. The same in both appearances.
         var recordButton: Color
-        /// An unticked add-on's circle: a white fill with a dark outline, readable on any cover.
-        var untickedFill: Color
-        var untickedOutline: Color
-        /// Under covers and tick circles, and behind the pile's "+N" tag.
-        var coverShadow: Color
-        var coverTag: Color
     }
 
     struct Radius: Sendable, Equatable {
@@ -81,7 +75,7 @@ struct Theme: Sendable, Equatable {
         var group: CGFloat = DesignTokens.Radius.group
         /// Rulebook covers in My Games (a printed page, barely rounded).
         var cover: CGFloat = DesignTokens.Radius.cover
-        /// The bigger covers on the game page (S13: the pile and the New Session row).
+        /// A question's photos.
         var largeCover: CGFloat = DesignTokens.Radius.largeCover
         /// Glass note over the PDF ("Passage not found…"); a capsule when one line, a rounded
         /// rectangle when large text wraps it.
@@ -112,12 +106,13 @@ struct Theme: Sendable, Equatable {
     struct Sizes: Sendable, Equatable {
         /// HIG minimum tap area.
         var minTapTarget: CGFloat = 44
-        /// Game Night: a photo in the row, at most.
-        var photoTile: CGFloat = 84
+        /// The ask bar, and its round button, a bit taller.
+        var askBar: CGFloat = 52
+        var talkButton: CGFloat = 62
+        /// The meeple over a rulebook.
+        var smallMeeple: CGFloat = 52
         var cardMinHeight: CGFloat = 92
         var dot: CGFloat = 7
-        var waveHeight: CGFloat = 18
-        var waveBar: CGFloat = 2.5
         /// Outline widths in PDF page points (they zoom with the page).
         var wordOutline: CGFloat = DesignTokens.Evidence.wordOutline
         var figureOutline: CGFloat = DesignTokens.Evidence.figureOutline
@@ -125,21 +120,14 @@ struct Theme: Sendable, Equatable {
         var highlightPadding: CGFloat = DesignTokens.Evidence.highlightPadding
         /// Cover width in My Games rows (grows with Dynamic Type; height follows the page).
         var coverWidth: CGFloat = 44
-        /// Game page (S13): a cover in the session pile, at most (it also shrinks with the page width).
-        var pileCoverWidth: CGFloat = 130
-        /// A book in the New Session row, at most (grows with Dynamic Type so its title has room).
-        var tileCoverWidth: CGFloat = 112
-        /// The tick circle on an add-on's cover.
-        var tick: CGFloat = 28
 
         func scaled(_ f: CGFloat) -> Sizes {
             var s = self
             s.cardMinHeight *= f
             s.dot *= min(f, 1.4)
-            s.waveHeight *= f
             s.coverWidth *= min(f, 1.8)
-            s.tileCoverWidth *= min(f, 1.6)
-            s.tick *= min(f, 1.4)
+            s.askBar *= min(f, 1.3)
+            s.talkButton *= min(f, 1.3)
             return s
         }
     }
@@ -160,21 +148,11 @@ struct Theme: Sendable, Equatable {
         var sectionHeader = Font.headline
         var field = Font.body
         var waiting = Font.subheadline.weight(.semibold)
-        var feedback = Font.title3
-        /// My Games and game page rows: game name or session day, and "Opened …" or the session detail.
+        /// My Games and past questions rows: the name or verdict, and "Opened …" or the question.
         var gameTitle = Font.body.weight(.semibold)
         var gameDetail = Font.subheadline
-        /// Game page (S13) headings: New Session, Good Answers, Past Sessions.
-        var pageHeading = Font.title3.weight(.bold)
-        /// The hero's two lines: "Started tonight · 6 questions", "With Riverfolk and Underworld".
-        var heroLine = Font.headline
-        var heroDetail = Font.subheadline
-        /// Game Night (S18), read from across the table: the question, and the lines around the button.
-        var gameNight = Font.title.weight(.bold)
-        var gameNightNote = Font.title3.weight(.medium)
-        /// A book's title under its cover, and "Core" under that.
-        var tileTitle = Font.footnote.weight(.medium)
-        var tileDetail = Font.caption
+        /// What the meeple says on the ask screen, read from across the table.
+        var says = Font.title2.weight(.bold)
         /// My Games' "Deleted Root · Undo" bar.
         var undoBar = Font.subheadline
     }
@@ -192,10 +170,10 @@ struct Theme: Sendable, Equatable {
         /// …with the inspector column in this range, ideally this fraction of the width.
         var inspectorFraction: CGFloat = 0.38
         var inspectorWidthRange: ClosedRange<CGFloat> = 320...460
-        /// Readable width for the floating ask field on wide windows.
-        var askFieldMaxWidth: CGFloat = 640
-        var holdToTalkDelay: Duration = .milliseconds(280)
-        var slideToCancelFraction: CGFloat = 0.18
+        /// Readable width for asking on wide windows.
+        var askMaxWidth: CGFloat = 640
+        /// A page of text on wide windows (iPad).
+        var pageMaxWidth: CGFloat = 680
         var pdfMoveDuration: TimeInterval = DesignTokens.Evidence.pdfMoveDuration
         /// Verdict in the header: at most this many lines (the full text is in the expanded view).
         var verdictMaxLines = 3
@@ -210,11 +188,6 @@ struct Theme: Sendable, Equatable {
         var sheetSettleDelay: Duration = .milliseconds(160)
         /// The "Deleted Root · Undo" bar stays this long (shake undoes until the app goes to the background).
         var undoBarDuration: Duration = .seconds(6)
-        /// Game page (S13): content width on wide windows (iPad); the hero's backdrop still spans the window.
-        var pageMaxWidth: CGFloat = 680
-        /// A pile cover is at most this fraction of the pile's width, a New Session cover of the row's.
-        var pileCoverFraction: CGFloat = 0.34
-        var tileCoverFraction: CGFloat = 0.4
     }
 
     var sheetAnimation: Animation { .snappy(duration: 0.3) }
@@ -249,11 +222,7 @@ extension Theme {
             highlightOutline: DesignTokens.Colors.highlightOutline,
             heroFallback: DesignTokens.Colors.heroFallback,
             onCover: .white,
-            recordButton: Color(uiColor: UIColor(DesignTokens.Colors.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))),
-            untickedFill: DesignTokens.Colors.untickedFill,
-            untickedOutline: DesignTokens.Colors.untickedOutline,
-            coverShadow: DesignTokens.Colors.coverShadow,
-            coverTag: DesignTokens.Colors.coverTag),
+            recordButton: Color(uiColor: UIColor(DesignTokens.Colors.tint).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))),
         radius: Radius(), spacing: Spacing(), size: Sizes(), font: Fonts(), layout: Layout())
 
     /// Spacing and control sizes grow with text (clamped so AX sizes stay usable).

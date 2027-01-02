@@ -26,52 +26,31 @@ final class StarterGameTests: XCTestCase {
         library.apply(content)
     }
 
-    private var page: GamePageContent {
-        GamePageContent(library.game(id)!, sessions: library.sessions.log(id), preferred: ["en"])
-    }
+    private var toTry: [String] { library.game(id)!.questionsToTry(after: library.sessions.log(id)) }
 
-    func testATapStartsASessionAndAsksOnce() async throws {
+    func testItsQuestionsAreSuggestedUntilAsked() async throws {
         try addChess()
-        XCTAssertEqual(page.toTry.count, 3)
-        library.navigationPath = [.game(id: id)]
-        let question = page.toTry[1]
-        library.ask(question, in: id)
-        await until("asking") { library.current?.session.isBusy == true }
+        XCTAssertEqual(toTry.count, 3)
+        library.navigationPath = [.game(id)]
         let v = try XCTUnwrap(library.current)
-        XCTAssertEqual(v.session.answer?.question, question)
-        XCTAssertEqual(library.sessions.ongoing(id)?.language, "en")
+        let question = toTry[1]
+        v.asking.ask(question)
         await until("the question left") { providers.provider.requests.count == 1 }
         XCTAssertEqual(providers.provider.requests.last?.question, question)
+        XCTAssertEqual(toTry.count, 3, "not answered yet")
         providers.provider.send(contentsOf: ScriptedProvider.events(for: battery))
         await until("answered") { v.session.phase == .done }
-        XCTAssertFalse(page.toTry.contains(question), "asked: no longer suggested")
-
-        // Back and Continue: the answer, not the question again.
-        library.navigationPath = [.game(id: id)]
-        let session = try XCTUnwrap(library.sessions.ongoing(id)?.id)
-        library.open(id, session)
-        XCTAssertEqual(v.session.phase, .done)
-
-        // The next one stays in the same session.
-        library.navigationPath = [.game(id: id)]
-        library.ask(page.toTry[0], in: id)
-        await until("asking again") { v.session.isBusy }
-        await until("it left too") { providers.provider.requests.count == 2 }
-        XCTAssertEqual(library.sessions.ongoing(id)?.id, session)
-        XCTAssertEqual(library.sessions.log(id).sessions.count, 1)
+        XCTAssertFalse(toTry.contains(question))
+        XCTAssertEqual(library.sessions.log(id).sessions.first?.language, "en")
     }
 
-    /// A rulebook that can't be opened: the question isn't asked in the next session that does open.
-    func testAQuestionWhoseBooksDontOpenIsForgotten() async throws {
+    func testARulebookThatCantBeOpenedSaysSo() async throws {
         var content = library.content
         content.games.append(LibraryFixtures.chess)
         library.apply(content)
-        library.ask("Is stalemate a win?", in: id)
+        library.navigationPath = [.game(id)]
         await until("gave up") { library.error != nil && library.opening == nil }
-        try addFiles()
-        library.open(id, try XCTUnwrap(library.sessions.ongoing(id)?.id))
-        await until("opened") { library.current != nil }
-        XCTAssertNil(library.current?.session.answer)
+        XCTAssertTrue(library.path.isEmpty)
     }
 
     private func addFiles() throws {

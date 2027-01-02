@@ -90,10 +90,10 @@ export interface Config {
   /** Searches a day, per person and in all: each one is paid for ($5 per 1,000). */
   searchesPerDay: number
   searchesPerDayTotal: number
-  /** Game Night's voice (speech.ts): Google Cloud Text-to-Speech's key. '' = off, the phone's own voice speaks. */
+  /** The voice of spoken answers (speech.ts): Google Cloud Text-to-Speech's key. '' = off, the phone's own voice speaks. */
   googleTTSApiKey: string
   googleTTSBaseURL: string
-  /** Game Night's ear on the web (hearing.ts): a Gemini API key, of a project with billing. '' = off. */
+  /** The ear on the web (hearing.ts): a Gemini API key, of a project with billing. '' = off. */
   geminiApiKey: string
   geminiBaseURL: string
   /** OCR of pages without a text layer (spec S2, #56): tesseract.js workers, 0 = off. */

@@ -164,7 +164,7 @@ enum Fixtures {
         return rb
     }
 
-    static func model(_ state: ModelState = .answered, detent: SheetDetent = .medium,
+    static func model(_ state: ModelState = .answered, detent: SheetDetent = .medium, seesRule: Bool = true,
                       dependencies: AppDependencies = .preview) -> ViewerModel {
         let m = ViewerModel(rulebook: rulebook(), providers: dependencies.providers)
         var live = LiveAnswer(question: "what happens to my energy at end of turn if I have the battery", answer: answer)
@@ -181,6 +181,7 @@ enum Fixtures {
             m.present(live, phase: .done)
             m.navigator.selectBranch(0)
         }
+        if seesRule { m.seeRule() }
         m.detent = detent
         return m
     }

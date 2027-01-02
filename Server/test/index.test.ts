@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -173,5 +174,20 @@ describe('books on disk and the rule index', () => {
     utimesSync(join(dir, `${id}.pdf`), old, old)
     assert.deepEqual(disk.sweep(), [id])
     assert.ok(!disk.has(id))
+  })
+
+  it('removes a book whose pictures are still being drawn', async () => {
+    const disk = new BookDisk(dir, 90)
+    for (let i = 0; i < 10; i++) {
+      disk.writePDF(id, fixture)
+      const pictures = disk.picturesDir(id)
+      mkdirSync(pictures, { recursive: true })
+      const drawing = spawn('sh', ['-c', 'i=0; while [ $i -lt 2000 ]; do : > "$0/$i.jpg" || exit; i=$((i+1)); done', pictures], { stdio: 'ignore' })
+      const over = new Promise((r) => drawing.once('close', r))
+      while (!existsSync(join(pictures, '5.jpg'))) await new Promise((r) => setTimeout(r, 2))
+      disk.delete(id)
+      await over
+      assert.ok(!existsSync(pictures) && !disk.has(id))
+    }
   })
 })

@@ -33,6 +33,12 @@ class UITestCase: XCTestCase {
     var dots: XCUIElement { any("cardDots") }
     var pdf: XCUIElement { any("pdfView") }
 
+    /// The rulebook's title is a menu, left of the three buttons.
+    func openTitleMenu() {
+        let bar = app.navigationBars.firstMatch.frame, buttons = app.buttons["rulebook"].firstMatch.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: (bar.minX + 60 + buttons.minX) / 2, dy: buttons.midY)).tap()
+    }
+
     func shot(_ name: String) {
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let a = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")

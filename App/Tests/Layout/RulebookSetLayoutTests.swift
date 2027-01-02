@@ -4,7 +4,7 @@ import AckshuallyCore
 @testable import Ackshually
 
 /// Several rulebooks per game (S13), hosted in-process: the viewer's title and subtitle, book names on the pager
-/// and the cards, and "N rulebooks" in My Games. The game page: `GamePageLayoutTests`.
+/// and the cards, and "N rulebooks" in My Games. A game's settings: `GameSettingsLayoutTests`.
 @MainActor
 final class RulebookSetLayoutTests: XCTestCase {
     private static let phone = CGSize(width: 402, height: 874)
@@ -21,21 +21,17 @@ final class RulebookSetLayoutTests: XCTestCase {
         return h
     }
 
-    /// #37: the viewer's title is the game, the add-ons in play are the subtitle, and the title menu (Go to Book,
-    /// Rename Game…) replaces the custom title button and the separate book switcher.
+    /// #37: the viewer's title is the game, the add-ons in play are the subtitle, and the title menu (Go to Book…) replaces the custom title button and the separate book switcher.
     func testViewerTitleAndSubtitle() async throws {
-        let library = GamePageFixtures.library()
-        library.navigationPath = [.game(id: GamePageFixtures.sampleID)]
-        library.startSession(GamePageFixtures.sampleID)
+        let library = GameFixtures.library()
+        library.navigationPath = [.game(GameFixtures.sampleID)]
         for _ in 0..<200 where library.current == nil { try await Task.sleep(for: .milliseconds(10)) }
         let model = try XCTUnwrap(library.current)
         let h = await hosted {
-            NavigationStack { ViewerScreen(model: model, voice: AskController(), windowSize: Self.phone) }.environment(library)
+            NavigationStack { ViewerScreen(model: model, windowSize: Self.phone) }.environment(library)
         }
         XCTAssertTrue(h.elements.contains { $0.label.contains("Power plant rush") }, "the game is the title")
         XCTAssertTrue(h.elements.contains { $0.label.contains("Solar Expansion") }, "the add-ons in play are the subtitle")
-        XCTAssertNil(h.frame("gameTitleButton"))
-        XCTAssertNil(h.frame("bookSwitcher"))
     }
 
     /// The pager names the book when several are joined, and still fits on a small phone at large text.
@@ -58,7 +54,7 @@ final class RulebookSetLayoutTests: XCTestCase {
     func testCardCaptionNamesTheBook() async throws {
         let v = Fixtures.setModel(card: 1)
         let h = await hosted(safeArea: false) {
-            AnswerContent(model: v, voice: AskController(), placement: .sheet(.medium)).themeBackground(\.sheet)
+            AnswerContent(model: v, placement: .sheet(.medium)).themeBackground(\.sheet)
         }
         XCTAssertTrue(h.elements.contains { $0.label.contains("Solar Expansion p.2") }, "card caption")
         let proof = try XCTUnwrap(h.element("proofLine"))
@@ -66,7 +62,7 @@ final class RulebookSetLayoutTests: XCTestCase {
     }
 
     func testMyGamesRowSaysHowManyRulebooks() async throws {
-        let h = await hosted { LibraryScreen(library: LibraryFixtures.model(), voice: AskController()) }
+        let h = await hosted { LibraryScreen(library: LibraryFixtures.model()) }
         let row = try XCTUnwrap(h.element("game-woodland-court.pdf"))
         XCTAssertTrue(row.label.contains("7 rulebooks"), row.label)
         XCTAssertFalse(h.element("game-tile-garden.pdf")?.label.contains("rulebooks") ?? true, "one book: no count")

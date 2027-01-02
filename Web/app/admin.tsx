@@ -16,8 +16,6 @@ export interface Insights {
   people: number
   sessions: number
   questions: number
-  rated: number
-  bad: number
   notCovered: number
   perDay: { day: string; questions: number }[]
   start: { invited: number; signedIn: number; added: number; asked: number; cameBack: number }
@@ -50,7 +48,7 @@ export interface ReviewDay {
 export const USES: Record<string, string> = {
   question: 'Questions',
   score: 'Scores',
-  night: 'Game Night',
+  night: 'Asked out loud',
   read: 'Reading new rulebooks',
   find: 'Finding and sorting rulebooks',
   review: 'Daily review',
@@ -90,7 +88,7 @@ export interface PersonRow {
   questions: number | null
   today: number
   week: number
-  /** Game Night's voice over 7 days, part of `week`. */
+  /** The voice's over 7 days, part of `week`. */
   weekVoice: number
   cap: number | null
   /** Its own limit, not everyone's. */

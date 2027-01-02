@@ -17,10 +17,6 @@ enum DesignTokens {
         static let spotlightDim = Color(light: 0x1A1410, dark: 0x000000, alpha: 0.34)
         static let highlightOutline = Color(light: 0xA2412B, dark: 0xE2775C)
         static let heroFallback = Color(light: 0x8E3825, dark: 0x8E3825)
-        static let untickedFill = Color(light: 0xFFFFFF, dark: 0xFFFFFF, alpha: 0.92)
-        static let untickedOutline = Color(light: 0x000000, dark: 0x000000, alpha: 0.45)
-        static let coverShadow = Color(light: 0x000000, dark: 0x000000, alpha: 0.35)
-        static let coverTag = Color(light: 0x000000, dark: 0x000000, alpha: 0.6)
     }
 
     enum Radius {

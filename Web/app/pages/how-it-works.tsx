@@ -7,7 +7,7 @@ import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { Bar } from './parts.tsx'
 
-/** Three steps, each acted out above its text, then Game Night. They play while on screen (`public/how-it-works.ts`); with
+/** Three steps, each acted out above its text, then asking out loud. They play while on screen (`public/how-it-works.ts`); with
  *  Reduce Motion, or no script, they still make sense. Chess is our own rulebook, and the lines quoted are in it. */
 export function HowItWorks(handle: Handle<{ language: Language; alone?: boolean }>) {
   return () => {
@@ -82,7 +82,7 @@ export function HowItWorks(handle: Handle<{ language: Language; alone?: boolean 
           <img src={logo.href} alt="" width="62" height="62" />
           <div>
             <Name>{t('Hands full of cards?')}</Name>
-            <p>{t('Game Night: ask out loud, it answers out loud. Any phone will do.')}</p>
+            <p>{t('Hold the mic and ask. It answers out loud. Any phone will do.')}</p>
           </div>
           <a href={routes.app.href()} data-rmx-document>
             <Icon name="phone" />

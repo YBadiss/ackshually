@@ -156,7 +156,7 @@ describe('engine routes', () => {
     assert.equal((await ask({ books, question: 'q', language: 'French' })).status, 400)
   })
 
-  it('asks for a sentence to say out loud only in Game Night, with the rest of the prompt unchanged', async () => {
+  it('asks for a short answer (spoken_answer) only when wanted, with the rest of the prompt unchanged', async () => {
     await upload()
     const sent = async (extra: object) => {
       await (await ask({ books, gameTitle: 'Power Plant Rush', question: 'q', language: 'fr', ...extra })).text()
@@ -168,6 +168,17 @@ describe('engine routes', () => {
     assert.ok(heard.system.startsWith(read.system) && heard.system.includes('spoken_answer'))
     assert.deepEqual(heard.keys.filter((k) => !read.keys.includes(k)), ['spoken_answer'])
     assert.equal(heard.keys.indexOf('spoken_answer'), 3)
+  })
+
+  it('counts a question as asked out loud when it was, not because it has a short answer', async () => {
+    await upload()
+    const use = async (extra: object) => {
+      await (await ask({ books, gameTitle: 'Power Plant Rush', question: 'q', ...extra })).text()
+      return (store.db.prepare('SELECT use FROM requests ORDER BY id DESC LIMIT 1').get() as { use: string }).use
+    }
+    assert.equal(await use({ spoken: true, aloud: false }), 'question')
+    assert.equal(await use({ spoken: true, aloud: true }), 'night')
+    assert.equal(await use({ spoken: true }), 'night', 'older apps only asked for it in Game Night')
   })
 
   it('keeps the most recent turns of a long session instead of refusing it (older apps send them all)', async () => {

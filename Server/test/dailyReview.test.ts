@@ -65,7 +65,6 @@ describe('the daily review', { skip: !db && 'no Postgres here' }, () => {
     question: string
     ago?: number
     confidence?: string
-    rating?: boolean
     verdict?: string
   }
   const play = async (who: SignedIn, title: string, turns: Asked[]) => {
@@ -87,7 +86,6 @@ describe('the daily review', { skip: !db && 'no Postgres here' }, () => {
           answer: { confidence: t.confidence ?? 'stated', verdict: t.verdict ?? 'Yes.', steps: [{ title: null, text: 'A step', evidence: [{ page: 2, quote: 'A quoted rule', box: null }] }] },
           rawText: '{}',
           books: [BOOK],
-          rating: t.rating ?? null,
         })),
       },
       who.token,
@@ -104,25 +102,25 @@ describe('the daily review', { skip: !db && 'no Postgres here' }, () => {
 
   it('reads yesterday once, without who asked, and lists what to look into', async () => {
     await play(ann, 'Root', [
-      { question: 'Can I attack twice? Write to ann@example.com', ago: 6 * HOUR, rating: false },
+      { question: 'Can I attack twice? Write to ann@example.com', ago: 6 * HOUR },
       { question: 'Can I battle two times?', ago: 5 * HOUR },
       { question: 'Asked today', ago: 0 },
       { question: 'Asked on the 13th', ago: 26 * HOUR },
     ])
-    reply = says([{ n: 2, note: 'Asked again right after: the first answer may not have helped.' }, { n: 1, note: 'Rated wrong.' }, { n: 1, note: 'Twice' }, { n: 9, note: 'No such question' }])
+    reply = says([{ n: 2, note: 'Asked again right after: the first answer may not have helped.' }, { n: 1, note: 'The quote is about moving.' }, { n: 1, note: 'Twice' }, { n: 9, note: 'No such question' }])
     await make().tick()
     // A restart.
     await make().tick()
     assert.equal(sent.length, 1)
-    assert.deepEqual(asked().map((l) => [l.n, l.session, l.game, l.question, l.rated]), [[1, 1, 'Root', 'Can I attack twice? Write to [email]', 'wrong'], [2, 1, 'Root', 'Can I battle two times?', undefined]])
+    assert.deepEqual(asked().map((l) => [l.n, l.session, l.game, l.question]), [[1, 1, 'Root', 'Can I attack twice? Write to [email]'], [2, 1, 'Root', 'Can I battle two times?']])
     assert.deepEqual(asked()[0].quotes, ['A quoted rule'])
     assert.doesNotMatch(sent[0]!, new RegExp(`ann@|${ann.account.id}|2026-12`))
 
     const all = await days()
-    assert.deepEqual(all.map((d) => [d.day, d.asked, d.bad, d.read]), [['2026-12-15', 1, 0, null], ['2026-12-14', 2, 1, 2], ['2026-12-13', 1, 0, null]])
+    assert.deepEqual(all.map((d) => [d.day, d.asked, d.read]), [['2026-12-15', 1, null], ['2026-12-14', 2, 2], ['2026-12-13', 1, null]])
     assert.deepEqual(all[1]!.notes, [
       { game: 'Root', question: 'Can I battle two times?', note: 'Asked again right after: the first answer may not have helped.' },
-      { game: 'Root', question: 'Can I attack twice? Write to [email]', note: 'Rated wrong.' },
+      { game: 'Root', question: 'Can I attack twice? Write to [email]', note: 'The quote is about moving.' },
     ])
     assert.doesNotMatch(JSON.stringify(all), /@|user:/)
     assert.ok(!JSON.stringify(all).includes(ann.account.id))
@@ -186,7 +184,7 @@ describe('the daily review', { skip: !db && 'no Postgres here' }, () => {
 
   it('reads the doubtful answers first when a day is too long', async () => {
     const long = 'x'.repeat(590)
-    await play(ann, 'Root', [...Array.from({ length: 490 }, (_, i) => ({ question: `${i} ${long}`, ago: 6 * HOUR - i, verdict: long })), { question: 'The bad one', rating: false }])
+    await play(ann, 'Root', [...Array.from({ length: 490 }, (_, i) => ({ question: `${i} ${long}`, ago: 6 * HOUR - i, verdict: long })), { question: 'The bad one', confidence: 'not_covered' }])
     await make().tick()
     const read = asked()
     assert.ok(read.length > 100 && read.length < 300, String(read.length))

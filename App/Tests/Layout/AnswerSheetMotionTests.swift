@@ -27,6 +27,19 @@ final class AnswerSheetMotionTests: XCTestCase {
         var live = LiveAnswer(question: "battery", answer: Fixtures.answer)
         live.branches = []
         model.present(live, phase: .done)
+        model.seeRule()
+        try await assertGoesStraight(from: start)
+    }
+
+    func testSeeTheRuleRaisesTheSheetInOneMove() async throws {
+        let model = Fixtures.model(seesRule: false)
+        try await show(model)
+        let start = try sheetTop()
+        model.seeRule()
+        try await assertGoesStraight(from: start)
+    }
+
+    private func assertGoesStraight(from start: CGFloat) async throws {
         var tops = [start]
         for _ in 0..<90 {
             try await Task.sleep(for: .milliseconds(16))
@@ -34,7 +47,7 @@ final class AnswerSheetMotionTests: XCTestCase {
         }
 
         let end = try XCTUnwrap(tops.last)
-        XCTAssertGreaterThan(abs(end - start), 4, "the finished answer has another height, else this checks nothing")
+        XCTAssertGreaterThan(abs(end - start), 4, "another height, else this checks nothing")
         // A spring may overshoot a little; the bug was a jump to the collapsed height, over 100 pt away.
         let allowed = (min(start, end) - 12)...(max(start, end) + 12)
         XCTAssertTrue(tops.allSatisfy(allowed.contains), "one move, no detour: \(tops.map { Int($0) })")
@@ -110,7 +123,7 @@ private struct SheetOverPlainPage: View {
         Color(red: 0.2, green: 0.5, blue: 0.8)
             .ignoresSafeArea()
             .sheet(isPresented: .constant(true)) {
-                AnswerSheet(model: model, voice: AskController(), containerHeight: height, bottomInset: bottomInset) { _ in }
+                AnswerSheet(model: model, containerHeight: height, bottomInset: bottomInset) { _ in }
                     .themed()
             }
     }

@@ -88,7 +88,7 @@ final class SignInLayoutTests: XCTestCase {
         for required in [true, false] {
             let d = AppDependencies.inMemory(requiresAccount: required)
             let h = HostedView(size: CGSize(width: 402, height: 874), safeArea: true) {
-                RootScreen(library: LibraryFixtures.model(), voice: AskController(), account: AccountModel(dependencies: d))
+                RootScreen(library: LibraryFixtures.model(), account: AccountModel(dependencies: d))
             }
             host = h
             await h.settle()

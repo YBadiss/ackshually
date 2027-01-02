@@ -56,14 +56,14 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
     const adding = { games: [{ id: game, title: 'Power Plant Rush', books: [book(core.body.id, 'Rules')] }], leftOut: [score.body.id] }
     assert.deepEqual((await v.json('/books/add', adding)).body, { to: `/games/${game}` })
     assert.deepEqual((await v.json('/books/add', adding)).body, { to: `/games/${game}` }, 'sent again: nothing changes')
-    assert.match((await v.go(`/games/${game}`)).html, /Always included/)
+    assert.match((await v.go(`/games/${game}`)).html, /What are we arguing about/)
     assert.equal((await v.go('/')).html.match(/class="cover"/g)?.length, 1)
 
     const more = await v.json('/books/sort', { books: [{ id: night.body.id, name: 'rush-night.pdf' }], from: game })
     assert.equal(more.body.suggestions[0].game, game)
     const added = await v.json('/books/add', { games: [{ id: game, title: null, books: [book(night.body.id, 'Night', 'add_on')] }], leftOut: [], from: game })
-    assert.equal(added.body.to, `/games/${game}`)
-    assert.match((await v.go(`/games/${game}`)).html, new RegExp(`type="checkbox" name="book" value="${night.body.id}" checked`))
+    assert.equal(added.body.to, `/games/${game}/settings`, 'back where it was added')
+    assert.match((await v.go(added.body.to)).html, /aria-checked="true"[^>]*><strong>Night/)
     // Forgetting a book a game has does nothing.
     await v.json('/books/forget', { books: [core.body.id] })
     assert.equal((await v.go(`/books/${core.body.id}/pages/0`)).status, 200)
@@ -81,7 +81,7 @@ describe('adding rulebooks, and settings', { skip: !postgres && 'no Postgres her
     assert.equal(((await kept.json()) as { id: string }).id, id)
     const game = randomUUID()
     assert.equal((await v.json('/books/add', { games: [{ id: game, title: 'Garden', books: [book(id, 'Garden Party rules')] }], leftOut: [] })).body.to, `/games/${game}`)
-    assert.match((await v.go(`/games/${game}`)).html, /Garden Party rules/)
+    assert.match((await v.go(`/games/${game}/settings`)).html, /Garden Party rules/)
     assert.equal((await post('/books/find', { game: 'broken' })).status, 502)
     assert.equal((await post(`/books/found/${'0'.repeat(64)}`, {})).status, 404)
   })

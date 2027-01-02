@@ -62,8 +62,8 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     assert.match(empty, /id="review"[\s\S]*No questions in this period\.[\s\S]*id="spend"/)
     const [game, session] = [randomUUID(), randomUUID()]
     const book = { id: 'a'.repeat(64), title: 'Rules', role: 'core', language: 'en', ticked: true }
-    const turn = (days: number, question: string, rating: boolean | null = null) => ({ id: randomUUID(), session, asked: new Date(api.clock - days * 86_400_000).toISOString(), question, answer: { confidence: 'stated', verdict: 'Yes.' }, rawText: '{}', books: [book.id], rating })
-    const [today, before, other] = [turn(0, 'Today?'), turn(1, 'Can <b>two</b> foxes stack?', false), turn(1, 'Who starts?')]
+    const turn = (days: number, question: string) => ({ id: randomUUID(), session, asked: new Date(api.clock - days * 86_400_000).toISOString(), question, answer: { confidence: 'stated', verdict: 'Yes.' }, rawText: '{}', books: [book.id] })
+    const [today, before, other] = [turn(0, 'Today?'), turn(1, 'Can <b>two</b> foxes stack?'), turn(1, 'Who starts?')]
     await save(api, ann.token, {
       games: [{ id: game, title: 'Fox Trot', added: today.asked, lastOpened: today.asked, books: [book] }],
       sessions: [{ id: session, game, started: before.asked, books: [book] }],
@@ -72,7 +72,7 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     await review(api, before.asked.slice(0, 10), 2, [{ user: ann.account.id, turn: before.id, note: 'The quote is about moving, not stacking.' }])
     const { html } = await owner.go('/admin')
     const section = html.slice(html.indexOf('id="review"'), html.indexOf('id="spend"'))
-    assert.match(section, /1 asked · read tonight[\s\S]*2 asked · 1 rated wrong<\/small>[\s\S]*Fox Trot[\s\S]*Can &lt;b&gt;two&lt;\/b&gt; foxes stack\?[\s\S]*The quote is about moving/)
+    assert.match(section, /1 asked · read tonight[\s\S]*2 asked<\/small>[\s\S]*Fox Trot[\s\S]*Can &lt;b&gt;two&lt;\/b&gt; foxes stack\?[\s\S]*The quote is about moving/)
     assert.doesNotMatch(section, /Who starts|ann@|0 failed/)
   })
 
@@ -93,12 +93,12 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     }
     const all = await read('')
     assert.equal(all.total, '$2.88')
-    assert.deepEqual(all.texts, ['All uses: $2.88', 'Scores: $2.00', 'Questions: $0.50', 'Game Night: $0.25', 'Finding and sorting rulebooks: $0.13', `Everyone: $2.88`, `${OWNER}: $2.00`, 'ann@example.com: $0.75', 'Deleted account: $0.13'])
+    assert.deepEqual(all.texts, ['All uses: $2.88', 'Scores: $2.00', 'Questions: $0.50', 'Asked out loud: $0.25', 'Finding and sorting rulebooks: $0.13', `Everyone: $2.88`, `${OWNER}: $2.00`, 'ann@example.com: $0.75', 'Deleted account: $0.13'])
     assert.match((await read('?days=90')).section, /The server: new rulebooks: \$1\.00/)
 
     const hers = await read(all.lines.find((l) => l.text.startsWith('ann@'))!.to.replace(/^\/admin|#.*/g, ''))
     assert.equal(hers.total, '$0.75')
-    assert.deepEqual(hers.texts.slice(0, 3), ['All uses: $0.75', 'Questions: $0.50', 'Game Night: $0.25'])
+    assert.deepEqual(hers.texts.slice(0, 3), ['All uses: $0.75', 'Questions: $0.50', 'Asked out loud: $0.25'])
     assert.deepEqual(hers.lines.filter((l) => l.chosen).map((l) => l.text), ['All uses: $0.75', 'ann@example.com: $0.75'])
     assert.equal(hers.lines.length, 7, 'the other people are still there')
 

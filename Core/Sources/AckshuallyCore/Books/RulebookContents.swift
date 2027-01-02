@@ -1,7 +1,7 @@
 import Foundation
 
 /// A book's place in a game (S13): core books are always in play, add-ons (expansions, FAQs, errata) are
-/// ticked per game night.
+/// switched on in game settings.
 public enum BookRole: String, Codable, Sendable, CaseIterable {
     case core
     case addOn = "add_on"

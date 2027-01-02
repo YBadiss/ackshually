@@ -22,11 +22,11 @@ final class LibraryConverterTests: XCTestCase {
     private var files: Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []) }
     private var logFiles: Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: Library.sessionsFolder(in: folder).path)) ?? []) }
 
-    private func turn(_ question: String, _ books: [String], rating: Bool? = nil) throws -> SessionTurn {
+    private func turn(_ question: String, _ books: [String]) throws -> SessionTurn {
         let answer = try JSONDecoder().decode(Answer.self, from: Data("""
         {"restated_question":"\(question)","verdict":"Yes.","confidence":"stated","steps":[],"branches":[],"assumptions":[],"needs_web":false}
         """.utf8))
-        return SessionTurn(asked: t0, question: question, answer: answer, rawAssistantText: "{}", books: books, rating: rating, model: "m")
+        return SessionTurn(asked: t0, question: question, answer: answer, rawAssistantText: "{}", books: books, model: "m")
     }
 
     /// Root (three books, one of them removed since), Azul (with the same PDF as one of Root's), and the sample.
@@ -44,17 +44,13 @@ final class LibraryConverterTests: XCTestCase {
         let index = LibraryIndex(entries: [root, azul, LibraryEntry(fileName: Library.sampleFileName, title: "Sample", added: t0, lastOpened: t0)])
         try index.save(to: url("library.json"))
 
-        var log = SessionLog(gameID: "root.pdf")
-        let s = log.start(books: root.books, language: "en", at: t0)
+        var first = GameSession(started: t0, ended: t0 + 100, books: root.books, language: "en")
         // `azul.pdf` was a book of Root's then, before Azul's took the name.
-        log.record(try turn("one", ["root.pdf", "azul.pdf"], rating: true), in: s.id)
-        log.record(try turn("two", ["root.pdf", "Riverfolk 2.PDF"]), in: s.id)
-        log.end(s.id, at: t0 + 100)
-        log.start(books: [root.books[0]], at: t0 + 200)
-        Library.save(log, in: folder)
-        var sample = SessionLog(gameID: Library.sampleFileName)
-        sample.start(books: [LibraryBook(fileName: Library.sampleFileName, title: "Sample")], at: t0)
-        Library.save(sample, in: folder)
+        first.turns = [try turn("one", ["root.pdf", "azul.pdf"]), try turn("two", ["root.pdf", "Riverfolk 2.PDF"])]
+        Library.save(SessionLog(gameID: "root.pdf", sessions: [first, GameSession(started: t0 + 200, books: [root.books[0]])]), in: folder)
+        Library.save(SessionLog(gameID: Library.sampleFileName, sessions: [
+            GameSession(started: t0, books: [LibraryBook(fileName: Library.sampleFileName, title: "Sample")]),
+        ]), in: folder)
         return index
     }
 
@@ -85,7 +81,6 @@ final class LibraryConverterTests: XCTestCase {
         XCTAssertEqual(log.sessions[0].books.map(\.fileName), [named("root law"), named("riverfolk")], line: line)
         let turns = log.sessions[0].turns
         XCTAssertEqual(turns.map(\.question), ["one", "two"], line: line)
-        XCTAssertEqual(turns.map(\.rating), [true, nil], line: line)
         XCTAssertEqual(turns[1].books, [named("root law"), named("riverfolk")], line: line)
         XCTAssertEqual(turns[0].books[0], named("root law"), line: line)
         XCTAssertNotEqual(turns[0].books[1], named("azul"), "Root's old book isn't Azul's", line: line)
@@ -127,7 +122,7 @@ final class LibraryConverterTests: XCTestCase {
     func testWhatChangedBetweenTwoTriesIsKept() throws {
         var index = LibraryConverter(folder: folder, stopAfter: .sessionsWritten).run(try library())
         var log = try XCTUnwrap(logs()["root.pdf"])
-        log.record(try turn("three", ["root.pdf"]), in: log.sessions[1].id)
+        log.record(try turn("three", ["root.pdf"]), in: log.sessions[1].id, books: [])
         Library.save(log, in: folder)
         try file("root.pdf", "root law, read by the server")
         index.renameGame("root.pdf", to: "Root!")

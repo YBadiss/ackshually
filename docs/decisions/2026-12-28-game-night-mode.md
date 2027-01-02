@@ -1,5 +1,7 @@
 # Game Night: ask out loud, hear the answer
 
+*Partly superseded by [2027-01-02-one-ask-screen](2027-01-02-one-ask-screen.md): no separate mode any more. The button, the voice and the hearing stay.*
+
 **Decision (owner, 2026-12-28):** a mode for the phone in the middle of the table (S18, #187): one big button to hold, the
 answer spoken, and the details only on demand (Show Me). iPhone and iPad only: the web has no microphone.
 *(Since then it does: [2027-01-01-game-night-on-the-web](2027-01-01-game-night-on-the-web.md).)*

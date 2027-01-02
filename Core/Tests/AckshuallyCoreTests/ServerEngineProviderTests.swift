@@ -197,11 +197,12 @@ final class ServerEngineProviderTests: XCTestCase {
         french.answerLanguage = "fr"
         let frenchBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: french)) as? [String: Any])
         XCTAssertEqual(frenchBody["language"] as? String, "fr")
-        XCTAssertNil(body["spoken"], "only Game Night asks for a sentence to say")
+        XCTAssertNil(body["spoken"], "evals ask for none")
         var spoken = r
         spoken.spoken = true
         let spokenBody = try XCTUnwrap(JSONSerialization.jsonObject(with: provider.requestBody(for: spoken)) as? [String: Any])
         XCTAssertEqual(spokenBody["spoken"] as? Bool, true)
+        XCTAssertEqual(spokenBody["aloud"] as? Bool, false, "typed")
         var parser = NDJSONEventParser()
         guard case .confidence(.needsMore)? = try parser.consume(#"{"type":"confidence","confidence":"needs_more"}"#).first,
               case .step(0, let step)? = try parser.consume(#"{"type":"step","index":0,"step":{"title":"Trees","text":"","points":18,"evidence":[]}}"#).first else {

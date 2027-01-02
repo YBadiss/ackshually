@@ -108,7 +108,7 @@ extension XCTestCase {
 
     /// A viewer session on the sample rulebook answered by `providers`.
     func makeViewer(_ providers: ScriptedProviders = ScriptedProviders(), placer: CountingPlacer = CountingPlacer()) -> ViewerModel {
-        ViewerModel(rulebook: Fixtures.rulebook(), providers: providers, place: placer.place)
+        ViewerModel(rulebook: Fixtures.rulebook(), providers: providers, placer: placer.place)
     }
 }
 

@@ -40,7 +40,6 @@ export interface Turn {
   /** The ids of the photos asked with. */
   photos?: string[] | null
   books: string[]
-  rating: boolean | null
   deleted: boolean
 }
 export interface Changes {
@@ -90,10 +89,6 @@ export class Library {
     return [...this.allSessions.values()].filter((s) => s.game === game && !s.deleted).sort((a, b) => Date.parse(b.started) - Date.parse(a.started))
   }
 
-  ongoing(game: string): Session | undefined {
-    return this.sessions(game).find((s) => !s.ended)
-  }
-
   session(game: string, id: string): Session | undefined {
     const s = this.allSessions.get(id)
     return s && !s.deleted && s.game === game ? s : undefined
@@ -104,25 +99,34 @@ export class Library {
     return [...this.allTurns.values()].filter((t) => t.session === session && !t.deleted).sort((a, b) => Date.parse(a.asked) - Date.parse(b.asked))
   }
 
-  turn(session: string, id: string): Turn | undefined {
+  turn(game: string, id: string): Turn | undefined {
     const t = this.allTurns.get(id)
-    return t && !t.deleted && t.session === session ? t : undefined
+    return t && !t.deleted && this.session(game, t.session) ? t : undefined
   }
 
-  /** Every 👍 answer of a game, latest first. */
-  goodAnswers(game: string): { session: Session; turn: Turn }[] {
+  /** Every question of a game, latest first. */
+  questions(game: string): Turn[] {
     return this.sessions(game)
-      .flatMap((session) => this.turns(session.id).filter((t) => t.rating === true).map((turn) => ({ session, turn })))
-      .sort((a, b) => Date.parse(b.turn.asked) - Date.parse(a.turn.asked))
+      .flatMap((s) => this.turns(s.id))
+      .sort((a, b) => Date.parse(b.asked) - Date.parse(a.asked))
+  }
+
+  /** The answer a game opens on: its last one, if the evening goes on with the same books. */
+  recent(game: string, books: Book[], now: Date): Turn | undefined {
+    const last = this.questions(game)[0]
+    return last && now.getTime() - Date.parse(last.asked) < EVENING_MS && sameBooks(last.books, books) ? last : undefined
   }
 }
 
+/** Later than this after the last question, a game opens on a fresh screen. */
+const EVENING_MS = 4 * 3_600_000
+
 // Books
 
-/** In a session played in `language`: a book in several languages, or of an unknown one, is never left out. */
+/** In a game played in `language`: a book in several languages, or of an unknown one, is never left out. */
 export const belongs = (b: Book, language: string | null): boolean => !language || !b.language || b.language === 'multi' || b.language === language
 
-/** The languages a session can be played in: each with a core book. */
+/** The languages a game can be played in: each with a core book. */
 export const languagesOf = (books: Book[]): string[] => [...new Set(books.flatMap((b) => (b.role === 'core' && b.language && b.language !== 'multi' ? [b.language] : [])))]
 
 /** The one chosen last, else the reader's, else the game's first; null for a game with no known language. */
@@ -133,11 +137,14 @@ export function nextLanguage(g: Game, reader: string): string | null {
 }
 
 const inPlay = (b: Book) => b.role === 'core' || b.ticked
-export const booksInPlay = (books: Book[], language: string | null): Book[] => books.filter((b) => inPlay(b) && belongs(b, language))
+/** What the next question is asked about. */
+export const booksInPlay = (g: Game, language: string | null): Book[] => g.books.filter((b) => inPlay(b) && belongs(b, language))
 
-/** Add-ons the game has but the session doesn't: the rules may mention them, and the answer should know. */
-export const notInPlay = (g: Game, s: Session): string[] =>
-  g.books.filter((b) => b.role === 'add_on' && belongs(b, s.language) && !s.books.some((x) => x.id === b.id)).map((b) => b.title)
+/** Add-ons the game has but that aren't on the table: the rules may mention them, and the answer should know. */
+export const notInPlay = (g: Game, language: string | null): string[] => g.books.filter((b) => b.role === 'add_on' && !b.ticked && belongs(b, language)).map((b) => b.title)
+
+/** In the same order: pages are counted through all of them. */
+export const sameBooks = (ids: string[], books: { id: string }[]): boolean => ids.length === books.length && ids.every((id, i) => id === books[i]!.id)
 
 export const isLastCore = (g: Game, id: string): boolean => {
   const core = g.books.filter((b) => b.role === 'core')
@@ -147,10 +154,10 @@ export const isLastCore = (g: Game, id: string): boolean => {
 /** The cover: the first core book's first page. */
 export const coverBook = (g: Game): string | undefined => (g.books.find((b) => b.role === 'core') ?? g.books[0])?.id
 
-/** The conversation a new question continues: the latest questions asked about the same books, in the same order. Earlier ones cite other pages. */
-export function conversation(turns: Turn[], books: string[]): Turn[] {
-  const same = (t: Turn) => t.books.length === books.length && t.books.every((b, i) => b === books[i])
-  return turns.slice(turns.findLastIndex((t) => !same(t)) + 1)
+/** What came before a question that follows `last`: the questions up to it asked about the same books. Earlier ones cite other pages. */
+export function conversation(turns: Turn[], last: Turn): Turn[] {
+  const until = turns.slice(0, turns.findIndex((t) => t.id === last.id) + 1)
+  return until.slice(until.findLastIndex((t) => !sameBooks(t.books, last.books.map((id) => ({ id })))) + 1)
 }
 
 // Words
@@ -188,21 +195,10 @@ export function dayText(iso: string, c: Clock, t: Words): string {
   return 'text' in d ? d.text[0]!.toUpperCase() + d.text.slice(1) : ''
 }
 
-export function startedText(iso: string, c: Clock, t: Words): string {
-  const d = dayOf(iso, c)
-  if (d.kind === 'tonight') return t('Started tonight')
-  if (d.kind === 'today') return t('Started today')
-  if (d.kind === 'yesterday') return t('Started yesterday')
-  return 'text' in d ? t(d.kind === 'date' ? 'Started on %@' : 'Started %@', d.text) : ''
-}
-
-export const questionsText = (n: number, t: Words): string => (n === 0 ? t('No arguments yet') : n === 1 ? t('1 question') : t('%@ questions', n))
-
-export const addOnTitles = (s: Session): string[] => s.books.filter((b) => b.role === 'add_on').map((b) => b.title)
-
-/** "With Riverfolk and Underworld", "With A, B and 3 more", "Base game only". */
-export function withText(s: Session, language: Language, t: Words): string {
-  const a = addOnTitles(s)
+/** Under a game's title: "With Riverfolk and Underworld", "With A, B and 3 more", "Base game only"; '' when it has no add-on. */
+export function withText(g: Game, books: Book[], language: Language, t: Words): string {
+  if (!g.books.some((b) => b.role === 'add_on')) return ''
+  const a = books.filter((b) => b.role === 'add_on').map((b) => b.title)
   if (!a.length) return t('Base game only')
   if (a.length > 2) return t('With %@, %@ and %@ more', a[0]!, a[1]!, a.length - 2)
   return t('With %@', new Intl.ListFormat(language, { type: 'conjunction' }).format(a))

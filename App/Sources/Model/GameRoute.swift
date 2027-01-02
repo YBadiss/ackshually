@@ -1,17 +1,26 @@
 import Foundation
 
-/// What My Games pushes: a game's page (S13), a session of a game in the viewer (S12; pushed above its game's
-/// page), or a file opened by a launch argument (`-pdfPath`, `-sample`) that is not part of the library.
+/// What My Games pushes: a game to ask about, then its rulebook above it. Back goes to the questions, then to the games.
 enum GameRoute: Hashable {
-    case game(id: String)
-    case session(gameID: String, id: UUID)
-    case file(URL)
+    case ask(Place)
+    case rulebook(Place)
 
-    /// The library game this route belongs to (nil for a file).
-    var gameID: String? {
+    /// Whose rulebooks: a library game's, or a file opened by a launch argument (`-pdfPath`, `-sample`) that is not part
+    /// of the library.
+    enum Place: Hashable {
+        case game(id: String)
+        case file(URL)
+
+        var gameID: String? { if case .game(let id) = self { id } else { nil } }
+    }
+
+    var place: Place {
         switch self {
-        case .game(let id), .session(let id, _): id
-        case .file: nil
+        case .ask(let place), .rulebook(let place): place
         }
     }
+
+    var gameID: String? { place.gameID }
+
+    static func game(_ id: String) -> GameRoute { .ask(.game(id: id)) }
 }

@@ -164,46 +164,6 @@
         }
       }
     },
-    "%lld more books": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld livre de plus"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld livres de plus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld of %lld passages highlighted": {
       "comment": "Answer Details summary",
       "localizations": {
@@ -255,47 +215,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld pages"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld questions": {
-      "comment": "How many questions a session has",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld question"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld questions"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld question"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld questions"
                 }
               }
             }
@@ -395,17 +314,6 @@
         }
       }
     },
-    "A game has one session at a time. The other one (%@) moves to Past Sessions.": {
-      "comment": "Viewer dialog before resuming a past session; when the other ongoing session was played (“Tonight”)",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un jeu n’a qu’une partie en cours à la fois. L’autre (%@) passe dans les parties précédentes."
-          }
-        }
-      }
-    },
     "Access Token Override": {
       "localizations": {
         "fr": {
@@ -422,17 +330,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compte"
-          }
-        }
-      }
-    },
-    "Add": {
-      "comment": "Game Night: the tile that adds a photo",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter"
           }
         }
       }
@@ -541,7 +438,7 @@
       }
     },
     "Ah, a classic.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -558,16 +455,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autorise le micro et la reconnaissance vocale dans Réglages pour poser tes questions à voix haute."
-          }
-        }
-      }
-    },
-    "Always in play": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toujours en jeu"
           }
         }
       }
@@ -613,23 +500,22 @@
         }
       }
     },
+    "Ask a question…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pose ta question…"
+          }
+        }
+      }
+    },
     "Ask out loud": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Demander à voix haute"
-          }
-        }
-      }
-    },
-    "Ask out loud, hear the answer. Nobody has to read.": {
-      "comment": "Game page, under the Game Night button",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pose la question à voix haute, écoute la réponse. Rien à lire."
           }
         }
       }
@@ -654,16 +540,6 @@
         }
       }
     },
-    "Bad answer": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mauvaise réponse"
-          }
-        }
-      }
-    },
     "Bad roll": {
       "localizations": {
         "fr": {
@@ -675,7 +551,7 @@
       }
     },
     "Base game only": {
-      "comment": "Game page: the ongoing session has no add-on",
+      "comment": "Under a game's name: none of its add-ons is in play",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -734,16 +610,6 @@
         }
       }
     },
-    "Cancel": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler"
-          }
-        }
-      }
-    },
     "Cancel Link": {
       "localizations": {
         "fr": {
@@ -755,22 +621,12 @@
       }
     },
     "Checking the fine print.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Je relis les petites lignes."
-          }
-        }
-      }
-    },
-    "Checking the rulebook…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On vérifie dans le livret…"
           }
         }
       }
@@ -815,12 +671,12 @@
         }
       }
     },
-    "Continue Session": {
+    "Close the Rulebook": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reprendre la partie"
+            "value": "Fermer le livret"
           }
         }
       }
@@ -950,6 +806,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de démarrer le micro : %@"
+          }
+        }
+      }
+    },
+    "Counts from your next question.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte dès ta prochaine question."
           }
         }
       }
@@ -1130,16 +996,6 @@
         }
       }
     },
-    "Demo answers: no access token set": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponses de démo : aucun jeton d’accès"
-          }
-        }
-      }
-    },
     "Developer": {
       "localizations": {
         "fr": {
@@ -1161,18 +1017,8 @@
         }
       }
     },
-    "Did that settle it?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ça règle le débat ?"
-          }
-        }
-      }
-    },
     "Didn't catch that. Hold the button while you talk.": {
-      "comment": "Game Night: nothing was heard",
+      "comment": "Asking out loud: nothing was heard",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1234,7 +1080,7 @@
       }
     },
     "Don't flip the table just yet.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1255,7 +1101,7 @@
       }
     },
     "Drumroll, please.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1271,46 +1117,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "E-mail"
-          }
-        }
-      }
-    },
-    "End Session": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer la partie"
-          }
-        }
-      }
-    },
-    "End and Resume": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer et reprendre"
-          }
-        }
-      }
-    },
-    "End and Start New": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer et en commencer une"
-          }
-        }
-      }
-    },
-    "End the Other Session?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer l’autre partie ?"
           }
         }
       }
@@ -1389,22 +1195,12 @@
       }
     },
     "Flipping through the rulebook.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Je feuillette la règle."
-          }
-        }
-      }
-    },
-    "Follow-up": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autre question"
           }
         }
       }
@@ -1429,23 +1225,12 @@
         }
       }
     },
-    "Game Night": {
-      "comment": "Game page button and screen: questions asked and answered out loud",
+    "Game Settings": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soirée jeu"
-          }
-        }
-      }
-    },
-    "Game Removed": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeu supprimé"
+            "value": "Réglages du jeu"
           }
         }
       }
@@ -1461,12 +1246,22 @@
       }
     },
     "Give me a second.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Une petite seconde."
+          }
+        }
+      }
+    },
+    "Go on, I'm listening.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vas-y, je t’écoute."
           }
         }
       }
@@ -1481,28 +1276,8 @@
         }
       }
     },
-    "Good Answers": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonnes réponses"
-          }
-        }
-      }
-    },
-    "Good answer": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonne réponse"
-          }
-        }
-      }
-    },
     "Hands off the board, I'm checking.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1523,7 +1298,7 @@
       }
     },
     "Hmm, let me think.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1534,7 +1309,7 @@
       }
     },
     "Hold on, I know this one.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1544,34 +1319,22 @@
         }
       }
     },
-    "Hold to ask": {
-      "comment": "Game Night, under the button",
+    "Hold the mic, or type.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintiens pour demander"
+            "value": "Maintiens le micro, ou écris."
           }
         }
       }
     },
-    "Hold to ask out loud, tap to dictate": {
+    "Hush": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintiens pour parler, touche pour dicter"
-          }
-        }
-      }
-    },
-    "Hold to ask the next one": {
-      "comment": "Game Night, under the button once an answer was said",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maintiens pour la question suivante"
+            "value": "Chut"
           }
         }
       }
@@ -1587,7 +1350,7 @@
       }
     },
     "I live for this.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1598,7 +1361,7 @@
       }
     },
     "I read the rulebook so you don't have to.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1609,7 +1372,7 @@
       }
     },
     "I was hoping someone would ask.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1660,16 +1423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si %1$@ : %2$@"
-          }
-        }
-      }
-    },
-    "If…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si…"
           }
         }
       }
@@ -1737,17 +1490,6 @@
         }
       }
     },
-    "It replaces the current one, with the books you ticked.": {
-      "comment": "Game page dialog",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle remplace celle en cours, avec les livrets cochés."
-          }
-        }
-      }
-    },
     "It's in the rules": {
       "comment": "Proof line under the verdict: the rulebook says it",
       "localizations": {
@@ -1759,12 +1501,12 @@
         }
       }
     },
-    "It's this game's only rulebook: the game and its sessions go too.": {
+    "Its rulebooks and your questions go too.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "C’est le seul livret de ce jeu : le jeu et ses parties partent avec."
+            "value": "Ses livrets et tes questions disparaissent aussi."
           }
         }
       }
@@ -1801,19 +1543,18 @@
         }
       }
     },
-    "Let go when you're done": {
-      "comment": "Game Night, under the button while it is held",
+    "Let go to ask": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relâche quand c’est dit"
+            "value": "Lâche pour demander"
           }
         }
       }
     },
     "Let me check.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1823,8 +1564,19 @@
         }
       }
     },
+    "Let me check…": {
+      "comment": "While the answer comes",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vérifie…"
+          }
+        }
+      }
+    },
     "Let me find the right page.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1835,7 +1587,7 @@
       }
     },
     "Let me settle this.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1845,60 +1597,8 @@
         }
       }
     },
-    "Let's Play": {
-      "comment": "Game page: the main button",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C’est parti"
-          }
-        }
-      }
-    },
-    "Let's Play · %lld books": {
-      "comment": "Game page: the main button; the number of books ticked",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Let's Play · %lld book"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Let's Play · %lld books"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "C’est parti · %lld livret"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "C’est parti · %lld livrets"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Let's see what the rules say.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1935,16 +1635,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lien du %@"
-          }
-        }
-      }
-    },
-    "Listening…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À l’écoute…"
           }
         }
       }
@@ -1986,16 +1676,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passer en base"
-          }
-        }
-      }
-    },
-    "Makes this the game's ongoing session, so you can ask again": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En fait la partie en cours du jeu, pour poser d’autres questions"
           }
         }
       }
@@ -2072,16 +1752,6 @@
         }
       }
     },
-    "Microphone": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Micro"
-          }
-        }
-      }
-    },
     "More": {
       "localizations": {
         "fr": {
@@ -2138,16 +1808,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveau jeu"
-          }
-        }
-      }
-    },
-    "New Session": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouvelle partie"
           }
         }
       }
@@ -2216,19 +1876,8 @@
         }
       }
     },
-    "No arguments yet": {
-      "comment": "A session with no question asked",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun débat pour l’instant"
-          }
-        }
-      }
-    },
     "No cheating while I look.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2281,7 +1930,7 @@
       }
     },
     "Nobody touch anything.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2322,16 +1971,6 @@
         }
       }
     },
-    "Not tonight": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas ce soir"
-          }
-        }
-      }
-    },
     "Nothing after a minute? Check your spam, and that you joined with this email.": {
       "localizations": {
         "fr": {
@@ -2343,7 +1982,7 @@
       }
     },
     "Okay, everybody breathe.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2467,7 +2106,7 @@
       }
     },
     "One moment, this is serious.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2478,7 +2117,7 @@
       }
     },
     "Ooh, good question.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2589,18 +2228,8 @@
         }
       }
     },
-    "Past Sessions": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parties précédentes"
-          }
-        }
-      }
-    },
     "Place your bets.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -2615,7 +2244,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En jeu"
+            "value": "On joue avec"
           }
         }
       }
@@ -2626,16 +2255,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Politique de confidentialité"
-          }
-        }
-      }
-    },
-    "Questions": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questions"
           }
         }
       }
@@ -2700,16 +2319,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture…"
-          }
-        }
-      }
-    },
-    "Release to cancel": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relâche pour annuler"
           }
         }
       }
@@ -2816,16 +2425,6 @@
         }
       }
     },
-    "Resume Session": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reprendre la partie"
-          }
-        }
-      }
-    },
     "Rulebook": {
       "comment": "Title of a rulebook whose name is unknown",
       "localizations": {
@@ -2833,6 +2432,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Livret de règles"
+          }
+        }
+      }
+    },
+    "Rulebooks": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Livrets"
           }
         }
       }
@@ -2867,12 +2476,12 @@
         }
       }
     },
-    "Say It Again": {
+    "Say It": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Répéter"
+            "value": "Lire à voix haute"
           }
         }
       }
@@ -2904,6 +2513,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chercher"
+          }
+        }
+      }
+    },
+    "See the Count": {
+      "comment": "Button under a short answer that counted points: opens the details",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir le compte"
+          }
+        }
+      }
+    },
+    "See the Rule": {
+      "comment": "Button under a short answer: opens the rulebook where it's written",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la règle"
+          }
+        }
+      }
+    },
+    "See the Steps": {
+      "comment": "Button under a short answer to a how-to: opens all its steps",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir les étapes"
           }
         }
       }
@@ -2997,16 +2639,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher la réponse"
-          }
-        }
-      }
-    },
-    "Show Me": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Montre-moi"
           }
         }
       }
@@ -3111,16 +2743,6 @@
         }
       }
     },
-    "Slide to cancel": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Glisse pour annuler"
-          }
-        }
-      }
-    },
     "Some changes aren't in your account yet": {
       "localizations": {
         "fr": {
@@ -3132,7 +2754,7 @@
       }
     },
     "Someone's about to be right.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3224,84 +2846,8 @@
         }
       }
     },
-    "Start a New Session?": {
-      "comment": "Game page: Let's Play while one is ongoing",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencer une nouvelle partie ?"
-          }
-        }
-      }
-    },
-    "Start an Argument": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lance le débat"
-          }
-        }
-      }
-    },
-    "Started %@": {
-      "comment": "Game page: when the ongoing session started; a weekday",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencée %@"
-          }
-        }
-      }
-    },
-    "Started on %@": {
-      "comment": "Game page: when the ongoing session started; a date, “14 Nov”",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencée le %@"
-          }
-        }
-      }
-    },
-    "Started today": {
-      "comment": "Game page: when the ongoing session started",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencée aujourd’hui"
-          }
-        }
-      }
-    },
-    "Started tonight": {
-      "comment": "Game page: when the ongoing session started",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencée ce soir"
-          }
-        }
-      }
-    },
-    "Started yesterday": {
-      "comment": "Game page: when the ongoing session started",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Commencée hier"
-          }
-        }
-      }
-    },
     "Stay friends, I'm on it.": {
-      "comment": "Game Night, spoken while the answer comes",
+      "comment": "Spoken while the answer comes",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3403,26 +2949,6 @@
         }
       }
     },
-    "Stop dictation": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter la dictée"
-          }
-        }
-      }
-    },
-    "Stop talking": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faire taire"
-          }
-        }
-      }
-    },
     "Stopped early": {
       "localizations": {
         "fr": {
@@ -3453,24 +2979,12 @@
         }
       }
     },
-    "Tap to hush me": {
-      "comment": "Game Night, under the button while the app talks",
+    "Tap to ask": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touche pour me faire taire"
-          }
-        }
-      }
-    },
-    "Tap when you're done": {
-      "comment": "Game Night, under the button after a tap started it",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touche quand c’est dit"
+            "value": "Touche pour demander"
           }
         }
       }
@@ -3504,47 +3018,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La réponse n’a pas pu être lue (%@)."
-          }
-        }
-      }
-    },
-    "The current one ends. Its %lld questions stay in Past Sessions.": {
-      "comment": "Game page dialog: the ongoing session's number of questions",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "The current one ends. Its question stays in Past Sessions."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "The current one ends. Its %lld questions stay in Past Sessions."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Celle en cours se termine. Sa question reste dans les parties précédentes."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Celle en cours se termine. Ses %lld questions restent dans les parties précédentes."
-                }
-              }
-            }
           }
         }
       }
@@ -3636,16 +3109,6 @@
         }
       }
     },
-    "This one's over. Resume it for a rematch.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partie finie. Reprends-la pour la revanche."
-          }
-        }
-      }
-    },
     "This rulebook is too large to send.": {
       "comment": "Answer error",
       "localizations": {
@@ -3657,18 +3120,8 @@
         }
       }
     },
-    "Ticks or unticks this add-on for the next session": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coche ou décoche cette extension pour la prochaine partie"
-          }
-        }
-      }
-    },
     "Today": {
-      "comment": "When a session was played (a row title)",
+      "comment": "When questions were asked (a heading)",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3679,7 +3132,7 @@
       }
     },
     "Tonight": {
-      "comment": "When a session was played: today from 17:00 (a row title)",
+      "comment": "When questions were asked: today from 17:00 (a heading)",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -3833,23 +3286,22 @@
         }
       }
     },
-    "What's the debate?": {
-      "comment": "Game Night, before the first question",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "C’est quoi, le débat ?"
-          }
-        }
-      }
-    },
     "Which game?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Quel jeu ?"
+          }
+        }
+      }
+    },
+    "Which rulebooks the answers come from.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les livrets d’où viennent les réponses."
           }
         }
       }
@@ -3876,51 +3328,12 @@
       }
     },
     "With %@": {
-      "comment": "Game page: the session's add-ons, “Riverfolk and Underworld”",
+      "comment": "Under a game's name: the add-ons in play, “Riverfolk and Underworld”",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Avec %@"
-          }
-        }
-      }
-    },
-    "With %@, %@ and %lld more": {
-      "comment": "Game page: the session's first two add-ons, then how many others",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "With %1$@, %2$@ and %3$lld more"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec %1$@, %2$@ et %#@more@"
-          },
-          "substitutions": {
-            "more": {
-              "argNum": 3,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg autre"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg autres"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -3947,18 +3360,8 @@
         }
       }
     },
-    "Yes, but what if…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oui, mais si…"
-          }
-        }
-      }
-    },
     "Yesterday": {
-      "comment": "When a session was played (a row title)",
+      "comment": "When questions were asked (a heading)",
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -4006,6 +3409,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes %lld photos"
+          }
+        }
+      }
+    },
+    "Your Questions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes questions"
           }
         }
       }
@@ -4068,16 +3481,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes règles sont envoyées au serveur ackshually, qui les garde un temps et interroge Claude pour toi. Il détient la clé Anthropic et une limite quotidienne."
-          }
-        }
-      }
-    },
-    "Your thumbs-ups, for when the argument comes back.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tes réponses approuvées, pour quand le débat revient."
           }
         }
       }

@@ -1,6 +1,6 @@
 import { HttpError } from './engine.ts'
 
-// Game Night's ear on the web (decision 2027-01-01-game-night-on-the-web): Gemini writes down what someone asked out loud.
+// The ear on the web (decision 2027-01-01-game-night-on-the-web): Gemini writes down what someone asked out loud.
 // The iPhone app does it on the device. Behind the same session, daily caps and usage log as the answers.
 //
 //   POST /v1/hearing {audio: base64, type: "audio/webm", language: "en"|"fr", words?: [...]} → {text}   ('' = nobody spoke)

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ackshually spec · S4 · Answer arriving</title>
+<title>ackshually spec · S4 · Over the rulebook</title>
 <link rel="stylesheet" href="../../design/screens.css">
 <link rel="stylesheet" href="../spec.css">
 </head><body><main>
@@ -9,18 +9,18 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s4"><div>
-  <h3>S4 · Answer arriving <span class="mtag">M2</span></h3>
-  <p>The sheet rises as soon as the first words arrive and fills in this order:</p>
-  <ol><li><b>Restated question</b> ("3 energy + a Battery, at end of turn"). If it's wrong, <b>Stop</b> and rephrase without waiting.</li>
-  <li><b>Verdict + proof line</b> (placeholder text until they arrive).</li>
-  <li><b>Step 1</b>: the PDF jumps to the page, zooms and highlights. Later steps keep loading.</li></ol>
-  <p>A question asked with photos stays in the header at every size, beside the first one and their number; a tap shows them whole, a swipe the next.</p>
-  <p>Between send and the first token the ask field shows <i>Checking the rulebook…</i> with the question and Stop; the sheet rises on the first token. When the answer completes the phone plays the success haptic (the error one if it fails). The step shelf ticks as it snaps from card to card, and 👍/👎 tick.</p>
-  <p><b>The sheet holds still while the answer streams.</b> It rises straight to its medium size: a placeholder step card (as tall as a full card) and the follow-up row (disabled until the answer is done) hold their places from the first token, so content fills in place. When the answer completes, the sheet settles once, animated, to the finished content: it can grow for late content (branch rows come last), or shrink as the cards fit their text again. It never moves while streaming.</p>
+  <h3>S4 · Over the rulebook <span class="mtag">M2</span></h3>
+  <p>The rulebook can be open first: to read, or to keep asking while reading. Asking from there doesn’t move the page (<a href="../../decisions/2027-01-02-one-ask-screen.md">decision</a>).</p>
+  <ul><li><b>A low panel</b> over the page has the small meeple on the left, the question, and the short answer as soon as it’s here, with See the Rule (S18). The ask bar stays under it, or floats over the page when nothing was asked.</li>
+  <li><b>See the Rule</b> unfolds the whole answer in the same panel (S5), and only then does the page jump, zoom and highlight.</li>
+  <li><b>✕</b> closes the panel; the title’s menu has <i>Show Answer</i>, <i>Answer Details</i> and, with several books, <i>Go to Book</i>.</li>
+  <li><b>The sheet holds still</b> while the whole answer streams: a placeholder step card (as tall as a full card) holds its place, so content fills in place. When the answer completes, the sheet settles once, animated, to the finished content.</li>
+  <li>When the answer completes the phone plays the success haptic (the error one if it fails). The step shelf ticks as it snaps from card to card.</li>
+  <li><b>The rulebook button</b>, or Back, goes back to the ask screen, with the same answer.</li></ul>
 </div><div class="shot" data-screen="s4"></div></section>
 <section class="onweb"><h3>On the web</h3>
-  <p>Same order, and nothing moves: grey blocks hold the place of what’s still coming.</p>
-  <ul><li><b>Computer:</b> it fills the column beside the rulebook.</li></ul>
+  <p>Same panel, same order.</p>
+  <ul><li><b>Computer:</b> the short answer and the whole one are in the column beside the rulebook.</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s4" title="Web: s4" loading="lazy"></iframe>
 </section>
 

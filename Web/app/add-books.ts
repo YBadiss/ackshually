@@ -114,6 +114,7 @@ export async function addBooks(c: Ctx): Promise<Response> {
   if (games.length) await saveChanges(p, { games })
   await forget(p, library, body.leftOut).catch((e: unknown) => console.error(`Books: ${e instanceof ApiError ? e.status : ''} ${String(e)}`))
   const only = body.games.length === 1 ? body.games[0]! : undefined
-  const to = only && (only.title !== null || only.id === body.from) ? only.id : body.from && library.game(body.from) ? body.from : undefined
-  return Response.json({ to: to ? routes.game.href({ game: to }) : routes.home.href() })
+  // A new game is ready to ask about; books added from a game's settings show there.
+  if (only && only.title !== null) return Response.json({ to: routes.game.href({ game: only.id }) })
+  return Response.json({ to: body.from && library.game(body.from) ? routes.gameSettings.href({ game: body.from }) : routes.home.href() })
 }

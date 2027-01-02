@@ -2,7 +2,7 @@ import XCTest
 import SwiftUI
 @testable import Ackshually
 
-/// S2 (#56): while the server reads a book's scanned pages, a thin progress line sits just above the ask field,
+/// S2 (#56): while the server reads a book's scanned pages, a thin progress line sits just above the ask bar,
 /// inside the side margins, readable at the largest text size, and gone once every page is read.
 @MainActor
 final class ScanProgressLayoutTests: XCTestCase {
@@ -15,7 +15,7 @@ final class ScanProgressLayoutTests: XCTestCase {
         model.preparation.show(.init(done: 3, total: 8, waiting: false))
         let h = HostedView(size: size, typeSize: typeSize, sizeClass: .compact) {
             NavigationStack {
-                AdaptiveViewerLayout(model: model, voice: AskController(), document: model.rulebook.pdf, windowSize: size)
+                AdaptiveViewerLayout(model: model, document: model.rulebook.pdf, windowSize: size)
                     .navigationTitle(model.rulebook.title).navigationBarTitleDisplayMode(.inline)
             }
         }

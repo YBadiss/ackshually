@@ -9,12 +9,9 @@ export const isStarter = (g: Game): boolean => g.id === STARTER_GAME
 
 const questions = (t: Words): string[] => [t('Can I castle out of check?'), t('Is stalemate a win?'), t('What is en passant?')]
 
-/** A question by its place in the list: an address or a form only ever says which one. */
-export const suggested = (n: string, t: Words): string | undefined => (/^[0-2]$/.test(n) ? questions(t)[Number(n)] : undefined)
-
-/** Those not asked yet; none for another game. */
+/** Those not asked yet, with their place in the list (an address only ever says which one); none for another game. */
 export function suggestions(library: Library, g: Game, t: Words): { n: number; text: string }[] {
   if (!isStarter(g)) return []
-  const asked = new Set(library.sessions(g.id).flatMap((s) => library.turns(s.id).map((x) => x.question)))
+  const asked = new Set(library.questions(g.id).map((x) => x.question))
   return questions(t).flatMap((text, n) => (asked.has(text) ? [] : [{ n, text }]))
 }

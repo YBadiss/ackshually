@@ -58,7 +58,7 @@ cd Engine
 npm run engine -- run --questions questions/fixture.json
 
 # 1. the M1 set (28 questions), default: claude-sonnet-5-6, effort low, pages picked as in production
-npm run engine -- run [--game azul] [--id az-01] [--model claude-opus-5-5] [--pages full|auto|index-text|text] [--repeat 3] [--old-client] [--budget 3]
+npm run engine -- run [--game azul] [--id az-01] [--model claude-opus-5-5] [--pages full|auto|index-text|text] [--repeat 3] [--old-client] [--no-spoken] [--budget 3]
 
 # 2. grade it (LLM judge, claude-sonnet-5-5) and write report.md
 cd ../evals && swift run -c release bench judge out/<that run>

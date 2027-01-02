@@ -8,7 +8,6 @@ import { assets } from './assets.ts'
 import { askCode, forgetPending, language, pending, problem, secure } from './code.ts'
 import { serveFile } from './files.ts'
 import * as games from './games.tsx'
-import * as night from './night.ts'
 import * as invites from './invites.ts'
 import { getApp, onIPhone, openApp, welcome } from './join.tsx'
 import { CodePage, SignInPage } from './pages/sign-in.tsx'
@@ -16,6 +15,7 @@ import { clearSignedIn, CurrentPerson, setSignedIn, visitorIP, withCookie } from
 import { words } from './public/words.ts'
 import { routes } from './routes.ts'
 import * as settings from './settings.tsx'
+import * as voice from './voice.ts'
 
 export default createController(routes, {
   actions: {
@@ -29,12 +29,13 @@ export default createController(routes, {
     home: games.home,
     game: games.game,
     changeGame: games.change,
-    session: games.session,
+    questions: games.questions,
+    gameSettings: games.gameSettings,
+    oldSession: games.oldSession,
     answer: games.answer,
-    rate: games.rate,
     ask: games.ask,
-    hear: night.hear,
-    say: night.say,
+    hear: voice.hear,
+    say: voice.say,
     stopAnswer: games.stopAnswer,
     addBook: adding.addBook,
     findBooks: adding.findBooks,

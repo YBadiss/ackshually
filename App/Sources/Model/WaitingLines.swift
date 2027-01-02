@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Game Night says to cover the seconds before an answer: every line once, in a new order each time, before any comes back.
+/// What the meeple says to cover the seconds before an answer: every line once, in a new order each time, before any comes back.
 struct WaitingLines {
     /// How many are fetched ahead: they must come at once, and most evenings don't need them all.
     static let ahead = 2
@@ -18,29 +18,29 @@ struct WaitingLines {
 
     /// True whatever the answer is, and short: it may already be on its way.
     static var all: [String] {
-        [String(localized: "Let me check.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Hold on, I know this one.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Give me a second.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Ooh, good question.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Flipping through the rulebook.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Nobody touch anything.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Hands off the board, I'm checking.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Let's see what the rules say.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "I read the rulebook so you don't have to.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "One moment, this is serious.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Let me settle this.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Okay, everybody breathe.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Someone's about to be right.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Ah, a classic.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Don't flip the table just yet.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "I was hoping someone would ask.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "No cheating while I look.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Let me find the right page.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Stay friends, I'm on it.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Drumroll, please.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Hmm, let me think.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Checking the fine print.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "Place your bets.", comment: "Game Night, spoken while the answer comes"),
-         String(localized: "I live for this.", comment: "Game Night, spoken while the answer comes")]
+        [String(localized: "Let me check.", comment: "Spoken while the answer comes"),
+         String(localized: "Hold on, I know this one.", comment: "Spoken while the answer comes"),
+         String(localized: "Give me a second.", comment: "Spoken while the answer comes"),
+         String(localized: "Ooh, good question.", comment: "Spoken while the answer comes"),
+         String(localized: "Flipping through the rulebook.", comment: "Spoken while the answer comes"),
+         String(localized: "Nobody touch anything.", comment: "Spoken while the answer comes"),
+         String(localized: "Hands off the board, I'm checking.", comment: "Spoken while the answer comes"),
+         String(localized: "Let's see what the rules say.", comment: "Spoken while the answer comes"),
+         String(localized: "I read the rulebook so you don't have to.", comment: "Spoken while the answer comes"),
+         String(localized: "One moment, this is serious.", comment: "Spoken while the answer comes"),
+         String(localized: "Let me settle this.", comment: "Spoken while the answer comes"),
+         String(localized: "Okay, everybody breathe.", comment: "Spoken while the answer comes"),
+         String(localized: "Someone's about to be right.", comment: "Spoken while the answer comes"),
+         String(localized: "Ah, a classic.", comment: "Spoken while the answer comes"),
+         String(localized: "Don't flip the table just yet.", comment: "Spoken while the answer comes"),
+         String(localized: "I was hoping someone would ask.", comment: "Spoken while the answer comes"),
+         String(localized: "No cheating while I look.", comment: "Spoken while the answer comes"),
+         String(localized: "Let me find the right page.", comment: "Spoken while the answer comes"),
+         String(localized: "Stay friends, I'm on it.", comment: "Spoken while the answer comes"),
+         String(localized: "Drumroll, please.", comment: "Spoken while the answer comes"),
+         String(localized: "Hmm, let me think.", comment: "Spoken while the answer comes"),
+         String(localized: "Checking the fine print.", comment: "Spoken while the answer comes"),
+         String(localized: "Place your bets.", comment: "Spoken while the answer comes"),
+         String(localized: "I live for this.", comment: "Spoken while the answer comes")]
     }
 }

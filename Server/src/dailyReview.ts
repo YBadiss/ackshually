@@ -26,8 +26,6 @@ export interface ReviewDay {
   /** `YYYY-MM-DD`. */
   day: string
   asked: number
-  /** With a thumb down. */
-  bad: number
   notCovered: number
   /** Ended in an error: these questions aren't kept, so nobody can read them. */
   failed: number
@@ -44,7 +42,6 @@ interface Row {
   game: string
   question: string
   answer: Record<string, unknown>
-  rating: boolean | null
   photos: unknown[] | null
 }
 
@@ -57,7 +54,6 @@ const SYSTEM = `You help the maker of a board game rules app find answers worth 
 object per line, with the answer the app gave from the game's rulebook. Lines with the same "session" are one conversation, in order.
 
 Pick at most ${MAX_NOTES} questions worth a look, the most useful first. Good reasons:
-- the player rated the answer wrong ("rated": "wrong");
 - "confidence" is "not_covered" for something a rulebook normally covers, or "needs_more" when the question was clear;
 - the same question is asked again or reworded in a session, as if the first answer didn't help;
 - the verdict contradicts the steps, the quotes don't support it, or it answers another question.
@@ -93,7 +89,6 @@ function line(r: Row, session: number): Record<string, unknown> {
     game: clip(r.game, 100),
     question: clip(r.question, 800),
     ...(r.photos?.length ? { photos: r.photos.length } : {}),
-    ...(r.rating === null ? {} : { rated: r.rating ? 'right' : 'wrong' }),
     confidence: clip(a.confidence, 20),
     verdict: clip(a.verdict, 600),
     ...(branches.length ? { cases: branches.slice(0, 6).map((b) => `${clip(b.condition, 200)}: ${clip(b.verdict, 300)}`) } : {}),
@@ -106,7 +101,7 @@ function line(r: Row, session: number): Record<string, unknown> {
  *  something went wrong go first. */
 export function reviewPrompt(rows: Row[]): { text: string; read: Row[] } {
   const sessions = [...new Set(rows.map((r) => r.session_id))]
-  const suspect = (r: Row): boolean => r.rating === false || r.answer.confidence === 'not_covered' || r.answer.confidence === 'needs_more'
+  const suspect = (r: Row): boolean => r.answer.confidence === 'not_covered' || r.answer.confidence === 'needs_more'
   const lines = new Map<Row, Record<string, unknown>>()
   let left = MAX_CHARS
   for (const r of [...rows.filter(suspect), ...rows.filter((x) => !suspect(x))]) {
@@ -175,7 +170,7 @@ export class DailyReview {
       async (db) =>
         (
           await db.query<Row>(
-            `SELECT t.user_id, t.id, t.session_id, g.title AS game, t.question, t.answer, t.rating, t.photos ${KEPT}
+            `SELECT t.user_id, t.id, t.session_id, g.title AS game, t.question, t.answer, t.photos ${KEPT}
              WHERE t.asked >= $1 AND t.asked < $2 AND NOT u.email = ANY($3::text[]) AND ${NOT_DELETED} ORDER BY min(t.asked) OVER (PARTITION BY t.user_id, t.session_id), t.session_id, t.asked`,
             [from, new Date(from.getTime() + DAY), this.o.hidden],
           )
@@ -230,18 +225,18 @@ export async function reviewDays(pg: Postgres, sqlite: DatabaseSync, query: URLS
   const without = [...o.hidden, ...(query.get('team') === '0' ? o.team : [])]
   const out = new Map<string, ReviewDay>()
   const of = (day: string): ReviewDay => {
-    if (!out.has(day)) out.set(day, { day, asked: 0, bad: 0, notCovered: 0, failed: 0, slow: 0, read: null, notes: [] })
+    if (!out.has(day)) out.set(day, { day, asked: 0, notCovered: 0, failed: 0, slow: 0, read: null, notes: [] })
     return out.get(day)!
   }
 
   const leftOut = await pg.tx(async (db: Queryable) => {
-    const asked = await db.query<{ day: string; asked: number; bad: number; not_covered: number }>(
-      `SELECT to_char(t.asked AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS asked, (count(*) FILTER (WHERE NOT t.rating))::int AS bad,
+    const asked = await db.query<{ day: string; asked: number; not_covered: number }>(
+      `SELECT to_char(t.asked AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, count(*)::int AS asked,
          (count(*) FILTER (WHERE t.answer->>'confidence' = 'not_covered'))::int AS not_covered
        FROM turns t JOIN users u ON u.id = t.user_id WHERE t.asked >= $1 AND t.asked <= $2 AND NOT u.email = ANY($3::text[]) GROUP BY 1`,
       [since, new Date(o.now), without],
     )
-    for (const r of asked.rows) Object.assign(of(r.day), { asked: r.asked, bad: r.bad, notCovered: r.not_covered })
+    for (const r of asked.rows) Object.assign(of(r.day), { asked: r.asked, notCovered: r.not_covered })
     const notes = await db.query<{ day: string; game: string; question: string; note: string }>(
       `SELECT to_char(n.day, 'YYYY-MM-DD') AS day, g.title AS game, t.question, n.note ${KEPT} JOIN review_notes n ON n.user_id = t.user_id AND n.turn_id = t.id
        WHERE n.day >= $1::date AND NOT u.email = ANY($2::text[]) AND ${NOT_DELETED} ORDER BY n.day, n.n`,

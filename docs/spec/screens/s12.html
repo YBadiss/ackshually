@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ackshually spec · S12 · Sessions</title>
+<title>ackshually spec · S12 · Your Questions</title>
 <link rel="stylesheet" href="../../design/screens.css">
 <link rel="stylesheet" href="../spec.css">
 </head><body><main>
@@ -9,22 +9,17 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s12"><div>
-  <h3>S12 · Sessions <span class="mtag">M3</span></h3>
-  <p>A <b>session</b> is one game night: it starts with <b>Let’s Play</b> on the game page (S13) and holds everything asked that night. A game has at most <b>one ongoing session</b>; the others are past.</p>
-  <ul><li><b>What it records:</b> when it started (and ended); the books in play (core books and the add-ons ticked at Start); every question with its full answer (verdict, steps with their evidence pages, branches, assumptions, the raw model output, model and tokens), follow-ups included, in order; the 👍/👎 on each. Every answer keeps a stable id, so later work (#51) can point at the answers it came from.</li>
-  <li><b>Conversation context</b> for a follow-up is the session's questions and answers asked with the same books (a book removed mid-session changes the document, so earlier turns no longer cite its pages and context starts again, as before). Reopening a session later, even after a relaunch, follows up where it left off.</li>
-  <li><b>The books are fixed for the session.</b> To play with other add-ons: Back to the game page, tick their covers under New Session, Let’s Play (which ends this one). Renaming a book, or removing one, applies to the ongoing session from its next question.</li>
-  <li><b>Opening a session</b> (Continue on the game page's hero, a past session, a good answer) pushes the viewer with the session's books joined and its latest answer on the sheet. The title is the game and the subtitle the add-ons in play ("Root", "Riverfolk, Underworld"); the title menu has <b>Go to Book</b> (several books) and <b>Rename Game…</b>.</li>
-  <li><b>⋯ → Questions</b> lists the session's questions in the order asked, with their verdicts and 👍/👎; the one on screen has a checkmark. <b>Tap</b> one → its answer on the sheet (follow-ups continue the session, whichever answer is shown). End Session is in its bar for an ongoing session; it closes with ✕.</li>
-  <li><b>👍 is the ruling signal.</b> There is no separate "keep this ruling" action: a 👍 means "this was right, remember it". The game page lists every session's 👍 answers (Good Answers); #51 will turn them into rulings at End Session. Nothing is sent to the model yet.</li>
-  <li><b>End Session:</b> ⋯ in the viewer (back to the game page), End on the game page's hero, or the Questions sheet. No confirmation: an ended session can be resumed. It moves to Past Sessions. Sessions end only this way, or when a new one starts (never on idle). Nothing else happens yet: ending is the one hook where #51 will distil a session into memories.</li>
-  <li><b>Past sessions</b> reopen read-only: their answers and ratings (which can still be changed), and a <b>Resume Session</b> button where the ask field was (also in ⋯, while the answer sheet is up). Resume makes it the ongoing session again; if another one is ongoing, an action sheet asks first ("End Tonight's Session?" → End and Resume).</li>
-  <li><b>Language</b> (#102, <a href="../../decisions/2026-12-01-game-language-per-book.md">2026-12-01 languages</a>): a session is played in one language, picked on the game page (S13); its books are that language's (and books of several or unknown language). The viewer's subtitle starts with the language's flag ("🇫🇷 · La Rivière"); the hero and the session rows show it too, read by VoiceOver as the language's name. The answer is written in the app's language, whatever the question's (decision <a href="../../decisions/2026-12-02-answers-in-app-language.md">2026-12-02</a>); quotes and highlights stay in the book's. Sessions from before languages have none and keep every book.</li>
-  <li><b>Stored</b> per game as a JSON file next to the library index (Application Support/Rulebooks/Sessions). </li></ul>
-  <p>Hearing the answers: <a href="s18.html">Game Night</a> (S18).</p>
+  <h3>S12 · Your Questions <span class="mtag">M3</span></h3>
+  <p>Everything asked about a game, in one list, from the clock on every screen (<a href="../../decisions/2027-01-02-one-ask-screen.md">decision</a>).</p>
+  <ul><li><b>By day</b>, newest first ("Tonight", "Yesterday", "Saturday", "14 Nov"), with their verdict. The one on screen has a checkmark.</li>
+  <li><b>Tap one</b> and its short answer is back on the screen underneath, not said by itself. The next question follows it.</li>
+  <li><b>An answer about other books</b> (an add-on that isn’t in play tonight) shows with the books it was about; the next question is about those in play, and follows nothing.</li>
+  <li><b>What is kept</b> with each: the books in play, the full answer (verdict, steps with their evidence pages, branches, assumptions, the raw model output, model and tokens). Every answer keeps a stable id. Questions that follow each other are one conversation (<code>GameSession</code>), which the model gets as context when the books are the same. Nobody sees or ends one.</li>
+  <li>Stored per game as a JSON file next to the library index (<code>Application Support/Rulebooks/Sessions</code>), and synced with the account.</li></ul>
 </div><div class="shot" data-screen="s12"></div></section>
 <section class="onweb"><h3>On the web</h3>
-  <p>Same sessions, synced with the iPhone. Tonight’s questions are a sheet on a phone. On a computer they’re in the answer’s column, whenever no answer is open (✕ goes back to them). Losing the connection or reloading in the middle of an answer doesn’t lose it: the server finishes it and the page picks it up. A past session opens on its first answer.</p>
+  <p>The same list, synced with the iPhone.</p>
+  <ul><li><b>Computer:</b> a dialog over the page.</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s12" title="Web: s12" loading="lazy"></iframe>
 </section>
 

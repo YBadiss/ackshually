@@ -2,17 +2,15 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// Sessions (S12) in the app's models: starting, continuing and ending them from the game page (S13), the one ongoing
-/// session per game, recording answers and ratings as they happen, the conversation context coming from the saved
-/// session (even after a relaunch), past sessions read-only until resumed, the 👍 answers, deleting a game with its
-/// sessions (and Undo), the files on disk, and libraries from before sessions.
+/// The questions a game keeps, in the app's models: saved with their answer (and never before), the last answer back on
+/// screen for an evening, a question following the answer on screen, ratings, the list of past questions, deleting a
+/// game with its questions (and Undo), the files on disk, and libraries from before them.
 @MainActor
 final class SessionsModelTests: XCTestCase {
     private var storage: InMemoryLibraryStorage!
     private var providers: ScriptedProviders!
     private var library: LibraryModel!
     private let id = Library.sampleFileName
-    private var page: GameRoute { .game(id: id) }
 
     override func setUp() async throws {
         storage = InMemoryLibraryStorage(folder: FileManager.default.temporaryDirectory
@@ -27,15 +25,15 @@ final class SessionsModelTests: XCTestCase {
         library = LibraryModel(dependencies: .inMemory(library: storage, providers: providers))
     }
 
-    /// The game page → Let's Play: the one-book sample opens at once.
+    /// Back to My Games, then a tap on the game.
     @discardableResult
-    private func start() throws -> ViewerModel {
-        library.navigationPath = [page]
-        library.startSession(id)
+    private func open() throws -> ViewerModel {
+        library.navigationPath = []
+        library.navigationPath = [.game(id)]
         return try XCTUnwrap(library.current)
     }
 
-    private var ongoing: GameSession? { library.sessions.ongoing(id) }
+    private var log: SessionLog { library.sessions.log(id) }
 
     /// Asks `q` and streams the battery answer to completion.
     private func answer(_ v: ViewerModel, _ q: String = batteryQuestion) async {
@@ -44,159 +42,155 @@ final class SessionsModelTests: XCTestCase {
         await until("answered") { v.session.phase == .done }
     }
 
-    // MARK: Starting, continuing, ending
-
-    func testStartSessionPushesTheViewerAboveTheGamePage() throws {
-        library.navigationPath = [page]
-        XCTAssertNil(library.current, "the game page alone: no viewer")
-        let v = try start()
-        let s = try XCTUnwrap(ongoing)
-        XCTAssertEqual(library.path, [page, .session(gameID: id, id: s.id)])
-        XCTAssertTrue(library.viewer(for: .session(gameID: id, id: s.id)) === v)
-        XCTAssertEqual(s.books.map(\.fileName), [id])
-        XCTAssertFalse(v.session.isReadOnly)
-        library.navigationPath = [page]
-        XCTAssertEqual(library.path, [page], "Back from the viewer lands on the game page")
+    /// A question answered `hours` ago, saved by an earlier launch.
+    private func asked(hoursAgo hours: Double, _ question: String = batteryQuestion, books: [String]? = nil) -> SessionTurn {
+        let turn = SessionTurn(asked: .now - hours * 3600, question: question, answer: battery, rawAssistantText: "{raw}", books: books ?? [id])
+        library.sessions.record(.answered(turn), in: UUID(), of: library.game(id)!)
+        return turn
     }
 
-    /// One ongoing session per game: Let's Play ends the old one (the page asked first) and its viewer becomes
-    /// read-only.
-    func testStartingAgainEndsTheOngoingSession() throws {
-        let first = try start()
-        let firstID = try XCTUnwrap(ongoing?.id)
-        library.navigationPath = [page]
-        let second = try start()
-        XCTAssertFalse(first === second)
-        XCTAssertNotEqual(ongoing?.id, firstID)
-        XCTAssertEqual(library.sessions.log(id).past.map(\.id), [firstID])
-        XCTAssertTrue(first.session.isReadOnly, "the old session's viewer is past now")
-        XCTAssertEqual(library.sessions.log(id).sessions.filter(\.isOngoing).count, 1)
+    // MARK: Saving
+
+    func testNothingIsSavedBeforeAnAnswer() async throws {
+        let v = try open()
+        await ask(v, batteryQuestion, providers.provider)
+        XCTAssertTrue(log.isEmpty)
+        v.session.stop()
+        _ = try open()
+        XCTAssertTrue(log.isEmpty)
+        XCTAssertTrue(storage.loadSessions().isEmpty)
     }
 
-    /// End Session from the viewer (⋯) goes back to the game page; the session is past and read-only.
-    func testEndSessionFromTheViewerGoesBackToTheGamePage() throws {
-        let v = try start()
-        let s = try XCTUnwrap(ongoing)
-        library.endSession(id, s.id)
-        XCTAssertEqual(library.path, [page])
-        XCTAssertNil(ongoing)
-        XCTAssertEqual(library.sessions.log(id).past.first?.id, s.id)
-        XCTAssertTrue(v.session.isReadOnly)
-        XCTAssertFalse(v.session.canFollowUp)
-    }
-
-    func testOpeningAnOngoingSessionFromMyGamesPutsItsGamePageUnderIt() throws {
-        try start()
-        let s = try XCTUnwrap(ongoing)
-        library.navigationPath = []
-        library.open(id, s.id)
-        XCTAssertEqual(library.path, [page, .session(gameID: id, id: s.id)], "the game page sits under it, for Back")
-        XCTAssertNotNil(library.current)
-    }
-
-    // MARK: Recording
-
-    func testAnswersAndRatingsAreSavedAsTheyHappen() async throws {
-        let v = try start()
+    func testAnswersAreSavedAsTheyHappen() async throws {
+        let v = try open()
         await answer(v)
-        let turn = try XCTUnwrap(ongoing?.turns.first)
+        let turn = try XCTUnwrap(log.answers.first?.turn)
         XCTAssertEqual(turn.id, v.session.answer?.id, "the answer keeps its turn's id")
         XCTAssertEqual(turn.question, batteryQuestion)
         XCTAssertEqual(turn.answer, battery, "the full answer: verdict, steps with their pages, branches")
         XCTAssertEqual(turn.rawAssistantText, "{raw}")
         XCTAssertEqual(turn.books, [id])
         XCTAssertEqual(turn.model, "scripted")
-        v.session.rate(true)
-        XCTAssertEqual(ongoing?.turns.first?.rating, true)
-        v.session.rate(true)
-        XCTAssertNil(ongoing?.turns.first?.rating, "tapping 👍 again clears it")
-        v.session.rate(false)
 
         relaunch()
-        let saved = try XCTUnwrap(library.sessions.ongoing(id))
-        XCTAssertEqual(saved.turns.count, 1, "saved in the game's log")
-        XCTAssertEqual(saved.turns.first?.rating, false)
+        XCTAssertEqual(log.answers.map(\.turn.id), [turn.id])
     }
 
-    /// Follow-ups replay the session's conversation, also after a relaunch (the viewer is new, the session isn't).
-    func testTheConversationComesFromTheSession() async throws {
-        let v = try start()
+    // MARK: Opening the game again
+
+    /// The next question follows the answer on screen, also after a relaunch (the viewer is new, the conversation isn't).
+    func testTheLastAnswerIsBackAndTheNextQuestionFollowsIt() async throws {
+        let v = try open()
         await answer(v)
         relaunch()
-        let s = try XCTUnwrap(ongoing)
-        library.open(id, s.id)
-        let reopened = try XCTUnwrap(library.current)
-        XCTAssertFalse(reopened === v)
-        XCTAssertEqual(reopened.session.answer?.id, s.turns.last?.id, "its latest answer is on the sheet")
-        XCTAssertTrue(reopened.sheetVisible)
-        await ask(reopened, "and with two batteries?", providers.provider)
+        let again = try open()
+        XCTAssertFalse(again === v)
+        XCTAssertEqual(again.session.answer?.id, v.session.answer?.id)
+        XCTAssertEqual(again.asking.content.state, .answered, "the short answer, not said")
+        await ask(again, "and with two batteries?", providers.provider)
         let request = try XCTUnwrap(providers.provider.requests.last)
-        XCTAssertEqual(request.history.map(\.question), [batteryQuestion], "the follow-up carries the session's turns")
+        XCTAssertEqual(request.history.map(\.question), [batteryQuestion])
         XCTAssertEqual(request.history.first?.rawAssistantText, "{raw}")
+        providers.provider.send(contentsOf: ScriptedProvider.events(for: battery))
+        await until("answered") { again.session.phase == .done }
+        XCTAssertEqual(log.sessions.count, 1, "one conversation")
+        XCTAssertEqual(log.sessions.first?.turns.count, 2)
     }
 
-    // MARK: Past sessions
-
-    func testAPastSessionIsReadOnlyUntilResumed() async throws {
-        let v = try start()
-        await answer(v)
-        let past = try XCTUnwrap(ongoing)
-        library.endSession(id, past.id)
-        library.open(id, past.id)
-        XCTAssertTrue(library.current === v)
-        XCTAssertTrue(v.session.isReadOnly)
-        let asked = providers.provider.requests.count
-        v.session.ask("one more?")
-        XCTAssertEqual(providers.provider.requests.count, asked, "a past session takes no questions")
-        v.session.rate(true)
-        XCTAssertEqual(library.sessions.session(id, past.id)?.turns.first?.rating, true, "but its answers can still be rated")
-
-        library.resumeSession(id, past.id)
-        XCTAssertEqual(ongoing?.id, past.id)
-        XCTAssertFalse(v.session.isReadOnly)
-        XCTAssertTrue(v.session.canFollowUp)
+    func testAfterAnEveningTheScreenIsBlankAndTheNextQuestionFollowsNothing() async throws {
+        _ = asked(hoursAgo: 4.1)
+        let v = try open()
+        XCTAssertNil(v.session.answer)
+        XCTAssertEqual(v.asking.content.state, .ready)
+        await answer(v, "a new one")
+        XCTAssertEqual(providers.provider.requests.last?.history.count, 0)
+        XCTAssertEqual(log.sessions.count, 2)
     }
 
-    /// Resume while another session is ongoing (after "End Tonight's Session?"): the other one ends.
-    func testResumingEndsTheOtherOngoingSession() throws {
-        try start()
-        let old = try XCTUnwrap(ongoing)
-        library.navigationPath = [page]
-        let newer = try start()
-        let newID = try XCTUnwrap(ongoing?.id)
-        let info = ViewerSessionInfo(game: try XCTUnwrap(library.game(id)), session: old, log: library.sessions.log(id))
-        XCTAssertEqual(info.otherOngoing?.id, newID, "the viewer knows to ask first")
-        library.resumeSession(id, old.id)
-        XCTAssertEqual(ongoing?.id, old.id)
-        XCTAssertTrue(newer.session.isReadOnly)
+    func testWithinAnEveningItIsStillThere() throws {
+        let turn = asked(hoursAgo: 3.9)
+        XCTAssertEqual(try open().session.answer?.id, turn.id)
     }
 
-    func testGoodAnswersOpenTheirSessionAtThatAnswer() async throws {
-        let v = try start()
-        await answer(v)
-        let first = try XCTUnwrap(v.session.answer?.id)
-        v.session.rate(true)
-        await answer(v, "second question")
-        let s = try XCTUnwrap(ongoing)
-        let content = GamePageContent(try XCTUnwrap(library.game(id)), sessions: library.sessions.log(id))
-        XCTAssertEqual(content.goodAnswers.map(\.turnID), [first], "the 👍 answers only")
-        library.navigationPath = [page]
-        library.openAnswer(id, session: s.id, turn: first)
-        XCTAssertEqual(library.current?.session.answer?.id, first)
-        XCTAssertEqual(library.current?.session.currentRating, true)
+    /// Left open on the table overnight: coming back from My Games starts blank too.
+    func testAViewerStillOpenForgetsAnOldAnswer() throws {
+        let turn = asked(hoursAgo: 1)
+        let v = try open()
+        XCTAssertEqual(v.session.answer?.id, turn.id)
+        library.sessions.removeAll()
+        _ = asked(hoursAgo: 12)
+        XCTAssertTrue(try open() === v)
+        XCTAssertNil(v.session.answer)
+    }
+
+    // MARK: Past questions
+
+    func testAnEarlierAnswerComesBackAndTheNextQuestionFollowsIt() async throws {
+        let old = asked(hoursAgo: 50, "the old one")
+        let v = try open()
+        await answer(v, "tonight's")
+        library.showAnswer(old.id, in: id)
+        XCTAssertEqual(v.session.answer?.id, old.id)
+        XCTAssertEqual(v.asking.content.state, .answered)
+        await answer(v, "about the old one")
+        XCTAssertEqual(providers.provider.requests.last?.history.map(\.question), ["the old one"])
+        XCTAssertEqual(log.session(of: old.id)?.turns.count, 2)
+        XCTAssertEqual(log.sessions.count, 2)
+    }
+
+    func testAQuestionFromTheMiddleOfAConversationForgetsWhatCameAfter() async throws {
+        let v = try open()
+        await answer(v, "one")
+        let one = try XCTUnwrap(v.session.answer?.id)
+        await answer(v, "two")
+        library.showAnswer(one, in: id)
+        await answer(v, "about one")
+        XCTAssertEqual(providers.provider.requests.last?.history.map(\.question), ["one"])
+        XCTAssertEqual(log.answers.count, 3, "nothing is lost")
+    }
+
+    func testTheListIsByDayNewestFirst() {
+        let now = Date.now
+        func turn(_ q: String, daysAgo: Double) -> SessionTurn {
+            var a = battery
+            a.restatedQuestion = q
+            return SessionTurn(asked: now - daysAgo * 86_400, question: q, answer: a, rawAssistantText: "", books: [id])
+        }
+        var log = SessionLog(gameID: id)
+        let turns = [turn("old", daysAgo: 8), turn("yesterday 1", daysAgo: 1.001), turn("yesterday 2", daysAgo: 1)]
+        for t in turns { log.record(t, in: UUID(), books: []) }
+        let list = PastQuestionsContent(log, current: turns[0].id, now: now)
+        XCTAssertEqual(list.days.map { $0.questions.map(\.question) }, [["yesterday 2", "yesterday 1"], ["old"]])
+        XCTAssertEqual(list.days.first?.title, "Yesterday")
+        XCTAssertEqual(list.days.flatMap(\.questions).filter(\.isCurrent).map(\.question), ["old"])
+        XCTAssertTrue(PastQuestionsContent(SessionLog(gameID: id), current: nil).isEmpty)
+    }
+
+    func testDayLabels() {
+        let cal = Calendar(identifier: .gregorian)
+        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 28, hour: 22))!
+        func label(_ day: Int, _ hour: Int, year: Int = 2026) -> String {
+            cal.date(from: DateComponents(year: year, month: 11, day: day, hour: hour))!.dayLabel(now: now, calendar: cal)
+        }
+        XCTAssertEqual(label(28, 20), "Tonight")
+        XCTAssertEqual(label(28, 14), "Today")
+        XCTAssertEqual(label(27, 20), "Yesterday")
+        XCTAssertEqual(label(24, 20), "Tuesday")
+        XCTAssertFalse(label(10, 20).contains("2026"))
+        XCTAssertTrue(label(10, 20, year: 2025).contains("2025"))
     }
 
     // MARK: Deleting
 
     func testDeletingAGameDeletesItsSessionsAndUndoBringsThemBack() async throws {
-        let v = try start()
+        let v = try open()
         await answer(v)
         library.delete(library.games)
         XCTAssertTrue(library.sessions.logs.isEmpty)
         XCTAssertTrue(storage.loadSessions().isEmpty, "the log is deleted")
         XCTAssertTrue(library.path.isEmpty)
         library.undo(try XCTUnwrap(library.undoBar))
-        XCTAssertEqual(library.sessions.ongoing(id)?.turns.count, 1)
+        XCTAssertEqual(log.answers.count, 1)
         XCTAssertEqual(storage.loadSessions().count, 1, "and saved again")
     }
 
@@ -208,8 +202,8 @@ final class SessionsModelTests: XCTestCase {
         // Whole seconds: the file keeps ISO 8601 dates.
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         var log = SessionLog(gameID: "root: law.pdf")
-        let s = log.start(books: [LibraryBook(fileName: "root: law.pdf", title: "Law of Root")], at: t0)
-        log.record(SessionTurn(asked: t0 + 60, question: "q", answer: battery, rawAssistantText: "{}", books: ["root: law.pdf"]), in: s.id)
+        log.record(SessionTurn(asked: t0, question: "q", answer: battery, rawAssistantText: "{}", books: ["root: law.pdf"]), in: UUID(),
+                   books: [LibraryBook(fileName: "root: law.pdf", title: "Law of Root")])
         Library.save(log, in: folder)
         XCTAssertEqual(Library.sessionsURL(gameID: log.gameID, in: folder).lastPathComponent, "root_ law.pdf.json")
         XCTAssertEqual(Library.loadSessions(in: folder), [log])
@@ -230,34 +224,13 @@ final class SessionsModelTests: XCTestCase {
     }
 
     func testExportCarriesTheGameAndItsSessions() async throws {
-        let v = try start()
+        let v = try open()
         await answer(v)
         let export = GameExport(game: try XCTUnwrap(library.game(id)), sessions: library.sessions.log(id))
         XCTAssertEqual(export.fileName, "Power plant rush.json")
         let decoded = try JSONDecoder.iso8601.decode(GameExport.self, from: export.data())
-        XCTAssertEqual(decoded.sessions.ongoing?.turns.first?.answer, battery)
+        XCTAssertEqual(decoded.sessions.answers.first?.turn.answer, battery)
         XCTAssertEqual(decoded.game.id, id)
-    }
-
-    // MARK: Labels
-
-    func testDayLabelsAndDetails() {
-        let cal = Calendar(identifier: .gregorian)
-        let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 28, hour: 22))!
-        func session(_ d: DateComponents, addOns: [String] = [], turns: Int = 0) -> GameSession {
-            var s = GameSession(started: cal.date(from: d)!, books: [LibraryBook(fileName: "a", title: "A")]
-                                + addOns.map { LibraryBook(fileName: $0, title: $0, role: .addOn) })
-            s.turns = (0..<turns).map { _ in SessionTurn(question: "q", answer: battery, rawAssistantText: "", books: []) }
-            return s
-        }
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20)).dayLabel(now: now, calendar: cal), "Tonight")
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 14)).dayLabel(now: now, calendar: cal), "Today")
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 27, hour: 20)).dayLabel(now: now, calendar: cal), "Yesterday")
-        XCTAssertFalse(session(.init(year: 2026, month: 11, day: 24, hour: 20)).dayLabel(now: now, calendar: cal).isEmpty)
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20), addOns: ["Riverfolk", "Underworld"], turns: 6).detail,
-                       "Riverfolk, Underworld · 6 questions")
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20), turns: 1).detail, "1 question")
-        XCTAssertEqual(session(.init(year: 2026, month: 11, day: 28, hour: 20)).detail, "No arguments yet")
     }
 }
 

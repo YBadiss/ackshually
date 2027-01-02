@@ -2,13 +2,11 @@ import UIKit
 import Observation
 import AckshuallyCore
 
-/// My Games (S1), game pages (S13) and sessions (S12): the persisted list of games and their books, the
-/// navigation path (My Games → a game's page → a session in the viewer), the covers, the "Add N Rulebooks" review of
-/// picked PDFs (S14), deletions and removals that can still be undone (their
-/// PDFs pending deletion until the app goes to the background), the saved sessions (`sessions`), and a viewer for
-/// each of the last `viewerLimit` sessions opened. Opening a session creates its `ViewerModel` (or brings back the
-/// one it had), so going back and re-opening it keeps its answer on screen; older viewers are dropped to bound memory
-/// (each holds the PDF and a matcher). The session itself is saved, so a dropped viewer reopens from it.
+/// My Games (S1) and the game being asked about: the persisted list of games and their books, the navigation path (My
+/// Games → a game's questions → its rulebook), the covers, the "Add N Rulebooks" review of picked PDFs (S14), deletions
+/// and removals that can still be undone (their PDFs pending deletion until the app goes to the background), the saved
+/// conversations (`sessions`), and a `ViewerModel` for each of the last `viewerLimit` games opened (older ones are dropped
+/// to bound memory: each holds the PDF and a matcher). A game opens on its last answer for an evening, else blank.
 @MainActor
 @Observable
 final class LibraryModel {
@@ -16,19 +14,22 @@ final class LibraryModel {
 
     private(set) var index: LibraryIndex
     private(set) var path: [GameRoute] = [] {
-        // #69: a viewer that is no longer on top hides its answer sheet at once, so the sheet leaves with the pop.
-        // Written only when it changes: every write notifies its observers.
         didSet {
-            for v in viewers where v.presentation.sheetLeaving != (v.route != path.last) {
-                v.presentation.sheetLeaving = v.route != path.last
+            for v in viewers {
+                // #69: a rulebook that is no longer on top hides its answer sheet at once, so the sheet leaves with the pop.
+                // Written only when it changes: every write notifies its observers.
+                let leaves = v.place.map { path.last != .rulebook($0) } ?? false
+                if v.presentation.sheetLeaving != leaves { v.presentation.sheetLeaving = leaves }
+                // Back to the games: the microphone and the voice go off.
+                if let p = v.place, oldValue.contains(where: { $0.place == p }), !path.contains(where: { $0.place == p }) { v.asking.quiet() }
             }
         }
     }
     /// Keyed by the cover book's file name.
     private(set) var covers: [String: UIImage] = [:]
-    /// Viewers of the sessions (and files) opened lately, least recently opened first.
+    /// The games (and files) opened lately, least recently opened first.
     private(set) var viewers: [ViewerModel] = []
-    /// Every game's saved sessions (S12).
+    /// Every game's saved conversations.
     let sessions: SessionsModel
     /// Shown on the list (an import or open that failed).
     var error: String?
@@ -48,18 +49,15 @@ final class LibraryModel {
     @ObservationIgnored private var afterAddGame: (@MainActor () -> Void)?
     /// Deletions and removals that can still be undone (their PDFs are pending deletion), oldest first.
     private(set) var removals: [Removal] = []
-    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game page): the latest removal, until the next action or a timeout.
+    /// The "Deleted Root · Undo" / "Removed Riverfolk · Undo" bar (My Games, game settings): the latest removal, until the next action or a timeout.
     private(set) var undoBar: Removal?
     /// The window's undo manager the removals were registered with, cleared when they're purged.
     @ObservationIgnored private weak var undoManager: UndoManager?
-    /// A game whose session's books are being joined before its viewer opens (Let's Play / Continue show progress).
+    /// A game whose books are being joined or downloaded before it opens (its row shows progress).
     private(set) var opening: String?
-    /// A recorded answer to show once a session's viewer opens (a good answer tapped on the game page).
-    @ObservationIgnored private var showOnOpen: UUID?
-    /// The session being opened opens in Game Night (S18).
-    @ObservationIgnored private var gameNightOnOpen = false
-    /// A question to ask once this game's session opens (one of Chess's, tapped on its page).
-    @ObservationIgnored private var askOnOpen: (gameID: String, question: String)?
+    /// Everyone asks with the same microphone.
+    @ObservationIgnored let ear = SpeechInput()
+    @ObservationIgnored private let speech: any SpokenLines
 
     @ObservationIgnored private let storage: any LibraryStorage
     @ObservationIgnored private let providers: any AnswerProviderFactory
@@ -120,6 +118,7 @@ final class LibraryModel {
         preparation = dependencies.preparation
         settings = dependencies.settings
         finder = dependencies.finder
+        speech = dependencies.speech
         index = loadIndex ? dependencies.library.loadIndex() : LibraryIndex()
         sessions = SessionsModel(storage: dependencies.library, load: loadIndex)
         isLoaded = loadIndex
@@ -156,11 +155,7 @@ final class LibraryModel {
             Task { await storage.delete(fileName: name) }
         }
         for game in new.games where old.logs[game.id] != new.logs[game.id] {
-            viewers.removeAll { $0.route?.gameID == game.id && !path.contains($0.route!) }
-            for v in viewers {
-                guard case .session(let g, let id)? = v.route, g == game.id, let s = sessions.session(g, id) else { continue }
-                v.session.isReadOnly = !s.isOngoing
-            }
+            viewers.removeAll { v in v.place?.gameID == game.id && !path.contains { $0.place == v.place } }
         }
         for game in new.games where old.games.first(where: { $0.id == game.id }) != game { restageViewers(of: game.id) }
     }
@@ -186,6 +181,12 @@ final class LibraryModel {
     /// Downloads the books that aren't on this device yet. False when one couldn't be.
     @discardableResult
     private func fetch(_ names: [String]) async -> Bool {
+        if await fetchOnce(names) { return true }
+        // Again once: a download from before the app was suspended only fails now.
+        return await fetchOnce(names)
+    }
+
+    private func fetchOnce(_ names: [String]) async -> Bool {
         var all = true
         for name in names where !storage.hasFile(name) {
             let task = fetching[name] ?? Task { await download(name) }
@@ -197,9 +198,7 @@ final class LibraryModel {
     }
 
     private func fetchBooks(of gameID: String) async {
-        let names = index.entry(id: gameID)?.books.map(\.fileName) ?? []
-        // Again once: a download from before the app was suspended only fails now.
-        if !(await fetch(names)) { await fetch(names) }
+        await fetch(index.entry(id: gameID)?.books.map(\.fileName) ?? [])
     }
 
     /// The app is in front again: what was cut off when it left (the covers on screen, the open game's books) starts over.
@@ -207,7 +206,7 @@ final class LibraryModel {
         for (name, cover) in coversWanted where covers[name] == nil {
             await loadCover(fileName: name, pixelWidth: cover.pixelWidth, scale: cover.scale)
         }
-        if case .game(let id)? = path.last { await fetchBooks(of: id) }
+        if let id = path.last?.gameID { await fetchBooks(of: id) }
     }
 
     private func download(_ name: String) async -> Bool {
@@ -220,13 +219,13 @@ final class LibraryModel {
 
     // MARK: Viewers
 
-    /// The viewer open for `route`, if any (the stack's destination reads it; it never creates one).
-    func viewer(for route: GameRoute) -> ViewerModel? {
-        viewers.first { $0.route == route }
+    /// The game or file open at `place`, if any (the stack's destinations read it; it never creates one).
+    func viewer(for place: GameRoute.Place) -> ViewerModel? {
+        viewers.first { $0.place == place }
     }
 
-    /// The viewer on top of the stack.
-    var current: ViewerModel? { path.last.flatMap(viewer(for:)) }
+    /// The one on the stack.
+    var current: ViewerModel? { path.last.flatMap { viewer(for: $0.place) } }
 
 
     private func keep(_ v: ViewerModel) {
@@ -235,9 +234,9 @@ final class LibraryModel {
         if viewers.count > Self.viewerLimit { viewers.removeFirst(viewers.count - Self.viewerLimit) }
     }
 
-    private func newViewer(_ rb: LoadedRulebook, route: GameRoute) -> ViewerModel {
-        viewers.removeAll { $0.route == route }
-        let v = ViewerModel(rulebook: rb, providers: providers, route: route, preparation: preparation)
+    private func newViewer(_ rb: LoadedRulebook, place: GameRoute.Place) -> ViewerModel {
+        viewers.removeAll { $0.place == place }
+        let v = ViewerModel(rulebook: rb, providers: providers, place: place, ear: ear, voice: ServerVoice(lines: speech), preparation: preparation)
         keep(v)
         prepare(v)
         return v
@@ -248,7 +247,7 @@ final class LibraryModel {
     private func prepare(_ v: ViewerModel) {
         let rb = v.rulebook
         guard !rb.isSample else { return }
-        let inLibrary: Bool = if case .session? = v.route { true } else { false }
+        let inLibrary = v.place?.gameID != nil
         let books = zip(rb.fileNames, rb.sources).map { BookPreparationModel.Book(fileName: inLibrary ? $0 : nil, pdf: $1.pdf) }
         for b in books { if let name = b.fileName { serverIDs[name] = BookFile.serverID(fileName: name, pdf: b.pdf) } }
         v.preparation.start(books, onLanguage: { [weak self] in self?.recordLanguage($0, $1) }) { [weak self] name, data in
@@ -291,33 +290,28 @@ final class LibraryModel {
         }
     }
 
-    /// What dictation listens for in this viewer: the session's language (in Game Night the app's, which is the one
-    /// it answers in: a table can play in French with English rules), the game's title and the books' glossary
-    /// (asked once per set of books; the server has it after the game's first answers, so it's asked again until then).
-    func speechContext(for viewer: ViewerModel) async -> SpeechContext {
+    /// What the microphone listens for in this game: the app's language, the one it answers in (a table can play in
+    /// French with English rules), the game's title and the books' glossary (asked once per set of books; the server has
+    /// it after the game's first answers, so it's asked again until then).
+    func tuneEar(for viewer: ViewerModel) async {
         let rulebook = viewer.session.rulebook
-        var language: String?
-        var title = rulebook.title
-        if case .session(let gameID, let id)? = viewer.route {
-            language = sessions.session(gameID, id)?.language ?? game(gameID)?.playLanguage
-            title = game(gameID)?.title ?? title
-        }
-        if viewer.isGameNight { language = LanguageDisplay.app() }
         var terms = glossaryTerms[rulebook.signature] ?? []
         if terms.isEmpty, preparation.isAvailable, !rulebook.isSample {
             terms = (try? await preparation.glossary(for: viewer.session.setRequest)) ?? []
             if !terms.isEmpty { glossaryTerms[rulebook.signature] = terms }
         }
-        return SpeechContext(language: language, gameTitle: title, terms: terms)
+        guard !Task.isCancelled else { return }
+        ear.context = SpeechContext(language: LanguageDisplay.app(), gameTitle: viewer.place?.gameID.flatMap(game)?.title ?? rulebook.title, terms: terms)
     }
 
-    /// The language picked on the game page for the next session.
+    /// The language the game is played in: only its books, from the next question.
     func setPlayLanguage(_ id: String, _ language: String) {
         index.setPlayLanguage(id, language)
         saveIndex()
+        restageViewers(of: id)
     }
 
-    /// A book's language set by hand (its cover's menu); open viewers of sessions in that game pick up the change.
+    /// A book's language set by hand (its cover's menu); the game, if it's open, picks up the change.
     func setBookLanguage(_ fileName: String, in id: String, to language: String?) {
         index.setLanguage(fileName, in: id, to: language)
         saveIndex()
@@ -390,20 +384,20 @@ final class LibraryModel {
         Task { for id in ids { await preparation.forget(id: id) } }
     }
 
-    /// A file that stays out of the library (launch arguments): no session.
+    /// A file that stays out of the library (launch arguments): nothing is saved.
     private func openFile(_ url: URL) -> ViewerModel? {
         if let v = viewer(for: .file(url)) { keep(v); return v }
         guard let rb = LoadedRulebook(url: url) else {
             error = String(localized: "Couldn't open \(url.lastPathComponent) as a PDF.", comment: "Error: a file name or a game's name")
             return nil
         }
-        return newViewer(rb, route: .file(url))
+        return newViewer(rb, place: .file(url))
     }
 
     // MARK: Navigation
 
-    /// The stack's path (`$library.navigationPath`): a game row pushes its page (`.game`), Continue or a session row
-    /// pushes `.session` (opened first: a session whose books need joining is pushed when ready); Back pops.
+    /// The stack's path (`$library.navigationPath`): a game row pushes its questions (opened first: a game whose books
+    /// need joining is pushed when ready), See the Rule its rulebook; Back pops.
     var navigationPath: [GameRoute] {
         get { path }
         set {
@@ -414,64 +408,65 @@ final class LibraryModel {
 
     /// True when `route` can be pushed right away.
     private func prepare(_ route: GameRoute) -> Bool {
+        // Already on the stack, under it or above it.
+        if path.contains(where: { $0.place == route.place }), viewer(for: route.place) != nil { return true }
         error = nil
         let opens: Bool
-        switch route {
+        switch route.place {
         case .file(let url):
             opens = openFile(url) != nil
         case .game(let id):
             // A push for a game that's gone (the row a full swipe just deleted still reports its tap) opens nothing:
             // it isn't the "next action" that dismisses the undo bar (#72).
             guard index.entry(id: id) != nil else { return false }
-            markOpened(id)
             checkLanguages(id)
             Task { await fetchBooks(of: id) }
-            opens = true
-        case .session(let gameID, let id):
-            opens = openSession(gameID: gameID, id: id)
+            opens = openGame(id)
         }
         undoBar = nil
         return opens
     }
 
-    /// Opens a session's viewer with its books. True when it is ready now (one book, or its viewer is still open);
-    /// several books not loaded yet are joined (and those not on this device downloaded) in the background, and pushed when ready.
-    private func openSession(gameID: String, id: UUID) -> Bool {
-        let route = GameRoute.session(gameID: gameID, id: id)
-        guard let game = index.entry(id: gameID), let session = sessions.session(gameID, id) else { return false }
-        let playing = game.playing(session)
-        if let v = viewer(for: route) {
+    /// A tap on a game: ready to ask, with the books in play. True when it is ready now (one book, or still open); several
+    /// books not loaded yet are joined (and those not on this device downloaded) in the background, and pushed when ready.
+    private func openGame(_ id: String) -> Bool {
+        guard let game = inPlay(id) else { return false }
+        if let v = viewer(for: .game(id: id)) {
             keep(v)
-            restage(v, for: playing)
-            v.session.isReadOnly = !session.isOngoing
-            showPending(in: v, session: session)
-            askPending(in: v, session: session, gameID: gameID)
-            showGameNight(in: v)
-            markOpened(gameID)
+            restage(v, for: game)
+            welcome(v, to: game)
+            markOpened(id)
             return true
         }
-        let isHere = playing.booksInPlay.allSatisfy { storage.hasFile($0.fileName) }
-        guard playing.booksInPlay.count > 1 || !isHere else {
-            guard let rb = storage.load(playing) else {
+        let isHere = game.booksInPlay.allSatisfy { storage.hasFile($0.fileName) }
+        guard game.booksInPlay.count > 1 || !isHere else {
+            guard let rb = storage.load(game) else {
                 error = String(localized: "Couldn't open \(game.title) as a PDF.", comment: "Error: a file name or a game's name")
                 return false
             }
-            attach(newViewer(rb, route: route), to: session, gameID: gameID)
-            markOpened(gameID)
+            attach(newViewer(rb, place: .game(id: id)), to: game)
             return true
         }
-        Task { await openInBackground(playing, session: session) }
+        guard opening == nil else { return false }
+        opening = id
+        Task { await openInBackground(game) }
         return false
     }
 
-    private func openInBackground(_ game: LibraryEntry, session: GameSession) async {
-        guard opening == nil else { return }
-        opening = game.id
-        defer {
-            opening = nil
-            askOnOpen = nil
-            gameNightOnOpen = false
+    /// The game as it's played: in the language picked, or the device's for a game whose language was never picked (#102);
+    /// it is remembered.
+    private func inPlay(_ id: String) -> LibraryEntry? {
+        guard let saved = index.entry(id: id) else { return nil }
+        let game = saved.forNextSession(preferring: preferredLanguages)
+        if game.playLanguage != saved.playLanguage {
+            index.setPlayLanguage(id, game.playLanguage)
+            saveIndex()
         }
+        return game
+    }
+
+    private func openInBackground(_ game: LibraryEntry) async {
+        defer { opening = nil }
         guard await fetch(game.booksInPlay.map(\.fileName)) else {
             error = String(localized: "Couldn't download the rulebooks of \(game.title). Check your connection and try again.", comment: "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name")
             return
@@ -482,46 +477,69 @@ final class LibraryModel {
             error = String(localized: "Couldn't open the rulebooks of \(game.title).", comment: "Error: a game's name")
             return
         }
-        guard index.entry(id: game.id) != nil, let saved = sessions.session(game.id, session.id) else { return }
-        let route = GameRoute.session(gameID: game.id, id: session.id)
-        attach(newViewer(rb, route: route), to: saved, gameID: game.id)
-        markOpened(game.id)
-        path = [.game(id: game.id), route]
+        guard index.entry(id: game.id) != nil else { return }
+        attach(newViewer(rb, place: .game(id: game.id)), to: game)
+        path = [.game(game.id)]
     }
 
-    /// A new viewer starts from the saved session (conversation, ratings, its latest answer on the sheet) and saves what happens from now on.
-    private func attach(_ v: ViewerModel, to session: GameSession, gameID: String) {
-        v.session.restore(session)
-        let id = session.id
-        v.session.onRecord = { [weak self] event in self?.sessions.record(event, gameID: gameID, session: id) }
-        if showOnOpen == nil, let last = session.turns.last { v.show(last) }
-        showPending(in: v, session: session)
-        askPending(in: v, session: session, gameID: gameID)
-        showGameNight(in: v)
+    /// What is answered from now on is saved.
+    private func attach(_ v: ViewerModel, to game: LibraryEntry) {
+        let id = game.id
+        v.session.onRecord = { [weak self, weak v] event in
+            guard let self, let v, let game = self.index.entry(id: id) else { return }
+            self.sessions.record(event, in: v.session.conversation, of: game)
+        }
+        welcome(v, to: game)
+        markOpened(id)
     }
 
-    private func showGameNight(in v: ViewerModel) {
-        if gameNightOnOpen { v.openGameNight() } else if v.isGameNight { v.closeGameNight() }
-        gameNightOnOpen = false
+    /// Opening a game brings its last answer back for an evening; later, or with other books, the screen is blank. An
+    /// answer on its way stays.
+    private func welcome(_ v: ViewerModel, to game: LibraryEntry) {
+        guard !v.session.isBusy else { return }
+        guard let last = sessions.log(game.id).recent(files: game.booksInPlay.map(\.fileName)) else { return v.session.startOver() }
+        if v.session.answer?.id != last.turn.id { v.show(last.turn, of: last.session) }
     }
 
-    private func askPending(in v: ViewerModel, session: GameSession, gameID: String) {
-        guard let ask = askOnOpen, ask.gameID == gameID, session.isOngoing else { return }
-        askOnOpen = nil
-        v.session.ask(ask.question)
+    /// See the Rule, or the book button: the game's rulebook above its questions.
+    func openRulebook(_ place: GameRoute.Place) {
+        if path.last == .ask(place) { path.append(.rulebook(place)) }
     }
 
-    private func showPending(in v: ViewerModel, session: GameSession) {
-        guard let turnID = showOnOpen else { return }
-        showOnOpen = nil
-        if let t = session.turn(turnID) { v.show(t) }
+    /// A question asked before, with the books it was asked about; the next question is about those in play.
+    func showAnswer(_ turnID: UUID, in gameID: String) {
+        guard let v = viewer(for: .game(id: gameID)), let game = index.entry(id: gameID),
+              let saved = sessions.log(gameID).session(of: turnID), let turn = saved.turn(turnID) else { return }
+        let asked = game.playing(saved)
+        let signature = Library.signature(of: asked)
+        if v.session.rulebook.signature == signature {
+            v.show(turn, of: saved)
+            return restage(v, for: game)
+        }
+        let storage = storage
+        Task {
+            await fetch(asked.booksInPlay.map(\.fileName))
+            let rb = await Task.detached(priority: .userInitiated) { storage.load(asked) }.value
+            guard let rb else {
+                error = String(localized: "Couldn't open the rulebooks of \(game.title).", comment: "Error: a game's name")
+                return
+            }
+            v.show(turn, of: saved, with: rb)
+            if let game = index.entry(id: gameID) { restage(v, for: game) }
+        }
     }
 
     /// An open viewer whose books changed (names, roles, removed books) gets the new set; it applies from its next
     /// question (`AnswerSession.stage`).
     private func restage(_ v: ViewerModel, for game: LibraryEntry) {
         let signature = Library.signature(of: game)
-        guard v.session.rulebook.signature != signature, v.stagedSignature != signature else { return }
+        guard v.session.rulebook.signature != signature else {
+            // Changed and changed back before the next question.
+            v.session.unstage()
+            v.stagedSignature = nil
+            return
+        }
+        guard v.stagedSignature != signature || v.session.staged == nil else { return }
         v.stagedSignature = signature
         let storage = storage
         v.session.stage(Task { [weak self] in
@@ -530,13 +548,10 @@ final class LibraryModel {
         })
     }
 
-    /// Every open viewer of `id`'s sessions picks up the game's current books.
+    /// The game, if it's open, picks up its current books.
     private func restageViewers(of id: String) {
-        guard let game = index.entry(id: id) else { return }
-        for v in viewers {
-            guard case .session(let gameID, let sid)? = v.route, gameID == id, let s = sessions.session(id, sid) else { continue }
-            restage(v, for: game.playing(s))
-        }
+        guard let game = index.entry(id: id), let v = viewer(for: .game(id: id)) else { return }
+        restage(v, for: game)
     }
 
     private func markOpened(_ id: String) {
@@ -544,72 +559,14 @@ final class LibraryModel {
         saveIndex()
     }
 
-    // MARK: Sessions (S12)
-
-    /// Let's Play on the game page: a new session with the books ticked (the ongoing one ends; the page asked
-    /// first), then its viewer.
-    /// `gameNight`: it opens in Game Night.
-    func startSession(_ gameID: String, gameNight: Bool = false) {
-        guard let saved = index.entry(id: gameID), opening == nil else { return }
-        // Played in the language picked (or the device's, for a game whose language was never picked), with only
-        // that language's books (#102); the language is remembered for next time, like the ticks.
-        let game = saved.forNextSession(preferring: preferredLanguages)
-        if game.playLanguage != saved.playLanguage {
-            index.setPlayLanguage(gameID, game.playLanguage)
-            saveIndex()
-        }
-        let session = sessions.start(game)
-        for v in viewers where v.route?.gameID == gameID { v.session.isReadOnly = true }
-        open(gameID, session.id, gameNight: gameNight)
-    }
-
-    /// Continue, a Playing row, a past session: its viewer, above the game's page.
-    func open(_ gameID: String, _ id: UUID, gameNight: Bool = false) {
-        if opening == nil { gameNightOnOpen = gameNight }
-        navigationPath = [.game(id: gameID), .session(gameID: gameID, id: id)]
-    }
-
-    /// A good answer on the game page: its session, at that answer.
-    func openAnswer(_ gameID: String, session id: UUID, turn: UUID) {
-        showOnOpen = turn
-        open(gameID, id)
-        if path.last != .session(gameID: gameID, id: id), opening == nil { showOnOpen = nil }
-    }
-
-    /// One of Chess's questions, tapped on its page: asked in the session under way, or a new one.
-    func ask(_ question: String, in gameID: String) {
-        guard opening == nil else { return }
-        askOnOpen = (gameID, question)
-        if let s = sessions.ongoing(gameID) { open(gameID, s.id) } else { startSession(gameID) }
-        // It can't be opened: nothing asks later.
-        if error != nil { askOnOpen = nil }
-    }
-
-    /// End Session (viewer ⋯, game page, a Playing row's swipe): the session moves to Past Sessions; a viewer
-    /// showing it goes back to the game page.
-    func endSession(_ gameID: String, _ id: UUID) {
-        sessions.end(gameID, id)
-        let route = GameRoute.session(gameID: gameID, id: id)
-        viewer(for: route)?.session.isReadOnly = true
-        if path.last == route { path.removeLast() }
-    }
-
-    /// Resume Session on a past session (after "End Tonight's Session?" when another one is ongoing).
-    func resumeSession(_ gameID: String, _ id: UUID) {
-        sessions.resume(gameID, id)
-        for v in viewers {
-            guard case .session(let g, let sid)? = v.route, g == gameID else { continue }
-            v.session.isReadOnly = sid != id
-        }
-    }
-
     // MARK: Books (S13)
 
-    /// Ticks or unticks an add-on for the next session (S13). The ongoing session keeps its books.
+    /// Puts an add-on in play, or takes it out, from the next question.
     func toggle(_ fileName: String, in id: String) {
         guard let b = index.entry(id: id)?.book(fileName) else { return }
         index.setTicked(fileName, in: id, !b.ticked)
         saveIndex()
+        restageViewers(of: id)
     }
 
     func setRole(_ fileName: String, in id: String, to role: BookRole) {
@@ -948,7 +905,7 @@ final class LibraryModel {
     /// A new game just added: its page.
     private func openAdded(_ id: String) {
         guard index.entry(id: id) != nil else { return }
-        navigationPath = [.game(id: id)]
+        navigationPath = [.game(id)]
     }
 
     /// The bundled Power Plant Rush, as a game just added (tests).
@@ -991,7 +948,7 @@ final class LibraryModel {
     /// Opens a file that stays out of the library (launch arguments): Back returns to the list.
     func openTransient(_ url: URL) {
         guard openFile(url) != nil else { return }
-        path = [.file(url)]
+        path = [.ask(.file(url))]
     }
 
     func openSampleTransient() {
@@ -1005,8 +962,8 @@ final class LibraryModel {
         saveIndex()
         covers[name] = nil
         // A re-import of the same file replaces its contents: its open viewers reload from it.
-        viewers.removeAll { $0.route?.gameID == name }
-        navigationPath = [.game(id: name)]
+        viewers.removeAll { $0.place?.gameID == name }
+        navigationPath = [.game(name)]
     }
 
     // MARK: Removing
@@ -1033,7 +990,7 @@ final class LibraryModel {
 
     private func forget(_ games: [LibraryEntry]) {
         let ids = Set(games.map(\.id))
-        viewers.removeAll { $0.route?.gameID.map(ids.contains) ?? false }
+        viewers.removeAll { $0.place?.gameID.map(ids.contains) ?? false }
         path.removeAll { $0.gameID.map(ids.contains) ?? false }
     }
 

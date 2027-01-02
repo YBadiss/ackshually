@@ -30,7 +30,7 @@ public struct Answer: Codable, Sendable, Equatable {
     public var restatedQuestion: String
     public var verdict: String
     public var confidence: Confidence
-    /// The why, said after the verdict (Game Night); nil for an answer asked to be read.
+    /// The short answer, written to be heard; nil for an answer from before it was always asked for.
     public var spokenAnswer: String?
     public var branches: [Branch]
     public var assumptions: [String]

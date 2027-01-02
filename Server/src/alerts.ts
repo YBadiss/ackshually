@@ -17,7 +17,7 @@ const SERVICES: { key: string; name: string; fails: string[]; works: string[] }[
   { key: 'reading', name: 'Reading new rulebooks (Claude)', fails: ['book_index_failed', 'glossary_failed'], works: ['book_index', 'glossary'] },
   { key: 'sorting', name: 'Sorting rulebooks (Claude)', fails: ['sort_failed'], works: ['sort'] },
   { key: 'search', name: 'Finding rulebooks (Brave)', fails: ['find_failed'], works: ['find'] },
-  { key: 'voice', name: 'Game Night’s voice (Google)', fails: ['speech_error'], works: ['speech'] },
+  { key: 'voice', name: 'The app’s voice (Google)', fails: ['speech_error'], works: ['speech'] },
   { key: 'hearing', name: 'Hearing questions on the web (Gemini)', fails: ['hearing_error'], works: ['hearing'] },
   { key: 'review', name: 'The daily review (Claude)', fails: ['review_failed'], works: ['review'] },
   { key: 'backup', name: 'The daily backup', fails: ['backup_failed'], works: ['backup'] },

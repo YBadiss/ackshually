@@ -6,17 +6,14 @@ import PDFKit
 /// - wide (iPad, Mac, phone landscape): the answer in a trailing column beside the PDF. Our own
 ///   column, not `.inspector`: on iPhone `.inspector` falls back to a second sheet next to the
 ///   answer sheet, and the two kept a cold launch's first layout from ever finishing (100% CPU)
-/// Also owns the floating chrome over the PDF (the ask field) and tells the PDF
-/// how much of it the sheet / field covers: the sheet's target detent height, so the PDF moves
+/// Also owns the floating chrome over the PDF (the ask bar) and tells the PDF
+/// how much of it the sheet / bar covers: the sheet's target detent height, so the PDF moves
 /// together with the sheet instead of waiting for it to settle.
 struct AdaptiveViewerLayout: View {
     var model: ViewerModel
-    var voice: AskController
     var document: PDFDocument
     /// The whole window (measured outside the answer column, so opening it can't flip the layout).
     var windowSize: CGSize
-    /// A past session (S12): Resume Session stands where the ask field is.
-    var onResume: (() -> Void)? = nil
     @Environment(\.theme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.displayScale) private var displayScale
@@ -48,14 +45,14 @@ struct AdaptiveViewerLayout: View {
     /// Nothing is presented until the first layout pass says which layout this is.
     private var measured: Bool { windowSize != .zero && container.size != .zero }
     private var sheetPresented: Bool { measured && model.sheetVisible && !wide }
-    private var showsAskField: Bool { !model.sheetVisible }
+    private var showsAskBar: Bool { !model.sheetVisible }
 
     /// What covers the bottom of the PDF: the sheet's selected detent (not its live edge, so a
-    /// drag doesn't re-center until it lands on a detent), or the ask field.
+    /// drag doesn't re-center until it lands on a detent), or the ask bar.
     private var liveCovered: CGFloat {
         // Until the sheet has measured its detents, keep what was covered before.
         if sheetPresented { return sheetCovered ?? covered }
-        if showsAskField { return askHeight + container.safeBottom }
+        if showsAskBar { return askHeight + container.safeBottom }
         return 0
     }
 
@@ -77,7 +74,7 @@ struct AdaptiveViewerLayout: View {
             }
             if columnPresented {
                 Rectangle().fill(theme.colors.chromeSeparator).frame(width: 1 / displayScale).ignoresSafeArea()
-                AnswerInspector(model: model, voice: voice)
+                AnswerInspector(model: model)
                     .frame(width: inspectorIdealWidth)
                     .transition(.move(edge: .trailing))
             }
@@ -88,7 +85,7 @@ struct AdaptiveViewerLayout: View {
                 .accessibilityHidden(true)
         }
         .animation(theme.sheetAnimation, value: columnPresented)
-        // Re-center when what covers the PDF changes (detent, ask field, rotation). No delayed
+        // Re-center when what covers the PDF changes (detent, ask bar, rotation). No delayed
         // retry: the target detent height is known up front, so the PDF animates with the sheet.
         .onChange(of: VisibleArea(covered: liveCovered, size: container.size)) { _, area in
             covered = area.covered
@@ -99,7 +96,7 @@ struct AdaptiveViewerLayout: View {
             if !p { sheetCovered = nil }
         }
         .sheet(isPresented: sheetBinding) {
-            AnswerSheet(model: model, voice: voice,
+            AnswerSheet(model: model,
                         containerHeight: container.size.height + container.safeBottom,
                         bottomInset: homeIndicatorInset) { sheetCovered = $0 }
                 .themed()
@@ -161,16 +158,17 @@ struct AdaptiveViewerLayout: View {
 
     private var floatingControls: some View {
         VStack(spacing: theme.spacing.m) {
-            // S2: while the server reads scanned pages, just above the ask field (or the sheet).
+            // S2: while the server reads scanned pages, just above the ask bar (or the sheet).
             if let p = model.preparation.progress {
                 ScanProgressLine(done: p.done, total: p.total, waiting: p.waiting)
-                    .frame(maxWidth: theme.layout.askFieldMaxWidth)
+                    .frame(maxWidth: theme.layout.askMaxWidth)
                     .padding(.horizontal, theme.spacing.xl)
                     .transition(.opacity)
             }
-            if showsAskField {
-                askArea
-                    .frame(maxWidth: theme.layout.askFieldMaxWidth)
+            if showsAskBar {
+                if let note = model.asking.content.note { AskNote(text: note).padding(.horizontal, theme.spacing.xl) }
+                GameAskBar(model: model, surface: .glass)
+                    .frame(maxWidth: theme.layout.askMaxWidth)
                     .padding(.horizontal, theme.spacing.xl)
                     .padding(.bottom, theme.spacing.s)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { askHeight = $0 + theme.spacing.s }
@@ -179,18 +177,8 @@ struct AdaptiveViewerLayout: View {
         }
         // Above the sheet's top edge (the sheet is a separate presentation, not in this stack).
         .padding(.bottom, sheetPresented ? max(covered - container.safeBottom, 0) + theme.spacing.m : 0)
-        .animation(theme.sheetAnimation, value: showsAskField)
+        .animation(theme.sheetAnimation, value: showsAskBar)
         .animation(.smooth, value: model.preparation.progress == nil)
-    }
-
-    @ViewBuilder private var askArea: some View {
-        if model.session.isReadOnly, let onResume {
-            ResumeSessionButton(action: onResume)
-        } else if model.session.phase == .waiting, let q = model.session.answer?.question {
-            WaitingBar(question: q) { model.session.stop() }
-        } else {
-            AskField(text: Bindable(model.session).draft, photos: Bindable(model.session).draftPhotos, voice: voice) { model.session.ask($0) }
-        }
     }
 }
 
@@ -205,6 +193,7 @@ struct AdaptiveViewerLayout: View {
 #Preview("Dark") { ViewerPreview().themed().preferredColorScheme(.dark) }
 #Preview("Streaming") { ViewerPreview(state: .streaming).themed() }
 #Preview("Branch") { ViewerPreview(state: .branch).themed() }
+#Preview("Short answer") { ViewerPreview(seesRule: false).themed() }
 #Preview("Collapsed") { ViewerPreview(detent: .collapsed).themed() }
 #Preview("Expanded") { ViewerPreview(detent: .expanded).themed() }
 #Preview("Idle") { ViewerPreview(state: .idle).themed() }

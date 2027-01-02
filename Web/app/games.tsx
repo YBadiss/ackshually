@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
 import { openLazyFile } from 'remix/fs'
@@ -6,18 +7,20 @@ import { createFileResponse } from 'remix/response/file'
 
 import { ApiError, apiError } from './api.ts'
 import { changeGame, removedBook } from './change-game.ts'
-import { conversation, dayText, type Game, type Library, notInPlay, type Session, type Turn } from './library.ts'
+import { type Book as InPlay, booksInPlay, conversation, type Game, type Library, nextLanguage, notInPlay, sameBooks, type Turn, withText } from './library.ts'
 import { clockOf, type Ctx, emailOf, person } from './context.ts'
 import { libraryOf, saveChanges } from './my-library.ts'
 import { GamePage } from './pages/game.tsx'
+import { GameSettingsPage } from './pages/game-settings.tsx'
 import { HomePage } from './pages/home.tsx'
-import { SessionPage } from './pages/session.tsx'
+import { QuestionsPage } from './pages/questions.tsx'
 import { CurrentPerson, type Person } from './person.ts'
+import type { AskEvent, Question, Shown } from './public/ask/server.ts'
 import { evidenceOf, fromSaved, quoteFrom } from './public/viewer/answer-state.ts'
 import type { Book } from './public/viewer/book.ts'
 import { words } from './public/words.ts'
 import { routes } from './routes.ts'
-import { isStarter, suggested } from './starter.ts'
+import { suggestions } from './starter.ts'
 
 // The pages of someone's games, and what the reader in the browser asks for.
 
@@ -34,13 +37,71 @@ export async function home(c: Ctx): Promise<Response> {
   return c.render(<HomePage library={library} clock={clockOf(c)} email={email} removed={removed?.deleted ? removed : undefined} />, fresh)
 }
 
-export async function game(c: Ctx & Params<'game'>): Promise<Response> {
-  const [library, email] = await Promise.all([libraryOf(person(c)), emailOf(person(c))])
+/** A game of theirs, and the books the next question is asked about. */
+export async function find(c: Ctx & Params<'game'>): Promise<{ p: Person; library: Library; g: Game; language: string | null; books: InPlay[] } | null> {
+  const p = person(c)
+  const library = await libraryOf(p)
   const g = library.game(c.params.game)
-  if (!g) return redirect(routes.home.href(), 303)
+  if (!g) return null
+  const language = nextLanguage(g, clockOf(c).language)
+  return { p, library, g, language, books: booksInPlay(g, language) }
+}
+
+/** The Ask screen, on the answer asked for, else the evening's last one, else fresh. */
+export async function game(c: Ctx & Params<'game'>): Promise<Response> {
+  const f = await find(c)
+  if (!f) return redirect(routes.home.href(), 303)
+  const { p, library, g, books } = f
+  const clock = clockOf(c)
+  const t = words(clock.language)
+  void findLanguages(p, g).catch((e: unknown) => console.error(`Languages: ${String(e)}`))
   const q = c.url.searchParams
-  void findLanguages(person(c), g).catch((e: unknown) => console.error(`Languages: ${String(e)}`))
-  return c.render(<GamePage library={library} game={g} clock={clockOf(c)} email={email} language={q.get('language') ?? undefined} removed={q.has('removed') ? removedBook(g.id) : undefined} />, fresh)
+  const toTry = suggestions(library, g, t)
+  const ask = toTry.find((x) => String(x.n) === q.get('ask'))?.text ?? null
+  const wanted = library.turn(g.id, q.get('answer') ?? '')
+  const recent = ask ? undefined : library.recent(g.id, books, clock.now)
+  const [email, sizes, first] = await Promise.all([
+    emailOf(p),
+    sizesOf(p, books),
+    wanted
+      ? placed(p, library, g, wanted)
+      : recent && placed(p, library, g, recent).catch((e: unknown) => console.error(`Recent answer: ${String(e)}`)),
+  ])
+  return c.render(
+    <GamePage
+      language={clock.language}
+      email={email}
+      game={g}
+      detail={withText(g, books, clock.language, t)}
+      books={onScreen(books, sizes)}
+      missing={books.filter((_, i) => !sizes[i]).map((b) => b.title)}
+      first={first ?? null}
+      ask={ask}
+      toTry={toTry.map((x) => x.text)}
+    />,
+    fresh,
+  )
+}
+
+export async function questions(c: Ctx & Params<'game'>): Promise<Response> {
+  const f = await find(c)
+  if (!f) return redirect(routes.home.href(), 303)
+  return c.render(<QuestionsPage game={f.g} questions={f.library.questions(f.g.id)} clock={clockOf(c)} email={await emailOf(f.p)} />, fresh)
+}
+
+export async function gameSettings(c: Ctx & Params<'game'>): Promise<Response> {
+  const f = await find(c)
+  if (!f) return redirect(routes.home.href(), 303)
+  const removed = c.url.searchParams.has('removed') ? removedBook(f.g.id) : undefined
+  return c.render(<GameSettingsPage library={f.library} game={f.g} language={f.language} clock={clockOf(c)} email={await emailOf(f.p)} removed={removed} />, fresh)
+}
+
+/** A session's page is gone: its answer is on the game's. */
+export async function oldSession(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
+  const { game, session } = c.params
+  const library = await libraryOf(person(c))
+  const wanted = library.turn(game, c.url.searchParams.get('answer') ?? '') ?? library.turns(library.session(game, session)?.id ?? '').at(-1)
+  return redirect(`${routes.game.href({ game })}${wanted ? `?answer=${wanted.id}` : ''}`, 303)
 }
 
 /** A scan's language is known once the server has read it, after it was added: for the next time the page opens. */
@@ -63,14 +124,7 @@ export async function change(c: Ctx & Params<'game'>): Promise<Response> {
   return redirect(to ?? routes.home.href(), 303)
 }
 
-// A session
-
-export async function find(c: Ctx & Params<'game' | 'session'>): Promise<{ p: Person; library: Library; s: Session } | null> {
-  const p = person(c)
-  const library = await libraryOf(p)
-  const s = library.game(c.params.game) && library.session(c.params.game, c.params.session)
-  return s ? { p, library, s } : null
-}
+// Questions and answers
 
 /** The pages' sizes of each book; null for one the account doesn't have. */
 const sizesOf = (p: Person, books: { id: string }[]) =>
@@ -83,113 +137,97 @@ const sizesOf = (p: Person, books: { id: string }[]) =>
     }),
   )
 
-export async function session(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
-  const f = await find(c)
-  if (!f) return redirect(routes.game.href({ game: c.params.game }), 303)
-  const { p, library, s } = f
-  const g = library.game(s.game)!
-  const clock = clockOf(c)
-  const t = words(clock.language)
-  const [sizes, email] = await Promise.all([sizesOf(p, s.books), emailOf(p)])
-  const books = s.books.flatMap((b, i) => (sizes[i] ? [{ id: b.id, title: b.title, sizes: sizes[i], pdf: routes.pdf.href({ book: b.id }), pictures: `/books/${b.id}/pages` }] : []))
-  const turns = library.turns(s.id)
-  const asked = turns.map((x) => ({ id: x.id, question: x.answer.restated_question || x.question, verdict: x.answer.verdict, rating: x.rating }))
-  const wanted = c.url.searchParams.get('answer')
-  // A past session is opened for its answers; the one under way, to ask.
-  const first = turns.some((x) => x.id === wanted) ? wanted : s.ended ? (turns[0]?.id ?? null) : null
-  const ask = !s.ended && isStarter(g) ? (suggested(c.url.searchParams.get('ask') ?? '', t) ?? null) : null
-  const missing = s.books.filter((_, i) => !sizes[i]).map((b) => b.title)
-  return c.render(
-    <SessionPage language={clock.language} email={email} title={g.title} game={g.id} session={s.id} ongoing={!s.ended} books={books} missing={missing} asked={asked} listTitle={t('Questions · %@', dayText(s.started, clock, t))} first={first} ask={ask} night={!s.ended && c.url.searchParams.has('night')} />,
-    fresh,
-  )
-}
+/** As the rulebook's viewer takes them, without those the account doesn't have. */
+const onScreen = (books: { id: string; title: string }[], sizes: (Book['sizes'] | null)[]): Book[] =>
+  books.flatMap(({ id, title }, i) => (sizes[i] ? [{ id, title, sizes: sizes[i], pdf: routes.pdf.href({ book: id }), pictures: `/books/${id}/pages` }] : []))
 
-export async function answer(c: Ctx & Params<'game' | 'session' | 'answer'>): Promise<Response> {
+export async function answer(c: Ctx & Params<'game' | 'answer'>): Promise<Response> {
   const f = await find(c)
   if (!f) return Response.json({ error: 'not_found' }, { status: 404 })
-  const turn = f.library.turn(f.s.id, c.params.answer)
+  const turn = f.library.turn(f.g.id, c.params.answer)
   // Not yet: a page that lost its connection asks until the server has finished and saved it.
   if (!turn) return Response.json({}, { status: 202 })
-  return Response.json(await placed(f.p, f.s, turn), fresh)
+  return Response.json(await placed(f.p, f.library, f.g, turn), fresh)
 }
 
-/** A saved answer with its quotes found again in the books: the library keeps their words and pages only. */
-async function placed(p: Person, s: Session, turn: Turn) {
+/** A saved answer over the books it was asked with, its quotes found again in them: the library keeps their words and pages only. */
+async function placed(p: Person, library: Library, g: Game, turn: Turn): Promise<Shown> {
   const evidence = evidenceOf(turn.answer)
-  const title = (id: string) => s.books.find((b) => b.id === id)
-  const books = turn.books.map((id) => ({ id, title: title(id)?.title ?? '', role: title(id)?.role ?? 'core' }))
-  const r = await p.fetch('/v1/rulebooks/highlights', { json: { books, quotes: evidence.map(({ page, quote }) => ({ page, quote })) } })
-  if (!r.ok && r.status !== 404) throw await apiError(r)
-  const { outcomes } = r.ok ? ((await r.json()) as { outcomes: Parameters<typeof quoteFrom>[1][] }) : { outcomes: evidence.map(() => null) }
-  const quotes = evidence.map((e, i) => quoteFrom(e, outcomes[i] ?? null))
-  const same = turn.books.length === s.books.length && turn.books.every((b, i) => b === s.books[i]!.id)
-  return fromSaved(turn.question, turn.answer, same && r.ok ? quotes : await moved(p, s, turn, quotes), turn.photos ?? [])
-}
-
-/** Asked with other books than the session's: its pages, counted through the books on screen. */
-async function moved(p: Person, s: Session, turn: Turn, quotes: ReturnType<typeof quoteFrom>[]) {
-  const [shown, then] = await Promise.all([sizesOf(p, s.books), sizesOf(p, turn.books.map((id) => ({ id })))])
-  const count = (sizes: (Book['sizes'] | null)[], before: number) => sizes.slice(0, before).reduce((n, x) => n + (x?.length ?? 0), 0)
-  return quotes.map((q) => {
-    const book = turn.books.findIndex((_, i) => q.page <= count(then, i + 1))
-    const at = s.books.findIndex((b) => b.id === turn.books[book])
-    if (book < 0 || at < 0 || !shown[at]) return { page: 1, rects: [], note: 'missing' as const }
-    return { ...q, page: q.page - count(then, book) + count(shown, at) }
+  const known = [...(library.session(g.id, turn.session)?.books ?? []), ...g.books]
+  const books = turn.books.map((id) => {
+    const b = known.find((x) => x.id === id)
+    return { id, title: b?.title ?? '', role: b?.role ?? ('core' as const) }
   })
+  const [sizes, r] = await Promise.all([sizesOf(p, books), p.fetch('/v1/rulebooks/highlights', { json: { books, quotes: evidence.map(({ page, quote }) => ({ page, quote })) } })])
+  if (!r.ok && r.status !== 404) throw await apiError(r)
+  const { outcomes } = r.ok ? ((await r.json()) as { outcomes: Parameters<typeof quoteFrom>[1][] }) : { outcomes: [] }
+  // Pages count through all the books: after one that's gone, they can't be told any more.
+  const gone = sizes.indexOf(null)
+  const reach = gone < 0 ? Infinity : sizes.slice(0, gone).reduce((n, x) => n + x!.length, 0)
+  const quotes = evidence.map((e, i) => (e.page > reach ? { page: 1, rects: [], note: 'missing' as const } : quoteFrom(e, outcomes[i] ?? null)))
+  return { id: turn.id, answer: fromSaved(turn.question, turn.answer, quotes, turn.photos ?? []), books: onScreen(books, sizes) }
 }
 
-export async function rate(c: Ctx & Params<'game' | 'session' | 'answer'>): Promise<Response> {
-  const { rating } = (await c.request.json()) as { rating?: unknown }
-  if (rating !== null && typeof rating !== 'boolean') return Response.json({ error: 'rating' }, { status: 400 })
-  // The server saves an answer just after it has sent it.
+/** An answer just read: the server saves it right after it has sent it. */
+async function justSaved(p: Person, game: string, id: string): Promise<Turn | undefined> {
   for (let i = 0; i < 5; i++) {
-    const f = await find(c)
-    if (!f) break
-    if (f.library.turn(f.s.id, c.params.answer)) {
-      await saveChanges(f.p, { turns: [{ id: c.params.answer, rating }] })
-      return Response.json({})
-    }
+    const turn = (await libraryOf(p)).turn(game, id)
+    if (turn) return turn
     await new Promise((r) => setTimeout(r, 400 * (i + 1)))
   }
-  return Response.json({ error: 'not_found' }, { status: 404 })
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
-/** A question. The server answers it and saves the answer, even if the reader's connection goes meanwhile. */
-export async function ask(c: Ctx & Params<'game' | 'session'>): Promise<Response> {
-  const { id, question, photos, spoken } = (await c.request.json()) as { id?: unknown; question?: unknown; photos?: unknown; spoken?: unknown }
+/** A question. It follows the answer on screen, or starts a new conversation (a session in the library) when there is none
+ *  or the books changed. The server answers, and only then saves all of it, even if the reader's connection goes meanwhile. */
+export async function ask(c: Ctx & Params<'game'>): Promise<Response> {
+  const { id, question, photos, aloud, follows } = (await c.request.json()) as Record<keyof Question, unknown>
   if (typeof id !== 'string' || !UUID.test(id) || typeof question !== 'string' || !question.trim() || question.length > 2000) return Response.json({}, { status: 400 })
   const clock = clockOf(c)
   const t = words(clock.language)
+  const before = typeof follows === 'string' ? await justSaved(person(c), c.params.game, follows) : undefined
   const f = await find(c)
-  if (!f || f.s.ended) return Response.json({ error: t('This session is over. Start another from the game.') }, { status: 409 })
-  const { p, library, s } = f
-  const g = library.game(s.game)!
+  if (!f) return Response.json({ error: t('Something went wrong. Try again in a moment.') }, { status: 404 })
+  const { p, library, g, language, books } = f
   const now = clock.now.toISOString()
-  const history = conversation(library.turns(s.id), s.books.map((b) => b.id)).map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photos: x.photos ?? undefined }))
+  const continued = before && sameBooks(before.books, books) ? before : undefined
+  const history = continued ? conversation(library.turns(continued.session), continued) : []
+  const sizes = sizesOf(p, books)
+  // Waited for below; a failure of the question itself is told first.
+  sizes.catch(() => {})
   const r = await p.fetch('/v1/answer', {
     json: {
-      books: s.books.map((b) => ({ id: b.id, title: b.title, role: b.role })),
+      books: books.map((b) => ({ id: b.id, title: b.title, role: b.role })),
       gameTitle: g.title,
-      notInPlay: notInPlay(g, s),
+      notInPlay: notInPlay(g, language),
       question,
       // The server checks them.
       photos,
-      history,
+      history: history.map((x) => ({ question: x.question, answer: x.answer, rawAssistantText: x.rawText, photos: x.photos ?? undefined })),
       language: clock.language,
       // The page shows `needs_more` and steps' points.
       kinds: true,
-      // Asked out loud (Game Night): an answer to hear comes with it.
-      spoken: spoken === true ? true : undefined,
-      save: { id, asked: now, session: { id: s.id }, game: { id: g.id, lastOpened: now } },
+      // The short answer, and whether it will be heard (the spend is counted by use).
+      spoken: true,
+      aloud: aloud === true,
+      save: {
+        id,
+        asked: now,
+        session: continued ? { id: continued.session, ended: null } : { id: randomUUID(), game: g.id, started: now, ended: null, language, books },
+        game: { id: g.id, lastOpened: now },
+      },
     },
     signal: c.request.signal,
   })
-  if (r.ok) return new Response(r.body, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
-  return Response.json({ error: why(await apiError(r), g.title, t) }, { status: r.status })
+  if (!r.ok) return Response.json({ error: why(await apiError(r), g.title, t) }, { status: r.status })
+  const first: AskEvent = { type: 'books', books: onScreen(books, await sizes) }
+  return new Response(after(`${JSON.stringify(first)}\n`, r.body!), { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })
 }
+
+/** `line`, then the stream. */
+const after = (line: string, body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> =>
+  body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ start: (to) => to.enqueue(new TextEncoder().encode(line)) }))
 
 export function why(e: ApiError, title: string, t: ReturnType<typeof words>): string {
   if (e.code === 'daily_limit') return t('Out of questions for today. Back tomorrow!')

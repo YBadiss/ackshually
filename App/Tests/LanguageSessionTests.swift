@@ -2,8 +2,8 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// Languages (#102), app side: the game page picks the language first, then that language's books; Let's Play plays
-/// only those and remembers the language; the session shows it; the server's detection fills unknown books (never one
+/// Languages (#102), app side: a game is played in one of its languages, with that language's books; the one picked is
+/// remembered and kept with the questions; the server's detection fills unknown books (never one
 /// the user set). "Root" here is the
 /// generated French fixture and the generated sample, never the real game's pages.
 @MainActor
@@ -29,97 +29,77 @@ final class LanguageSessionTests: XCTestCase {
 
     private var rootID: String { Library.sampleFileName }
 
-    // MARK: Session book selection
+    private func settings(_ l: LibraryModel) throws -> GameSettingsContent {
+        GameSettingsContent(try XCTUnwrap(l.game(rootID)), preferred: l.preferredLanguages)
+    }
 
-    func testTheGamePageShowsTheLanguagesAndOnlyThePickedLanguagesBooks() throws {
+    // MARK: The books of a language
+
+    func testSettingsOfferTheLanguages() throws {
         let l = frenchLibrary()
+        XCTAssertEqual(try settings(l).languages, ["en", "fr"])
+        XCTAssertEqual(try settings(l).language, "fr")
+        XCTAssertTrue(try settings(l).hasLanguages)
+        l.setPlayLanguage(rootID, "en")
+        XCTAssertEqual(try settings(l).language, "en")
+        XCTAssertEqual(GameFixtures.twoLanguages.addOns.map(\.title), ["La Rivière", "FAQ and Errata (2024)"], "those of the language, and of every one")
+    }
+
+    func testAGameOpensWithItsLanguagesBooks() throws {
+        let l = frenchLibrary()
+        l.navigationPath = [.game(rootID)]
+        XCTAssertEqual(l.current?.rulebook.fileNames, ["loi-de-root.pdf"])
+        l.navigationPath = []
+        l.setPlayLanguage(rootID, "en")
+        l.navigationPath = [.game(rootID)]
         let game = try XCTUnwrap(l.game(rootID))
-        let page = GamePageContent(game, sessions: l.sessions.log(rootID), preferred: l.preferredLanguages)
-        XCTAssertEqual(page.languages, ["en", "fr"])
-        XCTAssertEqual(page.language, "fr")
-        XCTAssertTrue(page.showsLanguagePicker)
-        XCTAssertEqual(page.books.map(\.fileName), ["loi-de-root.pdf"])
-        XCTAssertEqual(page.startTitle, "Let's Play")
+        XCTAssertEqual(game.booksInPlay.map(\.fileName), [Library.sampleFileName])
+        XCTAssertNotNil(l.current?.session.staged, "still open: from the next question")
 
-        l.setPlayLanguage(rootID, "en")
-        let english = GamePageContent(try XCTUnwrap(l.game(rootID)), sessions: l.sessions.log(rootID), preferred: l.preferredLanguages)
-        XCTAssertEqual(english.books.map(\.fileName), [Library.sampleFileName])
+        // A question asked in French, shown again, is still about the French book.
+        let french = GameSession(books: game.books, language: "fr")
+        XCTAssertEqual(game.playing(french).booksInPlay.map(\.fileName), ["loi-de-root.pdf"])
     }
 
-    func testStartSessionPlaysOnlyThatLanguagesBooksAndRemembersIt() throws {
+    func testTheMicrophoneListensInTheAppsLanguage() async throws {
         let l = frenchLibrary()
-        l.navigationPath = [.game(id: rootID)]
-        l.startSession(rootID)
-        let french = try XCTUnwrap(l.sessions.ongoing(rootID))
-        XCTAssertEqual(french.language, "fr")
-        XCTAssertEqual(french.books.map(\.fileName), ["loi-de-root.pdf"])
-        XCTAssertEqual(l.current?.rulebook.fileNames, ["loi-de-root.pdf"], "the viewer asks the French book only")
-
-        l.setPlayLanguage(rootID, "en")
-        l.navigationPath = [.game(id: rootID)]
-        l.startSession(rootID)
-        let english = try XCTUnwrap(l.sessions.ongoing(rootID))
-        XCTAssertEqual(english.language, "en")
-        XCTAssertEqual(english.books.map(\.fileName), [Library.sampleFileName])
-        XCTAssertEqual(l.game(rootID)?.playLanguage, "en", "the language picked is remembered for next time")
-        // The French session, reopened, still plays French.
-        XCTAssertEqual(l.game(rootID)?.playing(french).booksInPlay.map(\.fileName), ["loi-de-root.pdf"])
+        l.navigationPath = [.game(rootID)]
+        await l.tuneEar(for: try XCTUnwrap(l.current))
+        XCTAssertEqual(l.ear.context.language, LanguageDisplay.app(), "the one it answers in")
+        XCTAssertEqual(l.ear.context.terms.first, "Root")
     }
 
-    func testGameNightListensInTheAppsLanguage() async throws {
-        let l = frenchLibrary()
-        l.navigationPath = [.game(id: rootID)]
-        l.startSession(rootID)
-        let viewer = try XCTUnwrap(l.current)
-        let typed = await l.speechContext(for: viewer)
-        XCTAssertEqual(typed.language, "fr", "the session's")
-        viewer.openGameNight()
-        let night = await l.speechContext(for: viewer)
-        XCTAssertEqual(night.language, LanguageDisplay.app(), "the one it answers in")
-        XCTAssertNotEqual(night.language, "fr")
-    }
-
-    func testAFirstSessionStartsInTheDevicesLanguage() throws {
-        let l = frenchLibrary()
+    func testAGameNeverOpenedStartsInTheDevicesLanguage() throws {
+        _ = frenchLibrary()
         var index = storage.loadIndex()
         index.setPlayLanguage(rootID, nil)
         storage.save(index)
         let fresh = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders()))
         fresh.preferredLanguages = ["de", "en"]
-        fresh.navigationPath = [.game(id: rootID)]
-        fresh.startSession(rootID)
-        XCTAssertEqual(fresh.sessions.ongoing(rootID)?.language, "en", "no German books: the game's first language the device knows")
-        _ = l
+        fresh.navigationPath = [.game(rootID)]
+        XCTAssertEqual(fresh.game(rootID)?.playLanguage, "en", "no German books: the game's first language the device knows")
     }
 
-    func testAGameInOneLanguageHasNoPickerAndItsSessionsStillShowTheLanguage() throws {
+    func testAGameInOneLanguageHasNoPicker() throws {
         let l = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders()))
         l.seedSampleSet()
         l.setBookLanguage(Library.sampleFileName, in: rootID, to: "en")
-        let page = GamePageContent(try XCTUnwrap(l.game(rootID)), sessions: l.sessions.log(rootID))
-        XCTAssertFalse(page.showsLanguagePicker)
-        XCTAssertEqual(page.books.count, 2, "a book of unknown language plays in every language")
-        l.navigationPath = [.game(id: rootID)]
-        l.startSession(rootID)
-        XCTAssertEqual(l.sessions.ongoing(rootID)?.language, "en")
+        XCTAssertFalse(try settings(l).hasLanguages)
+        XCTAssertEqual(try settings(l).books.filter(\.inPlay).count, 2, "a book of unknown language plays in every language")
     }
 
-    func testSessionsFromBeforeLanguagesKeepEveryBook() throws {
-        let l = frenchLibrary()
-        let game = try XCTUnwrap(l.game(rootID))
-        let old = GameSession(books: game.books)
-        XCTAssertEqual(game.playing(old).booksInPlay.count, 2, "no language: nothing is filtered out")
-        XCTAssertEqual(old.viewerSubtitle(), "")
-        XCTAssertEqual(GameSession(books: [], language: "fr").viewerSubtitle(), "🇫🇷")
+    func testQuestionsFromBeforeLanguagesKeepEveryBook() throws {
+        let game = try XCTUnwrap(frenchLibrary().game(rootID))
+        XCTAssertEqual(game.playing(GameSession(books: game.books)).booksInPlay.count, 2, "no language: nothing is filtered out")
     }
 
     // MARK: Detection and overrides
 
-    func testOpeningAGamesPageAsksTheServerForUnknownLanguagesOnly() async throws {
+    func testOpeningAGameAsksTheServerForUnknownLanguagesOnly() async throws {
         let prep = ScriptedPreparation(available: true, statuses: [ServerOCRStatus(state: .none, language: "de")])
         let l = frenchLibrary(preparation: prep)
         l.setBookLanguage("loi-de-root.pdf", in: rootID, to: nil)
-        l.navigationPath = [.game(id: rootID)]
+        l.navigationPath = [.game(rootID)]
         try await until({ l.game(rootID)?.book("loi-de-root.pdf")?.language == "de" }, "the server's language fills the unknown book")
         XCTAssertEqual(l.game(rootID)?.book(Library.sampleFileName)?.language, "en", "a known language isn't asked about or changed")
         l.setBookLanguage("loi-de-root.pdf", in: rootID, to: "fr")

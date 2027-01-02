@@ -53,6 +53,13 @@ final class SyncModelTests: XCTestCase {
             return id
         }
 
+        /// A question asked about the game, and answered.
+        func answer(_ id: String) throws {
+            let game = try XCTUnwrap(library.game(id))
+            library.sessions.record(.answered(SessionTurn(question: batteryQuestion, answer: battery, rawAssistantText: "{}",
+                                                          books: game.booksInPlay.map(\.fileName))), in: UUID(), of: game)
+        }
+
         var titles: Set<String> { Set(library.games.map(\.title)) }
     }
 
@@ -97,7 +104,7 @@ final class SyncModelTests: XCTestCase {
         XCTAssertNil(kept, "signing out leaves no cover behind")
     }
 
-    /// The app left while a game's books were downloading.
+    /// The app left while an open game's books were downloading.
     func testACutDownloadStartsOverWhenTheAppComesBack() async throws {
         let old = Phone(server, books: books, signedIn: me)
         let game = try old.add("Root")
@@ -108,8 +115,10 @@ final class SyncModelTests: XCTestCase {
         new.start()
         await until("listed") { new.titles == ["Root"] }
         let file = try XCTUnwrap(new.library.games.first?.coverBook?.fileName)
+        new.library.navigationPath = [.game(game)]
+        await until("open") { new.library.current != nil }
+        try FileManager.default.removeItem(at: new.storage.url(for: file))
         books.offline = true
-        new.library.navigationPath = [.game(id: game)]
         await new.library.resumeDownloads()
         XCTAssertFalse(new.storage.hasFile(file))
         books.offline = false
@@ -145,9 +154,9 @@ final class SyncModelTests: XCTestCase {
     func testGamesFromBeforeTheAccountJoinItAndReachANewPhone() async throws {
         let old = Phone(server, books: books, signedIn: me)
         let game = try old.add("Root")
-        old.library.startSession(game)
+        try old.answer(game)
         old.start()
-        await until("saved") { old.sync.status == .saved && self.server.items.count == 2 }
+        await until("saved") { old.sync.status == .saved && self.server.items.count == 3 }
         XCTAssertEqual(books.ids.count, 1)
 
         let new = Phone(server, books: books, signedIn: me)
@@ -155,9 +164,9 @@ final class SyncModelTests: XCTestCase {
         await until("the game is there") { new.titles == ["Root"] }
         let file = try XCTUnwrap(new.library.games.first?.books.first?.fileName)
         XCTAssertFalse(new.storage.hasFile(file), "downloaded when it's needed")
-        let session = try XCTUnwrap(new.library.sessions.ongoing(game))
-        new.library.open(game, session.id)
-        await until("its viewer opens") { new.library.current != nil }
+        new.library.navigationPath = [.game(game)]
+        await until("it opens") { new.library.current != nil }
+        XCTAssertEqual(new.library.current?.session.answer?.question, batteryQuestion, "on the other phone's last answer")
         XCTAssertTrue(new.storage.hasFile(file))
         old.stop(); new.stop()
     }
@@ -165,12 +174,11 @@ final class SyncModelTests: XCTestCase {
     func testOpeningAGameOfflineSaysWhy() async throws {
         let old = Phone(server, books: books, signedIn: me)
         let game = try old.add("Root")
-        old.library.startSession(game)
         await old.sync.follow(once: true)
         let new = Phone(server, books: books, signedIn: me)
         await new.sync.follow(once: true)
         books.offline = true
-        new.library.open(game, try XCTUnwrap(new.library.sessions.ongoing(game)).id)
+        new.library.navigationPath = [.game(game)]
         await until("an error") { new.library.error != nil }
         XCTAssertEqual(new.library.error, "Couldn't download the rulebooks of Root. Check your connection and try again.")
         XCTAssertNil(new.library.opening)
@@ -194,7 +202,7 @@ final class SyncModelTests: XCTestCase {
     func testAGameDeletedElsewhereLeavesWithItsFileAndItsViewer() async throws {
         let a = Phone(server, books: books, signedIn: me)
         let game = try a.add("Root")
-        a.library.startSession(game)
+        a.library.navigationPath = [.game(game)]
         XCTAssertNotNil(a.library.current)
         let file = a.library.games[0].books[0].fileName
         await a.sync.follow(once: true)

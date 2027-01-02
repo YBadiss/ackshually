@@ -76,7 +76,7 @@ final class ScriptedPreparation: BookPreparation, @unchecked Sendable {
 
     func cover(id: String) async throws -> Data {
         _ = try books?.get(id)
-        return await GamePageFixtures.madeUpCover("Cover", color: 0x2F5E8C).jpegData(compressionQuality: 0.8) ?? Data()
+        return await GameFixtures.madeUpCover("Cover", color: 0x2F5E8C).jpegData(compressionQuality: 0.8) ?? Data()
     }
 
     func forget(id: String) async { state.withLock { $0.forgotten.append(id) } }
@@ -129,7 +129,7 @@ final class ScriptedLibraryRemote: LibraryRemote {
     func send(_ changes: LibraryChanges, account: String) async throws -> LibraryChanges.Reply { try reach().apply(changes) }
 }
 
-/// No server: Game Night speaks with the phone's voice.
+/// No server: the phone's own voice speaks.
 struct NoSpokenLines: SpokenLines {
     func audio(_ text: String, language: String) async throws -> Data { throw URLError(.notConnectedToInternet) }
 }

@@ -5,7 +5,7 @@ import Observation
 @MainActor
 protocol SpeechOutput: AnyObject {
     var isSpeaking: Bool { get }
-    /// 0...1, like the microphone's: for the rings around Game Night's button.
+    /// 0...1, like the microphone's: for the rings around the round button.
     var level: Float { get }
     /// It was asked to talk but there is no sound yet: the voice is still on its way.
     var isPending: Bool { get }
@@ -22,7 +22,7 @@ extension SpeechOutput {
     func prepare(_ lines: [String], language: String) {}
 }
 
-/// The system's voices: on the device, free. Speaks when the server's voice (`ServerVoice`) can't. Heard with the phone on silent (Game Night is asked for), over quieter music.
+/// The system's voices: on the device, free. Speaks when the server's voice (`ServerVoice`) can't. Heard with the phone on silent (it only speaks when asked to), over quieter music.
 @MainActor
 @Observable
 final class SystemVoice: NSObject, SpeechOutput {

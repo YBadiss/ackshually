@@ -73,12 +73,8 @@ final class GlassLegibilityTests: XCTestCase {
     /// Mean luma difference allowed inside a control between a busy and a blank page (0–255).
     private static let maxShowThrough = 2.0
 
-    func testAskFieldIsLegibleOverABusyPage() async throws {
-        try await assertLegible("ask field", id: "askField") { AskField(text: .constant(""), photos: .constant([]), voice: AskController(), style: .floating) { _ in } }
-    }
-
-    func testWaitingBarIsLegibleOverABusyPage() async throws {
-        try await assertLegible("waiting bar", id: "waitingBar") { WaitingBar(question: "Can I keep unused energy with a Battery?") {} }
+    func testAskBarIsLegibleOverABusyPage() async throws {
+        try await assertLegible("ask bar", id: "askField") { AskFixtures.bar(.ready, surface: .glass) }
     }
 
     func testNoteIsLegibleOverABusyPage() async throws {

@@ -95,7 +95,6 @@ struct SyncedTurn: SyncedItem {
     var answer: Answer
     var rawText: String
     var books: [String]
-    var rating: Bool?
     var model: String?
     var usage: TokenUsage?
     var deleted = false
@@ -111,7 +110,6 @@ struct SyncedTurn: SyncedItem {
         answer = t.answer
         rawText = t.rawAssistantText
         self.books = books
-        rating = t.rating
         model = t.model
         usage = t.usage
     }
@@ -119,7 +117,7 @@ struct SyncedTurn: SyncedItem {
     var turn: SessionTurn? {
         UUID(uuidString: id).map {
             SessionTurn(id: $0, asked: asked, question: question, photos: photos, answer: answer, rawAssistantText: rawText,
-                        books: books.map(BookFile.name(fingerprint:)), rating: rating, model: model, usage: usage)
+                        books: books.map(BookFile.name(fingerprint:)), model: model, usage: usage)
         }
     }
 }

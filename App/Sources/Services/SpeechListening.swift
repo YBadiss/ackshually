@@ -1,4 +1,4 @@
-/// The microphone as Game Night uses it: `SpeechInput`, or a scripted one in tests.
+/// The microphone as the ask bar uses it: `SpeechInput`, or a scripted one in tests.
 @MainActor
 protocol SpeechListening: AnyObject {
     var transcript: String { get }

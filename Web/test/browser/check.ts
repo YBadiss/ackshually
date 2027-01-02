@@ -53,7 +53,8 @@ const RUSH = randomUUID()
 const games = Object.fromEntries(Object.keys(NAMES).map((k) => [k, randomUUID()]))
 const rushBooks = [book(plants!, 'Core rules'), book(night!, 'Night Shift', 'add_on')]
 const [rushNow, rushPast] = [randomUUID(), randomUUID()]
-const turn = (session: string, days: number, question: string, rating: boolean | null = null, books = [plants, night]) => ({ id: randomUUID(), session, asked: ago(days), question, answer: { ...answerOf(PLANTS), restated_question: question }, rawText: '{}', books, rating })
+const turn = (session: string, days: number, question: string, books = [plants, night]) => ({ id: randomUUID(), session, asked: ago(days), question, answer: { ...answerOf(PLANTS), restated_question: question }, rawText: '{}', books })
+const good = turn(rushNow, 0.01, 'Can I own a fourth plant?')
 await save(api, token, {
   games: [
     ...Object.entries(NAMES).map(([k, title], i) => ({ id: games[k], title, added: ago(9), lastOpened: ago(i + 1), books: [book(real[i]!, title)] })),
@@ -63,7 +64,7 @@ await save(api, token, {
     { id: rushNow, game: RUSH, started: ago(0), ended: null, language: 'en', books: rushBooks },
     { id: rushPast, game: RUSH, started: ago(12), ended: ago(11.9), language: 'en', books: rushBooks },
   ],
-  turns: [turn(rushNow, 0.01, 'Can I own a fourth plant?', true), turn(rushNow, 0, 'Do switched-off plants count towards the limit?'), turn(rushPast, 12, 'Can I discard a plant to build another?')],
+  turns: [good, turn(rushNow, 0, 'Do switched-off plants count towards the limit?'), turn(rushPast, 12, 'Can I discard a plant to build another?')],
 })
 for (const s of Object.keys(SCREENS)) await api.call('POST', '/v1/admin/users', { email: `${s}@example.com` }, token)
 const people: { email: string; subject: string }[] = (await api.call('GET', '/v1/admin/users', undefined, token)).body.users
@@ -75,15 +76,15 @@ for (let day = 0; day < 28; day++) {
   if (day % 9 === 2) spend(api, 'server:index', 'read', 0.11, day)
   if (day % 6 === 0) spend(api, who(3), 'find', 0.01, day)
 }
-const reviewed = (session: string, day: number, question: string, note = '', rating: boolean | null = null, confidence = 'stated') => ({ ...turn(session, day, question, rating), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
+const reviewed = (session: string, day: number, question: string, note = '', confidence = 'stated') => ({ ...turn(session, day, question), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
 const [foxes, harbour] = [randomUUID(), randomUUID()]
 const reviewTurns = [
-  reviewed(foxes, 1, 'Can a fox move through another fox?', 'Rated wrong: the quote is about foxes sharing a den, not about moving.', false),
+  reviewed(foxes, 1, 'Can a fox move through another fox?', 'The quote is about foxes sharing a den, not about moving.'),
   reviewed(foxes, 1, 'So can it cross a den with a fox in it?', 'Asks the previous question again in other words: the first answer may not have helped.'),
   reviewed(foxes, 1, 'Who starts?'),
-  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', null, 'not_covered'),
+  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', 'not_covered'),
   reviewed(foxes, 2, 'Do dens count at the end?'),
-  reviewed(harbour, 2, 'Can I keep a boat for later?', '', true),
+  reviewed(harbour, 2, 'Can I keep a boat for later?'),
   ...[3, 4, 5, 6].map((d) => reviewed(harbour, d, 'Can I trade twice?', d === 4 ? 'The verdict says yes, but the second step says once per turn.' : '')),
 ]
 await save(api, token, {
@@ -98,27 +99,26 @@ for (const day of new Set(reviewTurns.map((t) => t.asked.slice(0, 10)))) {
 }
 const signedIn = [...(await new Visitor(() => web.base).signIn(api, OWNER)).cookies].map(([name, value]) => ({ name, value, url: web.base }))
 
-/** A game has one session at a time, and the checks run side by side: each gets a game of its own. */
-async function newSession(of: string): Promise<string> {
-  const [game, session] = [randomUUID(), randomUUID()]
-  const books = of === 'rush' ? rushBooks : [book(real[Object.keys(NAMES).indexOf(of)]!, NAMES[of]!)]
-  await save(api, token, {
-    games: [{ id: game, title: NAMES[of] ?? 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books, deleted: false }],
-    sessions: [{ id: session, game, started: ago(0), books }],
-  })
-  return `/games/${game}/sessions/${session}`
+/** The checks run side by side: each has a game of its own. */
+async function newGame(of: string, more: ReturnType<typeof book>[] = []): Promise<string> {
+  const game = randomUUID()
+  const books = of === 'rush' ? [...rushBooks, ...more] : [book(real[Object.keys(NAMES).indexOf(of)]!, NAMES[of]!)]
+  await save(api, token, { games: [{ id: game, title: NAMES[of] ?? 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books, deleted: false }] })
+  return `/games/${game}`
 }
+/** The whole answer is there, over the rulebook. */
+const DONE = `document.querySelector('[data-header] [data-close]') && !document.querySelector('[aria-busy=true]')`
 
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not within ${by} of ${b}`)
 
 class Reader {
   private asked = 0
   constructor(readonly c: Chrome, readonly s: Screen, private readonly book = 'azul') {}
-  /** A new session of the game, on a new tab. */
+  /** A new game, on a new tab: the Ask screen. */
   static async open(c: Chrome, s: Screen, book: string): Promise<Reader> {
-    await c.tab(s, web.base + (await newSession(book)))
-    await c.until(`document.querySelector('[data-viewer]') && !document.querySelector('[data-sheet]').style.transform.includes('110')`)
-    await sleep(400)
+    await c.tab(s, web.base + (await newGame(book)))
+    await c.until(`document.querySelector('[data-stage]') && history.state?.layer === 0`)
+    await sleep(300)
     return new Reader(c, s, book)
   }
   press = async (selector: string) => (this.s.touch ? this.c.tap(await this.c.middle(selector)) : this.c.eval(`document.querySelector(${JSON.stringify(selector)}).click()`))
@@ -128,15 +128,21 @@ class Reader {
   has = (selector: string) => this.c.eval<boolean>(`!!document.querySelector(${JSON.stringify(selector)})`)
   page = () => this.c.eval<{ left: number; top: number; width: number }>(`(() => { const b = document.querySelector('[data-content]').getBoundingClientRect(); return { left: b.x, top: b.y, width: b.width } })()`)
   /** Types the next question of the book's conversation and sends it. */
-  async send(): Promise<void> {
+  async send(how = ''): Promise<void> {
     const turns = conversations[this.book]!
     await this.c.eval(`document.querySelector('textarea').focus()`)
-    await this.c.type(turns[this.asked++ % turns.length]!.question)
-    await this.press('[data-send]')
+    await this.c.type(turns[this.asked++ % turns.length]!.question + how)
+    await this.press('[data-mic]')
+  }
+  /** The short answer is there, and what's behind it. */
+  async see(): Promise<void> {
+    await this.c.until(`document.querySelector('[data-see]')`)
+    await this.press('[data-see]')
   }
   async ask(): Promise<void> {
     await this.send()
-    await this.c.until(`document.querySelector('[data-close]') && !document.querySelector('[aria-busy=true]')`)
+    await this.see()
+    await this.c.until(DONE)
     await sleep(500)
   }
   /** The sheet has stopped moving. */
@@ -168,7 +174,7 @@ const click = (c: Chrome, selector: string) => c.eval(`document.querySelector(${
 const fits = async (c: Chrome, what: string) => assert.ok(await c.eval('document.documentElement.scrollWidth <= innerWidth'), `${what} scrolls sideways`)
 /** The bar stays on screen, above everything, while a long page scrolls under it. */
 const barStays = async (c: Chrome, shotName: string) => {
-  assert.deepEqual(await c.eval(`['img', '.me'].map((x) => !!document.querySelector('.bar ' + x)?.checkVisibility())`), [true, true], 'the same bar on every page')
+  assert.deepEqual(await c.eval(`['.name, [data-back]', '.me'].map((x) => !!document.querySelector('.bar :is(' + x + ')')?.checkVisibility())`), [true, true], 'a way back and the account on every page')
   await c.eval(`document.querySelector('main').style.minHeight = '3000px'; scrollTo(0, 220)`)
   await sleep(150)
   await shot(c, shotName)
@@ -244,23 +250,28 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await fits(chrome, 'A new account')
       await sleep(200)
       await shot(chrome, `home-${s.name}`)
-      await click(chrome, `a[href="${chess}"]`)
-      await says(chrome, 'Is stalemate a win?')
-      await fits(chrome, 'Chess')
-      await sleep(200)
-      await shot(chrome, `chess-${s.name}`)
       // A tap asks, once: not again when the page is loaded again.
       // Each screen has a question of its own: they run at once, on one model.
       const which = ['iphone', 'small', 'desktop'].indexOf(s.name)
       const question = ['Can I castle out of check?', 'Is stalemate a win?', 'What is en passant?'][which]!
       const asked = () => model.asked.filter((a) => a.question.includes(question)).length
-      await click(chrome, `.to-try [value="${which}"]`)
-      await chrome.until(`document.querySelector('[data-verdict]')`)
+      if (s.name === 'small') await click(chrome, `a[href="${chess}?ask=${which}"]`)
+      else {
+        await click(chrome, `a[href="${chess}"]`)
+        await chrome.until(`document.querySelectorAll('[data-to-try] button').length === 3 && history.state?.layer === 0`)
+        await fits(chrome, 'Chess')
+        await sleep(300)
+        await shot(chrome, `chess-${s.name}`)
+        await click(chrome, `[data-to-try] li:nth-child(${which + 1}) button`)
+      }
+      await chrome.until(`document.querySelector('[data-see]')`)
       assert.equal(await chrome.eval('location.search'), '')
-      await chrome.go(await chrome.eval<string>('location.href'))
       await sleep(600)
-      assert.equal(asked(), 1, 'asked once')
+      // Opened again: the evening goes on with its answer.
       await chrome.go(web.base + chess)
+      await chrome.until(`document.querySelector('[data-see]') && document.querySelector('[data-asked]').textContent.includes(${JSON.stringify(question)})`)
+      assert.equal(asked(), 1, 'asked once')
+      await chrome.go(web.base)
       await chrome.until(`document.querySelectorAll('.to-try li').length === 2`)
       assert.ok(!(await chrome.eval<string>(`document.querySelector('.to-try').innerText`)).includes(question), 'already asked')
       // Deleted, it leaves the empty page.
@@ -312,14 +323,46 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, 'dialog[open] [command=close]')
       await c.until(`!document.querySelector('dialog[open]')`)
       await click(c, `a[href="/games/${RUSH}"]`)
-      await says(c, 'New Session')
-      await c.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
+      await c.until(`document.querySelector('[data-see]') && [...document.images].every((i) => !i.checkVisibility() || (i.complete && i.naturalWidth))`)
+      assert.match(await c.eval(`document.querySelector('[data-asked]').textContent`), /switched-off plants/, 'the last answer of the evening')
       await fits(c, 'The game')
       await shot(c, `game-${s.name}`)
-      await barStays(c, `game-scrolled-${s.name}`)
-      await click(c, `a[href="?language=fr"], a[href$="language=fr"]`)
-      await says(c, 'Règles en français')
-      assert.ok(!(await c.eval<string>('document.body.innerText')).includes('Always included\nNight'), 'only the French books')
+      await click(c, 'a[href$="/questions"]')
+      await says(c, 'Do switched-off plants')
+      await fits(c, 'Past questions')
+      await shot(c, `questions-${s.name}`)
+      await barStays(c, `questions-scrolled-${s.name}`)
+    },
+  },
+  gameSettings: {
+    screens: ['small', 'iphone', 'landscape', 'desktop'],
+    async run(c, s) {
+      const game = await newGame('rush', [book(real[0]!, 'Règles en français', 'core', 'fr')])
+      await c.tab(s, `${web.base}${game}`)
+      await says(c, 'With Night Shift')
+      await click(c, 'a[href$="/settings"][aria-label="Game Settings"]')
+      await says(c, 'Playing with')
+      await c.until(`[...document.images].every((i) => i.complete && i.naturalWidth)`)
+      await fits(c, 'Game settings')
+      await shot(c, `game-settings-${s.name}`)
+      await barStays(c, `game-settings-scrolled-${s.name}`)
+      await click(c, '[role=switch]')
+      await c.until(`document.querySelector('[role=switch]').ariaChecked === 'false'`)
+      await click(c, '.book-rows li:nth-child(2) button')
+      await c.until(`document.querySelector('dialog[open]')`)
+      await shot(c, `game-settings-book-${s.name}`)
+      await click(c, 'dialog[open] [command=close]')
+      await click(c, '[data-back]')
+      await says(c, 'Base game only')
+      await click(c, 'a[href$="/settings"][aria-label="Game Settings"]')
+      await c.until(`document.querySelector('[name=language][value=fr]')`)
+      await click(c, '[name=language][value=fr]')
+      await c.until(`document.querySelector('[name=language][value=fr]')?.ariaPressed === 'true'`)
+      // The French rulebook is what's open now.
+      await click(c, '[data-back]')
+      await c.until(`document.querySelector('[data-open-rulebook]') && history.state?.layer === 0`)
+      await click(c, '[data-open-rulebook]')
+      await c.until(`document.querySelector('[data-page="1"] img')?.src.includes('${real[0]}')`)
     },
   },
   finding: {
@@ -372,9 +415,12 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, '[data-add-found]')
       await c.until(`location.pathname.startsWith('/games/') && document.querySelector('h1')`)
       assert.equal(await c.eval(`document.querySelector('h1').textContent`), `Lanterns ${s.name}`)
+      await click(c, 'a[href$="/settings"][aria-label="Game Settings"]')
       await says(c, 'Harbour Lights')
-      // From a game's page: its name is there, and Cancel leaves everything as it was.
-      await click(c, '.books [data-find-game]')
+      // From a game's settings: its name is there, and Cancel leaves everything as it was.
+      await c.until('document.readyState === "complete"')
+      await sleep(500) // Its script has to be running, as in `go`.
+      await click(c, '.book-rows [data-find-game]')
       await c.until(`document.querySelector('.find-game[open]')`)
       assert.equal(await c.eval(`document.querySelector('.find-game input').value`), `Lanterns ${s.name}`)
       await c.key('Escape')
@@ -419,8 +465,8 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
   dropping: {
     screens: ['desktop'],
     async run(c, s) {
-      await c.tab(s, `${web.base}/games/${RUSH}`)
-      await says(c, 'New Session')
+      await c.tab(s, `${web.base}/games/${RUSH}/settings`)
+      await says(c, 'Night Shift')
       const drag = (type: string) =>
         c.eval(`(() => { const d = window.__drag ??= (() => { const d = new DataTransfer(); d.items.add(new File([new Uint8Array(${JSON.stringify([...made.slice(0, 2000)])})], 'broken.pdf', { type: 'application/pdf' })); d.items.add(new File(['x'], 'notes.txt', { type: 'text/plain' })); return d })(); document.body.dispatchEvent(new DragEvent('${type}', { bubbles: true, cancelable: true, dataTransfer: d })) })()`)
       await drag('dragenter')
@@ -514,30 +560,15 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
   past: {
     screens: ['iphone', 'desktop'],
     async run(c, s) {
-      await c.tab(s, `${web.base}/games/${RUSH}/sessions/${rushPast}`)
-      await c.until(`document.querySelector('[data-answer] [data-close]')`)
-      await sleep(600)
-      const r = new Reader(c, s)
-      await r.quoteCentred('a saved answer')
-      await says(c, 'Resume Session')
+      await c.tab(s, `${web.base}/games/${RUSH}/questions`)
+      await click(c, `a[href$="${good.id}"]`)
+      await c.until(`document.querySelector('[data-see]') && history.state?.layer === 0`)
       await shot(c, `past-${s.name}`)
-    },
-  },
-  questions: {
-    screens: ['iphone', 'desktop'],
-    async run(c, s) {
-      await c.tab(s, `${web.base}/games/${RUSH}/sessions/${rushNow}`)
-      await c.until(`document.querySelector('[data-page] img')?.complete`)
-      await sleep(600)
-      if (s.touch) await click(c, '[data-questions]')
-      await shot(c, `questions-${s.name}`)
-      await click(c, `${s.touch ? 'dialog' : 'aside'} .rows button`)
-      await c.until(`document.querySelector('[data-answer] [data-close]')`)
-      await sleep(600)
-      assert.equal(await c.eval(`document.querySelector('[data-thumbs] button').ariaPressed`), 'true')
-      await click(c, '[data-thumbs] button:last-child')
-      await c.until(`document.querySelector('[data-thumbs] button:last-child').ariaPressed === 'true'`)
-      await shot(c, `question-${s.name}`)
+      const r = new Reader(c, s)
+      await r.see()
+      await sleep(900)
+      await r.quoteCentred('a saved answer')
+      await shot(c, `past-rule-${s.name}`)
     },
   },
   photo: {
@@ -545,7 +576,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     async run(c, s) {
       const r = await Reader.open(c, s, 'rush')
       await shot(c, `photo-0-${s.name}`)
-      const field = '[data-ask-row] input[type=file]'
+      const field = '[data-ask-bar] input[type=file]'
       const text = path.join(picked, `${s.name}.jpg`)
       writeFileSync(text, 'not a picture')
       await pickFiles(c, [text], field)
@@ -574,23 +605,27 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`document.querySelectorAll('[data-added-photos] img').length === 2 && [...document.querySelectorAll('[data-added-photos] img')].every((i) => i.naturalWidth)`)
       await sleep(200)
       await shot(c, `photo-1-${s.name}`)
-      await r.press('[data-send]')
+      await r.press('[data-mic]')
       // Stopped before its answer: the question comes back with its photo.
-      await c.until(`document.querySelector('[data-dock] [data-stop]')`)
-      await r.press('[data-dock] [data-stop]')
+      await c.until(`document.querySelector('[data-bubble] [data-stop]')`)
+      await r.press('[data-bubble] [data-stop]')
       await c.until(`document.querySelector('[data-added-photos] img') && document.querySelector('textarea').value`)
-      await r.press('[data-send]')
-      await c.until(`document.querySelector('[data-close]') && document.querySelector('[data-header] [data-photo] img')?.naturalWidth`)
+      await r.press('[data-mic]')
+      await c.until(`document.querySelector('[data-see]') && document.querySelector('[data-asked] [data-photo] img')?.naturalWidth`)
+      await sleep(300)
+      await shot(c, `photo-asked-${s.name}`)
+      await r.see()
+      await c.until(`${DONE} && document.querySelector('[data-foot] [data-photo] img')?.naturalWidth`)
       await sleep(700)
       assert.ok(!(await r.has('[data-added-photos]')))
-      assert.equal(await c.eval(`document.querySelector('[data-header] [data-photo] small').textContent`), '2')
+      assert.equal(await c.eval(`document.querySelector('[data-foot] [data-photo] small').textContent`), '2')
       await r.quoteCentred('with a photo')
       await shot(c, `photo-2-${s.name}`)
       // From the server now, after a reload.
       await c.reload()
-      await c.until(`document.querySelector('[data-header] [data-photo] img')?.naturalWidth`)
+      await c.until(`document.querySelector('[data-foot] [data-photo] img')?.naturalWidth`)
       await sleep(500)
-      await r.press('[data-header] [data-photo]')
+      await click(c, '[data-foot] [data-photo]')
       await c.until(`document.querySelector('[data-photo-dialog]').open`)
       await sleep(300)
       await shot(c, `photo-3-${s.name}`)
@@ -606,11 +641,12 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       // The connection goes in the middle of an answer: the server finishes it, and it shows.
       const r = await Reader.open(c, s, 'azul')
       await r.send()
-      await c.until(`document.querySelectorAll('[data-card]:not([data-loading])').length === 1`)
+      await c.until(`document.querySelector('[data-see]')`)
       await c.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
       await sleep(400)
       await c.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
-      await c.until(`document.querySelector('[data-close]') && document.querySelectorAll('[data-card]').length === 3`)
+      await r.see()
+      await c.until(`${DONE} && document.querySelectorAll('[data-card]').length === 3`)
       c.errors.length = 0 // The lost connection itself.
     },
   },
@@ -618,15 +654,27 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     screens: ALL,
     async run(c, s) {
       const r = await Reader.open(c, s, 'powergrid')
-      await shot(c, `book-${s.name}`)
-      await r.send()
-      await c.until(`document.querySelectorAll('[data-card]:not([data-loading]), [data-list] button').length >= 1`)
+      await shot(c, `ask-${s.name}`)
+      await r.send(' (slowly)')
+      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
       await sleep(300)
+      await shot(c, `checking-${s.name}`)
+      await c.until(`document.querySelector('[data-see]')`)
+      await sleep(300)
+      await shot(c, `short-${s.name}`)
+      await r.see()
+      await sleep(700)
       await shot(c, `arriving-${s.name}`)
-      await c.until(`document.querySelector('[data-close]')`)
+      await c.until(DONE)
       await sleep(1500)
       await shot(c, `answer-${s.name}`)
+      await r.press('[data-header] [data-close]')
+      await sleep(600)
+      await shot(c, `book-${s.name}`)
+      if (s.width < s.height) assert.ok(await r.has('[data-reopen]'))
       if (s.name !== 'iphone') return
+      await r.press('[data-reopen]')
+      await sleep(600)
       await r.press('[data-handle]')
       await sleep(700)
       await shot(c, 'answer-full')
@@ -776,30 +824,48 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     screens: Object.keys(SCREENS),
     async run(c, s) {
       const r = await Reader.open(c, s, 'azul')
-      await r.send()
-      await c.until(`document.querySelector('[data-waiting]')`)
-      await c.until(`document.querySelector('[data-sheet]').getBoundingClientRect().top < innerHeight - 50 && document.querySelector('[data-header]').offsetHeight > 50`)
-      await r.settled()
+      await r.send(' (slowly)')
+      await r.see()
+      await c.until(`document.querySelector('[data-header]').offsetHeight > 50`)
+      await sleep(100)
       const parts = ['[data-sheet]', '[data-header]', '[data-verdict]', '[data-proof]', '[data-shelf]', '[data-card]', '[data-dock]']
       const moved = await r.stillness(parts, () => c.until(`document.querySelectorAll('[data-card]').length === 4 && document.querySelector('[data-loading]')`))
       for (const part of parts) near(moved[part]!, 0, 0.5, `${part} while the answer arrives`)
-      await c.until(`document.querySelector('[data-close]')`)
+      await c.until(DONE)
       await sleep(400) // It settles once, when it's done.
       await r.settled()
+      // The next question, from here: its short answer comes above the bar, and the page doesn't move until it is asked to.
+      const still = await r.stillness(['[data-page="3"]'], async () => {
+        await r.send()
+        await c.until(`document.querySelector('[data-short-panel][data-state=checking]')`)
+        await sleep(150)
+        await shot(c, `short-panel-checking-${s.name}`)
+        await c.until(`document.querySelector('[data-short-panel] [data-see]')`)
+        await sleep(500)
+      })
+      near(still['[data-page="3"]']!, 0, 0.5, 'the rulebook while the next question is asked')
+      await shot(c, `short-panel-${s.name}`)
+      await r.see()
+      await c.until(DONE)
+      await sleep(600)
+      await r.quoteCentred('the next rule')
       // Stop before the first word gives the question back; later, it keeps the steps that arrived.
-      await r.press('[data-close]')
-      await sleep(500)
-      await r.send()
-      await c.until(`document.querySelector('[data-waiting]')`)
-      await c.eval(`document.querySelector('[data-stop]').click()`)
+      await r.send(' (slowly)')
+      await c.until(`document.querySelector('[data-short-panel] [data-stop]')`)
+      await sleep(200)
+      await r.press('[data-short-panel] [data-stop]')
       await sleep(300)
-      assert.ok((await c.eval<string>(`document.querySelector('textarea').value`)).length > 10, 'the question is back in the field')
-      await r.press('[data-send]')
-      await c.until(`document.querySelectorAll('[data-card]:not([data-loading])').length === 1`)
-      await r.press('[data-stop]')
+      assert.ok((await c.eval<string>(`document.querySelector('textarea').value`)).length > 10, 'the question is back in the bar')
+      assert.ok(await r.has('[data-short-panel] [data-see]'), 'and the answer before is back')
+      await r.press('[data-mic]')
+      await c.until(`document.querySelector('[data-short-panel][data-state=checking]')`)
+      await r.see()
+      await c.until(`document.querySelectorAll('[data-card]:not([data-loading]), [data-list] button').length >= 1`)
+      await r.press('[data-header] [data-stop]')
       await sleep(1500)
-      assert.equal(await c.eval(`document.querySelectorAll('[data-card]').length`), 1)
-      assert.ok(await r.has('[data-close]'))
+      const kept = await c.eval<number>(`document.querySelectorAll('[data-card]').length`)
+      assert.ok(kept >= 1 && !(await r.has('[data-loading]')), 'the steps that arrived')
+      assert.ok(await r.has('[data-header] [data-close]'))
     },
   },
   keyboard: {
@@ -810,31 +876,31 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       const keyboard = (h: number) => c.eval(`(() => { const v = visualViewport; Object.defineProperty(v, 'height', { configurable: true, get: () => innerHeight - ${h} }); v.dispatchEvent(new Event('resize')) })()`)
       const type = async (text: string) => {
         const page = ['[data-content]']
-        const moved = await r.stillness(page, async () => {
+        const over = await r.has('[data-content]')
+        const moved = await r.stillness(over ? page : [], async () => {
           await r.press('textarea')
           await keyboard(280)
           await sleep(450)
           assert.equal(await c.eval(`document.activeElement.tagName`), 'TEXTAREA')
-          const field = await c.box('[data-ask-row]')
+          const field = await c.box('[data-ask-bar]')
           const top = s.height - 280
           assert.ok(field.y + field.h <= top && top - field.y - field.h < 24, `the field sits on the keyboard (${field.y + field.h} of ${top})`)
           await c.type(text)
           await sleep(100)
-          if (await r.has('[data-close]')) assert.ok((await c.box('[data-verdict]')).y >= 40, 'the verdict stays on screen')
+          assert.ok((await c.box(over ? '[data-verdict]' : '[data-bubble]')).y >= 40, 'what it says stays on screen')
+          if (!over) await shot(c, `keyboard-${s.name}`)
         })
-        near(moved['[data-content]']!, 0, 0.5, 'the rulebook while typing')
+        if (over) near(moved['[data-content]']!, 0, 0.5, 'the rulebook while typing')
         await c.key('Enter')
         await keyboard(0)
       }
       await type('Is a finished column worth points?')
-      await c.until(`document.querySelector('[data-close]')`)
+      await r.see()
+      await c.until(DONE)
       assert.match(await c.eval(`document.querySelector('[data-verdict]').textContent`), /7 points/)
       await sleep(500)
-      const sheet = await r.sheetTop()
       await type('What if my floor line is full already?')
-      await sleep(600)
-      near(await r.sheetTop(), sheet, 60, 'the sheet is back down while the follow-up is read')
-      await c.until(`document.querySelector('[data-close]') && /cost you nothing/.test(document.querySelector('[data-verdict]').textContent)`)
+      await c.until(`/cost you nothing/.test(document.querySelector('[data-short-panel] [data-short]')?.textContent)`)
     },
   },
   turning: {
@@ -877,16 +943,17 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     screens: ['iphone', 'landscape'],
     async run(c, s) {
       const sheet = s.width < s.height
-      // From the game's page, as a reader comes.
+      // From My Games, as a reader comes.
       const enter = async (book: string) => {
-        const session = await newSession(book)
-        await c.go(web.base + session.replace(/\/sessions.*/, ''))
-        await c.eval(`document.querySelector('a[href="${session}"]').click()`)
-        await c.until(`document.querySelector('[data-viewer] textarea')`)
-        await sleep(1000)
+        const game = await newGame(book)
+        await c.go(web.base)
+        await c.eval(`document.querySelector('a[href="${game}"]').click()`)
+        await c.until(`document.querySelector('[data-stage]') && history.state?.layer === 0`)
+        await sleep(500)
         return new Reader(c, s, book)
       }
-      const left = `document.querySelector('.game')`
+      const left = `document.querySelector('.games')`
+      const onAsk = `document.querySelector('[data-screen=ask] [data-see]')`
       await c.tab(s, web.base)
       let r = await enter('powergrid')
       await r.ask()
@@ -910,22 +977,30 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       near(after.top, before.top, 2, 'and the place in the rulebook')
       near(after.width, before.width, 2, 'and the zoom')
       await c.back()
-      assert.ok(await r.has('[data-reopen]'), 'Back closes the answer')
+      assert.ok(await c.eval(`!!${onAsk}`), 'Back closes the rulebook')
       await c.back()
       await c.until(left)
       // Closing by hand leaves nothing for Back to close.
       r = await enter('azul')
       await r.ask()
-      await r.press('[data-close]')
+      await r.press('[data-back]')
       await sleep(500)
+      assert.ok(await c.eval(`!!${onAsk}`))
       await c.back()
       await c.until(left)
       // Reloading in the middle of an answer still ends with the answer.
       r = await enter('azul')
-      await r.send()
-      await c.until(`document.querySelectorAll('[data-card]:not([data-loading])').length === 1`)
+      await r.send(' (slowly)')
+      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
+      await sleep(300)
       await c.reload()
-      await c.until(`document.querySelector('[data-close]') && document.querySelectorAll('[data-card]').length === 3`)
+      assert.ok(await r.has('[data-stage][data-state=checking]'), 'still at it')
+      await r.see()
+      await c.until(`${DONE} && document.querySelectorAll('[data-card]').length === 3`)
+      // And so does leaving the game, and coming back to it.
+      await c.go(web.base)
+      await c.back()
+      await c.until(`document.querySelector('[data-verdict]')?.textContent.length > 5`)
     },
   },
   mouse: {
@@ -957,30 +1032,30 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     },
   },
   // Chrome's own microphone beeps; what it "said" is scripted.
-  gameNight: {
+  talking: {
     screens: ALL,
     async run(c, s) {
       google.hears = PLANTS.question
       // One account plays every screen: a new minute for each, so they don't share its limit.
       api.clock += 60_000
-      const state = (x: string) => c.until(`document.querySelector('[data-night]')?.dataset.state === '${x}'`)
+      const state = (x: string, where = 'stage') => c.until(`document.querySelector('[data-${where}]')?.dataset.state === '${x}'`)
       const look = async (name: string) => {
         await sleep(250)
-        await shot(c, `night-${name}-${s.name}`)
-        const out = await c.eval<string[]>(`[...document.querySelectorAll('[data-night] :is(button, a, h1, p)')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) }).map((e) => e.outerHTML.slice(0, 80))`)
+        await shot(c, `talk-${name}-${s.name}`)
+        const out = await c.eval<string[]>(`[...document.querySelectorAll(':is([data-stage], [data-dock], .bar) :is(button, a, p, h1, img)')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) }).map((e) => e.outerHTML.slice(0, 80))`)
         assert.deepEqual(out, [], `${name}: all on screen`)
       }
-      const down = async () => (s.touch ? c.touch('touchStart', [await c.middle('[data-talk]')]) : c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
+      const down = async () => (s.touch ? c.touch('touchStart', [await c.middle('[data-mic]')]) : c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
       const up = () => (s.touch ? c.touch('touchEnd', []) : c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
-      const path = await newSession('rush')
-      await c.tab(s, `${web.base}${path}?night`)
+      const r = await Reader.open(c, s, 'rush')
       await state('ready')
       await look('ready')
       await down()
       await state('listening')
       await sleep(600)
+      await says(c, 'Let go to ask')
       await look('listening')
-      assert.ok(await c.eval<number>(`Number(document.querySelector('[data-talk]').style.getPropertyValue('--level'))`) >= 0)
+      assert.ok((await c.eval<string>(`document.querySelector('[data-ring]').style.getPropertyValue('--level')`)) !== '')
       await up()
       await state('checking')
       await says(c, PLANTS.question)
@@ -991,40 +1066,60 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await look('answered')
       assert.ok(google.heard.at(-1)!.bytes > 1000, 'the recording arrived')
       assert.ok(google.said.includes(`Right. ${PLANTS.verdict}`))
-      // A tap starts too; another one asks.
+      // A tap starts too; another one asks. On the rulebook, the answer comes above the bar.
+      await click(c, '[data-open-rulebook]')
+      await c.until(`document.querySelector('[data-page] img')?.complete`)
       const n = google.heard.length
-      if (s.touch) await c.tap(await c.middle('[data-talk]'))
+      if (s.touch) await c.tap(await c.middle('[data-mic]'))
       else await down(), await up()
-      await state('tapped')
+      await state('tapped', 'short-panel')
+      await says(c, 'Tap to ask')
       await sleep(500)
+      await shot(c, `talk-rulebook-${s.name}`)
       await down()
       await sleep(50)
       await up()
-      await c.until(`document.querySelector('[data-night]').dataset.state !== 'tapped'`)
-      await state('speaking')
+      await state('speaking', 'short-panel')
       assert.ok(google.heard.length > n)
-      // Show Me: the rulebook, with the answer on its sheet. And back.
-      await click(c, '[data-show-me]')
-      await c.until(`!document.querySelector('[data-night]') && document.querySelector('[data-verdict]')?.checkVisibility()`)
-      assert.equal(await c.eval('location.search'), '')
+      // See the Rule: the voice stops, and the rulebook shows it.
+      await r.see()
+      await c.until(`document.querySelector('[data-verdict]')?.checkVisibility()`)
       await sleep(600)
-      await shot(c, `night-shown-${s.name}`)
-      await click(c, '[data-open-night]')
+      await click(c, '[data-back]')
       await state('answered')
-      // In French, before the microphone was ever allowed: the longest words.
+      // In French, and the browser asks for the microphone: the longest words.
       await c.send('Network.setExtraHTTPHeaders', { headers: { 'accept-language': 'fr' } })
       const { identifier } = await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `navigator.permissions.query = async () => ({ state: 'prompt' })` })
-      await c.go(`${web.base}${await newSession('rush')}?night`)
+      await c.go(web.base + (await newGame('rush')))
       await state('ready')
-      await says(c, 'Ton navigateur')
-      await look('first-time-fr')
-      await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
-      // Refused.
-      await c.eval(`navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'))`)
+      await look('ready-fr')
+      await c.eval(`navigator.mediaDevices.getUserMedia = () => new Promise((_, no) => (window.__no = () => no(new DOMException('no', 'NotAllowedError'))))`)
       await down()
+      await says(c, 'Dis oui au micro')
+      await look('first-time-fr')
+      await c.eval('__no()')
       await state('failed')
       await up()
-      await look('blocked')
+      await look('blocked-fr')
+      await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      await c.eval(`document.querySelector('textarea').focus()`)
+      await c.type(PLANTS.question)
+      await r.press('[data-mic]')
+      await c.until(`document.querySelector('[data-see]')`)
+      await look('answered-fr')
+      await r.see()
+      await c.until(DONE)
+      await sleep(900)
+      await shot(c, `rule-fr-${s.name}`)
+      for (const page of ['questions', 'settings']) {
+        await click(c, `a[href$="/${page}"].tool`)
+        await c.until(`location.pathname.endsWith('/${page}') && document.readyState === 'complete'`)
+        await fits(c, page)
+        await sleep(300)
+        await shot(c, `${page}-fr-${s.name}`)
+        await c.back()
+        await c.until(`document.querySelector('a[href$="/settings"].tool')`)
+      }
     },
   },
   calm: {
@@ -1032,7 +1127,12 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     async run(c, s) {
       const r = await Reader.open(c, s, 'azul')
       await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
-      await r.ask()
+      await r.send()
+      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
+      assert.equal(await c.eval(`document.querySelector('[data-meeple]').getAnimations().length`), 0, 'the meeple stays still')
+      await r.see()
+      await c.until(DONE)
+      await sleep(300)
       await c.drag(await c.middle('[data-verdict]'), { x: 0, y: 90 }, 70)
       await sleep(60)
       const top = await r.sheetTop()

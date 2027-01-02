@@ -9,7 +9,7 @@ struct BranchRows: View {
     private var showingBranch: Bool { rows.contains(where: \.isActive) }
 
     var body: some View {
-        GroupedSection(title: "If…") {
+        GroupedSection {
             if showingBranch {
                 Button { onSelect(nil) } label: {
                     ValueRow(title: String(localized: "Main Answer", comment: "Answer sheet: back from a branch to the main answer"), systemImage: "arrow.uturn.backward", value: nil, accessory: .none)

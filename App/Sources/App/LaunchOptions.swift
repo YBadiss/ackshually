@@ -2,7 +2,7 @@ import Foundation
 import AckshuallyCore
 
 /// Launch arguments for the simulator and screenshots (they land in UserDefaults' argument domain):
-/// The app opens on My Games (S1). Opening a document pushes the viewer on top of the list
+/// The app opens on My Games (S1). Opening a document pushes its ask screen on top of the list
 /// (Back returns to it); those documents are not added to My Games.
 ///   -pdfPath /abs/file.pdf     open this PDF (simulator can read host paths)
 ///   -sample YES                open the generated sample rulebook
@@ -14,7 +14,8 @@ import AckshuallyCore
 ///   -demoPace 3                stretch the demo stream's delays (UI tests sample the sheet while it streams);
 ///                              -demoPace 0 streams the whole demo answer at once (UI tests that only need the result)
 ///   -ask "question"            ask right away
-///   -present YES               show the demo answer instantly (no streaming)
+///   -present YES               show the demo answer instantly (no streaming), over its rule
+///   -rulebook YES              open the rulebook
 ///   -detent collapsed|medium|expanded,  -card N (0-based step)
 ///   -noKey YES                 ignore every credential (the account, developer token, token override)
 ///   -shareSample YES           share the sample to the app as Mail would (a copy in Documents/Inbox → onOpenURL),
@@ -57,10 +58,12 @@ enum LaunchOptions {
         if d.bool(forKey: "present") {
             let a = d.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) ?? DemoProvider.batteryAnswer
             model.present(LiveAnswer(question: d.string(forKey: "ask") ?? a.restatedQuestion, answer: a), phase: .done)
+            model.seeRule()
         } else if let q = d.string(forKey: "ask") {
-            model.session.ask(q)
+            model.asking.ask(q)
         }
-                if let c = d.object(forKey: "card") as? String, let i = Int(c) { model.navigator.selectStep(i) }
+        if d.bool(forKey: "present") || d.bool(forKey: "rulebook"), let place = model.place { library.openRulebook(place) }
+        if let c = d.object(forKey: "card") as? String, let i = Int(c) { model.navigator.selectStep(i) }
         switch d.string(forKey: "detent") {
         case "collapsed": model.detent = .collapsed
         case "expanded": model.detent = .expanded

@@ -139,6 +139,7 @@ const KINDS: Kind[] = [
       { column: 'answer', name: 'answer', check: object, required: true, json: true },
       { column: 'raw_text', name: 'rawText', check: text(200_000), required: true },
       { column: 'books', name: 'books', check: list(bookID, 50), required: true, json: true },
+      // The thumbs up/down of older apps: kept, and read by nobody.
       { column: 'rating', name: 'rating', check: orNull(bool) },
       { column: 'model', name: 'model', check: orNull(text(100)) },
       { column: 'usage', name: 'usage', check: orNull(object), json: true },
