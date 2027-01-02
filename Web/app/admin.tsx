@@ -69,7 +69,7 @@ export interface Spend {
   total: Limit & { todayUSD: number; todayVoiceUSD: number }
   defaultCap: Limit
   maxCapUSD: number
-  subjects: { subject: string; label: string | null; lastSeen: string | null; revoked: boolean; today: { usd: number; voiceUSD: number }; week: { usd: number; voiceUSD: number }; capUSD: number | null; capOverride: boolean }[]
+  subjects: { subject: string; label: string | null; lastSeen: string | null; today: { usd: number; voiceUSD: number }; week: { usd: number; voiceUSD: number }; capUSD: number | null; capOverride: boolean }[]
 }
 
 /** `GET /v1/admin/users`. */
@@ -132,7 +132,7 @@ export function peopleRows(insights: Insights, spend: Spend, { users }: Users): 
       name: s?.label ?? u?.name ?? u?.email ?? stranger(subject),
       email: u?.email ?? null,
       label: s?.label ?? null,
-      disabled: u?.disabled ?? s?.revoked ?? false,
+      disabled: u?.disabled ?? false,
       platforms: a?.platforms ?? [],
       lastSeen: a?.lastSeen ?? s?.lastSeen ?? null,
       questions: u ? (a?.questions ?? 0) : null,

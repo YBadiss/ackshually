@@ -664,7 +664,7 @@ export class EngineRoutes {
   /**
    * Whether the client can use the book, which is then in memory or on disk. For an account, only a book it has (it
    * uploaded it once), back from the archive when the disk has forgotten it: to anyone else, the server doesn't say it
-   * has the book. For a device, any book that's here, as before accounts.
+   * has the book. For a developer token, any book that's here.
    */
   private async open(id: string, client: string): Promise<boolean> {
     if (!this.archive || !subjectUser(client)) return this.rulebooks.has(id)

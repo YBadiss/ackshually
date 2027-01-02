@@ -6,10 +6,11 @@ import { hashToken } from './auth.ts'
 // An exchange endpoint (/v1/auth/<proof>) checks a proof and issues one; the middleware only looks the token up.
 // Opaque, short-lived, stored as sha256 hashes, so revoking a subject takes effect on its next request.
 
-/** Who the session is for: `device:<id>` (App Attest), `dev:<name>` (a developer app token); `user:<id>` later. */
+/** Who the session is for: `user:<id>` (an account) or `dev:<name>` (a developer token). Old rows also have
+ *  `device:<id>`, an iPhone from before accounts. */
 export type Subject = string
 
-/** What the client says it is (logged; App Attest proves the app, not the platform). */
+/** What the client says it is (logged, not checked). */
 export const PLATFORMS = ['ios', 'android', 'web', 'dev'] as const
 export type Platform = (typeof PLATFORMS)[number]
 

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
 import { HttpError } from './engine.ts'
 
-// Postgres: accounts and libraries (#141). Everything else (usage, caps, device keys, short-lived sessions) stays in
+// Postgres: accounts and libraries (#141). Everything else (usage, caps, short-lived sessions) stays in
 // SQLite, so answers keep working when this database doesn't. Off without DATABASE_URL.
 
 export type Queryable = Pick<pg.ClientBase, 'query'>

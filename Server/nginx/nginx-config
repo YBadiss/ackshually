@@ -69,7 +69,7 @@ server {
         client_body_buffer_size 1M;
     }
 
-    # Session exchanges: App Attest (challenge, attestation, assertion) and developer tokens. Small JSON bodies.
+    # Signing in, and session exchanges. Small JSON bodies.
     location /v1/auth/ {
         limit_req zone=ackshually_auth burst=10 nodelay;
 

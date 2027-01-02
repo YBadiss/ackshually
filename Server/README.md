@@ -33,10 +33,8 @@ token without asking the store, and a self-verifying token couldn't be revoked b
 
 | Subject | Proof | Exchange endpoint |
 |---|---|---|
-| `device:<12 hex>` | App Attest: Apple vouches that the request comes from our app (team `V6C8VFG8GJ`, bundle `app.ackshually.viewer`) on a real device | `POST /v1/auth/challenge`, then `POST /v1/auth/apple` |
-| `dev:<name>` | a developer token from `DEV_TOKENS` (the simulator, local tools; off when empty) | `POST /v1/auth/dev` |
 | `user:<uuid>` | a code sent to an invited email (below; off without `DATABASE_URL`) | `POST /v1/auth/email`, then `/v1/auth/email/verify`; afterwards `/v1/auth/refresh` |
-| `android:…` | later, if there's an Android app: Play Integrity | `/v1/auth/play` (not built) |
+| `dev:<name>` | a developer token from `DEV_TOKENS` (the simulator, local tools; off when empty) | `POST /v1/auth/dev` |
 
 A client:
 
@@ -45,53 +43,31 @@ A client:
 3. on a `401` (an expired session says `App token expired`, with `www-authenticate: Bearer error="invalid_token"`),
    exchanges its proof again and retries the call once.
 
-Each exchange answers `{token, expiresAt, expiresIn, subject, developer}`; errors come in Anthropic's shape like every
-route. `GET /v1/me` (with the session token) answers `{subject, developer, expiresAt}` for the session.
+Each exchange answers `{token, expiresAt, expiresIn, subject, developer, admin}`; errors come in Anthropic's shape like every
+route. `GET /v1/me` (with the session token) answers `{subject, developer, admin, expiresAt}` for the
+session. Old rows in the database also have `device:<12 hex>` subjects: iPhones from before accounts, which App Attest
+vouched for ([removed](../docs/decisions/2027-01-02-app-attest-off-the-server.md)).
 
 **Developers:** `developer` is `true` for an admin, or when the subject is listed in `DEVELOPER_SUBJECTS` (comma-separated: exact
-subjects such as `device:28321e727978`, or a prefix ending in `*` such as `dev:*`; empty by default, so nobody). The
+subjects such as `user:<id>`, or a prefix ending in `*` such as `dev:*`; empty by default, so nobody). The
 server decides it so every frontend agrees on who is a developer without carrying a list; the iPhone app shows its
 Settings' developer sections (route status, Demo Answers, Developer, Answer Engine) only to developers and in Debug
 builds. It grants nothing on the server: caps, limits and routes are the same.
 Exchanges are limited per IP address (`AUTH_REQUESTS_PER_MINUTE`, plus nginx's `ackshually_auth` zone).
 
-**App Attest** ([`src/attest.ts`](src/attest.ts), [`src/auth-routes.ts`](src/auth-routes.ts)):
-
-- `POST /v1/auth/challenge` → `{challenge}`: one-time, valid 5 minutes, kept in memory (a restart only means asking
-  again). The app's `clientDataHash` is SHA256 of the challenge string's UTF-8 bytes.
-- First time: `POST /v1/auth/apple {platform, keyID, challenge, attestation}` (base64, from
-  `DCAppAttestService.attestKey`). The server checks Apple's documented steps: the `x5c` chain to the
-  [App Attest root CA](https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem) (embedded), the
-  nonce extension, key ID = SHA256 of the public key, the RP ID hash = SHA256 of `APP_ATTEST_APP_ID`, counter 0, and
-  `aaguid` (`appattestdevelop` for the development entitlement, `appattest` for production; both accepted by
-  default, `APP_ATTEST_ENVIRONMENTS`). The key is stored as a device. `MAX_NEW_DEVICES_PER_DAY` caps attestations
-  (everyone together).
-- Afterwards: `POST /v1/auth/apple {platform, keyID, challenge, assertion}` (from `generateAssertion`): the signature
-  with the stored key, the RP ID hash, and a counter higher than the last one. A revoked device gets `403`; an
-  unknown key `401` (attest a new key).
-- Implemented with `node:crypto` and a small CBOR/DER reader ([`src/cbor.ts`](src/cbor.ts),
-  [`src/der.ts`](src/der.ts)), no dependency (the deploy copies `src/` only). The receipt isn't checked (Apple's
-  fraud metric is optional). Tests use a stand-in chain laid out like Apple's
-  ([`test/fixtures/make-app-attest-fixture.ts`](test/fixtures/make-app-attest-fixture.ts) regenerates it).
-
-App Attest proves the app, not the person: someone with a real device can make new keys (a reinstall is a new
-device). Each key is its own subject with its own caps, the daily cap on new devices bounds how many, and the total
-daily cap bounds the spend.
-
-**Developer tokens:** `POST /v1/auth/dev {platform?, token}`. The simulator can't attest, so Debug builds can carry a
+**Developer tokens:** `POST /v1/auth/dev {platform?, token}`. Debug builds (the simulator) can carry a
 developer token (`Secrets.xcconfig`, or Settings → Developer in Debug builds), and so can local tools (bench). No
 shipped build carries one. Gated three ways, so a leaked one can't serve users:
 - off unless `DEV_TOKENS` lists it (empty by default: production can run with the dev exchange off);
-- each `dev:<name>` subject has its own small daily cap, `DAILY_LIMIT_USD_PER_DEV` (default $1, vs $5 per device),
+- each `dev:<name>` subject has its own small daily cap, `DAILY_LIMIT_USD_PER_DEV` (default $1, vs $5 per person),
   plus the per-minute limit and the total daily cap;
-- removing a name from `DEV_TOKENS` ends its sessions at the next start (or `npm run devices -- revoke dev:<name>`).
+- removing a name from `DEV_TOKENS` ends its sessions at the next start.
 
 UI tests and CI never reach this server: they run against a local stub.
 
 **Platforms:** `platform` (`ios`, `android`, `web`, `dev`) is what the client says it is, logged with the
-session; nothing depends on it. The frontends are the iPhone app (App Attest; developer tokens in DEBUG builds and the
-simulator, which can't attest) and, later, a web app, which will sign people in with an email code (a `user:…`
-session). There's no Mac app.
+session; nothing depends on it. The frontends are the iPhone app and the website, both signed in with an account
+(developer tokens in DEBUG builds). There's no Mac app.
 
 A token sent directly on an API route is refused (`401`): only session tokens work. (Until #7, builds carried a
 long-lived app token and sent it directly; `APP_TOKENS` is no longer read, and the server logs a reminder at start if
@@ -101,7 +77,7 @@ the env file still has it.)
 
 Off unless `DATABASE_URL` is set (#141, [decision](../docs/decisions/2026-12-26-accounts-and-library.md)). The iPhone
 app uses them ([decision](../docs/decisions/2026-12-26-library-sync.md)). Accounts and libraries are in Postgres ([`src/postgres.ts`](src/postgres.ts), migrations in
-[`src/migrations/`](src/migrations), applied at start); usage, caps, device keys and sessions stay in SQLite. When Postgres
+[`src/migrations/`](src/migrations), applied at start); usage, caps and sessions stay in SQLite. When Postgres
 is down these routes answer `503` (`library_unavailable`) and answers keep working.
 
 **Accounts' books** ([`src/bookArchive.ts`](src/bookArchive.ts),
@@ -110,13 +86,13 @@ is down these routes answer `503` (`library_unavailable`) and answers keep worki
 it's opened. An account sees only books it uploaded itself (else 404, even if the server has the file). Removing a book
 only frees the server's disk: the account still has it, and the files are erased when the last account that has it is
 deleted. Saving happens before the upload's reply; if Postgres is down it's done later (at start, then hourly), and
-the disk keeps the book until then (`book_archive_failed` in the log). Books only devices have aren't kept here.
+the disk keeps the book until then (`book_archive_failed` in the log). Books only a developer token has aren't kept here.
 
 **Answers save themselves**: a question to `/v1/answer` can carry `save: {id, asked, session: {id, …}, game?: {id, …}}`,
 with ids the device makes and the session and game as in `/v1/library/changes` (only the id when the server has them).
 The answer is saved once it's sent. If the client is gone, it still finishes and is saved. `POST /v1/answer/stop {id}`
 is how a person stops one: it ends and isn't saved. The device saves its own copy too (the same `id`, so there's one),
-which covers a database that was down (`answer_save_failed` in the log). Ignored for devices without an account.
+which covers a database that was down (`answer_save_failed` in the log). Ignored without an account.
 
 **Backups** ([`src/backup.ts`](src/backup.ts)): once a day the server copies the accounts' data to its own disk,
 `$DATA_FOLDER/backups` (`BACKUP_DIR`, kept `BACKUP_DAYS`, 30): every row in one `db-<time>.jsonl.gz`, read back to check
@@ -351,17 +327,7 @@ request log and daily spend live in `/var/www/ackshually/data/ackshually.db`.
 4. Run the two workflows (Actions → Run workflow): **Server nginx**, then **Server**.
 5. Check: `curl https://ackshually.app/health` → `ok`.
 
-### Devices and developer tokens
-
-Attested devices register themselves. To see or revoke them, on the droplet:
-
-```sh
-cd /var/www/ackshually/server
-sudo -u deploy DATA_FOLDER=/var/www/ackshually/data npm run devices -- list
-sudo -u deploy DATA_FOLDER=/var/www/ackshually/data npm run devices -- revoke device:1a2b3c4d5e6f
-```
-
-A revoked device's sessions end at once and it can't refresh (`403`).
+### Developer tokens
 
 A developer token (the simulator, a local tool):
 
@@ -375,11 +341,10 @@ deploy script set). To revoke a developer token, delete its entry and restart: i
 
 ### Developer subjects
 
-To make a device a developer (its Settings show the developer sections): find its subject with `npm run devices --
-list` (above), add it to `DEVELOPER_SUBJECTS` in the env file (e.g. `DEVELOPER_SUBJECTS=device:1a2b3c4d5e6f,dev:*`),
-then `sudo -u deploy pm2 restart ackshually-server`. The flag comes with the next session (within
-`SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it away the same way. A reinstall is a new
-key, so a new subject.
+Admins are developers already. To make someone else one (their app's Settings show the developer sections): add their
+subject, `user:<id>`, to `DEVELOPER_SUBJECTS` in the env file, then `sudo -u deploy pm2 restart ackshually-server`. The
+flag comes with the next session (within `SESSION_TTL_MINUTES`, or at the next launch); removing the subject takes it
+away the same way.
 
 ### Game Night's voice
 
@@ -409,11 +374,10 @@ The website's `/admin` page shows an admin how the app is used, spend per person
 which it can change without touching the env file ([decision](../docs/decisions/2026-12-05-admin-usage-and-caps.md),
 [`src/admin.ts`](src/admin.ts)).
 
-- `ADMIN_SUBJECTS` (env): exact subjects, comma-separated. Not `DEVELOPER_SUBJECTS`: no prefixes, and a `dev:`
-  subject can never be an admin (the server refuses to start with one), so a leaked developer token can't change caps.
-  Every exchange and `GET /v1/me` answer `admin: true|false`.
+- `ADMIN_EMAILS` (env, set from GitHub's `production` environment): the admins' accounts. A developer token can never be
+  an admin, so a leaked one can't change caps. Every exchange and `GET /v1/me` answer `admin: true|false`.
 - `GET /v1/admin/usage` → `{day, total: {usd, override, envUSD, todayUSD, todayVoiceUSD}, defaultCap: {usd, override, envUSD},
-  devCapUSD, maxCapUSD, subjects: [{subject, label, platform, firstSeen, lastSeen, revoked, today: {usd, requests, voiceUSD},
+  devCapUSD, maxCapUSD, subjects: [{subject, label, platform, firstSeen, lastSeen, today: {usd, requests, voiceUSD},
   week: {usd, requests, voiceUSD}, capUSD, capOverride}]}` (UTC days; `week` is the last 7 days with today; `capUSD` null for
   `server:*`, the server's own work, which only counts in the total).
 - `PUT /v1/admin/caps` `{defaultCapUSD?, totalCapUSD?, subjects?: [{subject, dailyCapUSD?, label?}]}`: a number
@@ -436,10 +400,6 @@ stay the defaults; the daily cap check reads the overrides on every request (a s
 `DAILY_LIMIT_USD_PER_DEV`, else the default; then the total), and a capped request still gets the 429 without
 `retry-after`.
 
-To make a device an admin: find its subject (Settings → the route row says "App Attest · device:…", or
-`npm run devices -- list`), add it to `ADMIN_SUBJECTS` in `/home/deploy/secrets/ackshually-server.env`, then
-`sudo -u deploy pm2 restart ackshually-server`. Removing it and restarting takes the role away at once (checked on every admin request).
-
 ### Usage
 
 From the website: `/admin` (above). On the droplet:
@@ -461,9 +421,8 @@ sqlite3 -readonly /var/www/ackshually/data/ackshually.db \
 
 ## The app's credentials
 
-On a device the app attests with App Attest (`AppAttestExchange` in Core, `LiveAppAttestDevice` in the app; the
-key's ID in the Keychain); Release and TestFlight builds carry no token at all. The simulator can't attest, so Debug
-builds can use a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig`
+The app signs in with an account (`Accounts`; its long-lived token is in the Keychain); Release and TestFlight builds
+carry no token at all. Debug builds can use a developer token: `App/Config/Base.xcconfig` includes the git-ignored `App/Config/Secrets.xcconfig`
 (copy `Secrets.example.xcconfig`, paste a token from `npm run token -- <name>`), which feeds `ACKSHUALLY_DEV_TOKEN`
 into the Debug Info.plist, or a token saved in Settings → Developer (Debug builds only). Either way it's exchanged at
 `/v1/auth/dev` for a session, so it works only against a server whose `DEV_TOKENS` lists it.
@@ -472,9 +431,3 @@ The app relies on the error shapes above: 401 → a new session, then "check you
 fails too; 429 **with** `retry-after` →
 "try again in N seconds"; 429 **without** it → "today's limit is reached, try again tomorrow". Keep the daily cap free
 of `retry-after`, or the app shows the wrong message.
-
-## Not yet
-
-- **Apple's receipt / fraud metric** for App Attest (optional): would let the server see how many keys a device made.
-- **Other proofs**: a user sign-in for the web app (Sign in with Apple / Google), Play Integrity (`/v1/auth/play`) if
-  there's ever an Android app.

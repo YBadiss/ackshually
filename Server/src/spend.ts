@@ -24,22 +24,22 @@ export interface Spending {
 
 const PERIODS = [7, 28, 90]
 
-/** `team`: the admins' subjects. */
+/** `team`: the admins' subjects. Leaving them out also leaves out `device:…`, the owner's iPhones before accounts. */
 export function spending(db: DatabaseSync, query: URLSearchParams, team: string[]): Spending {
   const days = Number(query.get('days') ?? 28)
   if (!PERIODS.includes(days)) throw new HttpError(400, 'invalid_request_error', `days must be one of ${PERIODS.join(', ')}`)
   const subject = query.get('subject') || null
   const use = query.get('use') || null
   const from = `-${days - 1} days`
-  const without = JSON.stringify(query.get('team') === '0' ? team : [])
+  const all = query.get('team') === '0' ? 0 : 1
   const rows = <T>(what: string, by: string, order: string, bySubject: boolean, byUse: boolean): T[] =>
     db
       .prepare(
         `SELECT ${what}, SUM(cost_usd) AS usd, COUNT(*) AS requests FROM requests
-         WHERE day >= date('now', ?) AND client NOT IN (SELECT value FROM json_each(?)) AND (? IS NULL OR client = ?) AND (? IS NULL OR use = ?)
+         WHERE day >= date('now', ?) AND (? OR (client NOT IN (SELECT value FROM json_each(?)) AND client NOT LIKE 'device:%')) AND (? IS NULL OR client = ?) AND (? IS NULL OR use = ?)
          GROUP BY ${by} ORDER BY ${order}`,
       )
-      .all(from, without, ...Array(2).fill(bySubject ? subject : null), ...Array(2).fill(byUse ? use : null)) as T[]
+      .all(from, all, JSON.stringify(team), ...Array(2).fill(bySubject ? subject : null), ...Array(2).fill(byUse ? use : null)) as T[]
   const spent = new Map(rows<{ day: string; usd: number }>('day', 'day', 'day', true, true).map((r) => [r.day, r.usd]))
   const { today } = db.prepare(`SELECT date('now') AS today`).get() as { today: string }
   const perDay = Array.from({ length: days }, (_, i) => {

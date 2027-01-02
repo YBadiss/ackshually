@@ -1,12 +1,9 @@
-import { X509Certificate } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { APPLE_APP_ATTEST_ROOT_CA } from './attest.ts'
 import { ACCOUNT_AUTH_PATHS, AccountRoutes } from './account-routes.ts'
 import { Accounts, subjectUser, userSubject } from './accounts.ts'
 import { AUTH_PATHS, AuthRoutes, clientIP } from './auth-routes.ts'
-import { Devices } from './devices.ts'
 import { Sessions, type Session } from './sessions.ts'
 import { TesseractJsEngine } from '../../Engine/src/ocr/tesseractjs.ts'
 import { received, signedByResend } from './inbox.ts'
@@ -30,7 +27,7 @@ import { Caps } from './admin.ts'
 import { Alerts, type Machine, thisMachine, watchedMailer } from './alerts.ts'
 import { insights } from './insights.ts'
 import { spending } from './spend.ts'
-import { isAdmin, isDeveloper, type Config } from './config.ts'
+import { isDeveloper, type Config } from './config.ts'
 import { hear, HEARING_MODEL, MAX_HEARING_BODY, recording } from './hearing.ts'
 import { speechLine, Voice, VOICE_MODEL } from './speech.ts'
 import { RateLimiter, Store } from './store.ts'
@@ -79,11 +76,8 @@ export interface AppOptions {
   limiter?: RateLimiter
   /** The library's own, per person. */
   libraryLimiter?: RateLimiter
-  /** App Attest's root CA (tests pass their own) and the clock (sessions, challenges, certificate dates). */
-  rootCA?: X509Certificate
+  /** The clock (tests pass their own). */
   now?: () => number
-  /** Tests: fixed challenges, which their App Attest fixtures signed. */
-  newChallenge?: () => string
   /** Shrinks big rulebooks on arrival; default: `mutool` per the config (tests pass a stand-in). */
   shrinker?: Shrinker | null
   /** Draws pages for the web version; default: `mutool` too. */
@@ -139,17 +133,8 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   const library = postgres && new Library(postgres, now)
   // Migrates now rather than on the first request; if the database is down, that request tries again.
   postgres?.ready().catch((e: unknown) => log({ event: 'postgres_error', error: String(e) }))
-  const admin = (subject: string): boolean => isAdmin(subject, config.adminSubjects) || (accounts?.knownAdmin(subject) ?? false)
-  const auth = new AuthRoutes({
-    isAdmin: admin,
-    config,
-    sessions,
-    devices: new Devices(store.db),
-    rootCA: options.rootCA ?? new X509Certificate(APPLE_APP_ATTEST_ROOT_CA),
-    now,
-    log,
-    newChallenge: options.newChallenge,
-  })
+  const admin = (subject: string): boolean => accounts?.knownAdmin(subject) ?? false
+  const auth = new AuthRoutes({ config, sessions, now, log, isAdmin: admin })
   const ocr = config.ocrWorkers > 0 ? new TesseractJsEngine({ workers: config.ocrWorkers }) : null
   const shrinker =
     options.shrinker !== undefined
@@ -288,7 +273,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   }
 
   /** `GET /v1/me`: who the session is for, whether clients treat it as a developer (`DEVELOPER_SUBJECTS`) and
-   *  whether it's an admin (`ADMIN_SUBJECTS`). */
+   *  whether it's an admin (`ADMIN_EMAILS`). */
   const me = (session: Session) => ({
     subject: session.subject,
     developer: isDeveloper(session.subject, config.developerSubjects) || admin(session.subject),
@@ -297,7 +282,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
   })
 
   /** The subject's daily cap (its own if an admin set one, else the default; a developer subject has its own,
-   *  smaller one: a leaked dev token can't spend a device's share), and the total cap (`Caps`). */
+   *  smaller one: a leaked dev token can't spend a person's share), and the total cap (`Caps`). */
   const overDailyCap = (client: string): boolean => {
     const cap = caps.capFor(client).usd
     return (cap !== null && store.spentToday(client) >= cap) || store.spentToday() >= caps.totalCap
@@ -347,7 +332,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
     }
   }
 
-  /** `/v1/admin/*` (admin.ts): only for `ADMIN_SUBJECTS`, 403 for every other session. */
+  /** `/v1/admin/*` (admin.ts): only for an admin's account, 403 for every other session. */
   async function adminRoute(req: IncomingMessage, res: ServerResponse, path: string, query: string): Promise<void> {
     const session = authorize(req, res)
     if (!session) return
@@ -386,7 +371,7 @@ export function createApp(config: Config, store: Store, options: AppOptions = {}
       }
       if (req.method === 'GET' && path === '/v1/admin/spend') {
         const admins = (await accounts?.list().catch(() => []))?.filter((u) => config.adminEmails.has(u.email)).map((u) => userSubject(u.id)) ?? []
-        return reply(spending(store.db, new URLSearchParams(query), [...config.adminSubjects, ...admins]))
+        return reply(spending(store.db, new URLSearchParams(query), admins))
       }
       const users = await accountRoutes?.admin(req.method, path, () => readJSON(req, 64 * 1024), subject)
       if (users) return reply(users)
