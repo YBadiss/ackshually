@@ -1,5 +1,5 @@
 // Mockup for spec screen S12 (docs/spec/screens/s12.html). Helpers: base.js.
-SCREENS.s12 = {t:'12 · Your Questions', ms:'🕘 on every screen of a game · M3', li:['<b>By day</b>, newest first','<b>Tap one</b> → its short answer is back, and the next question follows it'],
+SCREENS.s12 = {t:'12 · Your Questions', ms:'🕘 on every screen of a game', li:['<b>By day</b>, newest first','<b>Tap one</b> → its short answer is back, and the next question follows it'],
  h:`${backdrop}${gameBar('Root','With Riverfolk')}
   <div class="sheet" style="top:58px;padding:10px 12px">
    <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><b style="font-size:12px">Your Questions</b><span></span></div>

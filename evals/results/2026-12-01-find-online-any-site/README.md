@@ -90,7 +90,7 @@ full "after" run.
 
 ## Decision
 
-[2026-12-01 Find Online: any site](../../../docs/decisions/2026-12-01-find-online-any-site.md).
+"Find Online: any site" ([removed since](../../../docs/decisions/2026-12-05-remove-find-online.md)).
 - Ship the new prompt and row rule. The search model stays on Opus.
 - Cost per search is about the same: $0.42 median, against $0.44 before.
 - French and German searches are cheaper ($0.62 median, against $0.79): the model stops searching for a publisher

@@ -4,4 +4,4 @@
 
 **Why:** Native look and drag feel. The PDF stays pinchable under it and the sheet reports its top edge, so evidence still centers above it.
 
-**Replaces:** [2026-11-21-custom-sheet-overlay](2026-11-21-custom-sheet-overlay.md).
+**Replaces:** 2026-11-21-custom-sheet-overlay.

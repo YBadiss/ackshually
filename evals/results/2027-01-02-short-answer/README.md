@@ -1,6 +1,6 @@
 # A short answer with every question
 
-Since the [one ask screen](../../../docs/decisions/2027-01-02-one-ask-screen.md), every question asks for `spoken_answer`, typed or said.
+Since the [one prompt for both modes](../../../docs/decisions/2027-01-02-talk-and-rules.md), every question asks for `spoken_answer`, typed or said.
 Does the ruling stay right? Real calls, Sonnet 5.6, effort `low`, pages as in production (`engine run`, `spoken` on for all).
 
 | Set | Result |

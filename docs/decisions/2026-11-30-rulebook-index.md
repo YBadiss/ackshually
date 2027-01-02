@@ -17,5 +17,5 @@ Sonnet router was no better and 15× the cost. A single book as text is faster (
 time, so it stays a switch (`INDEX_WHOLE_TEXT=1`). Keeping books on disk ends the evening re-uploads (books died after
 2 h and on every deploy) and the 9 s re-parse of joined books. Details: [docs/index-report.md](../index-report.md).
 
-**Replaces:** the remaining open question of [2026-11-21-speed-fewer-pages](2026-11-21-speed-fewer-pages.md)
+**Replaces:** the remaining open question of 2026-11-21-speed-fewer-pages
 (page selection was only used for sets over 22 MB) and the "rulebooks in memory only" rule of the server.

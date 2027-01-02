@@ -1,7 +1,7 @@
 // Mockup for spec screen S17 (docs/spec/screens/s17.html). Helpers: base.js.
 // Sign In: the code step (the email step has one field and Send Code).
 const s17note = t => `<div style="font-size:7.5px;color:var(--muted);margin:4px 14px 8px">${t}</div>`;
-SCREENS.s17 = {t:'17 · Sign In', ms:'M3 · decision 2026-12-26-sign-in-first',
+SCREENS.s17 = {t:'17 · Sign In', ms:'decision 2026-12-26-sign-in-first',
  li:['The whole app until someone is signed in: an email, then the 6-digit code sent to it',
      'iOS suggests the code from the email; <b>the sixth digit sends it</b>', 'Errors show under the buttons'],
  h:`<div class="notch"></div><div class="status"><span>9:41</span><span>●●● ▮</span></div>

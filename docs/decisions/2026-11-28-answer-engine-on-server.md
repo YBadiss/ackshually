@@ -4,4 +4,4 @@
 
 **Why:** One engine for every client. Compared with Core on the same inputs: byte-identical requests, same accuracy, highlights 99% vs 88% spotlit live.
 
-**Replaces:** the pass-through of [2026-11-21-llm-calls-through-server](2026-11-21-llm-calls-through-server.md) for answers, and the own-API-key option of [2026-11-22-bundled-app-token](2026-11-22-bundled-app-token.md).
+**Replaces:** the pass-through of [2026-11-21-llm-calls-through-server](2026-11-21-llm-calls-through-server.md) for answers, and the own-API-key option of 2026-11-22-bundled-app-token.

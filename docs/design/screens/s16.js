@@ -2,7 +2,7 @@
 // Settings: Appearance, Account and the build line for everyone. Admin is on the website.
 const seg = `<div style="display:flex;border-radius:7px;background:var(--line);padding:2px;gap:2px;font-size:8.5px;text-align:center"><span style="flex:1;padding:3px 0;border-radius:5px;background:var(--card, #fff);font-weight:600">System</span><span style="flex:1;padding:3px 0">Light</span><span style="flex:1;padding:3px 0">Dark</span></div>`;
 const hdr = t => `<div style="font-size:7.5px;color:var(--muted);text-transform:uppercase;margin:8px 10px 3px">${t}</div>`;
-SCREENS.s16 = {t:'16 · Settings', ms:'M2 · decision 2026-12-26-simpler-settings',
+SCREENS.s16 = {t:'16 · Settings', ms:'decision 2026-12-26-simpler-settings',
  li:['<b>Appearance</b> for everyone: System / Light / Dark (segmented, default System), applied to the whole app',
      '<b>Account</b> for everyone: the email; its page has Games (Saved / Saving… / Not All Saved), the privacy policy, Sign Out and Delete Account. <b>Invite People</b>: a link per person, shared at once; how many are left, who joined',
      'The build line last, for everyone'],

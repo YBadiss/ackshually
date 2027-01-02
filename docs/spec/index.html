@@ -7,53 +7,37 @@
 </head><body><main>
 <script src="nav.js"></script>
 
-<!--
-  HOW TO UPDATE THIS SPEC
-  - One page per section; shared styles in spec.css, the nav in nav.js. Works opened from disk (open docs/spec/index.html).
-  - Screens: one page per screen in screens/sN.html; its mockup is docs/design/screens/sN.js,
-    inserted with <div class="shot" data-screen="sN"></div>.
-  - New decision → add a file to docs/decisions/, then fix the pages it affects.
--->
 <h1>ackshually</h1>
-<p class="lede">Settle a board-game rules dispute mid-game. Ask about the rulebook PDF, get the ruling at once, and swipe through the highlighted evidence when someone pushes back.</p>
-
-<div class="docmeta">
-  <b>Status</b><span>M1 and M2 done. M3 in progress: Talk and Rules (S18, S4), past questions, game settings and adding rulebooks are built; OCR (#56) is built, accounts and sync (#141) are in progress. See <a href="milestones.html">milestones</a>.</span>
-  <b>Platform</b><span>iOS (SwiftUI), also runs on Mac. The owner's iPhone is the target; every merge to <code>main</code> that changes the app ships to TestFlight.</span>
-  <b>Engine</b><span>Runs on our server (<code>Engine/</code>): Claude Sonnet 5.5, quotes written by the model, effort low. The app holds no API key.</span>
-  <b>Origins</b><span><a href="../original/app-concept.md">App concept</a> · <a href="../original/technical-test-plan.md">Technical test plan</a> · <a href="screens.html">All screens</a></span>
-</div>
+<p class="lede">Settle a board-game rules dispute mid-game. Ask, get the ruling, and show the line in the rulebook when someone pushes back.</p>
 
 <h2 id="product">1 · Product</h2>
+<p>Mid-game, someone asks "wait, can I do that?" and the table is waiting. Anyone may ask, and the phone often gets handed to the skeptic. It runs on the iPhone and iPad, and on the web; an account keeps both the same.</p>
 
-<h3>The moment</h3>
-<p>Mid-game, someone asks "wait, can I do that?" and the table is waiting. <b>Speed and trust beat depth.</b> Anyone at the table may ask, and the phone often gets handed to the skeptic.</p>
+<h3>How it goes</h3>
+<ol>
+  <li><b>Name a game</b> and we find its rulebook, or bring the PDF (<a href="screens/s14.html">S14</a>).</li>
+  <li><b>It’s read once</b>, before the first question: seconds for most books, a couple of minutes for a very long one (<a href="screens/s2.html">S2</a>).</li>
+  <li><b>Ask</b>, in one of two modes, one button apart:
+    <ul><li><b>Talk</b> (<a href="screens/s18.html">S18</a>): the meeple and a microphone. Ask out loud, get a short answer, written and said.</li>
+    <li><b>Rules</b> (<a href="screens/s4.html">S4</a>): the rulebook and a text field. Type, and read the whole answer next to the line that proves it.</li></ul></li>
+  <li><b>Ask again:</b> the next question follows the answer on screen, in either mode.</li>
+</ol>
 
 <h3>Principles</h3>
 <ol class="principles">
-  <li><b>Ruling first, proof on demand.</b> The short answer shows immediately; the rule is one tap away.</li>
-  <li><b>The source is the star.</b> The rulebook page stays on screen; the app never hides what the rule actually says.</li>
-  <li><b>Never confidently wrong.</b> Every answer is labeled <i>Stated</i>, <i>Inferred</i> or <i>Not covered</i>. External sources are always labeled.</li>
-  <li><b>Never block the table.</b> No waiting to upload, prepare or confirm before asking.</li>
-  <li><b>Neutral referee.</b> Verdicts are plain and fair; personality lives in the name, labels and empty states.</li>
+  <li><b>Ruling first, proof on demand.</b> The short answer, then the rule one tap away.</li>
+  <li><b>The source is the star.</b> The page is the proof; the app never hides what the rule says.</li>
+  <li><b>Never confidently wrong.</b> Every answer says whether the rules state it, it was worked out, or they don’t say.</li>
+  <li><b>Never look stuck.</b> The one wait before asking is the first reading of a book. Any wait has the meeple at work and about how long is left.</li>
+  <li><b>One thing per screen.</b> Talk has nothing to type, Rules has nothing to say. Back always leaves the game.</li>
+  <li><b>Fair, and a bit cheeky.</b> The friend at the table who has read the rulebook.</li>
 </ol>
 
-<div class="two">
-  <div><h4>In scope now</h4><ul>
-    <li>Rulebooks the user adds (＋: found by the game's name, a PDF or a scan; the share sheet: S14). A game holds one or more: core books (always on) and add-ons (expansions, FAQs, errata) switched on in game settings (S13).</li>
-    <li>Two modes, one button apart. Talk: ask out loud, get a short answer, written and said (S18). Rules: type, and read the whole answer over the rulebook (S4).</li>
-    <li>Branches when the outcome depends on something unstated.</li>
-    <li>Past questions (S12): every question and answer of a game. A question follows the answer on screen.</li>
-    <li>Export a game's data as JSON (S13).</li>
-    <li><i>Planned:</i> OCR for scanned PDFs and Scan Pages (#56, M3), web fallback (S10, M4), memories per game (#51).</li></ul></div>
-  <div><h4>Not now</h4><ul>
-    <li>Asking clarifying questions.</li>
-    <li>Curated rulebook library.</li>
-    <li>Android, iCloud sync. (The server's auth is built so new clients only add an exchange route, #7.)</li></ul></div>
-</div>
+<h3>Not now</h3>
+<p>Asking questions back before answering, looking things up on forums (<a href="screens/s10.html">S10</a>), and what a group agreed on, remembered per game (#51). The Android app is being built (<a href="https://github.com/YBadiss/ackshually/issues/135">#135</a>).</p>
 
-<h2 id="decisions">7 · Decisions</h2>
-<p>One file per decision in <a href="../decisions/">docs/decisions/</a>, named <code>YYYY-MM-DD-short-slug.md</code>, so the folder lists them in date order. Add a file for a new decision, then fix the pages it affects.</p>
+<h3>Decisions</h3>
+<p>Why things are the way they are: one short file each in <a href="../decisions/">docs/decisions/</a>.</p>
 
 </main>
 

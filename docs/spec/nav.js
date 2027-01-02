@@ -6,8 +6,8 @@
   const here = location.pathname.split('/').slice(-2).join('/');
   const links = [
     ['index.html', '1 Product'], ['screens.html', '2 Screens'], ['style.html', '3 Style'],
-    ['contract.html', '4 Answer contract'], ['architecture.html', '5 Architecture'], ['milestones.html', '6 Milestones'],
-    ['../decisions/', '7 Decisions'], ['open-items.html', '8 Open items'],
+    ['contract.html', '4 The answer'], ['architecture.html', '5 Architecture'], ['open-items.html', '6 Open items'],
+    ['../decisions/', 'Decisions'],
   ];
   const on = href => here.endsWith(href) || (href === 'screens.html' && here.startsWith('screens/'));
   me.insertAdjacentHTML('beforebegin', `<nav class="toc">${links.map(([href, label]) =>

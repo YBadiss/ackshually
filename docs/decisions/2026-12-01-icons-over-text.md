@@ -30,4 +30,4 @@
 
 **Replaces:**
 - The "named action to commit" part of [How sheets close](2026-11-28-sheet-close-buttons.md). ✕ for sheets that commit nothing is unchanged.
-- The text buttons of [Find Online in steps](2026-11-29-find-online-steps.md): Download N, Create Root, Try Again, Back to Results.
+- The text buttons of Find Online in steps: Download N, Create Root, Try Again, Back to Results.

@@ -8,14 +8,15 @@
 <script src="nav.js"></script>
 
 <h2 id="style">3 · Visual style</h2>
-<p><b>Direction (2026-11-21): native iOS, warm.</b> Use standard components and let the warm palette tint them. Reference: <a href="../design/native-ios.html">design/native-ios.html</a>. It overrides the visual treatment of the screen mockups, which still define layout and interactions.</p>
+<p><b>Native iOS, warm.</b> Standard components, tinted by a warm palette. The web follows the same look (<a href="../decisions/2026-12-27-web-and-iphone-in-line.md">decision</a>).</p>
 <ul>
-<li><b>System components first:</b> system sheet with detents, navigation bar with a standard ⋯ menu, an answer column on wide screens, grouped rows (like Settings), SF Symbols, native page/scroll behavior, Liquid Glass for controls floating over the PDF (ask field, passage pager, close/stop), made legible over busy pages: plain (not interactive) glass with a mostly opaque scrim of the sheet colour under the content, placeholder in secondary label; with Reduce Transparency or Increase Contrast, an opaque fill with a hairline. No custom pills, outlined chips or boxed web-style cards.</li>
-<li><b>Icons over text buttons</b> (<a href="../decisions/2026-12-01-icons-over-text.md">2026-12-01</a>): a button is an SF Symbol wherever a standard symbol or a system role exists (<code>role: .cancel</code> / <code>.close</code> / <code>.confirm</code> with no label, <code>ShareLink</code>). A sheet commits with ✓, and its title and subtitle say what it does. Every icon-only button has an accessibility label. Text stays for destructive confirmations, alert actions, menu items, empty-state calls to action, and wherever no symbol is clear.</li>
-<li><b>Text hierarchy instead of decoration:</b> bold verdict (title3), then one secondary line of proof ("checkmark.seal It’s in the rules · p.3, p.4"; inferred: exclamationmark.triangle, not covered: questionmark.circle). The restated question shows only while waiting and in the expanded view. "Demo answer" is a footnote in the expanded view and a note in the ⋯ menu, never on the verdict.</li>
-<li><b>Step cards keep the peek</b>, styled as system cards (App Store / Music shelves): rounded, no borders or shadows; caption = step title + page.</li>
-<li><b>Branches, steps, feedback</b> are standard rows with chevrons / values.</li>
-<li><b>Warm, but restrained:</b> brick red as the app tint, warm sheet and grouped backgrounds, a <b>clearly darker warm navigation bar</b> with a hairline under it (and between the PDF and the answer column), so bar, PDF and answer panel read as three surfaces. Evidence is a <b>spotlight</b> (dimmed page, brick outline), not a highlighter. Not plain white; not beige everywhere.</li>
+<li><b>System components first:</b> sheets, menus, grouped rows, SF Symbols, Liquid Glass for what floats over the page (readable even on a busy one: <a href="../decisions/2026-11-28-legible-glass.md">decision</a>). No custom pills or boxed web-style cards.</li>
+<li><b>Icons over words</b> for buttons (<a href="../decisions/2026-12-01-icons-over-text.md">decision</a>), each with an accessibility label. Words stay where no symbol is clear.</li>
+<li><b>One coloured button</b> in a game’s top bar: the one to the other mode. The rest is plain.</li>
+<li><b>Text, not decoration:</b> a bold verdict, then one quiet line of proof.</li>
+<li><b>Three surfaces:</b> a darker top bar, the page, the answer. Brick red is the only accent. The quoted line is a spotlight, not a highlighter.</li>
+<li><b>Nothing jumps.</b> What is waiting keeps its place; an answer fills in where the last one was. Movement stops with Reduce Motion.</li>
+<li><b>The meeple shows what is going on:</b> it listens, reads, talks, or waits. In Talk it’s big, in Rules small and beside the answer, never over the page.</li>
 </ul>
 <h3>Tokens</h3>
 <p>The iPhone app and the web share one file, <code>design/tokens.json</code>: change a value there, run <code>node design/generate.mjs</code>, and both follow (<a href="../decisions/2026-12-27-web-and-iphone-in-line.md">2026-12-27</a>). On iPhone, text, secondary text and separators are the system's own (<code>label</code>, <code>secondaryLabel</code>, <code>separator</code>) so hierarchy reads as iOS.</p>
@@ -45,13 +46,11 @@
   <tr><td>onTint</td><td><span class="swatch" style="background:#ffffff"></span><code>#ffffff</code></td><td><span class="swatch" style="background:#1c1210"></span><code>#1c1210</code></td><td>Text on a tint button</td></tr>
 </table></div>
 <!-- tokens:end -->
-<ul><li><b>One font:</b> SF (system) everywhere, Dynamic Type text styles. The rulebook keeps its own fonts.</li>
-<li><b>Sheet margins:</b> answer content sits <code>sheetMargin</code> (20 pt) from the sheet's sides and starts <code>sheetTop</code> (28 pt) below its top edge, so the verdict and the close button clear the grabber and the rounded corner (16 pt in the inspector, which has no grabber). Only the step shelf runs edge to edge, its first card aligned with the text. Both scale a little with Dynamic Type.</li>
-<li><b>Corners:</b> step cards 18 · grouped sections 22 · follow-up field 20 · PDF note 16 (continuous); the sheet, buttons and glass use the system's shapes.</li>
-<li><b>Languages</b> (<a href="../decisions/2026-12-01-app-in-french.md">2026-12-01</a>): English and French, following the device (and iOS's per-app language). Every string is in <code>Localizable.xcstrings</code>, and plurals, lists, dates and sizes use the catalog and <code>FormatStyle</code>. French is ~20–30% longer: layouts wrap rather than truncate, and a placeholder is kept short ("Autre question…"). French uses <i>règles</i> / <i>livret</i> for a rulebook, <i>extension</i> for an add-on, "p. 14" and « guillemets ».</li>
-<li><b>Voice</b> (<a href="../decisions/2026-12-28-game-night-wording.md">2026-12-28</a>): the friend at the table who has read the rulebook. Short, precise, a bit cheeky: "What are we arguing about?", "It’s in the rules · p.12, p.14", "The rules don’t say", "Designer disagrees", "Checking the rulebook…".</li>
-<li><b>Dark mode:</b> every token has a dark variant (warm near-black chrome, lighter brick tint); see the dark screenshots in <a href="../m2-screenshots/restyle/">m2-screenshots/restyle/</a>.</li></ul>
-<p>Earlier explorations (grey wireframes, three style directions, sheet v2) are kept in <a href="../design/explorations/">design/explorations/</a> for reference only.</p>
+<ul><li><b>One font:</b> the system’s, in Dynamic Type styles. The rulebook keeps its own.</li>
+<li><b>Sizes</b> (margins, corners) are in the Theme file, never in a view.</li>
+<li><b>Languages</b> (<a href="../decisions/2026-12-01-app-in-french.md">decision</a>): English and French, one catalog for the app and the web. French is longer: text wraps, never cut. It says "tu".</li>
+<li><b>Voice</b> (<a href="../decisions/2026-12-28-game-night-wording.md">decision</a>): the friend at the table who has read the rulebook. Short, precise, a bit cheeky: "What are we arguing about?", "It’s in the rules · p.12", "The rules don’t say".</li>
+<li><b>Dark mode:</b> every colour has a dark one. Talk is dark in both.</li></ul>
 
 </main>
 

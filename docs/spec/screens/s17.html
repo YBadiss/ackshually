@@ -9,25 +9,17 @@
 
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s17"><div>
-  <h3>S17 · Sign In <span class="mtag">M3</span></h3>
+  <h3>S17 · Sign In</h3>
   <p>The whole app until someone is signed in (<a href="../../decisions/2026-12-26-sign-in-first.md">decision</a>). No password. New people join with an <a href="../../decisions/2026-12-28-invitation-links.md">invitation link</a>, on the web.</p>
-  <ul><li><b>Email:</b> <i>Send Code</i> or the keyboard's Send. The server answers the same whether or not the email is invited, so the next step says what to check when nothing comes.</li>
-  <li><b>Code:</b> iOS suggests it above the keyboard. The sixth digit sends it; a pasted "123 456" works too. A code that went by itself isn't sent twice when iOS fills the field again; <i>Sign In</i> does send it again. iOS can fill in the code from an earlier email, such as the website's: any code sent to that address in the last 10 minutes works, once on the iPhone and once on the web (<a href="../../decisions/2026-12-28-recent-codes.md">decision</a>). <i>Send a New Code</i> and <i>Use Another Email</i> under it.</li>
-  <li><b>Privacy Policy</b> is linked at the bottom of both steps.</li>
-  <li><b>Errors</b> show under the buttons: wrong or expired code, too many codes (with the minutes to wait), no connection.</li>
-  <li><b>Opened from the website</b> (<i>Open ackshually</i>, <a href="../../decisions/2026-12-28-invitation-links.md">decision</a>): signs in by itself. If that link was used or is too old, the error says so and the email still works. Someone already signed in stays who they are.</li>
-  <li><b>Then My Games</b>, with the account's games (<a href="../../decisions/2026-12-26-library-sync.md">decision</a>); those already on the device join them. A game's PDFs download when its page is opened; its cover shows at once, as a small picture from the server. A PDF shared to the app meanwhile opens its review after signing in.</li>
-  <li>The screen comes back when the server ends the sign-in (signed out everywhere, a changed email, a deleted account). Being offline doesn't.</li></ul>
+  <ul><li><b>Email</b>, then the <b>code</b> sent to it. iOS suggests the code; the sixth digit signs in.</li>
+  <li>Any code from the last 10 minutes works, once on the iPhone and once on the web (<a href="../../decisions/2026-12-28-recent-codes.md">decision</a>).</li>
+  <li><b>Not invited:</b> the answer is the same, so nobody can find out who is.</li>
+  <li><b>From the website’s</b> <i>Open ackshually</i>: signed in already.</li>
+  <li>Then My Games, with the account’s games. Being offline never signs anyone out.</li></ul>
 </div><div class="shot" data-screen="s17"></div></section>
 <section class="onweb"><h3>On the web</h3>
-  <p>The first page anyone sees: the email first, then <b>How it works</b> (<a href="../../decisions/2027-01-01-web-front-page.md">decision</a>).</p>
-  <ul><li><b>How it works</b>, on a deep red that is the same in the dark: three cards, <i>Name your game</i>, <i>Ask anything</i>, <i>Win the argument</i>, each with a small drawn scene, then <b>asking out loud</b> (on any phone) with <i>Get the iPhone app</i> (TestFlight, for anyone; signing in still takes an invitation). A scene plays while it's on screen; with Reduce Motion it shows its end. Chess only, quoting our own rulebook.</li>
-  <li><b>Computer:</b> the logo, name and form on the left, How it works on the right, all on one screen.</li>
-  <li><b>Phone and tablet:</b> one page that scrolls, the form first. The bar with the logo stays; once the email field is gone, <b>Sign In</b> appears in it and goes back to the field.</li>
-  <li><b>The code, and what follows an invitation</b>, look the same. On a phone they have only what there is to do, without How it works.</li>
-  <li>The page signs in by itself after the sixth digit.</li>
-  <li>Without an invitation: "Invite only for now. Ask the friend who sent you here."</li>
-  <li><b>An invitation link</b> opens the same page with <i>You’re invited!</i>: the email, then the code. On an iPhone it ends on a page with <i>Install the App</i>, <i>Open ackshually</i> (already signed in) and <i>Use It Here Instead</i>; Settings links to it too; elsewhere, on My Games. A used, cancelled or old link says to ask for a new one (<a href="../../decisions/2026-12-28-invitation-links.md">decision</a>).</li></ul>
+  <p>The first page anyone sees: the email, and <b>How it works</b> in three cards, then asking out loud and the iPhone app (<a href="../../decisions/2027-01-01-web-front-page.md">decision</a>). Side by side on a computer, one scrolling page on a phone.</p>
+  <ul><li><b>An invitation link</b> opens it with <i>You’re invited!</i>. On an iPhone it ends on <i>Install the App</i>, <i>Open ackshually</i> or <i>Use It Here Instead</i>.</li></ul>
   <iframe class="web" src="../../design/web/screen.html?s17" title="Web: s17" loading="lazy"></iframe>
   <iframe class="web one" src="../../design/web/screen.html?s17code" title="Web: s17code" loading="lazy"></iframe>
   <iframe class="web one" src="../../design/web/screen.html?s17join" title="Web: s17join" loading="lazy"></iframe>

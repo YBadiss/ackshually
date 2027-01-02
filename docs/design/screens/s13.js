@@ -1,5 +1,5 @@
 // Mockup for spec screen S13 (docs/spec/screens/s13.html). Helpers: base.js.
-SCREENS.s13 = {t:'13 · Game settings', ms:'🎚 on every screen of a game · M3', li:['<b>Playing with</b>: a switch per add-on, from the next question on','<b>Language</b> when the books come in several','<b>Rulebooks</b>: add, rename, core or add-on, remove','Rename, export or delete the game'],
+SCREENS.s13 = {t:'13 · Game settings', ms:'🎚 on every screen of a game', li:['<b>Playing with</b>: a switch per add-on, from the next question on','<b>Language</b> when the books come in several','<b>Rulebooks</b>: add, rename, core or add-on, remove','Rename, export or delete the game'],
  h:`${backdrop}${gameBar('Root','With Riverfolk')}
   <div class="sheet" style="top:58px;padding:10px 12px">
    <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--muted)">✕</span><span style="text-align:center;line-height:1.1"><b style="font-size:12px">Game Settings</b><br><span style="color:var(--muted);font-size:8.5px">Root</span></span><span></span></div>

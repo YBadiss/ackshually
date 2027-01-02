@@ -17,5 +17,5 @@ with both: nobody else uses the app yet, so nobody is locked out.
 **Next:** remove App Attest from the server once the owner's phone has the new build. Done:
 [2027-01-02-app-attest-off-the-server](2027-01-02-app-attest-off-the-server.md).
 
-**Replaces:** [App Attest in the app](2026-11-28-app-attest-in-app.md), and "older app builds keep working until the last
+**Replaces:** App Attest in the app, and "older app builds keep working until the last
 step" in the #141 plan, for the app.
