@@ -1,6 +1,7 @@
 package app.ackshually.viewer.app
 
 import android.app.Application
+import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,12 +18,15 @@ import app.ackshually.viewer.library.Adding
 import app.ackshually.viewer.library.Game
 import app.ackshually.viewer.library.LibraryEditor
 import app.ackshually.viewer.library.LibraryModel
+import app.ackshually.viewer.server.SignIn
+import app.ackshually.viewer.server.connections
 import app.ackshually.viewer.talk.Microphone
 import app.ackshually.viewer.talk.PhoneVoice
 import app.ackshually.viewer.talk.SoundPlayer
 import app.ackshually.viewer.talk.Speaker
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
@@ -33,7 +37,7 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     private val app = application as AckshuallyApp
     val files = app.files
     val account = AccountModel(app.signInServer, app.store, app.sessions)
-    val library = LibraryModel(app.server)
+    val library = LibraryModel(app.server, app.libraries)
     val editor = LibraryEditor(library, viewModelScope)
     val newBooks = app.newBooks
 
@@ -54,10 +58,33 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
         private set
     private var viewerScope: CoroutineScope? = null
 
+    /** Signing out would lose changes that couldn't be sent: asks first. */
+    var wouldLose by mutableStateOf(false)
+        private set
+
     init {
         app.sessions.onSignedOut = {
+            // Their games stay on the phone: the same person signs in again and goes on.
             account.signedOut()
-            forget()
+            leave()
+            library.close()
+        }
+        viewModelScope.launch { library.keep() }
+        account.signIn?.let { start(it) }
+        viewModelScope.launch {
+            app.getSystemService(ConnectivityManager::class.java).connections().collect { if (!library.isUpToDate) refresh() }
+        }
+    }
+
+    private var starting: Job? = null
+
+    /** What the phone has of their games is shown before the server is asked. */
+    private fun start(who: SignIn) {
+        starting = viewModelScope.launch {
+            library.open(who.email)
+            // Android closed the app in the background: back to the game that was open.
+            saved.get<String>(OPEN)?.let(library.library::game)?.takeIf { viewer == null }?.let(::open)
+            if (library.isLoaded) files.keepOnly(library.library.games.flatMap { g -> g.books.map { it.id } }.toSet())
         }
     }
 
@@ -65,11 +92,10 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     fun refresh() {
         if (account.signIn == null) return
         viewModelScope.launch {
+            starting?.join()
             review.add(shared.map(newBooks::picked))
             shared = emptyList()
             library.refresh()
-            // Android closed the app in the background: back to the game that was open.
-            saved.get<String>(OPEN)?.let(library.library::game)?.takeIf { viewer == null }?.let(::open)
         }
     }
 
@@ -77,12 +103,28 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
 
     fun signIn(code: String) = viewModelScope.launch {
         account.enter(code)
+        account.signIn?.let { start(it) }
         refresh()
     }
 
-    fun signOut() {
-        forget()
-        viewModelScope.launch { account.signOut() }
+    /** What isn't in the account yet is sent first. [loses]: signs out even if it can't be. */
+    fun signOut(loses: Boolean = false) {
+        wouldLose = false
+        viewModelScope.launch {
+            if (!loses && !library.save()) {
+                wouldLose = true
+                return@launch
+            }
+            leave()
+            library.forget()
+            files.clear()
+            app.photos.clear()
+            account.signOut()
+        }
+    }
+
+    fun staySignedIn() {
+        wouldLose = false
     }
 
     fun open(game: Game) {
@@ -151,13 +193,11 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
         saved.remove<String>(OPEN)
     }
 
-    private fun forget() {
+    private fun leave() {
         endGame()
         pages = emptyList()
         review.discard()
         editor.clear()
-        library.clear()
-        viewModelScope.launch { files.clear(); app.photos.clear() }
     }
 
     override fun onCleared() {

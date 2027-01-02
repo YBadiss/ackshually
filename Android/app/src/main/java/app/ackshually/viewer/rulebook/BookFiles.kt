@@ -30,6 +30,9 @@ class BookFiles(private val folder: File, private val server: Server) {
 
     suspend fun pdf(book: String): File = file("$book/book.pdf", "/v1/rulebooks/$book/pdf")
 
+    /** Books no game has any more. */
+    suspend fun keepOnly(books: Set<String>) = withContext(Dispatchers.IO) { folder.listFiles().orEmpty().filter { it.name !in books }.forEach { it.deleteRecursively() } }
+
     suspend fun clear() = withContext(Dispatchers.IO) { folder.deleteRecursively() }
 
     private suspend fun file(name: String, path: String): File = withContext(Dispatchers.IO) {

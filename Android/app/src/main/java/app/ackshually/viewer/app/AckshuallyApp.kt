@@ -7,6 +7,7 @@ import app.ackshually.viewer.account.AccountStore
 import app.ackshually.viewer.account.EncryptedAccountStore
 import app.ackshually.viewer.add.NewBookFiles
 import app.ackshually.viewer.game.GameMode
+import app.ackshually.viewer.library.LibraryFiles
 import app.ackshually.viewer.photo.PhotoFiles
 import app.ackshually.viewer.photo.cameraAuthority
 import app.ackshually.viewer.rulebook.BookFiles
@@ -21,6 +22,7 @@ class AckshuallyApp : Application() {
     val signInServer = SignInServer(BuildConfig.SERVER_URL)
     val sessions by lazy { Sessions(signInServer, store) }
     val server by lazy { Server(BuildConfig.SERVER_URL, sessions) }
+    val libraries by lazy { LibraryFiles(File(filesDir, "libraries")) }
     val files by lazy { BookFiles(File(filesDir, "books"), server) }
     val photos by lazy { PhotoFiles(File(cacheDir, "photos"), server, contentResolver, cameraAuthority(this)) }
     val newBooks by lazy { NewBookFiles(File(cacheDir, "adding"), server, contentResolver) }

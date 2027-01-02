@@ -161,6 +161,7 @@
     <string name="show_answer">Afficher la réponse</string>
     <string name="sign_in">Se connecter</string>
     <string name="sign_out">Se déconnecter</string>
+    <string name="sign_out_and_lose_them">Se déconnecter et les perdre</string>
     <string name="sign_out_question">Se déconnecter ?</string>
     <plurals name="site_and_pages">
         <item quantity="one">%1$s · %2$d page</item>
@@ -171,6 +172,7 @@
     <string name="skip">Ignorer</string>
     <string name="skipped">Ignorés</string>
     <string name="so_far_so_good">Jusqu’ici, tout va bien.</string>
+    <string name="some_changes_arent_in_your_account_yet">Des modifications ne sont pas encore dans ton compte</string>
     <string name="someones_about_to_be_right">Quelqu\'un va avoir raison.</string>
     <string name="something_went_wrong_on_the_server_try_again_in_a_moment">Un problème est survenu sur le serveur. Réessaie dans un instant.</string>
     <string name="sorted_by_game_have_a_look_before_adding">Triés par jeu. Jette un œil avant d’ajouter.</string>
@@ -189,6 +191,7 @@
     <string name="the_rules_dont_say">Les règles n’en parlent pas</string>
     <string name="the_search_failed_try_again">La recherche a échoué. Réessaie.</string>
     <string name="the_server_couldnt_read_this_rulebook_pdf">Le serveur n’a pas pu lire ce PDF de règles.</string>
+    <string name="this_device_couldnt_send_them_check_your_connection_and_try">Cet appareil n\'a pas pu les envoyer. Vérifie ta connexion et réessaie, sinon elles seront perdues.</string>
     <string name="this_rulebook_is_too_large_to_send">Ces règles sont trop volumineuses pour être envoyées.</string>
     <string name="this_will_settle_so_many_arguments">Ça va régler bien des disputes.</string>
     <string name="today">Aujourd’hui</string>

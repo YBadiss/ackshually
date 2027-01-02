@@ -8,6 +8,7 @@ import app.ackshually.viewer.answer.LiveAnswer
 import app.ackshually.viewer.answer.Quote
 import app.ackshually.viewer.answer.evidenceOf
 import app.ackshually.viewer.answer.quote
+import app.ackshually.viewer.answer.quotes
 import app.ackshually.viewer.design.Words
 import app.ackshually.viewer.design.words
 import app.ackshually.viewer.library.Book
@@ -169,6 +170,7 @@ class AnswerSession(
                 if (event.answer != null) {
                     val photos = q.question.photos.ifEmpty { null }
                     library.add(Turn(q.id, q.conversation.id, q.at.toString(), q.question.text, event.answer, event.rawText, photos, q.books.map { it.id }), q.conversation)
+                    library.keepQuotes(q.id, answer.quotes)
                 }
                 follows = q.id
             }
@@ -222,10 +224,12 @@ class AnswerSession(
     private fun unplaced(turn: Turn) =
         ShownAnswer(turn.id, LiveAnswer.of(turn.question, turn.saved, evidenceOf(turn.saved).map { Quote(it.page, emptyList()) }, turn.photos.orEmpty()), booksOf(turn), isSaved = true)
 
-    /** The library keeps an answer's quotes, not where they are: the server finds them again. */
+    /** The account keeps an answer's quotes, not where they are: the server finds them, once for this phone. */
     private suspend fun placed(turn: Turn): ShownAnswer {
         val of = booksOf(turn)
         val evidence = evidenceOf(turn.saved)
+        fun with(quotes: List<Quote>) = ShownAnswer(turn.id, LiveAnswer.of(turn.question, turn.saved, quotes, turn.photos.orEmpty()), of, isSaved = true)
+        library.quotes(turn.id)?.takeIf { it.size == evidence.size }?.let { return with(it) }
         val request = buildJsonObject {
             put("books", references(of))
             putJsonArray("quotes") { evidence.forEach { e -> addJsonObject { put("page", e.page); put("quote", e.quote) } } }
@@ -234,9 +238,11 @@ class AnswerSession(
             json.decodeFromJsonElement<Outcomes>(server.post("/v1/rulebooks/highlights", request)).outcomes
         } catch (e: ServerError) {
             // A book that's gone: the answer still reads well without its highlights.
-            if (e.status == 404) emptyList() else throw e
+            if (e.status == 404) null else throw e
         }
-        return ShownAnswer(turn.id, LiveAnswer.of(turn.question, turn.saved, evidence.mapIndexed { i, e -> quote(e, outcomes.getOrNull(i)) }, turn.photos.orEmpty()), of, isSaved = true)
+        val quotes = evidence.mapIndexed { i, e -> quote(e, outcomes?.getOrNull(i)) }
+        if (outcomes != null) library.keepQuotes(turn.id, quotes)
+        return with(quotes)
     }
 
     @Serializable

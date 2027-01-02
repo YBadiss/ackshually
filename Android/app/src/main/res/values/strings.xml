@@ -158,6 +158,7 @@
     <string name="show_answer">Show Answer</string>
     <string name="sign_in">Sign In</string>
     <string name="sign_out">Sign Out</string>
+    <string name="sign_out_and_lose_them">Sign Out and Lose Them</string>
     <string name="sign_out_question">Sign out?</string>
     <plurals name="site_and_pages">
         <item quantity="one">%1$s · %2$d page</item>
@@ -167,6 +168,7 @@
     <string name="skip">Skip</string>
     <string name="skipped">Skipped</string>
     <string name="so_far_so_good">So far, so good.</string>
+    <string name="some_changes_arent_in_your_account_yet">Some changes aren\'t in your account yet</string>
     <string name="someones_about_to_be_right">Someone\'s about to be right.</string>
     <string name="something_went_wrong_on_the_server_try_again_in_a_moment">Something went wrong on the server. Try again in a moment.</string>
     <string name="sorted_by_game_have_a_look_before_adding">Sorted by game. Have a look before adding.</string>
@@ -185,6 +187,7 @@
     <string name="the_rules_dont_say">The rules don\'t say</string>
     <string name="the_search_failed_try_again">The search failed. Try again.</string>
     <string name="the_server_couldnt_read_this_rulebook_pdf">The server couldn\'t read this rulebook PDF.</string>
+    <string name="this_device_couldnt_send_them_check_your_connection_and_try">This device couldn\'t send them. Check your connection and try again, or they will be lost.</string>
     <string name="this_rulebook_is_too_large_to_send">This rulebook is too large to send.</string>
     <string name="this_will_settle_so_many_arguments">This will settle so many arguments.</string>
     <string name="today">Today</string>
