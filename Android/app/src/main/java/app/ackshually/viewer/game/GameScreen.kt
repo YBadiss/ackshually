@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -40,23 +41,40 @@ import app.ackshually.viewer.ask.AskBar
 import app.ackshually.viewer.design.Theme
 import app.ackshually.viewer.design.Words
 import app.ackshually.viewer.design.read
+import app.ackshually.viewer.photo.LocalPhotos
+import app.ackshually.viewer.photo.PhotoActions
 import app.ackshually.viewer.rulebook.QuoteNotes
 import app.ackshually.viewer.rulebook.RulebookState
 import app.ackshually.viewer.rulebook.RulebookView
 import app.ackshually.viewer.rulebook.label
 import app.ackshually.viewer.rulebook.labels
+import app.ackshually.viewer.talk.TalkScreen
 import kotlinx.coroutines.launch
 
-/** A game in Rules (S4): the rulebook, the answer over it, and the text bar, always there. Back leaves the game. */
+/** An open game, in Talk or in Rules. Back leaves the game from both. */
 @Composable
 fun GameScreen(model: ViewerModel, onBack: () -> Unit) {
+    val photos = remember(model) { PhotoActions(model::addPhotos, model.ask::remove) }
+    CompositionLocalProvider(LocalPhotos provides model::photo) {
+        when (model.mode) {
+            GameMode.Talk -> TalkScreen(model.talk, model.ask.photos, model.suggestions, model.coverColor, photos, model::retryAloud) {
+                GameBar(model.game.title, model.game.addOnsInPlay, model.mode, model::enter, onBack)
+            }
+            GameMode.Rules -> RulesScreen(model, photos, onBack)
+        }
+    }
+}
+
+/** The rulebook (S4), the answer over it, and the text bar, always there. */
+@Composable
+private fun RulesScreen(model: ViewerModel, photos: PhotoActions, onBack: () -> Unit) {
     val rulebook = remember(model) { RulebookState() }
     val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             val shelf = model.shelf
             GameBar(
-                model.game.title, model.game.addOnsInPlay, onBack,
+                model.game.title, model.game.addOnsInPlay, model.mode, model::enter, onBack,
                 books = shelf?.books?.takeIf { it.size > 1 }?.map { it.title }.orEmpty(),
                 onBook = { i -> scope.launch { shelf?.let { rulebook.goTo(it.firstPage(it.books[i])) } } },
                 onShowAnswer = model::showAnswer.takeIf { model.hasHiddenAnswer },
@@ -64,13 +82,13 @@ fun GameScreen(model: ViewerModel, onBack: () -> Unit) {
         },
         containerColor = Theme.colors.canvas,
     ) { edges ->
-        Box(Modifier.padding(top = edges.calculateTopPadding()).fillMaxSize()) { Rules(model, rulebook) }
+        Box(Modifier.padding(top = edges.calculateTopPadding()).fillMaxSize()) { Rules(model, rulebook, photos) }
     }
     AnswerHaptics(model.sheet)
 }
 
 @Composable
-private fun Rules(model: ViewerModel, rulebook: RulebookState) {
+private fun Rules(model: ViewerModel, rulebook: RulebookState, photos: PhotoActions) {
     val drag = rememberSheetDrag()
     val sheet = model.sheet
     var bar by remember { mutableFloatStateOf(0f) }
@@ -84,11 +102,11 @@ private fun Rules(model: ViewerModel, rulebook: RulebookState) {
 
     Box(Modifier.fillMaxSize().imePadding().onSizeChanged { room = it.height.toFloat() }) {
         if (sheet != null && room > 0) {
-            val actions = remember(model) { AnswerActions(model::toCard, model::toBranch, model.ask::stop, model::retry, model::close) }
+            val actions = remember(model) { AnswerActions(model::toCard, model::toBranch, model::stop, model::retry, model::close) }
             AnswerSheet(sheet, model.navigator, { model.shelf?.labels(it).orEmpty() }, drag, bar, room, actions, { heights = it })
         }
         AskBar(
-            model.ask.draft, { model.ask.draft = it }, model.isReading, model::send,
+            model.ask.draft, { model.ask.draft = it }, model.ask.photos, photos, model.isReading, model::send,
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bar = it.height.toFloat() }
                 .background(Theme.colors.sheet).navigationBarsPadding().padding(Theme.spacing.xl, Theme.spacing.m),
         )

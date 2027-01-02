@@ -49,9 +49,11 @@ class ScriptedServer(refresh: String? = HOUR) : AutoCloseable {
     fun reply(path: String, make: (Call) -> MockResponse) = synchronized(replies) { replies.getOrPut(path) { ArrayDeque() }.add(make); Unit }
 
     /** From now on, whatever was planned. */
-    fun again(path: String, body: String) = synchronized(replies) {
+    fun again(path: String, body: String) = replace(path) { MockResponse(body = body) }
+
+    fun replace(path: String, make: (Call) -> MockResponse) = synchronized(replies) {
         replies.remove(path)
-        on(path, body)
+        reply(path, make)
     }
 
     fun calls(path: String) = calls.filter { it.path.substringBefore('?') == path }

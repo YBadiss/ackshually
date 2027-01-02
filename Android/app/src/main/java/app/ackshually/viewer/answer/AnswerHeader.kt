@@ -23,9 +23,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.ackshually.viewer.R
 import app.ackshually.viewer.design.Labelled
 import app.ackshually.viewer.design.Meeple
+import app.ackshually.viewer.design.MeepleMood
 import app.ackshually.viewer.design.Symbol
 import app.ackshually.viewer.design.Theme
 import app.ackshually.viewer.design.read
+import app.ackshually.viewer.photo.QuestionPhoto
 import app.ackshually.viewer.rulebook.PageLabel
 import app.ackshually.viewer.rulebook.read
 import app.ackshually.viewer.server.Confidence
@@ -38,7 +40,7 @@ import app.ackshually.viewer.server.Confidence
 fun AnswerHeader(state: SheetState, branch: Int?, pages: List<PageLabel>, isWhole: Boolean, actions: AnswerActions, modifier: Modifier = Modifier) =
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Theme.spacing.l)) {
         // The words need its room at the largest sizes.
-        if (LocalDensity.current.fontScale < 1.5f) Meeple(Modifier.width(Theme.Size.smallMeeple), reading = state is SheetState.Waiting || state is SheetState.Reading)
+        if (LocalDensity.current.fontScale < 1.5f) Meeple(Modifier.width(Theme.Size.smallMeeple), mood = if (state is SheetState.Waiting || state is SheetState.Reading) MeepleMood.Reading else MeepleMood.Calm)
         Column(Modifier.weight(1f), Arrangement.spacedBy(Theme.spacing.xs)) {
             when (state) {
                 is SheetState.Waiting -> Waiting(state)
@@ -47,6 +49,8 @@ fun AnswerHeader(state: SheetState, branch: Int?, pages: List<PageLabel>, isWhol
                 is SheetState.Failed -> Failed(state, actions.retry)
             }
         }
+        val photos = (state as? SheetState.Waiting)?.photos ?: (state as? SheetState.Answer)?.answer?.photos
+        if (!photos.isNullOrEmpty()) QuestionPhoto(photos, Modifier.width(Theme.Size.tapTarget))
         when {
             state.isBusy -> RoundButton(R.drawable.stop, stringResource(R.string.stop), actions.stop)
             state is SheetState.Answer || state is SheetState.Failed -> RoundButton(R.drawable.close, stringResource(R.string.close), actions.close)
@@ -100,5 +104,5 @@ private fun ColumnScope.Reading(state: SheetState.Reading) {
 private fun ColumnScope.Failed(state: SheetState.Failed, onRetry: () -> Unit) {
     Labelled(R.drawable.warning, stringResource(R.string.bad_roll), Theme.type.verdict, color = Theme.colors.label)
     Text(state.why.read(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Theme.colors.secondaryLabel, style = Theme.type.proof)
-    Button(onRetry) { Text(stringResource(R.string.try_again)) }
+    if (state.canRetry) Button(onRetry) { Text(stringResource(R.string.try_again)) }
 }

@@ -10,8 +10,11 @@ const at = (path) => new URL(`../../${path}`, import.meta.url)
 const main = 'Android/app/src/main'
 
 const own = {
+  "Allow the microphone in Settings to ask by voice.": 'Autorise le micro dans les paramètres pour poser tes questions à voix haute.',
   Back: 'Retour',
   Cancel: 'Annuler',
+  "I can't hear you. Is another app using the microphone?": "Je ne t'entends pas. Une autre app utilise le micro ?",
+  'Open Phone Settings': 'Ouvrir les paramètres',
   "Couldn't load your games. Check your connection and try again.": 'Impossible de charger tes jeux. Vérifie ta connexion et réessaie.',
 }
 

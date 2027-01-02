@@ -34,8 +34,11 @@ data class Game(
 ) {
     val opened: Instant by lazy { Instant.parse(lastOpened) }
 
-    /** Chess as it came with the account: nobody has opened it. */
-    val isUntouchedStarter: Boolean get() = id == STARTER && opened <= Instant.parse(added)
+    /** The Chess every account starts with. */
+    val isStarter: Boolean get() = id == STARTER
+
+    /** As it came with the account: nobody has opened it. */
+    val isUntouchedStarter: Boolean get() = isStarter && opened <= Instant.parse(added)
 
     /** The first core book's first page. */
     val coverBook: Book? get() = books.firstOrNull { it.role == BookRole.Core } ?: books.firstOrNull()
@@ -58,7 +61,6 @@ data class Game(
 
 private const val MULTI = "multi"
 
-/** The Chess every account starts with. */
 private const val STARTER = "c4e55000-0000-4000-8000-000000000001"
 
 /** A book in several languages, or of an unknown one, is never left out. */
@@ -125,6 +127,9 @@ data class Library(
 
     /** As they were asked. */
     private fun turns(conversation: String) = allTurns.values.filter { it.session == conversation && !it.deleted }.sortedBy { Instant.parse(it.asked) }
+
+    /** Every question asked about a game. */
+    fun asked(game: String): Set<String> = allTurns.values.filter { !it.deleted && conversation(it.session)?.game == game }.map { it.question }.toSet()
 
     /** The answer a game opens on: its last one, if the evening goes on with the same books. */
     fun recent(game: String, books: List<Book>, now: Instant): Turn? {

@@ -2,9 +2,12 @@ package app.ackshually.viewer.design
 
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
@@ -36,21 +40,32 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import app.ackshually.viewer.R
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The meeple. [reading]: it turns the pages of a little rulebook. Still when animations are off in the phone's settings. */
+/** What the meeple is up to: it leans in to listen, turns the pages of a little rulebook, or bounces as it talks. */
+enum class MeepleMood { Calm, Listening, Reading, Talking }
+
+/** The meeple. Still when animations are off in the phone's settings. */
 @Composable
-fun Meeple(modifier: Modifier = Modifier, reading: Boolean = false) {
-    val time by if (reading && movesAllowed()) readingTime() else remember { mutableFloatStateOf(0f) }
+fun Meeple(modifier: Modifier = Modifier, mood: MeepleMood = MeepleMood.Calm) {
+    val moves = movesAllowed()
+    val reads = mood == MeepleMood.Reading
+    val time by if (moves && (reads || mood == MeepleMood.Talking)) movingTime() else remember { mutableFloatStateOf(0f) }
+    val lean by animateFloatAsState(if (mood == MeepleMood.Listening && moves) LEAN else 0f, spring(Spring.DampingRatioMediumBouncy), label = "lean")
     Box(
-        modifier.aspectRatio(1f).graphicsLayer {
-            transformOrigin = TransformOrigin(0.5f, 1f)
-            rotationZ = sin(time / SWAY * 2 * PI.toFloat()) * 1.2f
-        },
+        modifier.aspectRatio(1f)
+            // To the left, its feet where they are.
+            .drawWithContent { withTransform({ transform(Matrix().apply { this[1, 0] = lean; this[3, 0] = -lean * size.height }) }) { this@drawWithContent.drawContent() } }
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0.5f, 1f)
+                if (reads) rotationZ = sin(time / SWAY * 2 * PI.toFloat()) * 1.2f
+                if (mood == MeepleMood.Talking) scaleY = 1 + abs(sin(time / SWAY * BOUNCES * PI.toFloat())) * 0.05f
+            },
     ) {
         Image(painterResource(R.drawable.meeple), contentDescription = null, Modifier.fillMaxSize())
-        if (reading) Canvas(Modifier.fillMaxSize()) { scale(size.width / SIDE, Offset.Zero) { book((time % LOOP) / LOOP) } }
+        if (reads) Canvas(Modifier.fillMaxSize()) { scale(size.width / SIDE, Offset.Zero) { book((time % LOOP) / LOOP) } }
     }
 }
 
@@ -63,7 +78,7 @@ private fun movesAllowed(): Boolean {
 
 /** Seconds: two loops of the page are one sway. */
 @Composable
-private fun readingTime() = rememberInfiniteTransition(label = "reading").animateFloat(
+private fun movingTime() = rememberInfiniteTransition(label = "moving").animateFloat(
     initialValue = 0f,
     targetValue = SWAY,
     animationSpec = infiniteRepeatable(tween((SWAY * 1000).toInt(), easing = LinearEasing)),
@@ -74,6 +89,10 @@ private fun readingTime() = rememberInfiniteTransition(label = "reading").animat
 private const val SIDE = 512f
 private const val LOOP = 1.3f
 private const val SWAY = 2 * LOOP
+
+/** While it talks, in one sway. */
+private const val BOUNCES = 7
+private const val LEAN = 0.14f
 
 /** The page turns in the first part of the loop, then rests. */
 private const val TURNING = 0.58f
@@ -127,7 +146,6 @@ private fun DrawScope.filled(path: Path, color: Color) {
 @Composable
 private fun MeeplePreview() = AckshuallyTheme {
     Row {
-        Meeple(Modifier.width(Theme.Size.meeple))
-        Meeple(Modifier.width(Theme.Size.meeple), reading = true)
+        MeepleMood.entries.forEach { Meeple(Modifier.width(Theme.Size.meeple), it) }
     }
 }

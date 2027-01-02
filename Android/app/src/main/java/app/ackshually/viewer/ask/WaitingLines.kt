@@ -4,12 +4,14 @@ import app.ackshually.viewer.R
 
 /** What the meeple says while the answer comes: true whatever it is, and short. Each comes once before any is back. */
 class WaitingLines(private val shuffled: (List<Int>) -> List<Int> = { it.shuffled() }) {
-    private var coming = emptyList<Int>()
+    private var coming = shuffled(all)
+
+    val upcoming: Int get() = coming.first()
 
     fun next(): Int {
-        val last = coming.firstOrNull()
-        coming = coming.drop(1).ifEmpty { shuffled(all).let { if (it.first() == last) it.drop(1) + it.first() else it } }
-        return coming.first()
+        val line = coming.first()
+        coming = coming.drop(1).ifEmpty { shuffled(all).let { if (it.first() == line) it.drop(1) + line else it } }
+        return line
     }
 
     private companion object {

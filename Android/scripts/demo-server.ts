@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { assemblePDF } from '../../Engine/src/pdf/pdfium.ts'
 import { OWNER, postgres, save, startApi, upload } from '../../Web/test/support/api.ts'
+import { startGoogle } from '../../Web/test/support/google.ts'
 import { startModel } from '../../Web/test/support/model.ts'
 
 // A server to try the app with, on the emulator: the real one, on a throwaway database, with scripted answers. Nothing is
@@ -17,7 +18,11 @@ const folder = process.env.RULEBOOKS_DIR ?? '../assets/rulebooks'
 const NAMES: Record<string, string> = { azul: 'Azul', powergrid: 'Power Grid', 'dune-imperium': 'Dune: Imperium' }
 
 const model = await startModel(Number(process.env.PACE ?? 0.5))
-const api = await startApi(model, undefined, undefined, { INDEX_BOOKS: '1' })
+// It hears this, whatever is said, and answers with a hum. GOOGLE=off: it refuses, and the phone's own voice speaks.
+const google = await startGoogle(3)
+if (process.env.GOOGLE === 'off') google.fail = 503
+google.hears = process.env.HEARS ?? 'Can I build twice in one turn?'
+const api = await startApi(model, undefined, google, { INDEX_BOOKS: '1' })
 const token = (await api.signIn(OWNER)).token
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 const book = (id: string, title: string, role = 'core') => ({ id, title, role, language: 'en', ticked: true })
@@ -25,7 +30,9 @@ const game = (title: string, days: number, books: object[]) => ({ id: randomUUID
 
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
 const [core, night] = await upload(api, token, [made, new Uint8Array([...made, 10, 37, 10])])
-const games = [game('Power Plant Rush', 3, [book(core!, 'Core rules'), book(night!, 'Night Shift', 'add_on')])]
+// The id of the Chess every account starts with: it suggests questions.
+const chess = { ...game('Chess', 4, [book(core!, 'Chess')]), id: 'c4e55000-0000-4000-8000-000000000001' }
+const games = [chess, game('Power Plant Rush', 3, [book(core!, 'Core rules'), book(night!, 'Night Shift', 'add_on')])]
 for (const [i, [file, title]] of Object.entries(NAMES).entries()) {
   const pdf = path.join(folder, `${file}.pdf`)
   if (!existsSync(pdf)) continue

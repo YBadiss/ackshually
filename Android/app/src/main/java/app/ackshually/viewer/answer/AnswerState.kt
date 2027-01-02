@@ -34,11 +34,18 @@ data class LiveAnswer(
     val steps: List<Step> = emptyList(),
     val branches: List<Branch> = emptyList(),
     val assumptions: List<String> = emptyList(),
+    val spoken: String = "",
+    /** The question's, by id. */
+    val photos: List<String> = emptyList(),
 ) {
     val isBusy get() = phase == AnswerPhase.Streaming
 
+    /** What Talk shows and says: the words written for it; an answer without them has its verdict. Empty until it's here. */
+    val short: String get() = spoken.ifEmpty { if (isBusy) "" else verdict }
+
     fun after(event: AnswerEvent): LiveAnswer = when (event) {
-        AnswerEvent.FirstToken, is AnswerEvent.Spoken, AnswerEvent.Failed -> this
+        AnswerEvent.FirstToken, AnswerEvent.Failed -> this
+        is AnswerEvent.Spoken -> copy(spoken = event.text)
         is AnswerEvent.Restated -> copy(restated = event.text)
         is AnswerEvent.Verdict -> copy(verdict = event.text)
         is AnswerEvent.HowSure -> copy(confidence = event.confidence)
@@ -71,7 +78,7 @@ data class LiveAnswer(
 
     companion object {
         /** [places]: of every quote, in the order of [evidenceOf]. */
-        fun of(question: String, saved: SavedAnswer, places: List<Quote>): LiveAnswer {
+        fun of(question: String, saved: SavedAnswer, places: List<Quote>, photos: List<String> = emptyList()): LiveAnswer {
             val next = places.iterator()
             fun steps(all: List<SavedStep>) = all.map { s -> Step(s.caption, s.text, s.evidence.map { next.next() }, isReady = true) }
             return LiveAnswer(
@@ -83,6 +90,8 @@ data class LiveAnswer(
                 steps = steps(saved.steps),
                 branches = saved.branches.map { Branch(it.condition, it.verdict, steps(it.steps)) },
                 assumptions = saved.assumptions,
+                spoken = saved.spoken.orEmpty(),
+                photos = photos,
             )
         }
     }

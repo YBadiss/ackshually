@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.ackshually.viewer.R
@@ -27,17 +30,29 @@ import app.ackshually.viewer.design.Looks
 import app.ackshually.viewer.design.Symbol
 import app.ackshually.viewer.design.Theme
 
-/** The game's name, with the add-ons in play under it. Its menu: the answer that was closed, and the books when there are several. */
+/**
+ * The game's name, with the add-ons in play under it, and the coloured button that goes to the other mode: a book in Talk, a
+ * microphone in Rules. The name's menu: the answer that was closed, and the books when there are several.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameBar(title: String, addOns: List<String>?, onBack: () -> Unit, books: List<String>, onBook: (Int) -> Unit, onShowAnswer: (() -> Unit)?) = TopAppBar(
+fun GameBar(
+    title: String,
+    addOns: List<String>?,
+    mode: GameMode,
+    onMode: (GameMode) -> Unit,
+    onBack: () -> Unit,
+    books: List<String> = emptyList(),
+    onBook: (Int) -> Unit = {},
+    onShowAnswer: (() -> Unit)? = null,
+) = TopAppBar(
     title = {
         var isOpen by remember { mutableStateOf(false) }
         val hasMenu = books.isNotEmpty() || onShowAnswer != null
         Box {
             Row(Modifier.clickable(hasMenu) { isOpen = true }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f, fill = false)) {
-                    Text(title, style = Theme.type.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = Theme.colors.label, style = Theme.type.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (addOns != null) Playing(addOns)
                 }
                 if (hasMenu) Symbol(R.drawable.down, null, tint = Theme.colors.label)
@@ -53,7 +68,14 @@ fun GameBar(title: String, addOns: List<String>?, onBack: () -> Unit, books: Lis
         }
     },
     navigationIcon = { IconButton(onBack) { Symbol(R.drawable.back, stringResource(R.string.back), tint = Theme.colors.label) } },
-    colors = TopAppBarDefaults.topAppBarColors(containerColor = Theme.colors.navigationBar, scrolledContainerColor = Theme.colors.navigationBar),
+    actions = {
+        FilledIconButton({ onMode(if (mode == GameMode.Talk) GameMode.Rules else GameMode.Talk) }, colors = IconButtonDefaults.filledIconButtonColors(Theme.Fixed.recordButton)) {
+            if (mode == GameMode.Talk) Symbol(R.drawable.book, stringResource(R.string.read_the_rules), tint = Theme.Fixed.onCover)
+            else Symbol(R.drawable.mic, stringResource(R.string.talk), tint = Theme.Fixed.onCover)
+        }
+    },
+    // Talk's own background shows through.
+    colors = (if (mode == GameMode.Talk) Color.Transparent else Theme.colors.navigationBar).let { TopAppBarDefaults.topAppBarColors(containerColor = it, scrolledContainerColor = it) },
 )
 
 @Composable
@@ -66,7 +88,7 @@ private fun Playing(addOns: List<String>) = Text(
 @Composable
 private fun GameBarPreview() = AckshuallyTheme {
     Column {
-        GameBar("Ark Nova", null, {}, emptyList(), {}, null)
-        GameBar("Root", listOf("Riverfolk", "Underworld"), {}, listOf("Law of Root", "Riverfolk"), {}, {})
+        GameBar("Ark Nova", null, GameMode.Rules, {}, {})
+        GameBar("Root", listOf("Riverfolk", "Underworld"), GameMode.Rules, {}, {}, listOf("Law of Root", "Riverfolk"), {}, {})
     }
 }

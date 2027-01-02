@@ -32,10 +32,13 @@ import app.ackshually.viewer.design.AckshuallyTheme
 import app.ackshually.viewer.design.Looks
 import app.ackshually.viewer.design.Symbol
 import app.ackshually.viewer.design.Theme
+import app.ackshually.viewer.photo.AddPhotoButton
+import app.ackshually.viewer.photo.PhotoActions
+import app.ackshually.viewer.photo.WaitingPhotos
 
-/** How to ask in Rules (S3): the words, and the button that sends them. Grey while a book is being read. */
+/** How to ask in Rules (S3): the camera, the words, and the button that sends them. Photos wait in it. Grey while a book is being read. */
 @Composable
-fun AskBar(text: String, onText: (String) -> Unit, isReading: Boolean, onSend: () -> Unit, modifier: Modifier = Modifier) {
+fun AskBar(text: String, onText: (String) -> Unit, photos: List<String>, photoActions: PhotoActions, isReading: Boolean, onSend: () -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val prompt = stringResource(if (isReading) R.string.reading_the_rules else R.string.ask_a_question)
     val canSend = text.isNotBlank() && !isReading
@@ -44,26 +47,27 @@ fun AskBar(text: String, onText: (String) -> Unit, isReading: Boolean, onSend: (
         focus.clearFocus()
         onSend()
     }
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(Theme.Size.askBar / 2)).background(Theme.colors.fieldFill).padding(start = Theme.spacing.xl),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        BasicTextField(
-            text, onText,
-            Modifier.weight(1f).semantics { contentDescription = prompt },
-            enabled = !isReading,
-            textStyle = Theme.type.field.copy(color = Theme.colors.label),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions { send() },
-            maxLines = 4,
-            cursorBrush = SolidColor(Theme.colors.tint),
-        ) { field ->
-            Box(Modifier.heightIn(min = Theme.Size.askBar).padding(vertical = Theme.spacing.l), Alignment.CenterStart) {
-                if (text.isEmpty()) Text(prompt, color = Theme.colors.secondaryLabel, style = Theme.type.field, maxLines = 1)
-                field()
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Theme.Size.askBar / 2)).background(Theme.colors.fieldFill)) {
+        if (photos.isNotEmpty()) WaitingPhotos(photos, photoActions.remove, Modifier.padding(start = Theme.spacing.xl, top = Theme.spacing.l))
+        Row(verticalAlignment = Alignment.Bottom) {
+            AddPhotoButton(photos.size, !isReading, photoActions, Modifier.heightIn(min = Theme.Size.askBar))
+            BasicTextField(
+                text, onText,
+                Modifier.weight(1f).semantics { contentDescription = prompt },
+                enabled = !isReading,
+                textStyle = Theme.type.field.copy(color = Theme.colors.label),
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions { send() },
+                maxLines = 4,
+                cursorBrush = SolidColor(Theme.colors.tint),
+            ) { field ->
+                Box(Modifier.heightIn(min = Theme.Size.askBar).padding(vertical = Theme.spacing.l), Alignment.CenterStart) {
+                    if (text.isEmpty()) Text(prompt, color = Theme.colors.secondaryLabel, style = Theme.type.field, maxLines = 1)
+                    field()
+                }
             }
+            SendButton(canSend, ::send)
         }
-        SendButton(canSend, ::send)
     }
 }
 
@@ -79,8 +83,8 @@ private fun SendButton(enabled: Boolean, onClick: () -> Unit) =
 @Composable
 private fun AskBarPreview() = AckshuallyTheme {
     Column(Modifier.background(Theme.colors.sheet).padding(Theme.spacing.xl)) {
-        AskBar("", {}, isReading = false, {})
-        AskBar("Can I move twice?", {}, isReading = false, {}, Modifier.padding(vertical = Theme.spacing.m))
-        AskBar("", {}, isReading = true, {})
+        AskBar("", {}, emptyList(), PhotoActions(), isReading = false, {})
+        AskBar("Can I move twice?", {}, listOf("a", "b"), PhotoActions(), isReading = false, {}, Modifier.padding(vertical = Theme.spacing.m))
+        AskBar("", {}, emptyList(), PhotoActions(), isReading = true, {})
     }
 }
