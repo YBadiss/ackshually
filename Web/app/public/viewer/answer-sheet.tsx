@@ -1,6 +1,7 @@
 import { on, ref, type Handle } from 'remix/component'
 
 import { Icon } from '../icon.tsx'
+import { Meeple } from '../ask/meeple.tsx'
 import type { Words } from '../words.ts'
 import { photoSource } from '../ask/photo.ts'
 import { type Answer, type Step, cards, isBusy, proofLine } from './answer-state.ts'
@@ -12,6 +13,7 @@ export type AnswerActions = {
   branch(index: number | null): void
   height(by: 1 | -1 | 'tap'): void
   stop(): void
+  retry(): void
   close(): void
   photos(): void
   shelf(node: HTMLElement, signal: AbortSignal): void
@@ -20,7 +22,14 @@ export type AnswerActions = {
 /** More steps than this (setting up a game) are counted instead. */
 const MOST_DOTS = 12
 
+/** What the sheet says when it has no answer to show: one is on its way (`checks`), couldn't be had, or nothing was asked. */
+export type Turn = { question: string; photos: string[]; text: string; hint: string; checks: boolean; reads: boolean; retry: boolean }
+
+/** A step that isn't here yet. */
+const COMING: Step = { title: '', text: '', quotes: [], ready: false }
+
 type Props = {
+  turn: Turn | null
   answer: Answer | null
   branch: number | null
   card: number
@@ -36,12 +45,13 @@ type Props = {
 
 /**
  * The answer: a header that never changes height while the answer arrives, then the steps as cards (as a list at full
- * height and beside the rulebook), then the other cases. `sheet.ts` moves it; it's always in the page so it can slide in.
+ * height and beside the rulebook), then the other cases. Asked again, it stays where it is and only its words change (`turn`).
+ * `sheet.ts` moves it; it's always in the page so it can slide in.
  */
 export function AnswerSheet(handle: Handle<Props>) {
   return () => {
-    const { answer, branch, card, height, column, label, meeple, settings, t, actions } = handle.props
-    if (!answer) {
+    const { turn, answer, branch, card, height, column, label, meeple, settings, t, actions } = handle.props
+    if (!answer && !turn) {
       return (
         <section data-sheet data-height={height} inert aria-label={t('Answer')}>
           <div data-header />
@@ -51,15 +61,17 @@ export function AnswerSheet(handle: Handle<Props>) {
         </section>
       )
     }
-    const steps = cards(answer, branch)
-    const busy = isBusy(answer)
+    const steps = turn ? (turn.checks ? [COMING] : []) : cards(answer!, branch)
+    const busy = turn ? turn.checks : isBusy(answer!)
+    const photos = turn?.photos ?? answer!.photos
     const list = height === 'full' || column
-    const verdict = branch === null ? answer.verdict : answer.branches[branch]!.verdict
-    const line = branch === null ? answer.restated || answer.question : t('If: %@', answer.branches[branch]!.condition)
+    const other = turn || branch === null ? null : answer!.branches[branch]!
+    const verdict = turn?.text ?? (other ?? answer!).verdict
+    const line = turn?.question ?? (other ? t('If: %@', other.condition) : answer!.restated || answer!.question)
     const caption = (s: Step, i: number) => ({ title: `${i + 1} · ${s.title || t('Step %@', i + 1)}`, pages: [...new Set(s.quotes.map((q) => label(q.page)))].join(' · ') })
     const heights: Record<Height, string> = { collapsed: t('small'), medium: t('half'), full: t('full') }
     return (
-      <section data-sheet data-height={height} aria-label={t('Answer')} aria-busy={busy}>
+      <section data-sheet data-height={height} data-turn={turn ? (turn.checks ? 'checking' : 'said') : undefined} aria-label={t('Answer')} aria-busy={busy}>
         <div data-header>
           <button
             type="button"
@@ -77,25 +89,33 @@ export function AnswerSheet(handle: Handle<Props>) {
             ]}
           />
           <div data-header-row>
-            <img data-meeple src={meeple} alt="" />
+            <Meeple src={meeple} reads={!!turn?.reads} />
             <div data-header-text>
               <p data-question>{line}</p>
               <h2 data-verdict data-empty={verdict ? undefined : ''}>
                 {verdict}
               </h2>
-              <p data-proof={answer.confidence ?? ''}>
-                {answer.confidence && answer.confidence !== 'needs_more' && answer.phase !== 'stopped' && <Icon name={answer.confidence === 'not_covered' ? 'search' : 'seal'} />}
-                <span>{answer.phase === 'stopped' ? t('Stopped early') : proofLine(answer, steps, label, t)}</span>
-              </p>
+              {turn ? (
+                <p key="hint" data-proof="">
+                  <span>{turn.hint}</span>
+                </p>
+              ) : (
+                <p key="proof" data-proof={answer!.confidence ?? ''}>
+                  {answer!.confidence && answer!.confidence !== 'needs_more' && answer!.phase !== 'stopped' && <Icon name={answer!.confidence === 'not_covered' ? 'search' : 'seal'} />}
+                  <span>{answer!.phase === 'stopped' ? t('Stopped early') : proofLine(answer!, steps, label, t)}</span>
+                </p>
+              )}
             </div>
             {busy ? (
               <button type="button" data-stop mix={on('click', actions.stop)}>
                 {t('Stop')}
               </button>
             ) : (
-              <button type="button" data-close aria-label={t('Hide Answer')} mix={on('click', actions.close)}>
-                <Icon name="close" />
-              </button>
+              (!turn || turn.retry) && (
+                <button type="button" data-close aria-label={t('Hide Answer')} mix={on('click', actions.close)}>
+                  <Icon name="close" />
+                </button>
+              )
             )}
           </div>
         </div>
@@ -123,17 +143,22 @@ export function AnswerSheet(handle: Handle<Props>) {
               </ol>
             )}
             <div data-foot>
-              {answer.photos.length > 0 && (
-              <button type="button" data-photo aria-label={answer.photos.length > 1 ? t('Your %@ photos', answer.photos.length) : t('Your photo')} mix={on('click', actions.photos)}>
-                <img src={photoSource(answer.photos[0]!)} alt="" />
-                {answer.photos.length > 1 && <small>{answer.photos.length}</small>}
-              </button>
-            )}
+              {photos.length > 0 && (
+                <button type="button" data-photo aria-label={photos.length > 1 ? t('Your %@ photos', photos.length) : t('Your photo')} mix={on('click', actions.photos)}>
+                  <img src={photoSource(photos[0]!)} alt="" />
+                  {photos.length > 1 && <small>{photos.length}</small>}
+                </button>
+              )}
               <span data-dots aria-hidden="true">
                 {!list && steps.length > 1 && (steps.length > MOST_DOTS ? `${card + 1} / ${steps.length}` : steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />))}
               </span>
             </div>
-            {!busy && (branch !== null || answer.branches.length > 0) && (
+            {turn?.retry && (
+              <button type="button" data-retry class="button" mix={on('click', actions.retry)}>
+                {t('Try Again')}
+              </button>
+            )}
+            {answer && !busy && (branch !== null || answer.branches.length > 0) && (
               <div data-branches>
                 {branch !== null && (
                   <button type="button" mix={on('click', () => actions.branch(null))}>
@@ -154,7 +179,7 @@ export function AnswerSheet(handle: Handle<Props>) {
                 )}
               </div>
             )}
-            {!busy && branch === null && answer.confidence === 'not_covered' && (
+            {answer && !busy && branch === null && answer.confidence === 'not_covered' && (
               <p data-missing>
                 {t('Missing a book? An FAQ or an expansion may settle it.')}{' '}
                 <a href={settings} data-rmx-document>
@@ -162,7 +187,7 @@ export function AnswerSheet(handle: Handle<Props>) {
                 </a>
               </p>
             )}
-            {list && !busy && branch === null && answer.assumptions.length > 0 && (
+            {answer && list && !busy && branch === null && answer.assumptions.length > 0 && (
               <div data-assumes>
                 <h3>{t('Assumes')}</h3>
                 {answer.assumptions.map((a, i) => (

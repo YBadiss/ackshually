@@ -5,14 +5,12 @@ import type { Words } from '../words.ts'
 import type { AskContent } from './asking.ts'
 import { photoSource } from './photo.ts'
 
-export type BubbleActions = { see(): void; voice(): void; stop(): void; retry(): void; photos(): void }
+export type BubbleActions = { voice(): void; stop(): void; retry(): void; photos(): void }
 
 type Props = {
   content: AskContent
   /** The ids of the question's photos. */
   photos: string[]
-  /** "See the Rule · p. 12"; '' for no button. */
-  see: string
   t: Words
   actions: BubbleActions
 }
@@ -20,7 +18,7 @@ type Props = {
 /** What the meeple says: the question, the short answer or what covers the wait, and what can be done with it. */
 export function Bubble(handle: Handle<Props>) {
   return () => {
-    const { content, photos, see, t, actions } = handle.props
+    const { content, photos, t, actions } = handle.props
     const { state, question, text, hint, retry } = content
     const answered = state === 'speaking' || state === 'answered'
     const checking = state === 'checking'
@@ -43,12 +41,6 @@ export function Bubble(handle: Handle<Props>) {
         </div>
         {(answered || checking || retry) && (
           <div data-bubble-foot>
-            {answered && see && (
-              <button type="button" data-see mix={on('click', actions.see)}>
-                <Icon name="book" />
-                {see}
-              </button>
-            )}
             {answered && (
               <button type="button" data-voice aria-label={state === 'speaking' ? t('Stop talking') : t('Say it out loud')} aria-pressed={state === 'speaking'} mix={on('click', actions.voice)}>
                 <Icon name={state === 'speaking' ? 'hush' : 'speaker'} />

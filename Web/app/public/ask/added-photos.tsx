@@ -4,7 +4,9 @@ import { Icon } from '../icon.tsx'
 import type { Words } from '../words.ts'
 import { MOST, photoSource } from './photo.ts'
 
-/** The photos waiting in the ask bar for their question. */
+export type PhotoActions = { add(photos: File[]): void; remove(photo: string): void }
+
+/** The photos waiting in the bar for their question. */
 export function AddedPhotos(handle: Handle<{ photos: string[]; t: Words; remove(photo: string): void }>) {
   return () => {
     const { photos, t, remove } = handle.props

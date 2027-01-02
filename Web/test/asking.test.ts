@@ -81,7 +81,7 @@ function table(before: Answer | null = null, books?: ConstructorParameters<typeo
 describe('asking', { concurrency: true }, () => {
   it('asks what was said while the button was held, and says the short answer', async () => {
     const { s, asking, answers, say } = table()
-    assert.deepEqual([asking.state, asking.content.text, asking.content.hint], ['ready', 'What are we arguing about?', 'Hold the mic, or type.'])
+    assert.deepEqual([asking.state, asking.content.text, asking.content.hint], ['ready', 'What are we arguing about?', 'Hold the mic, or tap it.'])
     asking.press()
     await sleep(HELD)
     assert.deepEqual([asking.state, asking.level, asking.content.text], ['listening', 0.5, 'Go on, I’m listening.'])
@@ -103,13 +103,15 @@ describe('asking', { concurrency: true }, () => {
     assert.equal(s.asked.length, 2)
   })
 
-  it('typed: the same wait and the same short answer, without a sound until the speaker button', () => {
+  it('typed in Rules: the same wait and the same short answer, without a sound until the speaker button in Talk', () => {
     const { s, asking, answers } = table()
+    asking.silence(true)
     asking.type('  Is stalemate a win? ')
     assert.deepEqual([s.asked, s.aloud, asking.state], [['Is stalemate a win?'], [false], 'checking'])
     assert.ok(asking.content.text.length > 5, 'a waiting line')
     answers({ verdict: 'No.', spoken: 'No, it’s a draw.' })
     assert.deepEqual([asking.state, asking.content.text, s.said, s.fetched], ['answered', 'No, it’s a draw.', [], 0])
+    asking.silence(false)
     asking.toggleVoice()
     assert.deepEqual([asking.state, s.said], ['speaking', ['No, it’s a draw.']])
     asking.toggleVoice()
@@ -118,9 +120,32 @@ describe('asking', { concurrency: true }, () => {
 
   it('taking a typed question back leaves its words in the field', () => {
     const { s, asking } = table()
+    asking.silence(true)
     asking.type('Is stalemate a win?')
     asking.takeBack()
     assert.deepEqual([s.stopped, s.field, asking.state], [1, 'Is stalemate a win?', 'ready'])
+  })
+
+  it('tapped in Talk (Chess’s questions): out loud', () => {
+    const { s, asking, answers } = table()
+    asking.type('Is stalemate a win?')
+    answers({ verdict: 'No.', spoken: 'No, it’s a draw.' })
+    assert.deepEqual([s.aloud, s.said.length, s.said.at(-1)], [[true], 2, 'No, it’s a draw.'])
+  })
+
+  it('to Rules: what was asked is still answered there, unsaid; a microphone still listening is given up', async () => {
+    const { s, asking, answers, hold } = table()
+    await hold()
+    asking.silence(true) // At once, before the question is even written down.
+    await sleep(TAIL)
+    assert.deepEqual([asking.state, s.asked, s.aloud, s.said], ['checking', ['Is stalemate a win?'], [false], []])
+    answers({ verdict: 'No.', spoken: 'No, it’s a draw.' })
+    assert.deepEqual([asking.state, s.said], ['answered', []])
+    asking.silence(false)
+    asking.press()
+    await sleep(HELD)
+    asking.silence(true)
+    assert.deepEqual([asking.state, s.on, s.asked.length], ['answered', false, 1])
   })
 
   it('starts with a tap, and asks with another one', async () => {
@@ -173,7 +198,7 @@ describe('asking', { concurrency: true }, () => {
     const { s, asking, answers, say } = table()
     await say()
     answers({ spoken: 'A draw.' })
-    asking.type('And in checkers?')
+    asking.type('And in checkers?', false)
     assert.deepEqual([s.asked.length, asking.state, asking.content.question], [1, 'checking', 'And in checkers?'])
     answers({ spoken: 'A draw.', phase: 'done' })
     assert.deepEqual([s.asked.at(-1), s.aloud], ['And in checkers?', [true, false]])

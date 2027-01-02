@@ -60,7 +60,8 @@ export class Sheet {
     const style = getComputedStyle(this.sheet)
     const body = this.part('body').offsetHeight
     // Full shows a list where the cards were: medium keeps the height it had with the cards.
-    if (this.sheet.dataset.height !== 'full' && body) this.body = body
+    // While an answer is on its way the sheet may make room, but never shrinks: it settles once, when it's done.
+    if (this.sheet.dataset.height !== 'full' && body) this.body = this.sheet.ariaBusy === 'true' ? Math.max(this.body, body) : body
     this.heights = heightsFor({
       screen: this.sheet.offsetParent?.clientHeight ?? document.documentElement.clientHeight,
       safeTop: parseFloat(style.getPropertyValue('scroll-margin-top')) || 0,

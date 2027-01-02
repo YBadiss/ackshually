@@ -6,24 +6,22 @@ import type { AskState } from './asking.ts'
 
 export type MicActions = { press(): void; release(): void; cancelPress(): void }
 
-/** The red button of the ask bar: hold it to talk, or tap. With text typed, it sends (`sends`). */
-export function MicButton(handle: Handle<{ state: AskState; sends: boolean; disabled: boolean; level(): number; t: Words; actions: MicActions }>) {
+/** The big red button: hold it to talk, or tap. */
+export function MicButton(handle: Handle<{ state: AskState; disabled: boolean; level(): number; t: Words; actions: MicActions }>) {
   return () => {
-    const { state, sends, disabled, t } = handle.props
+    const { state, disabled, t } = handle.props
     const listening = state === 'listening' || state === 'tapped'
-    const label = sends ? t('Send') : listening ? t('Done, ask it') : state === 'checking' ? t('Cancel') : state === 'speaking' ? t('Stop talking') : t('Ask out loud')
-    const talks = () => !handle.props.sends
+    const label = listening ? t('Done, ask it') : state === 'checking' ? t('Cancel') : state === 'speaking' ? t('Stop talking') : t('Ask out loud')
     return (
       <button
-        // With text it is the form's own button, so Return and a click do the same.
-        type={sends ? 'submit' : 'button'}
+        type="button"
         data-mic
         disabled={disabled}
         data-theme="light"
         aria-label={label}
         mix={[
           on('pointerdown', (e) => {
-            if (e.button !== 0 || !talks()) return
+            if (e.button !== 0) return
             e.currentTarget.setPointerCapture(e.pointerId)
             handle.props.actions.press()
           }),
@@ -33,14 +31,14 @@ export function MicButton(handle: Handle<{ state: AskState; sends: boolean; disa
           on('contextmenu', (e) => e.preventDefault()),
           // A keyboard or a screen reader: one click starts, another one asks.
           on('click', (e) => {
-            if (e.detail !== 0 || !talks()) return
+            if (e.detail !== 0) return
             handle.props.actions.press()
             handle.props.actions.release()
           }),
         ]}
       >
         {listening && <Ring level={() => handle.props.level()} />}
-        <Icon name={sends ? 'send' : 'mic'} />
+        <Icon name="mic" />
       </button>
     )
   }

@@ -8,10 +8,10 @@ const COVER = '#2f6f73'
  *  `Meeple.swift`: same drawing, same numbers. */
 export function Meeple(handle: Handle<{ src: string; reads?: boolean }>) {
   return () => (
-    <svg data-meeple viewBox="0 0 512 512" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <image href={handle.props.src} width="512" height="512" />
+    <span data-meeple aria-hidden="true">
+      <img src={handle.props.src} alt="" decoding="sync" />
       {handle.props.reads && (
-        <g data-book stroke={INK} stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+        <svg data-book viewBox="0 0 512 512" preserveAspectRatio="xMidYMax meet" stroke={INK} stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
           <path fill={COVER} d="M66 326 L446 326 L460 494 L52 494 Z" />
           <Page side="left" />
           <Page side="right" />
@@ -19,9 +19,9 @@ export function Meeple(handle: Handle<{ src: string; reads?: boolean }>) {
             <Page side="right" />
           </g>
           <path fill="none" d="M256 338 V486" />
-        </g>
+        </svg>
       )}
-    </svg>
+    </span>
   )
 }
 

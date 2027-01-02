@@ -1,28 +1,27 @@
 import { clientEntry, on, ref, type Handle } from 'remix/component'
 
-import { AskBar, type AskBarActions } from '../ask/ask-bar.tsx'
-import { Asking } from '../ask/asking.ts'
+import { AskBar } from '../ask/ask-bar.tsx'
+import { Asking, isReading } from '../ask/asking.ts'
 import { AskStage } from '../ask/ask-stage.tsx'
 import { Conversation } from '../ask/conversation.ts'
 import { Microphone, willAskForMicrophone } from '../ask/microphone.ts'
 import { MOST, type Photo, readPhoto } from '../ask/photo.ts'
 import { type Reading, ReadingWatch } from '../ask/reading.ts'
-import { ruleLink } from '../ask/rule-link.ts'
 import { GameServer, Refused, type Shown } from '../ask/server.ts'
 import { Speaker } from '../ask/speaker.ts'
+import { TalkBar } from '../ask/talk-bar.tsx'
 import { Icon } from '../icon.tsx'
-import { type AnswerActions, AnswerSheet } from '../viewer/answer-sheet.tsx'
+import { type AnswerActions, AnswerSheet, type Turn } from '../viewer/answer-sheet.tsx'
 import { isBusy, type StreamEvent } from '../viewer/answer-state.ts'
 import { type Book, pageLabel } from '../viewer/book.ts'
 import { Float } from '../viewer/float.tsx'
 import { watchKeyboard } from '../viewer/keyboard.ts'
-import { Layers } from '../viewer/layers.ts'
 import { PhotoDialog } from '../viewer/photo-dialog.tsx'
 import { Reader } from '../viewer/reader.ts'
 import { Rulebook } from '../viewer/rulebook.tsx'
-import { ShortPanel } from '../viewer/short-panel.tsx'
 import { type Language, words } from '../words.ts'
 import { type Account, GameBar } from './game-bar.tsx'
+import { keepMode, type Mode } from './mode.ts'
 import { isUnderWay, keepPlace, keptPlace, type Place } from './place.ts'
 
 type Props = {
@@ -43,6 +42,8 @@ type Props = {
   /** In play: what the rulebook opens on before anything is asked. */
   books: Book[]
   first: Shown | null
+  /** How it opens. */
+  mode: Mode
   /** What is left to read of the books in play. */
   reading: Reading | null
   /** A question to ask as the page opens, once. */
@@ -52,18 +53,17 @@ type Props = {
   problem: string
 }
 
-/** A game: the Ask screen, and the rulebook behind it. Owns what's shown; the asking is `Asking`'s, the answers
- *  `Conversation`'s, and the rulebook `Reader`'s. */
+/** A game, asked about in one of two modes: Talk (the meeple, a microphone) or Rules (the rulebook, the written answer, a text
+ *  field). The same conversation in both. Owns what's shown; the asking is `Asking`'s, the answers `Conversation`'s, and the
+ *  rulebook `Reader`'s. */
 export const GameScreen = clientEntry(import.meta.url, function GameScreen(handle: Handle<Props>) {
   const { language, href, stopHref, sayHref, first } = handle.props
   const t = words(language)
-  let screen: 'ask' | 'rulebook' = 'ask'
+  let mode = handle.props.mode
   let draft = ''
-  /** Wait in the ask bar for their question. */
+  /** Wait in the bar for their question. */
   let photos: Photo[] = []
   let problem = ''
-  let status = ''
-  let layers: Layers
   let root: HTMLElement
   let onScreen = first?.id
   let awake: WakeLockSentinel | null = null
@@ -74,7 +74,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     if (!photos.length) photos = unanswered
   })
   const reading = new ReadingWatch(handle.props.reading, server, render)
-  const reader = new Reader(() => conversation.shown?.answer ?? null, show, render)
+  const reader = new Reader(() => conversation.shown?.answer ?? null, () => !!turn(), show, render)
   const asking = new Asking(
     {
       now: () => ({ question: conversation.waiting?.question ?? conversation.shown?.answer.question ?? '', answer: conversation.shown?.answer ?? null, waiting: !!conversation.waiting, error: conversation.error }),
@@ -99,11 +99,32 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     reading,
   )
 
+  asking.silence(mode === 'rules')
+
+  /** What the sheet says instead of the answer on screen: the next one is on its way, or couldn't be had. */
+  const turn = (): Turn | null => {
+    const { content } = asking
+    const { waiting, shown } = conversation
+    const answer = shown?.answer
+    const wordless = !!answer && isBusy(answer) && !answer.verdict && !answer.steps.some((s) => s.ready)
+    const checks = asking.isAskingNext || !!waiting || wordless
+    // Beside the rulebook the sheet is always there, so it says what the meeple would.
+    if (!checks && !content.retry && !(reader.column && !answer)) return null
+    return {
+      question: content.question,
+      photos: askedPhotos(content.question),
+      text: checks ? asking.waitingLine || content.text : content.text,
+      hint: checks ? '' : content.state === 'ready' ? conversation.error || t('Type your question below.') : content.hint,
+      checks,
+      reads: checks || isReading(content.state),
+      retry: content.retry,
+    }
+  }
+
   /** Renders, then puts the sheet, the cards and the rulebook where the state says. */
   async function show(animated = true): Promise<void> {
-    updateLayers()
     await handle.update()
-    reader.place(screen === 'rulebook', animated)
+    reader.place(mode === 'rules', animated)
     asking.news()
     save()
   }
@@ -114,6 +135,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     if (shown?.id !== onScreen) {
       onScreen = shown?.id
       reader.reset()
+      if (mode === 'rules' && shown) reader.books = books()
     }
     if (!event || event.type === 'first_token' || reader.isMovedBy(event)) return show()
     await handle.update()
@@ -122,69 +144,43 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     save()
   }
 
-  /** One Back each: the Ask screen, the rulebook, the full sheet. Straight from the tap: Safari's Back skips entries a
-   *  page adds by itself later on. */
-  const updateLayers = () => layers.set(screen === 'ask' ? 0 : reader.isFull ? 2 : 1)
-
-  // Between the two screens
-
-  const toAsk = () => {
-    screen = 'ask'
-    void show(false)
-  }
-
   /** The pages of the answer on screen, else of the books in play. */
   const books = (): Book[] => (conversation.shown?.books.length ? conversation.shown.books : handle.props.books)
 
-  const toRulebook = () => {
-    screen = 'rulebook'
-    reader.books = books()
-    reader.panel = 'none'
+  const switchTo = (to: Mode) => {
+    mode = to
+    keepMode(to)
+    problem = ''
+    asking.silence(to === 'rules')
+    if (to === 'rules') reader.read(books())
     void show(false)
-  }
-
-  const seeTheRule = () => {
-    asking.quiet()
-    const moves = screen === 'rulebook'
-    screen = 'rulebook'
-    reader.open(books())
-    void show(moves)
-  }
-
-  /** The next short answer comes where they are: on the rulebook, above the bar. */
-  const makeRoom = () => {
-    status = ''
-    if (screen === 'ask' || reader.panel === 'short') return
-    reader.panel = 'short'
-    reader.height = 'medium'
-    void show()
   }
 
   const showPhotos = () => root.querySelector<HTMLDialogElement>('[data-photo-dialog]')!.showModal()
 
-  // The ask bar
+  // Under the meeple, or the rulebook
 
-  const barActions: AskBarActions = {
+  const barActions = {
     press() {
-      makeRoom()
       asking.press()
       void wake()
     },
     release: () => asking.release(),
     cancelPress: () => asking.cancelPress(),
-    type(text) {
+    type(text: string) {
       draft = text
       problem = ''
       void handle.update().then(save)
     },
-    send(text) {
+    send(text: string) {
       if (!text.trim()) return
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       draft = ''
-      makeRoom()
+      reader.wait()
       asking.type(text)
+      void show()
     },
-    async add(files) {
+    async add(files: File[]) {
       problem = ''
       for (const file of files.slice(0, MOST - photos.length)) {
         try {
@@ -197,14 +193,13 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
       }
       void show()
     },
-    remove(photo) {
+    remove(photo: string) {
       photos = photos.filter((p) => p.id !== photo)
       void show()
     },
   }
 
   const bubbleActions = {
-    see: seeTheRule,
     voice: () => asking.toggleVoice(),
     stop: () => asking.takeBack(),
     retry: () => asking.retry(),
@@ -226,7 +221,15 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     more: (i) => void reader.more(i),
     branch: (i) => reader.toBranch(i),
     height: (by) => reader.raise(by),
-    stop: () => conversation.stop(),
+    stop() {
+      if (asking.state === 'checking') return asking.takeBack()
+      const stopped = conversation.shown
+      conversation.stop()
+      // Nothing to keep of it: the words go back to the field.
+      if (conversation.shown?.id !== stopped?.id) draft ||= stopped!.answer.question
+      void show()
+    },
+    retry: () => asking.retry(),
     close: () => reader.hide(),
     photos: showPhotos,
     shelf: (node, signal) => reader.cards(node, signal),
@@ -247,22 +250,19 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
 
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || root.querySelector('dialog[open]')) return
-    if (e.key === ' ') return talkKey(e)
+    if (mode === 'talk') return void (e.key === ' ' && talkKey(e))
     if (e.type === 'keyup') return
     if (e.target instanceof HTMLTextAreaElement) return void (e.key === 'Escape' && e.target.blur())
     if (e.key === '/') {
       e.preventDefault()
       root.querySelector('textarea')?.focus()
-    } else if (screen === 'rulebook') {
-      if (reader.key(e.key)) e.preventDefault()
-      else if (e.key === 'Escape') toAsk()
-    }
+    } else if (reader.key(e.key)) e.preventDefault()
   }
 
   /** The space bar is the microphone's button, unless something else has the focus. */
   const talkKey = (e: KeyboardEvent) => {
-    const focused = e.target instanceof Element ? e.target.closest('button, a, input, textarea, [data-scroller]') : null
-    if (draft.trim() || (focused && !focused.matches('[data-mic]'))) return
+    const focused = e.target instanceof Element ? e.target.closest('button, a, input') : null
+    if (focused && !focused.matches('[data-mic]')) return
     e.preventDefault()
     if (e.type === 'keyup') asking.release()
     else if (!e.repeat) barActions.press()
@@ -271,16 +271,16 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
   // A reload comes back here
 
   const here = () => location.pathname + location.search
-  const save = () => keepPlace(here(), { conversation: conversation.kept, reader: reader.kept, draft })
+  const save = () => keepPlace(here(), { mode, conversation: conversation.kept, reader: reader.kept, draft })
 
-  const restore = (place: Place, layer: number) => {
+  const restore = (place: Place) => {
     conversation.restore(place.conversation)
     onScreen = conversation.shown?.id
     draft = place.draft
-    if (layer > 0 && place.reader.books) {
-      reader.restore(place.reader)
-      screen = 'rulebook'
-    }
+    mode = place.mode
+    asking.silence(mode === 'rules')
+    if (place.reader.books) reader.restore(place.reader)
+    else if (mode === 'rules') reader.read(books())
     conversation.resume()
     asking.resume()
   }
@@ -288,15 +288,6 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
   const begin = (node: HTMLElement, signal: AbortSignal) => {
     root = node
     reader.begin(node, signal)
-    const layer = Layers.saved(history)
-    layers = new Layers(history, (to) => {
-      if (to === 0) return toAsk()
-      screen = 'rulebook'
-      reader.books ??= books()
-      reader.height = to === 2 ? 'full' : 'medium'
-      void show()
-    })
-    addEventListener('popstate', () => layers.popped(), { signal })
     watchKeyboard((h) => reader.keyboard(h), signal)
     addEventListener('keydown', onKey, { signal })
     addEventListener('keyup', onKey, { signal })
@@ -321,37 +312,46 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
 
     const { ask } = handle.props
     const place = ask ? null : keptPlace(here())
-    if (place && (layer !== undefined || isUnderWay(place))) restore(place, layer ?? 0)
+    // This entry of the browser's history was here before: a reload, or Back to it.
+    const again = (history.state as { game?: true } | null)?.game
+    if (place && (again || isUnderWay(place))) restore(place)
+    history.replaceState({ ...history.state, game: true }, '')
     void show(false)
     reading.start()
     asking.begin()
     if (ask && reading.now) draft = ask
-    else if (ask) asking.type(ask)
+    else if (ask) {
+      reader.wait()
+      asking.type(ask, false)
+    }
   }
+
+  // Drawn by the server too, with its book.
+  if (mode === 'rules') reader.read(books())
 
   return () => {
     const { title, detail, meeple, cover, account, home, questions, settings, toTry } = handle.props
     const { shown } = conversation
     const { content } = asking
-    const over = screen === 'rulebook'
-    const answer = over ? reader.answer : null
-    const short = over && !answer && (reader.panel === 'short' || reader.column)
-    const see = shown ? ruleLink(shown.answer, shown.books, t) : ''
+    const rules = mode === 'rules'
+    const { steps, card } = reader
+    const says = rules ? turn() : null
+    const answer = rules ? reader.answer : null
     const asked = askedPhotos(content.question)
     const pages = reader.books ?? []
-    const { steps, card } = reader
+    const waits = !!reading.now
+    const waiting = photos.map((p) => p.id)
     return (
       <div
         data-viewer
-        data-screen={screen}
-        data-theme={over ? undefined : 'dark'}
-        data-answer={answer ? '' : undefined}
-        data-short={short ? '' : undefined}
+        data-mode={mode}
+        data-theme={rules ? undefined : 'dark'}
+        data-sheet-open={rules && reader.isOpen ? '' : undefined}
         style={{ '--cover': `url("${cover}")` }}
         mix={ref((node, signal) => begin(node as HTMLElement, signal))}
       >
-        <GameBar title={title} detail={detail} back={over ? { label: t('Back to the question'), to: toAsk } : { label: t('My Games'), to: home }} account={account} t={t}>
-          {over && (
+        <GameBar title={title} detail={detail} back={{ label: t('My Games'), to: home }} account={account} t={t}>
+          {rules && (
             <span data-view-tools>
               <span data-page-number>{pages.length > 1 ? pageLabel(pages, reader.page) : t('p.%@ of %@', reader.page, pages[0]?.sizes.length ?? 0)}</span>
               <button type="button" class="tool" aria-label={t('Zoom out')} mix={on('click', () => reader.zoomBy(1 / 1.3))}>
@@ -362,8 +362,8 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
               </button>
             </span>
           )}
-          <button type="button" class="tool" data-open-rulebook aria-label={t('Rulebook')} title={t('Rulebook')} aria-pressed={over} mix={on('click', () => (over ? toAsk() : toRulebook()))}>
-            <Icon name="book" />
+          <button type="button" class="tool" data-switch data-theme="light" aria-label={rules ? t('Talk') : t('Rulebook')} title={rules ? t('Talk') : t('Rulebook')} mix={on('click', () => switchTo(rules ? 'talk' : 'rules'))}>
+            <Icon name={rules ? 'mic' : 'book'} />
           </button>
           <a class="tool" href={questions} aria-label={t('Your Questions')} title={t('Your Questions')} data-rmx-document>
             <Icon name="past" />
@@ -373,12 +373,24 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
           </a>
         </GameBar>
         {reader.books && <Rulebook key={reader.books.map((b) => b.id).join()} books={reader.books} quote={reader.currentQuote} t={t} mount={reader.mount} />}
-        {over && <Float reader={reader} note={status || (reader.failed ? t('Couldn’t draw this rulebook in full detail.') : handle.props.problem)} reopen={!!shown && reader.panel === 'none' && !reader.column} t={t} open={seeTheRule} />}
-        {!over && <AskStage content={content} photos={asked} see={see} meeple={meeple} toTry={reading.now ? [] : toTry} t={t} actions={bubbleActions} />}
+        {rules && (
+          <Float
+            reader={reader}
+            note={(!says && conversation.error) || (reader.failed ? t('Couldn’t draw this rulebook in full detail.') : handle.props.problem)}
+            reopen={(!!shown || !!says) && !reader.isOpen}
+            t={t}
+            open={() => {
+              reader.read(books())
+              void show()
+            }}
+          />
+        )}
+        {!rules && <AskStage content={content} photos={asked} meeple={meeple} toTry={waits ? [] : toTry} t={t} actions={bubbleActions} />}
         <AnswerSheet
+          turn={says}
           answer={answer}
           branch={reader.branch}
-          card={card}
+          card={reader.card}
           height={reader.height}
           column={reader.column}
           label={(p) => pageLabel(pages, p)}
@@ -388,12 +400,22 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
           actions={answerActions}
         />
         <div data-dock>
-          {short && <ShortPanel content={content} photos={asked} see={see} meeple={meeple} t={t} actions={{ ...bubbleActions, close: () => reader.hide() }} />}
-          <AskBar state={content.state} waits={!!reading.now} draft={draft} photos={photos.map((p) => p.id)} problem={problem} level={() => asking.level} t={t} actions={barActions} />
+          {problem && (
+            <p data-message role="alert">
+              {problem}
+            </p>
+          )}
+          {rules ? (
+            <AskBar key="text" waits={waits} draft={draft} photos={waiting} t={t} actions={barActions} />
+          ) : (
+            <TalkBar key="talk" state={content.state} waits={waits} photos={waiting} level={() => asking.level} t={t} actions={barActions} />
+          )}
         </div>
+        {/* The meeple comes and goes: its picture is at hand from the start. */}
+        <img src={meeple} alt="" hidden />
         <PhotoDialog photos={asked} t={t} />
         <p data-announce aria-live="polite">
-          {answer?.verdict} {answer && !isBusy(answer) && steps[card]?.ready ? t('Step %@ of %@', card + 1, steps.length) : ''}
+          {says?.text ?? answer?.verdict} {answer && !isBusy(answer) && steps[card]?.ready ? t('Step %@ of %@', card + 1, steps.length) : ''}
         </p>
       </div>
     )

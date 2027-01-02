@@ -17,6 +17,7 @@ import { QuestionsPage } from './pages/questions.tsx'
 import { CurrentPerson, type Person } from './person.ts'
 import type { AskEvent, Question, Shown } from './public/ask/server.ts'
 import { evidenceOf, fromSaved, quoteFrom } from './public/viewer/answer-state.ts'
+import { lastMode } from './public/game/mode.ts'
 import type { Book } from './public/viewer/book.ts'
 import { words } from './public/words.ts'
 import { readingOf } from './reading.ts'
@@ -78,6 +79,7 @@ export async function game(c: Ctx & Params<'game'>): Promise<Response> {
       books={onScreen(books, sizes)}
       missing={books.filter((_, i) => !sizes[i]).map((b) => b.title)}
       first={first ?? null}
+      mode={wanted ? 'rules' : lastMode(c.headers.get('cookie'))}
       reading={reading}
       ask={ask}
       toTry={toTry.map((x) => x.text)}
