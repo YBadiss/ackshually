@@ -1,0 +1,78 @@
+name: Android release
+
+# By hand, from main: builds the signed app bundle for Google Play and leaves it on this run's page. It uploads nothing to
+# Google Play. The steps around it: docs/google-play.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    name: Signed bundle
+    # Production secrets live in this environment, which only main can use (#143).
+    environment: production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # No cache: nothing another run left behind goes into what people install.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - name: Lint and test
+        working-directory: Android
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest
+
+      # GitHub masks secret values in the log; nothing here prints them.
+      - name: Write the upload key
+        env:
+          ANDROID_UPLOAD_KEY_BASE64: ${{ secrets.ANDROID_UPLOAD_KEY_BASE64 }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          for v in ANDROID_UPLOAD_KEY_BASE64 ANDROID_UPLOAD_KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set (production environment)"; exit 1; }
+          done
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+
+      # The build number is this workflow's run number: each one is higher than the last, as Google Play asks.
+      - name: Build the signed bundle
+        working-directory: Android
+        env:
+          ANDROID_UPLOAD_KEY_FILE: ${{ runner.temp }}/upload.jks
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:bundleRelease -PbuildNumber=${{ github.run_number }} -Pcommit="${GITHUB_SHA::7}"
+          bundle="$RUNNER_TEMP/ackshually-${{ github.run_number }}.aab"
+          mv app/build/outputs/bundle/release/app-release.aab "$bundle"
+          jarsigner -verify "$bundle" | grep -q 'jar verified' || { echo "::error::The bundle isn't signed"; exit 1; }
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ackshually-${{ github.run_number }}
+          path: ${{ runner.temp }}/ackshually-${{ github.run_number }}.aab
+          if-no-files-found: error
+          retention-days: 7

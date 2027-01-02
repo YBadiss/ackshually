@@ -38,6 +38,10 @@ cd Android
 - **TalkBack** reads each screen in order. What needs a drag or a swipe has a button or an action too (the sheet's grabber, the rulebook's pages).
 - **Tests** run on the computer, against a scripted server (`support/ScriptedServer.kt`).
 
+## Releasing
+Actions → **Android release** → Run workflow, on `main`: a signed bundle to upload to Google Play by hand. The version people see is
+`versionName` in `app/build.gradle.kts`; the build number is the workflow's own. First time, and testers: [google-play.md](../docs/google-play.md).
+
 ## Trying it without paying
 A real server on a throwaway database, with scripted answers. Needs Postgres, `npm ci` in `Engine/`, `Server/` and `Web/`, and the rulebook PDFs.
 
