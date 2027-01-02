@@ -97,7 +97,8 @@ The evals use `ANTHROPIC_API_KEY` from your own machine. Use a separate key ther
 
 ## Sign-ins and developer tokens
 
-- **Someone's sign-in:** they can sign out everywhere from their account page. An admin can disable the account on `/admin`. The
-  server keeps only hashes of these tokens.
+- **Someone's sign-in:** they can sign out everywhere from the iPhone app (Settings, their account). An admin can disable the
+  account with `PATCH /v1/admin/users/<id>` `{"disabled": true}`; no page has a button for it. The server keeps only hashes of these
+  tokens.
 - **Developer tokens** (`DEV_TOKENS`): off in production. See [Server/README.md](../Server/README.md), Developer tokens.
 - `RESEND_WEBHOOK_SECRET` isn't set in production. If it ever is, it comes from Resend › Webhooks and is replaced like the others.
