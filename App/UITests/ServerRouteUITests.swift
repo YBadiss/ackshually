@@ -41,8 +41,10 @@ final class ServerRouteUITests: UITestCase {
         app.launch()
     }
 
+    /// In the title's menu.
     private func openMenu(_ item: String) {
-        app.navigationBars.buttons["More"].firstMatch.tap()
+        openTitleMenu()
+        XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 3))
         app.buttons[item].tap()
     }
 
@@ -70,10 +72,12 @@ final class ServerRouteUITests: UITestCase {
     /// server; Answer Details and Settings both say so.
     func testDevTokenAnswersThroughServer() {
         launch(token: "fake-ok")
-        XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["verdict"].label, "Yes, you may pass.")
+        let seeRule = app.buttons["seeRule"]
+        XCTAssertTrue(seeRule.waitForExistence(timeout: 10))
+        XCTAssertEqual(any("shortAnswer").label, "Yes, you may pass.")
         assertSentToServer(token: "fake-ok")
-        XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 5))
+        seeRule.tap()
+        XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 5))
 
         openMenu("Answer Details")
         let route = app.staticTexts["answerRoute"]
@@ -81,9 +85,8 @@ final class ServerRouteUITests: UITestCase {
         XCTAssertTrue(route.label.hasSuffix("ackshually server · 127.0.0.1"), route.label)
         app.buttons["closeAnswerDetails"].tap()
 
-        app.buttons["closeAnswer"].tap()
-        // Settings lives on My Games (S1): Back, then the gear.
-        app.navigationBars.buttons["My Games"].firstMatch.tap()
+        // Settings lives on My Games (S1): Back twice, then the gear.
+        for _ in 0..<2 { app.navigationBars.buttons["BackButton"].firstMatch.tap() }
         app.buttons["settings"].tap()
         let active = app.staticTexts["activeRoute"]
         XCTAssertTrue(active.waitForExistence(timeout: 3))
@@ -116,14 +119,14 @@ final class ServerRouteUITests: UITestCase {
         app.buttons["closeSettings"].tap()
 
         // The question was kept in the ask field: send it.
-        let send = app.buttons["send"]
-        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        let send = app.buttons["talk"]
+        XCTAssertTrue(wait(send, "label == %@", "Send"))
         send.tap()
-        XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("shortAnswer").waitForExistence(timeout: 10))
         assertSentToServer(token: "fake-ok")
     }
 
-    /// Add a Game: the name, the rulebook found, its first page, Add. Its page opens, with no review; the server gives the
+    /// Add a Game: the name, the rulebook found, its first page, Add. It opens, with no review; the server gives the
     /// PDF and isn't sent it back.
     func testAddAGameByItsName() {
         app.launchArguments = ["-emptyLibrary", "YES", "-isolatedCredentials", "YES", "-serverURL", stub.url, "-devToken", "fake-ok"]
@@ -140,11 +143,13 @@ final class ServerRouteUITests: UITestCase {
         found.tap()
         XCTAssertTrue(app.images["firstPage"].waitForExistence(timeout: 5))
         app.buttons["addFound"].tap()
-        XCTAssertTrue(app.buttons["startSession"].waitForExistence(timeout: 10), "the game's page")
+        XCTAssertTrue(any("askScreen").waitForExistence(timeout: 10), "ready to ask")
         XCTAssertFalse(app.buttons["addRulebooksConfirm"].exists, "no review")
         XCTAssertFalse(stub.seen.contains { $0.method == "PUT" }, "not uploaded")
 
-        // From its page: the name is there.
+        // From its settings: the name is there.
+        app.buttons["gameSettings"].tap()
+        XCTAssertTrue(app.buttons["addBook"].waitForExistence(timeout: 5))
         app.buttons["addBook"].tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Woodland court")

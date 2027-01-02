@@ -10,7 +10,7 @@ struct GameList: View {
     /// The game whose books are being joined or downloaded before it opens.
     var opening: String? = nil
     var loadCover: (LibraryEntry, _ pixelWidth: Int, _ scale: CGFloat) async -> Void
-    /// Opens a game (the context menu's Open).
+    /// Opens a game (a tap, or the context menu's Open).
     var onOpen: (LibraryEntry) -> Void = { _ in }
     var onSettings: (LibraryEntry) -> Void = { _ in }
     /// Swipe (a full swipe too) or the context menu → Delete: the game goes at once, undoable (#72).
@@ -54,7 +54,9 @@ struct GameList: View {
     }
 
     private func row(_ game: LibraryEntry) -> some View {
-        NavigationLink(value: GameRoute.game(game.id)) {
+        // Not a link: several books are joined first, and a push refused until then left the next screen's bar with the
+        // wrong colours.
+        Button { onOpen(game) } label: {
             GameRow(title: game.title, books: game.bookCountText, lastOpened: game.isUntouchedStarter ? nil : game.lastOpened,
                     cover: game.coverBook.flatMap { covers[$0.fileName] }, isOpening: opening == game.id)
                 .accessibilityElement(children: .combine)

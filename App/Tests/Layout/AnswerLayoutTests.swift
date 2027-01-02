@@ -19,7 +19,7 @@ final class AnswerLayoutTests: XCTestCase {
     private func column(_ model: ViewerModel, _ placement: AnswerPlacement, typeSize: DynamicTypeSize = .large,
                         onMetrics: @escaping (AnswerMetrics) -> Void = { _ in }) async -> HostedView {
         let h = HostedView(size: Self.phone, typeSize: typeSize) {
-            AnswerContent(model: model, voice: AskController(), placement: placement, onMetrics: onMetrics)
+            AnswerContent(model: model, placement: placement, onMetrics: onMetrics)
                 .themeBackground(\.sheet)
         }
         host = h
@@ -46,7 +46,7 @@ final class AnswerLayoutTests: XCTestCase {
 
     // MARK: Other kinds of answers
 
-    /// What is missing, whole, then the row to answer it: nothing to prove, no steps.
+    /// What is missing, whole: nothing to prove, no steps.
     func testNeedingMoreShowsOnlyItsSentence() async throws {
         let more = Answer(restatedQuestion: "How many points do you have?",
                           verdict: String(repeating: "Show me your board: add a photo, or tell me what's on it. ", count: 4), confidence: .needsMore)
@@ -85,7 +85,6 @@ final class AnswerLayoutTests: XCTestCase {
             // Medium shows the step cards; expanded unfolds them into the step list.
             let steps = try unwrap(h, detent == .medium ? "stepCard" : "stepRow-0")
             XCTAssertGreaterThanOrEqual(steps.minX, edge, "steps margin (\(detent))")
-            XCTAssertGreaterThanOrEqual(try unwrap(h, "answerFooter").minX, edge, "follow-up field margin (\(detent))")
             XCTAssertGreaterThanOrEqual(width - (try unwrap(h, "thumbsDown")).maxX, edge, "thumbs margin (\(detent))")
             h.close()
         }
@@ -100,7 +99,7 @@ final class AnswerLayoutTests: XCTestCase {
         let h = await column(presented(), .sheet(.collapsed)) { metrics = $0 }
         let proof = try unwrap(h, "proofLine")
         XCTAssertGreaterThanOrEqual(metrics.collapsed, proof.maxY, "the collapsed detent cuts through the proof line")
-        for hidden in ["stepCard", "cardDots", "answerFooter", "branch-0"] {
+        for hidden in ["stepCard", "cardDots", "thumbsUp", "branch-0"] {
             XCTAssertNil(h.frame(hidden), "\(hidden) shows on the collapsed sheet")
         }
     }
@@ -116,7 +115,7 @@ final class AnswerLayoutTests: XCTestCase {
                 var metrics = AnswerMetrics()
                 let m = presented()
                 let h = HostedView(size: size, typeSize: typeSize) {
-                    AnswerContent(model: m, voice: AskController(), placement: .sheet(.medium), onMetrics: { metrics = $0 })
+                    AnswerContent(model: m, placement: .sheet(.medium), onMetrics: { metrics = $0 })
                         .themeBackground(\.sheet)
                 }
                 await h.settle()
@@ -136,16 +135,46 @@ final class AnswerLayoutTests: XCTestCase {
         XCTAssertNotNil(h.frame("assumptions"), "expanded shows Assumes")
     }
 
-    /// Medium (S5): the follow-up field and thumbs sit in their own row under the shelf, once.
-    func testFollowUpRowSitsUnderTheShelf() async throws {
+    /// Medium (S5): the thumbs sit under the shelf, once.
+    func testThumbsSitUnderTheShelf() async throws {
         let h = await column(presented(), .sheet(.medium))
-        XCTAssertGreaterThan(try unwrap(h, "followUpField").minY, try unwrap(h, "carousel").maxY)
         XCTAssertEqual(h.frames("thumbsUp").count, 1)
-        XCTAssertTrue(try unwrap(h, "answerFooter").contains(try unwrap(h, "thumbsUp")))
+        XCTAssertGreaterThanOrEqual(try unwrap(h, "thumbsUp").minY, try unwrap(h, "carousel").maxY)
+    }
+
+    // MARK: Over the rulebook
+
+    /// The short answer first: small, the ask bar under it, as under the whole
+    /// answer.
+    func testThePanelHasTheShortAnswerThenTheWholeOneAndAlwaysTheBar() async throws {
+        for size in [Self.phone, CGSize(width: 320, height: 568)] {
+            for typeSize in [DynamicTypeSize.large, .accessibility3] {
+                let m = presented()
+                func panel() async -> HostedView {
+                    let h = HostedView(size: size, typeSize: typeSize) { AnswerPanel(model: m, placement: .sheet(.medium)).themeBackground(\.sheet) }
+                    await h.settle()
+                    return h
+                }
+                let what = "\(size) \(typeSize)"
+                let short = await panel()
+                let line = try unwrap(short, "shortAnswer"), close = try unwrap(short, "closeAnswer"), bar = try unwrap(short, "askBar")
+                XCTAssertGreaterThan(line.minX, 0, what)
+                XCTAssertLessThanOrEqual(line.maxX, close.minX, what)
+                XCTAssertLessThan(line.minY, bar.minY, what)
+                XCTAssertNil(short.frame("stepCard"), what)
+                short.close()
+
+                m.seeRule()
+                let whole = await panel()
+                XCTAssertNotNil(whole.frame("stepCard"), what)
+                XCTAssertEqual(try unwrap(whole, "askBar"), bar, "the bar doesn't move: \(what)")
+                whole.close()
+            }
+        }
     }
 
     /// Expanded (S9): the cards unfold into the step list in place, and each part shows once (the
-    /// carousel, follow-up field and thumbs used to appear again further down). A branch whose verdict
+    /// carousel and thumbs used to appear again further down). A branch whose verdict
     /// is a whole sentence puts it under the condition instead of one letter per line beside it.
     func testExpandedShowsEachPartOnceAndLongBranchVerdictStacks() async throws {
         let a = answer(verdict: "Unused energy is lost.", steps: [("Rule", "Unused energy is discarded."), ("Timing", "At the end of the round.")],
@@ -155,7 +184,6 @@ final class AnswerLayoutTests: XCTestCase {
         let h = await column(presented(a), .sheet(.expanded))
         XCTAssertNotNil(h.frame("stepRow-1"))
         XCTAssertNil(h.frame("carousel"), "expanded shows the step list instead of the cards")
-        XCTAssertEqual(h.frames("followUpField").count, 1)
         XCTAssertEqual(h.frames("thumbsUp").count, 1)
         let branch = try unwrap(h, "branch-0")
         // Stacked: condition (2 lines) + verdict (about 3); a one-letter column ran to 20+ lines.
@@ -168,7 +196,7 @@ final class AnswerLayoutTests: XCTestCase {
         for placement in [AnswerPlacement.sheet(.expanded), .inspector] {
             let h = await column(presented(), placement)
             let headers = h.elements.filter { $0.traits.contains(.header) }.map(\.label)
-            let expected = placement == .inspector ? ["Steps", "If…", "Assumes", "Follow-up"] : ["Steps", "If…", "Assumes"]
+            let expected = ["Steps", "If…", "Assumes"]
             for title in expected {
                 XCTAssertTrue(headers.contains(title), "\(title) in \(headers) (\(placement))")
             }

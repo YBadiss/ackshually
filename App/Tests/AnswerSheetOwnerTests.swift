@@ -1,8 +1,8 @@
 import XCTest
 @testable import Ackshually
 
-/// #69: a viewer that is no longer on top of the stack (Back, the edge swipe, End Session) hides its answer sheet at
-/// once (the system only dismisses the sheet after the pop); Continue shows it again.
+/// #69: a viewer that is no longer on top of the stack (Back, the edge swipe) hides its answer sheet at once
+/// (the system only dismisses the sheet after the pop); See the Rule shows it again.
 @MainActor
 final class AnswerSheetOwnerTests: XCTestCase {
     func testAPoppedViewerHidesItsSheet() throws {
@@ -11,18 +11,18 @@ final class AnswerSheetOwnerTests: XCTestCase {
         let library = LibraryModel(dependencies: .inMemory(library: storage, providers: ScriptedProviders()))
         library.seedSample()
         let id = Library.sampleFileName
-        library.navigationPath = [.game(id: id)]
-        library.startSession(id)
+        library.navigationPath = [.game(id)]
         let v = try XCTUnwrap(library.current)
-        XCTAssertFalse(v.presentation.sheetLeaving)
+        v.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
+        XCTAssertTrue(v.presentation.sheetLeaving, "the sheet is the rulebook's")
 
-        library.navigationPath = [.game(id: id)]
+        library.openRulebook(.game(id: id))
+        XCTAssertFalse(v.presentation.sheetLeaving)
+        library.navigationPath = [.game(id)]
         XCTAssertTrue(v.presentation.sheetLeaving, "Back: the sheet shows nothing while the system dismisses it")
-        let session = try XCTUnwrap(library.sessions.ongoing(id))
-        library.open(id, session.id)
-        XCTAssertTrue(library.current === v)
-        XCTAssertFalse(v.presentation.sheetLeaving, "Continue: the answer shows again")
-        library.endSession(id, session.id)
-        XCTAssertTrue(v.presentation.sheetLeaving, "End Session pops the viewer")
+        library.openRulebook(.game(id: id))
+        XCTAssertFalse(v.presentation.sheetLeaving, "the answer shows again")
+        library.navigationPath = []
+        XCTAssertTrue(v.presentation.sheetLeaving)
     }
 }

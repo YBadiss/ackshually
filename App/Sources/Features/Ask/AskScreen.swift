@@ -16,6 +16,8 @@ struct AskScreen: View {
                 actions: AskActions(viewer) { seeRule() })
             .gameHeading(game)
             .toolbar { GameToolbar(isOnRulebook: false, isInLibrary: viewer.place?.gameID != nil, presentation: viewer.presentation, onRulebook: openRulebook) }
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .viewerDialogs(model: viewer, active: isOnTop)
             .task(id: "\(viewer.rulebook.signature) \(viewer.session.turns.count)") { await library.tuneEar(for: viewer) }
             .onChange(of: scenePhase) { _, phase in if phase == .background { asking.quiet() } }

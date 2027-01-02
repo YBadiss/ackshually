@@ -1,8 +1,8 @@
 import XCTest
 
-/// S1 · My Games → S13 · a game's page → S12 · a session in the viewer, and back, on the running app. Adding,
-/// deleting, sessions and what a relaunch shows are unit-tested (`LibraryModelTests`, `SessionsModelTests`), the
-/// screens' layout in-process (`GamePageLayoutTests`).
+/// My Games → a game's ask screen → its rulebook, and back, on the running app. Adding, deleting, what is saved and what a
+/// relaunch shows are unit-tested (`LibraryModelTests`, `SessionsModelTests`), the screens' layout in-process
+/// (`AskScreenLayoutTests`).
 final class LibraryUITests: UITestCase {
     private static let sampleRow = "game-power-plant-rush.pdf"
 
@@ -13,8 +13,9 @@ final class LibraryUITests: UITestCase {
 
     private var listBar: XCUIElement { app.navigationBars["My Games"] }
     private var sampleRow: XCUIElement { app.buttons[Self.sampleRow] }
-    private var gamePage: XCUIElement { any("gamePage") }
-    private var start: XCUIElement { app.buttons["startSession"] }
+    private var askScreen: XCUIElement { any("askScreen") }
+    private var rulebook: XCUIElement { app.buttons["rulebook"] }
+    private var shortAnswer: XCUIElement { any("shortAnswer") }
 
     /// The navigation bar's Back button, whatever it is titled.
     private func back() {
@@ -30,110 +31,84 @@ final class LibraryUITests: UITestCase {
         from.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
     }
 
-    private func onMyGames() -> Bool { app.buttons["addRulebook"].waitForExistence(timeout: 3) && !gamePage.exists }
+    private func onMyGames() -> Bool { app.buttons["addRulebook"].waitForExistence(timeout: 3) && !askScreen.exists }
 
-    /// #47, the owner's priority: tapping a game pushes its full-screen page (no sheet), and both Back and the edge
-    /// swipe return to My Games. The viewer is only ever pushed above the game page: Back from it lands there.
-    func testGamePageBackByButtonAndEdgeSwipe() {
-        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
+    private func openGame() {
         XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
-
         sampleRow.tap()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "a tap pushes the game page")
-        XCTAssertFalse(app.sheets.firstMatch.exists)
-        XCTAssertFalse(pdf.exists, "no viewer until a session starts")
-        back()
-        XCTAssertTrue(onMyGames(), "Back returns to My Games")
-
-        sampleRow.tap()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3))
-        edgeSwipeBack()
-        XCTAssertTrue(onMyGames(), "the edge swipe returns to My Games")
-
-        sampleRow.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 3))
-        start.tap()
-        XCTAssertTrue(pdf.waitForExistence(timeout: 5), "Let's Play pushes the viewer")
-        back()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "Back from the viewer lands on the game page")
-        XCTAssertTrue(app.buttons["continueSession"].waitForExistence(timeout: 3), "with the session to continue")
-        edgeSwipeBack()
-        XCTAssertTrue(onMyGames())
-
-        // The session is resumed from its game page (My Games has no Playing section, #70), above the page.
-        sampleRow.tap()
-        let resume = app.buttons["continueSession"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 3))
-        resume.tap()
-        XCTAssertTrue(pdf.waitForExistence(timeout: 5))
-        // The edge swipe from the viewer too (an interactive pop; SwiftUI's toolbar-glass fault, allow-listed in #80).
-        edgeSwipeBack()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3), "the resumed viewer also sits above the game page")
+        XCTAssertTrue(askScreen.waitForExistence(timeout: 5), "a tap is enough to ask")
     }
 
-    /// #69 (owner, on device): going back from a session left its bottom section (the answer sheet, a separate
-    /// presentation) on screen for a few seconds after the pop. It must leave with the viewer, by Back and by the
-    /// edge swipe: nothing of it is left once the game page is up.
-    func testPoppingTheViewerTakesTheAnswerSheetWithIt() {
-        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
-        XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
-        sampleRow.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 3))
-        start.tap()
+    private func ask() {
         let field = app.textFields["askField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText("what happens to my energy at end of turn if I have the battery\n")
-        let close = app.buttons["closeAnswer"]
-        XCTAssertTrue(close.waitForExistence(timeout: 8), "the answer sheet is up")
+        field.typeText("what happens to my energy at end of turn if I have the battery")
+        app.buttons["talk"].tap()
+        XCTAssertTrue(shortAnswer.waitForExistence(timeout: 8))
+    }
 
+    /// #47: Back and the edge swipe go back one screen, from the questions and from the rulebook; the book button goes back
+    /// too.
+    func testBackByButtonAndEdgeSwipe() {
+        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
+        openGame()
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+        back()
+        XCTAssertTrue(onMyGames(), "Back returns to My Games")
+        openGame()
+        edgeSwipeBack()
+        XCTAssertTrue(onMyGames(), "the edge swipe returns to My Games")
+
+        openGame()
+        for goBack in [back, edgeSwipeBack, { self.rulebook.tap() }] {
+            rulebook.tap()
+            XCTAssertTrue(pdf.waitForExistence(timeout: 5))
+            goBack()
+            XCTAssertTrue(wait(pdf, "exists == false", timeout: 3), "the rulebook is gone")
+            XCTAssertTrue(askScreen.exists, "back on the questions")
+        }
+        edgeSwipeBack()
+        XCTAssertTrue(onMyGames())
+    }
+
+    /// #69 (owner, on device): going back from the rulebook left the answer sheet, a separate presentation, on screen for a
+    /// few seconds after the pop. It must leave with it, by Back and by the edge swipe.
+    func testPoppingTheRulebookTakesTheAnswerSheetWithIt() {
+        launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
+        openGame()
+        ask()
+        let close = app.buttons["closeAnswer"]
         for pop in [back, edgeSwipeBack] {
-            // The pop returns once the app is idle (the transition done): nothing of the viewer may be left then.
-            // UIKit removes the sheet only after the transition; its content must already be gone.
+            app.buttons["seeRule"].tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 5), "the whole answer, over its rule")
+            XCTAssertTrue(verdict.exists)
+            // The pop returns once the app is idle (the transition done): nothing of the sheet may be left then.
             pop()
-            XCTAssertTrue(gamePage.exists, "back on the game page")
-            XCTAssertFalse(close.exists, "the answer sheet left with the viewer")
-            XCTAssertFalse(field.exists, "and the ask field")
-            // Continue: the session's latest answer is on the sheet again.
-            app.buttons["continueSession"].tap()
-            XCTAssertTrue(close.waitForExistence(timeout: 5), "Continue shows the answer again")
+            XCTAssertTrue(askScreen.exists)
+            XCTAssertFalse(close.exists, "the answer sheet left with the rulebook")
+            XCTAssertTrue(shortAnswer.exists, "the short answer is still there")
         }
     }
 
-    /// A game's page → Let's Play → ask; back to the list (the game is in it);
-    /// its row → Continue resumes the session with its answer.
+    /// Ask, back to the list, and the game again: its last answer is there, and in Your Questions.
     func testOpenGoBackAndResume() {
         launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
         XCTAssertTrue(listBar.waitForExistence(timeout: 5), "the app opens on My Games")
-        XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
-        sampleRow.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5), "the game's page")
-        start.tap()
-        XCTAssertTrue(pdf.waitForExistence(timeout: 5))
+        openGame()
         XCTAssertTrue(app.navigationBars["Power plant rush"].exists)
-        let field = app.textFields["askField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3))
-        field.tap()
-        field.typeText("what happens to my energy at end of turn if I have the battery\n")
-        XCTAssertTrue(app.buttons["closeAnswer"].waitForExistence(timeout: 8))
-        app.buttons["closeAnswer"].tap()
-        back()
-        XCTAssertTrue(gamePage.waitForExistence(timeout: 3))
+        ask()
         back()
         XCTAssertTrue(onMyGames())
-        XCTAssertFalse(pdf.exists)
-        XCTAssertTrue(sampleRow.waitForExistence(timeout: 3))
         XCTAssertTrue(sampleRow.label.contains("Opened"), "row shows when it was last used: \(sampleRow.label)")
         shot("02-list")
-        sampleRow.tap()
-        let resume = app.buttons["continueSession"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 3))
-        resume.tap()
-        XCTAssertTrue(pdf.waitForExistence(timeout: 5))
-        app.navigationBars.buttons["More"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Show Answer"].waitForExistence(timeout: 2), "the answer is still there")
-        XCTAssertTrue(app.buttons["Questions"].exists)
-        XCTAssertFalse(app.buttons["Settings"].exists, "Settings lives on My Games, not the viewer's ⋯")
+        openGame()
+        XCTAssertTrue(shortAnswer.waitForExistence(timeout: 3), "the answer is still there")
+        app.buttons["questions"].tap()
+        let question = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "question-")).firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        question.tap()
+        XCTAssertTrue(waitHittable(app.buttons["seeRule"], timeout: 5), "the list closes on the answer")
     }
 
     /// #55: a PDF shared to the app while the viewer shows an answer (`-shareSample`: a copy in Documents/Inbox,

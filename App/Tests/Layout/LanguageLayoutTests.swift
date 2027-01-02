@@ -3,9 +3,8 @@ import SwiftUI
 import AckshuallyCore
 @testable import Ackshually
 
-/// Languages on screen (#102), hosted in-process from the preview fixtures: the game page's language picker above the
-/// books (only with two languages; a menu when segments don't fit), the session's flag on the hero and the past
-/// sessions (read as the language's name), and S14's language line.
+/// Languages on screen (#102), hosted in-process from the preview fixtures: the language picker in a game's settings, and
+/// S14's language line.
 @MainActor
 final class LanguageLayoutTests: XCTestCase {
     private static let mini = CGSize(width: 375, height: 812)
@@ -26,62 +25,18 @@ final class LanguageLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(f.maxX, h.window.bounds.width + 0.5, "\(what) runs off screen")
     }
 
-    func testThePickerIsAboveTheBooksInsideTheMargins() async throws {
+    /// Only for a game with rulebooks in several languages, above the books.
+    func testAGameInTwoLanguagesHasAPicker() async throws {
         for typeSize in [DynamicTypeSize.large, .accessibility5] {
-            let h = await hosted(typeSize: typeSize) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
-            let picker = try XCTUnwrap(h.frame("sessionLanguage"), "the picker at \(typeSize)")
-            inside(h, picker, "the picker at \(typeSize)")
-            let book = try XCTUnwrap(h.frame("book-loi-de-root.pdf"), "the French book at \(typeSize)")
-            XCTAssertLessThanOrEqual(picker.maxY, book.minY + 0.5, "language first, then the books (\(typeSize))")
-            XCTAssertNil(h.frame("book-\(Library.sampleFileName)"), "the English book isn't in the French checklist")
+            let h = await hosted(typeSize: typeSize) { GameFixtures.settings(GameFixtures.twoLanguages) }
+            let picker = try XCTUnwrap(h.element("playLanguage"), "\(typeSize)")
+            inside(h, picker.frame, "the picker at \(typeSize)")
+            XCTAssertTrue("\(picker.label) \(picker.value)".contains("French"), "\(picker)")
+            XCTAssertNotNil(h.frame("addOn-riviere.pdf"), "the French add-on")
+            XCTAssertNil(h.frame("addOn-riverfolk.pdf"), "not the English one")
         }
-        let small = await hosted(size: CGSize(width: 320, height: 568)) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
-        inside(small, try XCTUnwrap(small.frame("sessionLanguage")), "the picker on a small iPhone")
-    }
-
-    /// The flags take no row of their own: they sit on the heading's line, right-aligned to the margin, on the
-    /// smallest iPhone too. At the largest text size they don't fit there, and the menu goes on the line below.
-    func testTheFlagsAreOnTheHeadingsLine() async throws {
-        for size in [Self.mini, CGSize(width: 320, height: 568)] {
-            let h = await hosted(size: size) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
-            let heading = try XCTUnwrap(h.frame("newSessionHeading"), "the heading at \(size.width)")
-            let picker = try XCTUnwrap(h.frame("sessionLanguage"), "the picker at \(size.width)")
-            XCTAssertEqual(picker.midY, heading.midY, accuracy: 2, "on the heading's line at \(size.width)")
-            XCTAssertEqual(size.width - picker.maxX, heading.minX, accuracy: 1, "right-aligned to the margin at \(size.width)")
-        }
-        let ax = await hosted(typeSize: .accessibility5) { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
-        let heading = try XCTUnwrap(ax.frame("newSessionHeading"))
-        let picker = try XCTUnwrap(ax.frame("sessionLanguage"))
-        XCTAssertGreaterThanOrEqual(picker.minY, heading.maxY - 0.5, "below the heading at AX5")
-    }
-
-    func testTheFlagsAreReadAsLanguageNames() async throws {
-        let h = await hosted { GamePageFixtures.page(GamePageFixtures.twoLanguagesFresh) }
-        let picker = try XCTUnwrap(h.frame("sessionLanguage"))
-        var labels: [String] {
-            h.elements.filter { picker.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width > 0 }.map(\.label)
-        }
-        // iOS 26 lays the segments out a little later than the control.
-        _ = await h.settle { labels.contains("French") }
-        XCTAssertTrue(labels.contains("English") && labels.contains("French"), "\(labels)")
-        XCTAssertFalse(labels.contains { $0.contains("🇫🇷") }, "VoiceOver reads the name, not the flag: \(labels)")
-    }
-
-    func testOneLanguageHasNoPicker() async throws {
-        let h = await hosted { GamePageFixtures.page(GamePageFixtures.fresh) }
-        XCTAssertNil(h.frame("sessionLanguage"))
-    }
-
-    func testTheSessionShowsItsLanguageAsAFlagReadAsItsName() async throws {
-        let h = await hosted { GamePageFixtures.page(GamePageFixtures.twoLanguages) }
-        let hero = try XCTUnwrap(h.element("sessionHero"))
-        XCTAssertTrue(hero.label.contains("French"), hero.label)
-        XCTAssertFalse(hero.label.contains("🇫🇷"), "VoiceOver reads the name, not the flag")
-        let past = try XCTUnwrap(h.elements.first { $0.identifier.hasPrefix("pastSession-") })
-        XCTAssertTrue(past.label.contains("English"), past.label)
-        // At the largest text size the hero's line still fits.
-        let ax = await hosted(typeSize: .accessibility5) { GamePageFixtures.page(GamePageFixtures.twoLanguages) }
-        inside(ax, try XCTUnwrap(ax.frame("sessionHero")), "the hero at AX5")
+        let one = await hosted { GameFixtures.settings(GameFixtures.withAddOns) }
+        XCTAssertNil(one.frame("playLanguage"))
     }
 
     func testTheReviewShowsEachBooksLanguage() async throws {

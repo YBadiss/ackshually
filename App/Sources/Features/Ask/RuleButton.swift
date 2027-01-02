@@ -10,10 +10,11 @@ struct RuleButton: View {
         Button(action: action) {
             Label(rule.label, systemImage: "book").foregroundStyle(theme.colors.onCover)
         }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .fontWeight(.semibold)
-            .accessibilityIdentifier("seeRule")
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .fontWeight(.semibold)
+        .accessibilityIdentifier("seeRule")
     }
 }
 

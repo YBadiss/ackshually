@@ -27,9 +27,12 @@ struct GameBookRow<BookMenu: View>: View {
                 Text(detail).font(theme.font.gameDetail).foregroundStyle(theme.colors.secondaryLabel)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Menu("More", systemImage: "ellipsis") { menu }
-                .labelStyle(.iconOnly)
-                .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+            Menu { menu } label: {
+                Label("More", systemImage: "ellipsis")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: theme.size.minTapTarget, minHeight: theme.size.minTapTarget)
+                    .contentShape(.rect)
+            }
                 .accessibilityIdentifier("bookMenu-\(book.fileName)")
         }
         .contextMenu { menu }

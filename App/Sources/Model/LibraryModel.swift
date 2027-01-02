@@ -56,7 +56,7 @@ final class LibraryModel {
     /// A game whose books are being joined or downloaded before it opens (its row shows progress).
     private(set) var opening: String?
     /// Everyone asks with the same microphone.
-    @ObservationIgnored private let ear = SpeechInput()
+    @ObservationIgnored let ear = SpeechInput()
     @ObservationIgnored private let speech: any SpokenLines
 
     @ObservationIgnored private let storage: any LibraryStorage
@@ -181,6 +181,12 @@ final class LibraryModel {
     /// Downloads the books that aren't on this device yet. False when one couldn't be.
     @discardableResult
     private func fetch(_ names: [String]) async -> Bool {
+        if await fetchOnce(names) { return true }
+        // Again once: a download from before the app was suspended only fails now.
+        return await fetchOnce(names)
+    }
+
+    private func fetchOnce(_ names: [String]) async -> Bool {
         var all = true
         for name in names where !storage.hasFile(name) {
             let task = fetching[name] ?? Task { await download(name) }
@@ -192,9 +198,7 @@ final class LibraryModel {
     }
 
     private func fetchBooks(of gameID: String) async {
-        let names = index.entry(id: gameID)?.books.map(\.fileName) ?? []
-        // Again once: a download from before the app was suspended only fails now.
-        if !(await fetch(names)) { await fetch(names) }
+        await fetch(index.entry(id: gameID)?.books.map(\.fileName) ?? [])
     }
 
     /// The app is in front again: what was cut off when it left (the covers on screen, the open game's books) starts over.
@@ -443,6 +447,8 @@ final class LibraryModel {
             attach(newViewer(rb, place: .game(id: id)), to: game)
             return true
         }
+        guard opening == nil else { return false }
+        opening = id
         Task { await openInBackground(game) }
         return false
     }
@@ -460,8 +466,6 @@ final class LibraryModel {
     }
 
     private func openInBackground(_ game: LibraryEntry) async {
-        guard opening == nil else { return }
-        opening = game.id
         defer { opening = nil }
         guard await fetch(game.booksInPlay.map(\.fileName)) else {
             error = String(localized: "Couldn't download the rulebooks of \(game.title). Check your connection and try again.", comment: "Error opening a game kept in the account whose PDFs aren't on this device yet; a game's name")

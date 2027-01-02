@@ -2,9 +2,10 @@ import XCTest
 import AckshuallyCore
 @testable import Ackshually
 
-/// Game Night (S18): the button (hold, tap, hush), what is said and when, and the microphone and voice never on together.
+/// Asking, typed or out loud: the button (hold, tap, hush), the short answer, what is said and when, and the microphone
+/// and voice never on together.
 @MainActor
-final class GameNightModelTests: XCTestCase {
+final class AskModelTests: XCTestCase {
     private final class Ear: SpeechListening {
         var transcript = ""
         var level: Float = 0
@@ -36,7 +37,7 @@ final class GameNightModelTests: XCTestCase {
     private var viewer: ViewerModel!
     private var ear: Ear!
     private var voice: Voice!
-    private var night: GameNightModel!
+    private var asking: AskModel!
     private var clock = ContinuousClock.now
     private var provider: ScriptedProvider { providers.provider }
 
@@ -46,17 +47,17 @@ final class GameNightModelTests: XCTestCase {
         ear = Ear()
         voice = Voice()
         ear.voice = voice
-        night = GameNightModel(session: viewer.session, ear: ear, voice: voice, language: "en", tail: .zero) { [unowned self] in clock }
+        asking = AskModel(session: viewer.session, ear: ear, voice: voice, language: "en", tail: .zero) { [unowned self] in clock }
     }
 
     private func hold() async {
-        night.press()
+        asking.press()
         await until("microphone on") { ear.isRecording }
         clock += .seconds(2)
-        night.release()
+        asking.release()
     }
 
-    private func tap() { night.press(); night.release() }
+    private func tap() { asking.press(); asking.release() }
 
     /// Holds, asks, and waits for the question to reach the provider.
     private func askOutLoud() async {
@@ -67,10 +68,9 @@ final class GameNightModelTests: XCTestCase {
 
     private func arrives(_ events: AnswerEvent...) async {
         for e in events {
-            let before = night.progress
             provider.send(e)
-            await until("event") { night.progress != before }
-            night.sayNews()
+            if case .spokenAnswer(let line) = e { await until("the short answer") { viewer.session.answer?.spokenAnswer == line } }
+            asking.answerChanged()
         }
     }
 
@@ -78,42 +78,43 @@ final class GameNightModelTests: XCTestCase {
     private func verdictArrives() async {
         for e: AnswerEvent in [.firstToken, .verdict(battery.verdict), .confidence(.stated)] { provider.send(e) }
         await until("verdict") { viewer.session.answer?.confidence == .stated }
-        night.sayNews()
+        asking.answerChanged()
     }
 
     private func finish(_ answer: Answer = battery) async {
         provider.send(contentsOf: ScriptedProvider.events(for: answer))
         await until("done") { viewer.session.phase == .done }
-        night.sayNews()
+        asking.answerChanged()
     }
 
     func testHoldAsksAndTheAnswerWrittenToBeHeardIsSaid() async {
-        XCTAssertEqual(night.content.state, .ready)
-        night.press()
+        XCTAssertEqual(asking.content.state, .ready)
+        asking.press()
         await until { ear.isRecording }
-        XCTAssertEqual(night.content.state, .listening(tapToSend: false))
-        XCTAssertEqual(night.content.question, batteryQuestion, "the words as they're heard")
+        XCTAssertEqual(asking.content.state, .listening(tapToSend: false))
+        XCTAssertEqual(asking.content.question, batteryQuestion, "the words as they're heard")
         clock += .seconds(2)
-        night.release()
-        XCTAssertEqual(night.content.state, .checking)
+        asking.release()
+        XCTAssertEqual(asking.content.state, .checking)
         await until("asked") { provider.requests.count == 1 }
         XCTAssertEqual(provider.requests[0].question, batteryQuestion)
         XCTAssertTrue(provider.requests[0].spoken)
+        XCTAssertTrue(provider.requests[0].aloud)
         XCTAssertEqual(voice.said.count, 1, "something to cover the wait")
 
         await verdictArrives()
         XCTAssertEqual(voice.said.count, 1, "the verdict is written to be read")
         voice.isSpeaking = false
-        XCTAssertEqual(night.content.state, .checking)
+        XCTAssertEqual(asking.content.state, .checking)
         await arrives(.spokenAnswer(aloud))
         XCTAssertEqual(voice.said.dropFirst(), [aloud])
-        XCTAssertEqual(night.content.state, .speaking)
-        XCTAssertEqual(night.level, voice.level, "the rings follow its voice")
+        XCTAssertEqual(asking.content.state, .speaking)
+        XCTAssertEqual(asking.level, voice.level, "the rings follow its voice")
         await finish()
         XCTAssertEqual(voice.said.count, 2, "said once")
         voice.isSpeaking = false
-        XCTAssertEqual(night.content.state, .answered)
-        XCTAssertEqual(night.level, ear.level)
+        XCTAssertEqual(asking.content.state, .answered)
+        XCTAssertEqual(asking.level, ear.level)
         XCTAssertEqual(viewer.session.turns.count, 1, "an ordinary answer of the session")
     }
 
@@ -133,13 +134,13 @@ final class GameNightModelTests: XCTestCase {
         await until { ear.isRecording }
         tap()
         // The microphone's last moments: neither the opening line nor the question before.
-        XCTAssertEqual(night.content.state, .checking)
-        XCTAssertEqual(night.content.question, batteryQuestion)
+        XCTAssertEqual(asking.content.state, .checking)
+        XCTAssertEqual(asking.content.question, batteryQuestion)
     }
 
     func testTapStartsAndAnotherTapAsks() async {
         tap()
-        XCTAssertEqual(night.content.state, .listening(tapToSend: true))
+        XCTAssertEqual(asking.content.state, .listening(tapToSend: true))
         await until { ear.isRecording }
         tap()
         await until("asked") { provider.requests.count == 1 }
@@ -150,19 +151,19 @@ final class GameNightModelTests: XCTestCase {
         await arrives(.firstToken, .spokenAnswer(aloud))
         tap()
         XCTAssertFalse(voice.isSpeaking)
-        XCTAssertFalse(night.content.isListening, "a tap on the voice doesn't start the microphone")
+        XCTAssertFalse(asking.content.isListening, "a tap on the voice doesn't start the microphone")
         let n = voice.said.count
         await finish()
         XCTAssertEqual(voice.said.count, n, "hushed: the rest stays unsaid")
         XCTAssertEqual(viewer.session.turns.count, 1)
-        night.sayAgain()
+        asking.toggleVoice()
         XCTAssertEqual(voice.said.last, battery.spokenAnswer)
     }
 
     func testTapWhileCheckingCancelsTheQuestion() async {
         await askOutLoud()
         tap()
-        XCTAssertEqual(night.content.state, .ready)
+        XCTAssertEqual(asking.content.state, .ready)
         XCTAssertFalse(viewer.session.isBusy)
         XCTAssertEqual(viewer.session.draft, "")
     }
@@ -173,8 +174,8 @@ final class GameNightModelTests: XCTestCase {
         await arrives(.firstToken, .spokenAnswer(aloud))
         ear.hears = "and with two?"
         await hold()
-        await until("heard") { night.content.question == "and with two?" }
-        XCTAssertEqual(night.content.state, .checking)
+        await until("heard") { asking.content.question == "and with two?" }
+        XCTAssertEqual(asking.content.state, .checking)
         XCTAssertEqual(provider.requests.count, 1)
         await finish()
         await until("asked") { provider.requests.count == 2 }
@@ -184,39 +185,36 @@ final class GameNightModelTests: XCTestCase {
 
     func testAPhotoWaitsForTheQuestionThenStaysWithIt() async {
         let photo = QuestionPhoto(jpeg: Data("photo".utf8))
-        night.setPhotos([photo])
-        XCTAssertEqual(night.content.waiting, [photo])
-        XCTAssertEqual(night.content.photos, [])
+        viewer.session.draftPhotos = [photo]
+        XCTAssertEqual(asking.content.photos, [], "it waits in the bar")
         await askOutLoud()
         XCTAssertEqual(provider.requests[0].photos, [photo])
         await finish()
-        XCTAssertEqual(night.content.photos, [photo])
-        XCTAssertEqual(night.content.waiting, [])
+        XCTAssertEqual(asking.content.photos, [photo])
+        XCTAssertEqual(viewer.session.draftPhotos, [])
         // The next question isn't about it.
         await askOutLoud()
         XCTAssertEqual(provider.requests[1].photos, [])
-        XCTAssertEqual(night.content.photos, [])
+        XCTAssertEqual(asking.content.photos, [])
     }
 
     func testCancellingAQuestionKeepsItsPhoto() async {
         let photo = QuestionPhoto(jpeg: Data("photo".utf8))
-        night.setPhotos([photo])
+        viewer.session.draftPhotos = [photo]
         await askOutLoud()
         tap()
-        XCTAssertEqual(night.content.waiting, [photo])
-        night.setPhotos([])
-        XCTAssertEqual(night.content.waiting, [])
+        XCTAssertEqual(viewer.session.draftPhotos, [photo])
     }
 
     func testNothingHeardSaysSoAndAsksNothing() async {
         ear.hears = " "
         await hold()
-        await until { night.content.note != nil }
-        XCTAssertEqual(night.content.state, .ready)
+        await until { asking.content.note != nil }
+        XCTAssertEqual(asking.content.state, .ready)
         XCTAssertTrue(provider.requests.isEmpty)
         ear.hears = batteryQuestion
-        night.press()
-        XCTAssertNil(night.content.note)
+        asking.press()
+        XCTAssertNil(asking.content.note)
     }
 
     func testEveryWaitingLineIsHeardBeforeOneComesBack() async {
@@ -236,42 +234,98 @@ final class GameNightModelTests: XCTestCase {
         await askOutLoud()
         provider.fail(URLError(.notConnectedToInternet))
         await until { if case .failed = viewer.session.phase { true } else { false } }
-        night.sayNews()
-        night.sayNews()
+        asking.answerChanged()
+        asking.answerChanged()
         XCTAssertEqual(voice.said.filter { $0 == "No internet connection." }.count, 1)
-        XCTAssertEqual(night.content.state, .failed("No internet connection."))
-        night.retry()
+        XCTAssertEqual(asking.content.state, .failed(AnswerFailure(message: "No internet connection.")))
+        asking.retry()
         await until { provider.requests.count == 2 }
         XCTAssertEqual(provider.requests[1].question, batteryQuestion)
     }
 
     func testAnEarlierAnswerIsOnlySaidOnDemand() async {
         viewer.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
-        night = GameNightModel(session: viewer.session, ear: ear, voice: voice, language: "en")
-        night.sayNews()
+        asking = AskModel(session: viewer.session, ear: ear, voice: voice, language: "en")
+        asking.answerChanged()
         XCTAssertTrue(voice.said.isEmpty)
-        XCTAssertEqual(night.content.state, .answered)
+        XCTAssertEqual(asking.content.state, .answered)
     }
 
-    func testLeavingIsQuietAndQuestionsAreReadAgain() async {
+    func testLeavingIsQuietAndTheAnswerStillComes() async {
         await askOutLoud()
-        night.press()
-        await until { ear.isRecording }
-        night.leave()
+        asking.quiet()
         XCTAssertFalse(ear.isRecording)
         XCTAssertFalse(voice.isSpeaking)
-        await ask(viewer, "typed", provider)
-        XCTAssertEqual(provider.requests.last?.spoken, false)
+        await finish()
+        XCTAssertEqual(viewer.session.turns.count, 1)
     }
 
-    func testTheRulebookAndItsAnswerAreBehindShowMe() {
-        viewer.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
-        viewer.openGameNight()
-        XCTAssertFalse(viewer.sheetVisible)
-        viewer.closeGameNight()
+    // MARK: Typed
+
+    func testATypedQuestionHasTheSameShortAnswerAndNothingIsSaid() async {
+        asking.ask(batteryQuestion)
+        await until("asked") { provider.requests.count == 1 }
+        XCTAssertTrue(provider.requests[0].spoken, "the same prompt as out loud")
+        XCTAssertFalse(provider.requests[0].aloud)
+        XCTAssertEqual(asking.content.state, .checking)
+        XCTAssertFalse(asking.content.waitingLine.isEmpty)
+        await arrives(.firstToken, .spokenAnswer(aloud))
+        XCTAssertEqual(asking.content.state, .answered)
+        XCTAssertEqual(asking.content.answer, aloud)
+        await finish()
+        XCTAssertTrue(voice.said.isEmpty)
+        asking.toggleVoice()
+        XCTAssertEqual(voice.said, [battery.spokenAnswer], "the speaker button says it")
+        asking.toggleVoice()
+        XCTAssertFalse(voice.isSpeaking)
+    }
+
+    /// Over the rulebook the panel would close under the finger.
+    func testHoldingWhileCheckingKeepsTheQuestionUntilTheNextOne() async {
+        asking.ask("the first")
+        await until("asked") { provider.requests.count == 1 }
+        asking.press()
+        await until { ear.isRecording }
+        XCTAssertNotNil(viewer.session.answer)
         XCTAssertTrue(viewer.sheetVisible)
-        viewer.session.isReadOnly = true
-        viewer.openGameNight()
-        XCTAssertFalse(viewer.isGameNight, "a past session is only read")
+        clock += .seconds(2)
+        asking.release()
+        await until("the next one") { provider.requests.count == 2 }
+        XCTAssertEqual(provider.requests[1].question, batteryQuestion)
+        XCTAssertTrue(provider.requests[1].history.isEmpty, "the first was never answered")
+        XCTAssertTrue(viewer.sheetVisible)
+    }
+
+    func testStoppingATypedQuestionGivesItsWordsBack() async {
+        asking.ask("the first")
+        await until("asked") { provider.requests.count == 1 }
+        tap()
+        XCTAssertEqual(asking.content.state, .ready)
+        XCTAssertEqual(viewer.session.draft, "the first")
+    }
+
+    func testWithoutAnAnswerServiceTheScreenStaysAsItWas() {
+        providers = ScriptedProviders(route: nil)
+        viewer = makeViewer(providers)
+        viewer.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
+        asking = AskModel(session: viewer.session, ear: ear, voice: voice, language: "en")
+        asking.ask("another")
+        XCTAssertEqual(asking.content.state, .answered)
+        XCTAssertEqual(viewer.session.draft, "another")
+        XCTAssertTrue(viewer.presentation.settings)
+    }
+
+    // MARK: See the Rule
+
+    func testTheButtonUnderTheAnswerSaysWhatIsBehindIt() {
+        func rule(_ edit: (inout Answer) -> Void) -> RuleLink? {
+            var a = battery
+            edit(&a)
+            return RuleLink(LiveAnswer(question: "q", answer: a), contents: Fixtures.rulebook().contents)
+        }
+        XCTAssertEqual(rule { _ in }?.label, "See the Rule · p.3")
+        XCTAssertEqual(rule { $0.steps = Array(repeating: $0.steps[0], count: 5) }?.label, "See the Steps")
+        XCTAssertEqual(rule { $0.steps[0].points = 4 }?.label, "See the Count")
+        XCTAssertNil(rule { $0.confidence = .needsMore }, "it only asks for what's missing")
     }
 }

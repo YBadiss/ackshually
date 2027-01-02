@@ -24,21 +24,20 @@ final class LocalizationTests: XCTestCase {
 
     func testFrenchStrings() {
         XCTAssertEqual(fr("My Games"), "Mes jeux")
-        XCTAssertEqual(fr("Let's Play"), "C’est parti")
+        XCTAssertEqual(fr("See the Rule"), "Voir la règle")
         XCTAssertEqual(fr("p.\(14)"), "p. 14")
         XCTAssertEqual(fr("Add a Game"), "Ajouter un jeu")
     }
 
     func testPluralsInEnglish() {
-        XCTAssertEqual(en("\(1) questions"), "1 question")
+        XCTAssertEqual(en("\(1) rulebooks"), "1 rulebook")
     }
 
     /// French "one" covers 0 and 1.
     func testPluralsInFrench() {
-        XCTAssertEqual(fr("\(0) questions"), "0 question")
-        XCTAssertEqual(fr("\(1) questions"), "1 question")
-        XCTAssertEqual(fr("\(6) questions"), "6 questions")
-        XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(1) more"), "Avec Riverfolk, Underworld et 1 autre")
-        XCTAssertEqual(fr("With \("Riverfolk"), \("Underworld") and \(4) more"), "Avec Riverfolk, Underworld et 4 autres")
+        XCTAssertEqual(fr("\(0) rulebooks"), "0 livret de règles")
+        XCTAssertEqual(fr("\(1) rulebooks"), "1 livret de règles")
+        XCTAssertEqual(fr("\(6) rulebooks"), "6 livrets de règles")
+        XCTAssertEqual(fr("\(4) invitations left."), "Il reste 4 invitations.")
     }
 }

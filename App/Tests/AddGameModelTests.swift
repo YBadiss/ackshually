@@ -81,7 +81,7 @@ final class AddGameModelTests: XCTestCase {
         XCTAssertEqual(game.books, [LibraryBook(fileName: BookFile.name(fingerprint: book.id), title: "Tile Garden: Ponds", role: .core, language: "en")])
         XCTAssertTrue(storage.hasFile(game.books[0].fileName))
         XCTAssertNil(l.review, "no review")
-        XCTAssertEqual(l.navigationPath, [.game(id: game.id)], "its page opens")
+        XCTAssertEqual(l.navigationPath, [.game(game.id)], "its page opens")
     }
 
     func testAFoundBookJoinsItsGame() async throws {
@@ -92,7 +92,7 @@ final class AddGameModelTests: XCTestCase {
             XCTAssertEqual(l.games.count, 1)
             XCTAssertEqual(l.games[0].books.map(\.title), ["Tile Garden", "Ponds"])
             XCTAssertEqual(l.games[0].books[1].role, .addOn)
-            XCTAssertEqual(l.navigationPath, [.game(id: base.id)])
+            XCTAssertEqual(l.navigationPath, [.game(base.id)])
             // Again: it's there already.
             try await add(fromItsPage ? "Tile Garden" : "tile-garden", to: fromItsPage ? base.id : nil, in: l)
             XCTAssertEqual(l.games[0].books.count, 2)

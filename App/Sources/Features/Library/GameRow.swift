@@ -23,6 +23,22 @@ struct GameRow: View {
     }
 
     var body: some View {
+        HStack(spacing: theme.spacing.l) {
+            details.frame(maxWidth: .infinity, alignment: .leading)
+            if isOpening {
+                ProgressView().accessibilityLabel("Opening the rulebooks")
+            } else {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, theme.spacing.xs)
+        .contentShape(.rect)
+    }
+
+    private var details: some View {
         layout {
             GameCover(image: cover)
             VStack(alignment: .leading, spacing: theme.spacing.xxs) {
@@ -41,12 +57,7 @@ struct GameRow: View {
                     .foregroundStyle(theme.colors.secondaryLabel)
                     .accessibilityIdentifier("gameOpened")
             }
-            if isOpening {
-                Spacer(minLength: 0)
-                ProgressView().accessibilityLabel("Opening the rulebooks")
-            }
         }
-        .padding(.vertical, theme.spacing.xs)
     }
 }
 

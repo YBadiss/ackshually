@@ -51,7 +51,7 @@ private struct SheetHost: View {
                 Window(height: $0.size.height + $0.safeAreaInsets.bottom, safeBottom: $0.safeAreaInsets.bottom)
             } action: { window = $0; presented = true }
             .sheet(isPresented: $presented) {
-                AnswerSheet(model: model, voice: AskController(), containerHeight: window.height, bottomInset: window.safeBottom) {
+                AnswerSheet(model: model, containerHeight: window.height, bottomInset: window.safeBottom) {
                     if let height = $0 { log.heights.append(height) }
                 }
                 .themed()

@@ -56,7 +56,7 @@ final class QuestionPhotoTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let storage = InMemoryLibraryStorage(folder: folder)
-        SessionsModel(storage: storage).record(.photo(photo), gameID: "g", session: UUID())
+        SessionsModel(storage: storage).record(.photo(photo), in: UUID(), of: LibraryFixtures.games[0])
         XCTAssertEqual(storage.photo(photo.id), photo.jpeg)
         XCTAssertNil(storage.photo("other"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appending(path: "Photos/\(photo.id).jpg").path))

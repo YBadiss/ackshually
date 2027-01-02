@@ -120,7 +120,7 @@ final class UndoRemovalTests: XCTestCase {
         let games = library.games
         action { library.delete([games[0]], undoManager: undo) }
         XCTAssertNotNil(library.undoBar)
-        library.navigationPath = [.game(id: games[1].id)]
+        library.navigationPath = [.game(games[1].id)]
         XCTAssertNil(library.undoBar, "opening a game clears the bar")
         undo.undo()
         XCTAssertEqual(library.games.map(\.id).sorted(), games.map(\.id).sorted(), "the undo outlives the bar")
@@ -136,7 +136,7 @@ final class UndoRemovalTests: XCTestCase {
     func testAPushForTheDeletedGameKeepsTheUndoBar() throws {
         let game = try XCTUnwrap(library.game(id))
         action { library.swipeDelete(game, undoManager: undo) }
-        library.navigationPath = [.game(id: id)]
+        library.navigationPath = [.game(id)]
         XCTAssertTrue(library.path.isEmpty, "nothing opens")
         XCTAssertNotNil(library.undoBar, "the bar stays")
     }

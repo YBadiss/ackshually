@@ -16,7 +16,8 @@ struct TalkButton: View {
     @Environment(\.theme) private var theme
     /// Back to false when the touch ends, or when the system takes it.
     @GestureState private var isPressed = false
-    @State private var ended = false
+    /// The press was reported, its end not yet.
+    @State private var isDown = false
 
     var body: some View {
         Circle().fill(theme.colors.recordButton)
@@ -36,18 +37,21 @@ struct TalkButton: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .updating($isPressed) { _, pressed, _ in pressed = true }
+                    // From the gesture, not from `isPressed`: a quick tap ends before that has changed.
+                    .onChanged { _ in
+                        guard !isDown else { return }
+                        isDown = true
+                        press()
+                    }
                     .onEnded { _ in
-                        ended = true
+                        isDown = false
                         release()
                     }
             )
             .onChange(of: isPressed) { _, pressed in
-                if pressed {
-                    ended = false
-                    press()
-                } else if !ended {
-                    cancel()
-                }
+                guard !pressed, isDown else { return }
+                isDown = false
+                cancel()
             }
             .accessibilityElement()
             .accessibilityLabel(label)

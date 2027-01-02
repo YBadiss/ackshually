@@ -35,8 +35,6 @@ struct AskView: View {
                 .frame(maxWidth: .infinity)
         }
         .background { backdrop }
-        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .environment(\.colorScheme, .dark)
         .animation(.snappy, value: content.state)
         .accessibilityElement(children: .contain)

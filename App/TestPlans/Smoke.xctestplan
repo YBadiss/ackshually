@@ -12,9 +12,9 @@
       "parallelizable": false,
       "selectedTests": [
         "ConsoleTourUITests/testTourEveryScreen()",
-        "LibraryUITests/testGamePageBackByButtonAndEdgeSwipe()",
-        "LibraryUITests/testPoppingTheViewerTakesTheAnswerSheetWithIt()",
-        "LibraryUITests/testTrySampleOpenGoBackAndResume()",
+        "LibraryUITests/testBackByButtonAndEdgeSwipe()",
+        "LibraryUITests/testPoppingTheRulebookTakesTheAnswerSheetWithIt()",
+        "LibraryUITests/testOpenGoBackAndResume()",
         "ServerRouteUITests/testDevTokenAnswersThroughServer()",
         "SignInUITests/testSignInThenOut()"
       ],

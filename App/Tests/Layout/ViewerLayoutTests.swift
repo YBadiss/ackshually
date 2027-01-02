@@ -18,7 +18,7 @@ final class ViewerLayoutTests: XCTestCase {
     static func viewer(_ model: ViewerModel, size: CGSize, dark: Bool = false) -> HostedView {
         HostedView(size: size, dark: dark, sizeClass: .compact) {
             NavigationStack {
-                AdaptiveViewerLayout(model: model, voice: AskController(), document: model.rulebook.pdf, windowSize: size)
+                AdaptiveViewerLayout(model: model, document: model.rulebook.pdf, windowSize: size)
                     .navigationTitle(model.rulebook.title).navigationBarTitleDisplayMode(.inline)
                     .viewerChrome()
             }
@@ -36,6 +36,10 @@ final class ViewerLayoutTests: XCTestCase {
         XCTAssertEqual(h.element("pdfView")?.value, "Whole page", "a rulebook opens on the whole page")
 
         model.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
+        await h.settle()
+        XCTAssertNotNil(h.frame("shortAnswerPanel"), "the short answer first, and the page doesn't move")
+        XCTAssertEqual(h.element("pdfView")?.value, "Whole page")
+        model.seeRule()
         let zoomed = await h.settle { h.element("pdfView")?.value.hasPrefix("Zoomed, spotlight") == true }
         XCTAssertTrue(zoomed, "evidence zoom with a spotlight: \(h.element("pdfView")?.value ?? "nil")")
         let verdict = try XCTUnwrap(h.frame("verdict"), "the answer is in the column")
@@ -141,7 +145,7 @@ final class ViewerLayoutTests: XCTestCase {
     /// My Games, empty: "No Games Yet" with Add a Rulebook; ＋ and Settings in the toolbar.
     func testEmptyLibraryOffersAdd() async throws {
         let h = HostedView(size: CGSize(width: 402, height: 874), safeArea: true) {
-            LibraryScreen(library: LibraryFixtures.model(games: []), voice: AskController())
+            LibraryScreen(library: LibraryFixtures.model(games: []))
         }
         host = h
         await h.settle()

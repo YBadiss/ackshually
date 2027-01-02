@@ -48,6 +48,8 @@ final class AskModel {
     /// This press hushed the voice or cancelled the question: a tap does nothing more.
     @ObservationIgnored private var interrupted = false
     @ObservationIgnored private var pressSends = false
+    /// The question being checked is dropped when this press ends, not when it starts: its panel stays under the finger.
+    @ObservationIgnored private var dropsQuestion = false
     @ObservationIgnored private var micTask: Task<Void, Never>?
 
     init(session: AnswerSession, ear: any SpeechListening, voice: any SpeechOutput, language: String = LanguageDisplay.app(),
@@ -124,7 +126,7 @@ final class AskModel {
         stopListening()
     }
 
-    /// Stops the voice, or a question whose answer hasn't started. An answer already being said is still written to
+    /// Stops the voice, or (`dropQuestion`) a question whose answer hasn't started. An answer already being said is still written to
     /// the end, so it is in the session and the next question can follow up on it.
     private func hush() {
         if voice.isSpeaking {
@@ -135,13 +137,19 @@ final class AskModel {
             next = nil
             interrupted = true
         } else if session.isBusy, !said.answer {
-            session.stop()
-            // Typed words go back into the field, to rephrase.
-            if aloud { session.draft = "" }
+            dropsQuestion = true
             interrupted = true
         }
         // What it hadn't said yet stays unsaid.
         if session.answer != nil { said = Said(answer: true, failure: true) }
+    }
+
+    private func dropQuestion() {
+        guard dropsQuestion else { return }
+        dropsQuestion = false
+        session.stop()
+        // Typed words go back into the field, to rephrase.
+        if aloud { session.draft = "" }
     }
 
     // MARK: Listening
@@ -156,7 +164,7 @@ final class AskModel {
             await ear.start()
             // Let go (or allowed the microphone, the first time) before it was on.
             guard !Task.isCancelled, isListening else { return ear.cancel() }
-            guard ear.isRecording else { return mic = .off }
+            guard ear.isRecording else { return stopListening() }
             try? await Task.sleep(for: Self.longestQuestion)
             if !Task.isCancelled, isListening { send() }
         }
@@ -166,6 +174,7 @@ final class AskModel {
         micTask?.cancel()
         mic = .off
         ear.cancel()
+        dropQuestion()
     }
 
     private func send() {
@@ -177,6 +186,7 @@ final class AskModel {
             guard !Task.isCancelled else { return }
             let question = ear.stop().trimmingCharacters(in: .whitespacesAndNewlines)
             mic = .off
+            dropQuestion()
             if question.isEmpty { nothingHeard = true } else { ask(question, aloud: true) }
         }
     }
@@ -187,7 +197,10 @@ final class AskModel {
     func ask(_ text: String, aloud: Bool = false) {
         let question = Question(text: text.trimmingCharacters(in: .whitespacesAndNewlines), aloud: aloud)
         guard !question.text.isEmpty else { return }
-        if !aloud { hush() }
+        if !aloud {
+            hush()
+            dropQuestion()
+        }
         nothingHeard = false
         waitingLine = waiting.next()
         if aloud { say(waitingLine) }
@@ -211,6 +224,8 @@ final class AskModel {
         aloud = question.aloud
         session.aloud = aloud
         session.ask(question.text)
+        // Nobody to ask yet (Settings opened, the words are back in the field): what was on screen stays.
+        if !session.isBusy { shown() }
     }
 
     // MARK: The short answer

@@ -13,7 +13,7 @@ final class LibraryLayoutTests: XCTestCase {
     private func screen(_ library: LibraryModel, size: CGSize = CGSize(width: 375, height: 812),
                         typeSize: DynamicTypeSize = .large) async -> HostedView {
         let h = HostedView(size: size, typeSize: typeSize, safeArea: true) {
-            LibraryScreen(library: library, voice: AskController())
+            LibraryScreen(library: library)
         }
         host = h
         await h.settle()
@@ -21,46 +21,35 @@ final class LibraryLayoutTests: XCTestCase {
     }
 
     /// #70 (owner): My Games is a plain list. Settings and ＋ only (no Select), an inline title (it adds nothing at
-    /// the top of the home screen; it stays the game page's back label), no Playing section even with a session on.
+    /// the top of the home screen; it stays a game's back label).
     func testMyGamesIsAPlainList() async throws {
         let storage = InMemoryLibraryStorage(folder: FileManager.default.temporaryDirectory
             .appending(path: "my-games-\(UUID().uuidString)", directoryHint: .isDirectory))
         let library = LibraryModel(dependencies: .inMemory(library: storage))
         library.seedSample()
         let id = Library.sampleFileName
-        library.navigationPath = [.game(id: id)]
-        library.startSession(id)
-        library.navigationPath = []
-        XCTAssertNotNil(library.sessions.ongoing(id), "a session is on")
 
         let h = await screen(library)
         let settings = try XCTUnwrap(h.frame("settings"))
         XCTAssertLessThan(settings.midX, h.window.bounds.midX)
         XCTAssertNotNil(h.frame("addRulebook"))
         XCTAssertNil(h.element("selectGames"), "no Select")
-        XCTAssertNil(h.frame("playing-\(id)"), "no Playing section")
         XCTAssertNotNil(h.frame("game-\(id)"))
         let title = try XCTUnwrap(h.elements.first { $0.label == "My Games" }, "the title")
         XCTAssertEqual(title.frame.midY, settings.midY, accuracy: 12, "inline, in the bar with Settings (not a large title under it)")
     }
 
-    /// The game page (#29): removing an add-on doesn't ask; "Removed Solar Expansion · Undo" shows at the bottom
-    /// of the page, and Undo puts the book back.
-    func testRemovingABookOnTheGamePageOffersUndo() async throws {
-        let library = GamePageFixtures.library()
-        let id = GamePageFixtures.sampleID
-        library.removeBook(Library.sampleExpansionFileName, from: id)
-        let h = HostedView(size: CGSize(width: 375, height: 812), safeArea: true) {
-            NavigationStack { GamePageScreen(gameID: id) }.environment(library)
-        }
-        host = h
-        await h.settle()
+    /// #29: removing an add-on doesn't ask; "Removed Solar Expansion · Undo" shows, and Undo puts the book back.
+    func testRemovingABookOffersUndo() async throws {
+        let library = GameFixtures.library()
+        library.removeBook(Library.sampleExpansionFileName, from: GameFixtures.sampleID)
+        let h = await screen(library)
         XCTAssertNotNil(h.frame("undoBar"))
         XCTAssertTrue(h.elements.contains { $0.label == "Removed Solar Expansion" })
         library.undo(try XCTUnwrap(library.undoBar))
         await h.settle()
         XCTAssertNil(h.frame("undoBar"))
-        XCTAssertNotNil(library.game(id)?.book(Library.sampleExpansionFileName))
+        XCTAssertNotNil(library.game(GameFixtures.sampleID)?.book(Library.sampleExpansionFileName))
     }
 
     /// #72: deleting the last game (a full swipe deletes at once) still offers Undo over the empty state.

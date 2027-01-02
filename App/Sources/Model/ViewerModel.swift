@@ -93,9 +93,6 @@ final class ViewerModel {
         showSheet()
     }
 
-    /// The short answer again, over the page as it is.
-    func seeShortAnswer() { seesRule = false }
-
     /// "More" on a truncated card: the expanded answer, scrolled to that step's full text.
     func showMore(_ card: CardID) {
         navigator.showMore(card)
@@ -228,6 +225,9 @@ final class ViewerModel {
     /// A saved answer on screen again, its short version first. `document`: the books it was asked about, when they
     /// aren't the ones open.
     func show(_ turn: SessionTurn, of conversation: GameSession, with document: LoadedRulebook? = nil) {
+        // The next question follows this answer, not those after it.
+        var conversation = conversation
+        if let i = conversation.turns.firstIndex(where: { $0.id == turn.id }) { conversation.turns = Array(conversation.turns[...i]) }
         session.resume(conversation, with: document)
         present(LiveAnswer(turn), phase: .done, route: nil)
     }
