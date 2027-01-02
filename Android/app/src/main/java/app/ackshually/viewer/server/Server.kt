@@ -50,6 +50,9 @@ class Server(private val base: String, val sessions: Sessions, private val http:
 
     suspend fun post(path: String, body: JsonElement): JsonObject = call(path, body)
 
+    /** The reply as it is: a sound. */
+    suspend fun bytes(path: String, body: JsonElement): ByteArray = answered(path, body).use { withContext(Dispatchers.IO) { it.body.bytes() } }
+
     private suspend fun call(path: String, body: JsonElement?): JsonObject =
         answered(path, body).use { it.readObject() }
 

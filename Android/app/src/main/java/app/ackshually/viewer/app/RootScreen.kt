@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -18,7 +19,6 @@ import app.ackshually.viewer.rulebook.BookFiles
 import app.ackshually.viewer.rulebook.pictureFrom
 import app.ackshually.viewer.server.ServerError
 import java.io.IOException
-import androidx.compose.ui.graphics.ImageBitmap
 
 private const val PRIVACY_POLICY = "https://ackshually.app/privacy"
 

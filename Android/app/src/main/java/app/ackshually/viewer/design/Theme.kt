@@ -36,6 +36,10 @@ object Theme {
         val sendButton = 40.dp
         val smallMeeple = 52.dp
         val meeple = 120.dp
+        val talkButton = 92.dp
+        val talkSymbol = 40.dp
+        val waitingPhoto = 64.dp
+        val removePhoto = 40.dp
         val coverWidth = 44.dp
         val cardMinHeight = 92.dp
         val dot = 7.dp
@@ -48,11 +52,15 @@ object Theme {
         val shadow = 8.dp
         /** A page of text on wide screens. */
         val pageMaxWidth = 680.dp
+        /** What the meeple says. */
+        val bubbleMaxWidth = 640.dp
     }
 
     /** The same in light and dark. */
     object Fixed {
         val onCover = Color.White
+        /** Under what is written or drawn on a picture. */
+        val scrim = Color.Black.copy(alpha = 0.6f)
         val recordButton = DesignColors.light.tint
         val bookInk = Color(red = 0.24f, green = 0.086f, blue = 0.008f)
         val bookPaper = Color(red = 0.992f, green = 0.941f, blue = 0.855f)
@@ -61,6 +69,8 @@ object Theme {
 
     /** What each text is, as sizes of Android's own scale: they follow the phone's text size. */
     class Type(t: Typography) {
+        /** What the meeple says in Talk, read from across the table. */
+        val says: TextStyle = t.headlineSmall.copy(fontWeight = FontWeight.Bold)
         val verdict: TextStyle = t.titleLarge.copy(fontWeight = FontWeight.Bold)
         val proof: TextStyle = t.bodyMedium
         val question: TextStyle = t.bodyMedium
@@ -92,6 +102,8 @@ private fun DesignColors.material(dark: Boolean) = (if (dark) darkColorScheme() 
     onPrimary = onTint,
     secondary = tint,
     onSecondary = onTint,
+    secondaryContainer = fieldFill,
+    onSecondaryContainer = tint,
     background = groupedBackground,
     onBackground = label,
     surface = sheet,

@@ -1,8 +1,11 @@
 package app.ackshually.viewer.game
 
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import app.ackshually.viewer.R
 import app.ackshually.viewer.answer.CardNavigator
 import app.ackshually.viewer.answer.LiveAnswer
@@ -12,8 +15,10 @@ import app.ackshually.viewer.ask.AnswerSession
 import app.ackshually.viewer.ask.AskModel
 import app.ackshually.viewer.design.Words
 import app.ackshually.viewer.design.words
+import app.ackshually.viewer.library.Book
 import app.ackshually.viewer.library.Game
 import app.ackshually.viewer.library.LibraryModel
+import app.ackshually.viewer.photo.PhotoFiles
 import app.ackshually.viewer.reading.BookPreparationModel
 import app.ackshually.viewer.reading.BookReading
 import app.ackshually.viewer.reading.details
@@ -22,8 +27,15 @@ import app.ackshually.viewer.rulebook.BookFiles
 import app.ackshually.viewer.rulebook.PagePictures
 import app.ackshually.viewer.rulebook.Shelf
 import app.ackshually.viewer.rulebook.open
+import app.ackshually.viewer.rulebook.pictureFrom
 import app.ackshually.viewer.server.Server
 import app.ackshually.viewer.server.ServerError
+import app.ackshually.viewer.talk.Ear
+import app.ackshually.viewer.talk.Hearing
+import app.ackshually.viewer.talk.TalkModel
+import app.ackshually.viewer.talk.TalkTable
+import app.ackshually.viewer.talk.Voice
+import app.ackshually.viewer.talk.backdropOf
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -31,24 +43,45 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** An open game in Rules (S4): its rulebooks, the answer over them, and what is asked. Lives as long as the game is open. */
+/** An open game: its rulebooks, its conversation, and which of its two screens is up. Lives as long as the game is open. */
 class ViewerModel(
     opened: Game,
     private val library: LibraryModel,
     private val files: BookFiles,
+    private val photos: PhotoFiles,
     server: Server,
     /** The app's language. */
     reader: String,
     private val scope: CoroutineScope,
+    ear: Ear,
+    voice: Voice,
+    private val read: (Words) -> String,
+    mode: GameMode = GameMode.Talk,
+    /** The next game opens in it too. */
+    private val onMode: (GameMode) -> Unit = {},
 ) {
     private val first = opened
     val game: Game get() = library.library.game(first.id) ?: first
     private val language = opened.language(reader)
     private val books = opened.booksInPlay(language)
 
-    private val session = AnswerSession({ game }, books, language, reader, server, library)
+    private val session = AnswerSession({ game }, books, language, reader, server, library, photos)
     private val preparation = BookPreparationModel(server, books)
     val ask = AskModel(session, scope)
+    private val table = object : TalkTable {
+        override val answer get() = session.shown?.answer
+        override val reading get() = preparation.reading
+        override val readingLine get() = preparation.line
+        override val title get() = game.title
+    }
+    val talk = TalkModel(ask, table, Hearing(server, opened.title, books, reader), ear, voice, scope, read)
+
+    var mode by mutableStateOf(mode)
+        private set
+
+    /** Talk's background: the cover's. */
+    var coverColor by mutableStateOf<Color?>(null)
+        private set
 
     var pictures by mutableStateOf<PagePictures?>(null)
         private set
@@ -67,7 +100,29 @@ class ViewerModel(
         openBooks()
         scope.launch { session.openRecent() }
         scope.launch { preparation.watch() }
+        scope.launch { coverColor = game.coverBook?.let { coverColor(it) } }
     }
+
+    private suspend fun coverColor(book: Book): Color? = try {
+        pictureFrom(files.cover(book.id), COVER_SAMPLE)?.let(::backdropOf)
+    } catch (_: IOException) {
+        null
+    } catch (_: ServerError) {
+        null
+    }
+
+    /** The same conversation on the other screen. Rules has the whole answer, in silence. */
+    fun enter(to: GameMode) {
+        mode = to
+        onMode(to)
+        if (to == GameMode.Talk) return
+        talk.quiet()
+        isAnswerOpen = true
+    }
+
+    /** Chess's questions to try: not those already asked. */
+    val suggestions: List<String>
+        get() = if (!game.isStarter) emptyList() else library.library.asked(game.id).let { asked -> STARTERS.map { read(words(it)) }.filter { it !in asked } }
 
     fun openBooks() {
         shelfProblem = null
@@ -90,8 +145,10 @@ class ViewerModel(
             val question = ask.question
             val reading = preparation.reading
             return when {
-                question != null -> arriving?.takeIf { it.verdict.isNotEmpty() }?.let(SheetState::Answer) ?: SheetState.Waiting(question, ask.line, arriving)
+                ask.isHearing && question == null -> SheetState.Waiting("", ask.waiting.line, null)
+                question != null -> arriving?.takeIf { it.verdict.isNotEmpty() }?.let(SheetState::Answer) ?: SheetState.Waiting(question.text, ask.waiting.line, arriving, question.photos)
                 failure != null -> SheetState.Failed(failure.why)
+                talk.problem != null -> SheetState.Failed(talk.problem!!.why, canRetry = false)
                 session.shown != null && isAnswerOpen -> SheetState.Answer(session.shown!!.answer)
                 reading is BookReading.Reading -> SheetState.Reading(reading.says(preparation.line), reading.details())
                 reading is BookReading.Failed -> SheetState.Failed(reading.says(0))
@@ -113,11 +170,30 @@ class ViewerModel(
         ask.send()
     }
 
+    fun addPhotos(pictures: List<Uri>) = scope.launch { pictures.forEach { picture -> photos.add(picture)?.let(ask::add) } }
+
+    suspend fun photo(id: String, width: Int): ImageBitmap? = try {
+        pictureFrom(photos.get(id), width)
+    } catch (_: IOException) {
+        null
+    } catch (_: ServerError) {
+        null
+    }
+
+    fun retryAloud() {
+        if (preparation.reading == null) talk.retry() else retry()
+    }
+
     fun retry() {
         if (ask.failure != null) ask.retry() else scope.launch { preparation.again() }
     }
 
+    fun stop() {
+        if (ask.isHearing) talk.stop() else ask.stop()
+    }
+
     fun close() {
+        if (talk.problem != null) return talk.stop()
         if (ask.failure != null) ask.dismissFailure()
         isAnswerOpen = false
     }
@@ -141,6 +217,13 @@ class ViewerModel(
 
     /** The game is closed. */
     fun end() {
+        talk.quiet()
         pictures?.close()
+    }
+
+    private companion object {
+        /** Wide enough for an average colour. */
+        const val COVER_SAMPLE = 16
+        val STARTERS = listOf(R.string.can_i_castle_out_of_check, R.string.is_stalemate_a_win, R.string.what_is_en_passant)
     }
 }

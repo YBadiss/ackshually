@@ -8,9 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.ackshually.viewer.account.AccountModel
+import app.ackshually.viewer.design.read
 import app.ackshually.viewer.game.ViewerModel
 import app.ackshually.viewer.library.Game
 import app.ackshually.viewer.library.LibraryModel
+import app.ackshually.viewer.talk.Microphone
+import app.ackshually.viewer.talk.PhoneVoice
+import app.ackshually.viewer.talk.SoundPlayer
+import app.ackshually.viewer.talk.Speaker
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -62,7 +67,11 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
         val scope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext.job))
         val reader = if (Locale.getDefault().language == "fr") "fr" else "en"
         viewerScope = scope
-        viewer = ViewerModel(game, library, files, app.server, reader, scope)
+        val voice = Speaker(app.server, reader, scope, SoundPlayer(app), PhoneVoice(app, reader))
+        viewer = ViewerModel(
+            game, library, files, app.photos, app.server, reader, scope, Microphone(app), voice,
+            read = { it.read(app.resources) }, mode = app.mode, onMode = { app.mode = it },
+        )
         saved[OPEN] = game.id
     }
 
@@ -82,7 +91,7 @@ class AppModel(application: Application, private val saved: SavedStateHandle) : 
     private fun forget() {
         endGame()
         library.clear()
-        viewModelScope.launch { files.clear() }
+        viewModelScope.launch { files.clear(); app.photos.clear() }
     }
 
     override fun onCleared() {

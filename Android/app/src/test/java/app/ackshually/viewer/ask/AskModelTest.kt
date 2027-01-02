@@ -9,6 +9,7 @@ import app.ackshually.viewer.support.ScriptedServer
 import app.ackshually.viewer.support.root
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -29,7 +30,7 @@ import org.junit.Test
 class AskModelTest {
     private class Table(val web: ScriptedServer, scope: CoroutineScope) {
         val library = LibraryModel(web.server)
-        val session = AnswerSession({ root }, root.books, "en", "en", web.server, library) { Instant.parse("2027-01-02T20:00:00Z") }
+        val session = AnswerSession({ root }, root.books, "en", "en", web.server, library, { id -> "jpeg $id".toByteArray() }) { Instant.parse("2027-01-02T20:00:00Z") }
         val ask = AskModel(session, scope)
 
         fun send(q: String) {
@@ -87,7 +88,7 @@ class AskModelTest {
         send("First?")
         until { session.shown != null }
         send("Second?")
-        assertEquals("First?", ask.question)
+        assertEquals("First?", ask.question?.text)
         until { web.calls("/v1/answer").size == 2 }
         answered()
         assertEquals(1, asked()[1]["history"]!!.jsonArray.size)
@@ -106,6 +107,42 @@ class AskModelTest {
         assertNull(ask.failure)
     }
 
+    @Test fun `photos go with their question and come back with it`() = table {
+        web.error("/v1/answer", 503, "busy")
+        web.on("/v1/answer", whole)
+        ask.add("a")
+        ask.add("b")
+        ask.add("a")
+        send("Can I take this?")
+        assertEquals("they left with the question", emptyList<String>(), ask.photos)
+        answered()
+        ask.retry()
+        answered()
+        for (sent in asked()) assertEquals(listOf("jpeg a", "jpeg b"), sent["photos"]!!.jsonArray.map { String(Base64.decode(it.jsonPrimitive.content)) })
+        val shown = session.shown!!
+        assertEquals(listOf("a", "b"), shown.answer.photos)
+        assertEquals(listOf("a", "b"), library.library.turn(shown.id)?.photos)
+        send("And this one?")
+        answered()
+        assertEquals("a follow-up names them", 2, asked().last()["history"]!!.jsonArray.single().jsonObject["photos"]!!.jsonArray.size)
+        assertTrue("photos" !in asked().last())
+    }
+
+    @Test fun `a question taken back keeps its photos`() = table {
+        web.reply("/v1/answer") { MockResponse.Builder().body(whole).throttleBody(10, 1, TimeUnit.SECONDS).build() }
+        ask.add("a")
+        send("Can I take this?")
+        ask.stop()
+        assertEquals(listOf("a"), ask.photos)
+    }
+
+    @Test fun `no more photos than a question can have`() = table {
+        for (i in 1..6) ask.add("$i")
+        assertEquals(listOf("1", "2", "3", "4"), ask.photos)
+        ask.remove("2")
+        assertEquals(listOf("1", "3", "4"), ask.photos)
+    }
+
     @Test fun `no questions left is said, and the answer before stays`() = table {
         web.on("/v1/answer", whole)
         web.error("/v1/answer", 429, "daily_limit")
@@ -114,7 +151,7 @@ class AskModelTest {
         val before = session.shown
         send("Second?")
         answered()
-        assertEquals(AskModel.Failure("Second?", words(R.string.out_of_questions_for_today_back_tomorrow)), ask.failure)
+        assertEquals(AskModel.Failure(Question("Second?"), words(R.string.out_of_questions_for_today_back_tomorrow)), ask.failure)
         assertEquals(before, session.shown)
     }
 

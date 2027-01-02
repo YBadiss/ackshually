@@ -18,8 +18,10 @@ cd Android
 |---|---|
 | `app/` | The app's start, who is signed in, which game is open |
 | `account/` `library/` | Sign In (S17), My Games (S1) |
-| `game/` | An open game: `ViewerModel` ties the rest together, `GameScreen` shows it (S4) |
-| `ask/` `reading/` | The text bar and the conversation (S3); a new book being read (S2) |
+| `game/` | An open game: `ViewerModel` ties the rest together, `GameScreen` shows it in Talk (S18) or Rules (S4) |
+| `talk/` | Asking out loud: `TalkModel` (the button's rules), the microphone, the voice, and the screen |
+| `photo/` | Photos that go with a question: made small, added, shown |
+| `ask/` `reading/` | The conversation both modes share, and the text bar (S3); a new book being read (S2) |
 | `answer/` | The answer as it arrives, its sheet and cards (S5, S9) |
 | `rulebook/` | The pages: sizes and small pictures from the server, sharp ones drawn from the PDF, the highlight (S6) |
 | `server/` | The server's routes, the session, the answer's events |
@@ -39,4 +41,5 @@ cd Web && RULEBOOKS_DIR=… node --import remix/node-tsx ../Android/scripts/demo
 cd Android && ./gradlew :app:installDebug -PserverURL=http://10.0.2.2:44200
 adb shell pm grant app.ackshually.viewer android.permission.ACCESS_LOCAL_NETWORK   # Android 17 and later
 ```
-Sign in as `owner@example.com`; the code is printed by the server.
+Sign in as `owner@example.com`; the code is printed by the server. Whatever is said in Talk, it hears `HEARS` ("Can I build twice in one
+turn?") and answers with a hum; `GOOGLE=off` tries the phone's own voice.
