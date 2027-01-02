@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { assemblePDF } from '../../../Engine/src/pdf/pdfium.ts'
 import { STARTER_GAME } from '../../app/starter.ts'
 import { hasTool, OWNER, postgres, review, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
@@ -40,7 +41,7 @@ const search = await startSearch(
   hasTool,
 )
 const google = await startGoogle(1.5)
-const api = await startApi(model, search, google)
+const api = await startApi(model, search, google, { INDEX_BOOKS: '1' })
 const web = await startWeb(api)
 const token = (await api.signIn(OWNER)).token
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -105,6 +106,16 @@ async function newGame(of: string, more: ReturnType<typeof book>[] = []): Promis
   const books = of === 'rush' ? [...rushBooks, ...more] : [book(real[Object.keys(NAMES).indexOf(of)]!, NAMES[of]!)]
   await save(api, token, { games: [{ id: game, title: NAMES[of] ?? 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books, deleted: false }] })
   return `/games/${game}`
+}
+/** A game whose 120-page rulebook arrives now; the model starts reading it once `read` is called. */
+async function unreadGame(name: string): Promise<{ href: string; read(): void }> {
+  let read = () => {}
+  model.reads = Promise.all([model.reads, new Promise<void>((r) => (read = r))]).then(() => {})
+  const long = await assemblePDF(Array.from({ length: 30 }, () => ({ pdf: made, pages: [1, 2, 3, 4] })))
+  const [id] = await upload(api, token, [new Uint8Array([...long, ...new TextEncoder().encode(`\n%${name}`)])])
+  const game = randomUUID()
+  await save(api, token, { games: [{ id: game, title: 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books: [book(id!, 'Core rules')], deleted: false }] })
+  return { href: `/games/${game}`, read }
 }
 /** The whole answer is there, over the rulebook. */
 const DONE = `document.querySelector('[data-header] [data-close]') && !document.querySelector('[aria-busy=true]')`
@@ -1122,6 +1133,38 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       }
     },
   },
+  /** A book is read before its first question: the bar waits, the meeple says how long, and it all opens by itself. */
+  reading: {
+    screens: ['iphone', 'small', 'landscape', 'desktop'],
+    async run(c, s) {
+      const { href, read } = await unreadGame(s.name)
+      await c.tab(s, web.base + href)
+      await c.until(`document.querySelector('[data-stage][data-state=reading] [data-book]')`)
+      const says = () => c.eval<string>(`document.querySelector('[data-short]').textContent`)
+      assert.match(await says(), /^\d+ pages! Let me read it first\.$/)
+      assert.deepEqual(await c.eval(`[...document.querySelectorAll('[data-ask-bar] :is(textarea, button)')].map(x => x.disabled)`), [true, true, true])
+      const turned = () => c.eval<string>(`getComputedStyle(document.querySelector('[data-leaf]')).transform`)
+      const seen = new Set<string>()
+      for (let i = 0; i < 8; i++) {
+        seen.add(await turned())
+        await shot(c, `reading-${s.name}-${i}`)
+        await sleep(110)
+      }
+      assert.ok(seen.size > 3, 'the pages turn')
+      const first = await says()
+      await c.until(`document.querySelector('[data-short]').textContent !== ${JSON.stringify(first)}`)
+      await shot(c, `reading-${s.name}-aside`)
+      // The rulebook can be read meanwhile.
+      await c.eval(`document.querySelector('[data-open-rulebook]').click()`)
+      await c.until(`document.querySelector('[data-screen=rulebook] [data-page]')`)
+      await c.eval(`document.querySelector('[data-open-rulebook]').click()`)
+      read()
+      await c.until(`document.querySelector('[data-stage][data-state=ready]')`)
+      assert.equal(await says(), 'Done! What are we arguing about?')
+      assert.equal(await c.eval(`document.querySelectorAll('[data-ask-bar] :disabled').length`), 0)
+      await shot(c, `reading-${s.name}-done`)
+    },
+  },
   calm: {
     screens: ['iphone'],
     async run(c, s) {
@@ -1129,7 +1172,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
       await r.send()
       await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
-      assert.equal(await c.eval(`document.querySelector('[data-meeple]').getAnimations().length`), 0, 'the meeple stays still')
+      assert.equal(await c.eval(`document.querySelector('[data-meeple]').getAnimations({ subtree: true }).length`), 0, 'the meeple stays still')
       await r.see()
       await c.until(DONE)
       await sleep(300)

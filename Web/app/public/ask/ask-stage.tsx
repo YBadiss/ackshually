@@ -1,8 +1,9 @@
 import { on, type Handle } from 'remix/component'
 
 import type { Words } from '../words.ts'
-import type { AskContent } from './asking.ts'
+import { type AskContent, isReading } from './asking.ts'
 import { Bubble, type BubbleActions } from './bubble.tsx'
+import { Meeple } from './meeple.tsx'
 
 type Props = {
   content: AskContent
@@ -22,7 +23,7 @@ export function AskStage(handle: Handle<Props>) {
     return (
       <main data-stage data-state={content.state}>
         <Bubble content={content} photos={photos} see={see} t={t} actions={actions} />
-        <img data-meeple src={meeple} alt="" />
+        <Meeple src={meeple} reads={isReading(content.state)} />
         {content.state === 'ready' && toTry.length > 0 && (
           <ul data-to-try>
             {toTry.map((question) => (

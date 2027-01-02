@@ -1,5 +1,6 @@
 import { type Answer, isBusy } from '../viewer/answer-state.ts'
 import type { Words } from '../words.ts'
+import { type ReadingWatch, readingWords } from './reading.ts'
 import { WaitingLines } from './waiting-lines.ts'
 
 // Asking, typed or out loud, on every screen of a game: one microphone, one voice, the same short answer. The iPhone app's
@@ -12,6 +13,8 @@ const TAP_MS = 350
 const TAIL_MS = 300
 /** A tap started it and nobody ended it. */
 const LONGEST_MS = 45_000
+/** The meeple says something else this often while it checks or reads: it isn't stuck. */
+const NEXT_LINE_MS = 4000
 
 /** The browser said no, or has no microphone. */
 export class NoMicrophone extends Error {
@@ -52,7 +55,8 @@ export interface Table {
   hear(recording: Blob, signal: AbortSignal): Promise<string>
 }
 
-export type AskState = 'ready' | 'listening' | 'tapped' | 'checking' | 'speaking' | 'answered' | 'failed'
+/** `reading`: a book in play isn't read yet, so nothing can be asked. */
+export type AskState = 'reading' | 'ready' | 'listening' | 'tapped' | 'checking' | 'speaking' | 'answered' | 'failed'
 /** What the meeple says. */
 export type AskContent = { state: AskState; question: string; text: string; hint: string; retry: boolean }
 type Question = { text: string; aloud: boolean }
@@ -68,6 +72,9 @@ export class Asking {
   private hearing: AbortController | null = null
   /** What covers the wait. */
   private line = ''
+  /** Lines said while it reads a book. */
+  private asides = 0
+  private nextLine: ReturnType<typeof setTimeout> | undefined
   /** Its short answer isn't here yet. */
   private awaiting: Question | null = null
   /** Asked while the last answer was still being written: it goes once that one is done, so it can follow up on it. */
@@ -86,8 +93,37 @@ export class Asking {
     private readonly voice: Voice,
     private readonly t: Words,
     private readonly changed: () => void,
+    private readonly books: Pick<ReadingWatch, 'now' | 'justDone' | 'again'> = { now: null, justDone: false, again: async () => {} },
   ) {
     this.lines = new WaitingLines(t)
+  }
+
+  /** A few words to cover the wait, and others after them until it's over. */
+  private cover(): void {
+    this.line = this.lines.next()
+    this.keepTalking()
+  }
+
+  private keepTalking(): void {
+    clearTimeout(this.nextLine)
+    this.nextLine = setTimeout(() => {
+      const { state } = this
+      if (state === 'reading') this.asides++
+      else if (state === 'checking') this.line = this.lines.next()
+      else return
+      this.keepTalking()
+      this.changed()
+    }, NEXT_LINE_MS)
+  }
+
+  /** In the browser, not when the server draws the page. */
+  begin(): void {
+    if (this.books.now) this.keepTalking()
+  }
+
+  leave(): void {
+    this.quiet()
+    clearTimeout(this.nextLine)
   }
 
   private isPending(): boolean {
@@ -99,13 +135,14 @@ export class Asking {
   resume(): void {
     const { question, answer } = this.table.now()
     if (!this.isPending() || (answer && !this.table.now().waiting && shortAnswer(answer))) return
-    this.line = this.lines.next()
+    this.cover()
     this.awaiting = { text: question, aloud: false }
   }
 
   // The screen
 
   get state(): AskState {
+    if (this.books.now) return 'failed' in this.books.now ? 'failed' : 'reading'
     if (this.mic === 'on') return this.tapToSend ? 'tapped' : 'listening'
     if (this.mic === 'ending' || this.hearing || this.next || this.awaiting) return 'checking'
     if (this.failure) return 'failed'
@@ -116,6 +153,8 @@ export class Asking {
   get content(): AskContent {
     const { t, state } = this
     const { question, answer, error } = this.table.now()
+    const unread = this.books.now
+    if (unread) return { state, question: '', ...readingWords(unread, this.asides, t), retry: state === 'failed' }
     const say = (text: string, hint = '', about = '') => ({ state, question: about, text, hint, retry: state === 'failed' && !!this.failure?.question })
     if (this.mic === 'opening' && this.willAskForMic) return say(t('Say yes to the microphone, and I’m all ears.'))
     if (state === 'listening' || state === 'tapped') return say(t('Go on, I’m listening.'))
@@ -123,7 +162,7 @@ export class Asking {
     if (state === 'failed') return say(this.failure!.message, this.failure!.note, this.failure!.question?.text)
     const hint = this.nothingHeard ? t('Didn’t catch that. Hold the mic while you talk.') : error
     if (answer) return say(shortAnswer(answer), hint, question)
-    return say(t('What are we arguing about?'), hint || t('Hold the mic, or type.'))
+    return say(this.books.justDone ? t('Done! What are we arguing about?') : t('What are we arguing about?'), hint || t('Hold the mic, or type.'))
   }
 
   /** Their voice, from 0 to 1. */
@@ -134,7 +173,7 @@ export class Asking {
   // The button
 
   press(): void {
-    if (this.pressedAt !== null) return
+    if (this.pressedAt !== null || this.books.now) return
     this.pressedAt = performance.now()
     this.interrupted = false
     this.pressSends = this.mic === 'on'
@@ -225,7 +264,7 @@ export class Asking {
     const n = ++this.attempt
     clearTimeout(this.longest)
     this.mic = 'ending'
-    this.line = this.lines.next()
+    this.cover()
     this.changed()
     await new Promise((resolve) => setTimeout(resolve, TAIL_MS))
     if (n !== this.attempt) return
@@ -262,9 +301,9 @@ export class Asking {
   /** Typed, or tapped (Chess's questions). */
   type(question: string): void {
     const text = question.trim()
-    if (!text) return
+    if (!text || this.books.now) return
     this.hush()
-    this.line = this.lines.next()
+    this.cover()
     this.ask({ text, aloud: false })
   }
 
@@ -282,10 +321,15 @@ export class Asking {
   }
 
   retry(): void {
+    if (this.books.now) {
+      this.asides = 0
+      void this.books.again().then(() => this.keepTalking())
+      return
+    }
     const question = this.failure?.question
     if (!question) return
     this.hush()
-    this.line = this.lines.next()
+    this.cover()
     if (question.aloud) {
       this.voice.unlock()
       this.voice.speak(this.line)
@@ -348,3 +392,6 @@ export class Asking {
 
 /** The words written to be read at a glance or heard; an answer from before them has its verdict. */
 export const shortAnswer = (a: Answer): string => a.spoken || (isBusy(a) ? '' : a.verdict)
+
+/** The meeple looks something up in a rulebook, or reads it for the first time. */
+export const isReading = (s: AskState): boolean => s === 'checking' || s === 'reading'

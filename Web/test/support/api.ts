@@ -27,10 +27,10 @@ export const hasTool = spawnSync('mutool', ['-v']).error === undefined
 const drawer = async (_: string, pages: number[], to: string) => (pages.forEach((n) => writeFileSync(path.join(to, `${n}.jpg`), '')), true)
 
 /** With a `model`: also keeps rulebooks, in a folder of its own, and asks it (support/model.ts) for the answers. */
-export async function startApi(model?: Model, search?: Search, google?: Google): Promise<AccountServer> {
+export async function startApi(model?: Model, search?: Search, google?: Google, env: Record<string, string> = {}): Promise<AccountServer> {
   if (!postgres) throw new Error('Postgres is needed: brew install postgresql@17')
   const books = model && { RULEBOOK_DIR: mkdtempSync(path.join(tmpdir(), 'ackshually-web-')), INDEX_BOOKS: '0', ANTHROPIC_BASE_URL: model.base }
-  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env, ...google?.env }, undefined, { ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
+  const server = new AccountServer(await postgres.create(), { ADMIN_EMAILS: `${OWNER},${ADMIN}`, ...books, ...search?.env, ...google?.env, ...env }, undefined, { retryMs: [], ...search?.options, libraryLimiter: new RateLimiter(10_000), ...(hasTool ? {} : { drawer }) })
   if (books) process.on('exit', () => rmSync(books.RULEBOOK_DIR, { recursive: true, force: true }))
   return server.start()
 }

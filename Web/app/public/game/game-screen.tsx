@@ -6,6 +6,7 @@ import { AskStage } from '../ask/ask-stage.tsx'
 import { Conversation } from '../ask/conversation.ts'
 import { Microphone, willAskForMicrophone } from '../ask/microphone.ts'
 import { MOST, type Photo, readPhoto } from '../ask/photo.ts'
+import { type Reading, ReadingWatch } from '../ask/reading.ts'
 import { ruleLink } from '../ask/rule-link.ts'
 import { GameServer, Refused, type Shown } from '../ask/server.ts'
 import { Speaker } from '../ask/speaker.ts'
@@ -42,6 +43,8 @@ type Props = {
   /** In play: what the rulebook opens on before anything is asked. */
   books: Book[]
   first: Shown | null
+  /** What is left to read of the books in play. */
+  reading: Reading | null
   /** A question to ask as the page opens, once. */
   ask: string | null
   toTry: string[]
@@ -70,6 +73,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
   const conversation = new Conversation(first, server, t, changed, (unanswered) => {
     if (!photos.length) photos = unanswered
   })
+  const reading = new ReadingWatch(handle.props.reading, server, render)
   const reader = new Reader(() => conversation.shown?.answer ?? null, show, render)
   const asking = new Asking(
     {
@@ -92,6 +96,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     new Speaker(sayHref, language, render),
     t,
     render,
+    reading,
   )
 
   /** Renders, then puts the sheet, the cards and the rulebook where the state says. */
@@ -308,7 +313,8 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
       save()
     }, { signal })
     signal.addEventListener('abort', () => {
-      asking.quiet()
+      asking.leave()
+      reading.stop()
       void awake?.release()
     })
     void willAskForMicrophone().then((will) => (asking.willAskForMic = will))
@@ -317,7 +323,10 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     const place = ask ? null : keptPlace(here())
     if (place && (layer !== undefined || isUnderWay(place))) restore(place, layer ?? 0)
     void show(false)
-    if (ask) asking.type(ask)
+    reading.start()
+    asking.begin()
+    if (ask && reading.now) draft = ask
+    else if (ask) asking.type(ask)
   }
 
   return () => {
@@ -365,7 +374,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
         </GameBar>
         {reader.books && <Rulebook key={reader.books.map((b) => b.id).join()} books={reader.books} quote={reader.currentQuote} t={t} mount={reader.mount} />}
         {over && <Float reader={reader} note={status || (reader.failed ? t('Couldn’t draw this rulebook in full detail.') : handle.props.problem)} reopen={!!shown && reader.panel === 'none' && !reader.column} t={t} open={seeTheRule} />}
-        {!over && <AskStage content={content} photos={asked} see={see} meeple={meeple} toTry={toTry} t={t} actions={bubbleActions} />}
+        {!over && <AskStage content={content} photos={asked} see={see} meeple={meeple} toTry={reading.now ? [] : toTry} t={t} actions={bubbleActions} />}
         <AnswerSheet
           answer={answer}
           branch={reader.branch}
@@ -380,7 +389,7 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
         />
         <div data-dock>
           {short && <ShortPanel content={content} photos={asked} see={see} meeple={meeple} t={t} actions={{ ...bubbleActions, close: () => reader.hide() }} />}
-          <AskBar state={content.state} draft={draft} photos={photos.map((p) => p.id)} problem={problem} level={() => asking.level} t={t} actions={barActions} />
+          <AskBar state={content.state} waits={!!reading.now} draft={draft} photos={photos.map((p) => p.id)} problem={problem} level={() => asking.level} t={t} actions={barActions} />
         </div>
         <PhotoDialog photos={asked} t={t} />
         <p data-announce aria-live="polite">

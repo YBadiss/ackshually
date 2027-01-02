@@ -2,6 +2,7 @@ import type { Handle } from 'remix/component'
 
 import { logo } from '../files.ts'
 import { coverBook, type Game } from '../library.ts'
+import type { Reading } from '../public/ask/reading.ts'
 import type { Shown } from '../public/ask/server.ts'
 import { GameScreen } from '../public/game/game-screen.tsx'
 import type { Book } from '../public/viewer/book.ts'
@@ -10,12 +11,12 @@ import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 import { Bar, coverHref } from './parts.tsx'
 
-type Props = { language: Language; email: string; game: Game; detail: string; books: Book[]; missing: string[]; first: Shown | null; ask: string | null; toTry: string[] }
+type Props = { language: Language; email: string; game: Game; detail: string; books: Book[]; missing: string[]; first: Shown | null; reading: Reading | null; ask: string | null; toTry: string[] }
 
 /** A game: the screen to ask about it, its rulebooks behind. */
 export function GamePage(handle: Handle<Props>) {
   return () => {
-    const { language, email, game, detail, books, missing, first, ask, toTry } = handle.props
+    const { language, email, game, detail, books, missing, first, reading, ask, toTry } = handle.props
     const t = words(language)
     if (!books.length) {
       return (
@@ -49,6 +50,7 @@ export function GamePage(handle: Handle<Props>) {
           sayHref={routes.say.href()}
           books={books}
           first={first}
+          reading={reading}
           ask={ask}
           toTry={toTry}
           problem={missing.length ? t('Not in your account: %@', missing.join(', ')) : ''}

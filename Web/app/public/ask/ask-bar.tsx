@@ -10,6 +10,8 @@ export type AskBarActions = MicActions & { type(text: string): void; send(text: 
 
 type Props = {
   state: AskState
+  /** Nothing can be asked yet: a book is still being read. */
+  waits: boolean
   draft: string
   /** The ids of the photos waiting for their question. */
   photos: string[]
@@ -23,7 +25,7 @@ type Props = {
 /** The same at the bottom of every screen of a game: camera, text, and the button to talk. */
 export function AskBar(handle: Handle<Props>) {
   return () => {
-    const { state, draft, photos, problem, level, t, actions } = handle.props
+    const { state, waits, draft, photos, problem, level, t, actions } = handle.props
     const listening = state === 'listening' || state === 'tapped'
     return (
       <>
@@ -35,6 +37,7 @@ export function AskBar(handle: Handle<Props>) {
         <form
           data-ask-bar
           data-listening={listening ? '' : undefined}
+          data-waits={waits ? '' : undefined}
           mix={on('submit', (e) => {
             e.preventDefault()
             actions.send(draft)
@@ -45,12 +48,13 @@ export function AskBar(handle: Handle<Props>) {
             <span data-let-go>{state === 'tapped' ? t('Tap to ask') : t('Let go to ask')}</span>
           ) : (
             <>
-              <AddPhoto count={photos.length} t={t} add={actions.add} />
+              <AddPhoto count={photos.length} disabled={waits} t={t} add={actions.add} />
               <textarea
                 rows={1}
+                disabled={waits}
                 maxLength={2000}
                 aria-label={t('Ask a question…')}
-                placeholder={t('Ask a question…')}
+                placeholder={waits ? t('Reading the rules…') : t('Ask a question…')}
                 enterkeyhint="send"
                 value={draft}
                 mix={[
@@ -71,7 +75,7 @@ export function AskBar(handle: Handle<Props>) {
               />
             </>
           )}
-          <MicButton key="mic" state={state} sends={!listening && !!draft.trim()} level={level} t={t} actions={actions} />
+          <MicButton key="mic" state={state} disabled={waits} sends={!listening && !!draft.trim()} level={level} t={t} actions={actions} />
         </form>
       </>
     )

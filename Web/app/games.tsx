@@ -19,6 +19,7 @@ import type { AskEvent, Question, Shown } from './public/ask/server.ts'
 import { evidenceOf, fromSaved, quoteFrom } from './public/viewer/answer-state.ts'
 import type { Book } from './public/viewer/book.ts'
 import { words } from './public/words.ts'
+import { readingOf } from './reading.ts'
 import { routes } from './routes.ts'
 import { suggestions } from './starter.ts'
 
@@ -60,9 +61,10 @@ export async function game(c: Ctx & Params<'game'>): Promise<Response> {
   const ask = toTry.find((x) => String(x.n) === q.get('ask'))?.text ?? null
   const wanted = library.turn(g.id, q.get('answer') ?? '')
   const recent = ask ? undefined : library.recent(g.id, books, clock.now)
-  const [email, sizes, first] = await Promise.all([
+  const [email, sizes, reading, first] = await Promise.all([
     emailOf(p),
     sizesOf(p, books),
+    readingOf(p, books),
     wanted
       ? placed(p, library, g, wanted)
       : recent && placed(p, library, g, recent).catch((e: unknown) => console.error(`Recent answer: ${String(e)}`)),
@@ -76,6 +78,7 @@ export async function game(c: Ctx & Params<'game'>): Promise<Response> {
       books={onScreen(books, sizes)}
       missing={books.filter((_, i) => !sizes[i]).map((b) => b.title)}
       first={first ?? null}
+      reading={reading}
       ask={ask}
       toTry={toTry.map((x) => x.text)}
     />,
@@ -231,6 +234,7 @@ const after = (line: string, body: ReadableStream<Uint8Array>): ReadableStream<U
 
 export function why(e: ApiError, title: string, t: ReturnType<typeof words>): string {
   if (e.code === 'daily_limit') return t('Out of questions for today. Back tomorrow!')
+  if (e.code === 'still_reading') return t('I’m still reading this one. Try again in a minute.')
   if (e.status === 429) return t('One at a time! Try again in a moment.')
   if (e.status === 404) return t('Couldn’t open the rulebooks of %@.', title)
   console.error(`Ask: ${e.status} ${e.code ?? ''} ${e.message}`)

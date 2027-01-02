@@ -7,9 +7,9 @@ import type { AskState } from './asking.ts'
 export type MicActions = { press(): void; release(): void; cancelPress(): void }
 
 /** The red button of the ask bar: hold it to talk, or tap. With text typed, it sends (`sends`). */
-export function MicButton(handle: Handle<{ state: AskState; sends: boolean; level(): number; t: Words; actions: MicActions }>) {
+export function MicButton(handle: Handle<{ state: AskState; sends: boolean; disabled: boolean; level(): number; t: Words; actions: MicActions }>) {
   return () => {
-    const { state, sends, t } = handle.props
+    const { state, sends, disabled, t } = handle.props
     const listening = state === 'listening' || state === 'tapped'
     const label = sends ? t('Send') : listening ? t('Done, ask it') : state === 'checking' ? t('Cancel') : state === 'speaking' ? t('Stop talking') : t('Ask out loud')
     const talks = () => !handle.props.sends
@@ -18,6 +18,7 @@ export function MicButton(handle: Handle<{ state: AskState; sends: boolean; leve
         // With text it is the form's own button, so Return and a click do the same.
         type={sends ? 'submit' : 'button'}
         data-mic
+        disabled={disabled}
         data-theme="light"
         aria-label={label}
         mix={[
