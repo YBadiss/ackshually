@@ -330,6 +330,10 @@ describe('OCR queue', () => {
     return { engine, order, release: () => (waiting.length ? waiting.shift()!() : permits++) }
   }
   const settle = () => new Promise((r) => setTimeout(r, 30))
+  /** Pages take longer on a busy machine. */
+  const until = async (ready: () => boolean) => {
+    for (let i = 0; i < 300 && !ready(); i++) await settle()
+  }
 
   it('reads the book on screen first, and cancels a removed one', async () => {
     const f = fakeEngine()
@@ -372,10 +376,10 @@ describe('OCR queue', () => {
     await settle()
     assert.equal(q.status('scan').firstPages, undefined, 'nothing read yet')
     f.release()
-    await settle()
+    await until(() => q.status('scan').done === 1)
     assert.equal(q.status('scan').firstPages, undefined, 'page 2 still to read')
     f.release()
-    await settle()
+    await until(() => q.status('scan').done === 2)
     assert.deepEqual(q.status('scan'), { state: 'reading', pages: 3, done: 2, firstPages: 'Battery\nBattery' })
     f.release()
     await q.idle()
