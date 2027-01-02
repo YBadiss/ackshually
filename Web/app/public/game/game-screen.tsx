@@ -221,12 +221,6 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
     more: (i) => void reader.more(i),
     branch: (i) => reader.toBranch(i),
     height: (by) => reader.raise(by),
-    async rate(rating) {
-      status = ''
-      if (await conversation.rate(rating)) return
-      status = t('Something went wrong. Try again in a moment.')
-      render()
-    },
     stop: () => conversation.stop(),
     close: () => reader.hide(),
     photos: showPhotos,
@@ -378,7 +372,6 @@ export const GameScreen = clientEntry(import.meta.url, function GameScreen(handl
           card={card}
           height={reader.height}
           column={reader.column}
-          rating={shown?.rating}
           label={(p) => pageLabel(pages, p)}
           meeple={meeple}
           settings={settings}

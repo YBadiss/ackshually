@@ -33,7 +33,7 @@ final class SessionLogTests: XCTestCase {
         XCTAssertEqual(log.answers.map(\.turn.question), ["q4", "q3", "q2", "q1"], "most recently asked first")
     }
 
-    func testTheSameAnswerReplacesItselfAndIsRated() {
+    func testTheSameAnswerReplacesItself() {
         var log = SessionLog(gameID: "g")
         let id = UUID()
         var t = turn("q1")
@@ -41,12 +41,6 @@ final class SessionLogTests: XCTestCase {
         t.question = "q1 again"
         log.record(t, in: id, books: [core])
         XCTAssertEqual(log.answers.map(\.turn.question), ["q1 again"])
-        log.rate(t.id, true)
-        XCTAssertEqual(log.session(of: t.id)?.turn(t.id)?.rating, true)
-        log.rate(t.id, nil)
-        XCTAssertNil(log.answers.first?.turn.rating)
-        log.rate(UUID(), true)
-        XCTAssertEqual(log.answers.count, 1)
     }
 
     /// Opening a game brings its last answer back for an evening, if it was about the same books.
@@ -81,11 +75,20 @@ final class SessionLogTests: XCTestCase {
         t.model = "claude-sonnet-5-5"
         t.usage = TokenUsage(inputTokens: 10, outputTokens: 20)
         log.record(t, in: s.id)
-        log.rate(t.id, false)
         let back = try SessionLog(data: log.data())
         XCTAssertEqual(back, log)
         XCTAssertEqual(back.version, SessionLog.currentVersion)
         XCTAssertEqual(back.sessions.first?.turns.first?.answer.branches.first?.condition, "Not your turn")
         XCTAssertEqual(back.sessions.first?.turns.first?.answer.steps.first?.evidence.first?.page, 12)
+    }
+
+    /// Answers used to carry a 👍/👎 (until 2027-01-02): files with one still open.
+    func testALogWithRatingsStillOpens() throws {
+        var log = SessionLog(gameID: "root.pdf")
+        log.record(turn("q1"), in: UUID(), books: [core])
+        let file = String(decoding: try log.data(), as: UTF8.self)
+        let rated = file.replacingOccurrences(of: "\"question\" : \"q1\"", with: "\"rating\" : true, \"question\" : \"q1\"")
+        XCTAssertNotEqual(rated, file)
+        XCTAssertEqual(try SessionLog(data: Data(rated.utf8)), log)
     }
 }

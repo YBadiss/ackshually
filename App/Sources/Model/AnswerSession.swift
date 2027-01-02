@@ -4,11 +4,11 @@ import OSLog
 import AckshuallyCore
 
 /// One game's conversation: asking, streaming events into a `LiveAnswer`, stop, retry, follow-ups (Core
-/// replays `turns`), failures and feedback. Where answers come from is injected (`AnswerProviderFactory`), so
+/// replays `turns`) and failures. Where answers come from is injected (`AnswerProviderFactory`), so
 /// all of this runs in unit tests with a scripted provider. Knows nothing about cards, the PDF or the sheet:
 /// it reports what changed through `onChange` and `ViewerModel` reacts. A question follows the answer on screen: with a
 /// saved one there (`resume`), its conversation goes on; with none, or other books, a new one starts. Completed answers
-/// and ratings are reported through `onRecord`, and saved as they come.
+/// are reported through `onRecord`, and saved as they come.
 @MainActor
 @Observable
 final class AnswerSession {
@@ -43,8 +43,6 @@ final class AnswerSession {
     private(set) var phase: AnswerPhase = .done
     /// Which route answered (or is answering) the current answer: Answer Details shows it.
     private(set) var route: AnswerRoute.Kind?
-    /// Thumbs up/down per answer (saved through `onRecord`).
-    private(set) var feedback: [UUID: Bool] = [:]
     /// Which saved conversation answers go to: the one of the answer on screen, or a new one.
     private(set) var conversation = UUID()
     /// The next question is asked out loud (the server counts those apart).
@@ -57,7 +55,7 @@ final class AnswerSession {
     private(set) var staged: Task<LoadedRulebook?, Never>?
 
     @ObservationIgnored var onChange: (Change) -> Void = { _ in }
-    /// Where the session's answers and ratings go (nil outside the library: a file, previews).
+    /// Where the session's answers go (nil outside the library: a file, previews).
     @ObservationIgnored var onRecord: ((SessionEvent) -> Void)?
     @ObservationIgnored private let providers: any AnswerProviderFactory
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -103,7 +101,6 @@ final class AnswerSession {
         if let document { apply(document) }
         conversation = saved.id
         turns = saved.context(for: rulebook.fileNames)
-        feedback = Dictionary(uniqueKeysWithValues: saved.turns.compactMap { t in t.rating.map { (t.id, $0) } })
     }
 
     /// A blank screen: the next question follows nothing.
@@ -126,8 +123,6 @@ final class AnswerSession {
         guard let a = answer, !isBusy else { return false }
         return a.complete || a.stopped || { if case .failed = phase { true } else { false } }()
     }
-
-    var currentRating: Bool? { answer.flatMap { feedback[$0.id] } }
 
     // MARK: Asking
 
@@ -209,12 +204,6 @@ final class AnswerSession {
     /// Asking the same thing again: with its photos, unless new ones were added since.
     func reusePhotos() { if draftPhotos.isEmpty { draftPhotos = answer?.photos ?? [] } }
 
-    func rate(_ up: Bool) {
-        guard let id = answer?.id else { return }
-        feedback[id] = feedback[id] == up ? nil : up
-        onRecord?(.rated(id, feedback[id]))
-    }
-
     /// Shows an answer without streaming (previews, `-present`), as if `route` had answered it.
     func present(_ live: LiveAnswer, phase: AnswerPhase, route: AnswerRoute.Kind? = .demo) {
         cancel()
@@ -271,7 +260,7 @@ final class AnswerSession {
             turns.append(Turn(question: a.question, photos: a.photoIDs, answer: final, rawAssistantText: r.rawText))
             onRecord?(.answered(SessionTurn(id: a.id, asked: a.asked, question: a.question, photos: a.photoIDs, answer: final,
                                             rawAssistantText: r.rawText, books: rulebook.fileNames,
-                                            rating: feedback[a.id], model: r.model, usage: r.usage)))
+                                            model: r.model, usage: r.usage)))
             phase = .done
             answer = a
             onChange(.evidence(final.steps.flatMap(\.evidence)))
@@ -281,7 +270,7 @@ final class AnswerSession {
         onChange(change)
     }
 
-    /// Keeps the answer's id (feedback and the carousel are keyed on it) while taking the final fields.
+    /// Keeps the answer's id (the carousel is keyed on it) while taking the final fields.
     private static func merged(_ old: LiveAnswer, with new: LiveAnswer) -> LiveAnswer {
         var a = old
         a.restated = new.restated; a.verdict = new.verdict; a.confidence = new.confidence

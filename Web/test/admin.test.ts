@@ -62,8 +62,8 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     assert.match(empty, /id="review"[\s\S]*No questions in this period\.[\s\S]*id="spend"/)
     const [game, session] = [randomUUID(), randomUUID()]
     const book = { id: 'a'.repeat(64), title: 'Rules', role: 'core', language: 'en', ticked: true }
-    const turn = (days: number, question: string, rating: boolean | null = null) => ({ id: randomUUID(), session, asked: new Date(api.clock - days * 86_400_000).toISOString(), question, answer: { confidence: 'stated', verdict: 'Yes.' }, rawText: '{}', books: [book.id], rating })
-    const [today, before, other] = [turn(0, 'Today?'), turn(1, 'Can <b>two</b> foxes stack?', false), turn(1, 'Who starts?')]
+    const turn = (days: number, question: string) => ({ id: randomUUID(), session, asked: new Date(api.clock - days * 86_400_000).toISOString(), question, answer: { confidence: 'stated', verdict: 'Yes.' }, rawText: '{}', books: [book.id] })
+    const [today, before, other] = [turn(0, 'Today?'), turn(1, 'Can <b>two</b> foxes stack?'), turn(1, 'Who starts?')]
     await save(api, ann.token, {
       games: [{ id: game, title: 'Fox Trot', added: today.asked, lastOpened: today.asked, books: [book] }],
       sessions: [{ id: session, game, started: before.asked, books: [book] }],
@@ -72,7 +72,7 @@ describe('the admin page', { skip: !postgres && 'no Postgres here' }, () => {
     await review(api, before.asked.slice(0, 10), 2, [{ user: ann.account.id, turn: before.id, note: 'The quote is about moving, not stacking.' }])
     const { html } = await owner.go('/admin')
     const section = html.slice(html.indexOf('id="review"'), html.indexOf('id="spend"'))
-    assert.match(section, /1 asked · read tonight[\s\S]*2 asked · 1 rated wrong<\/small>[\s\S]*Fox Trot[\s\S]*Can &lt;b&gt;two&lt;\/b&gt; foxes stack\?[\s\S]*The quote is about moving/)
+    assert.match(section, /1 asked · read tonight[\s\S]*2 asked<\/small>[\s\S]*Fox Trot[\s\S]*Can &lt;b&gt;two&lt;\/b&gt; foxes stack\?[\s\S]*The quote is about moving/)
     assert.doesNotMatch(section, /Who starts|ann@|0 failed/)
   })
 

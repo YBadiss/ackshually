@@ -15,7 +15,7 @@ enum AnswerPhase: Equatable {
 
 /// The answer as it streams in (spec §4 order) and once complete.
 struct LiveAnswer: Identifiable {
-    /// A recorded answer keeps its session turn's id (ratings are keyed on it; #51 memories will point at it).
+    /// A recorded answer keeps its session turn's id (Your Questions finds it by it).
     var id = UUID()
     var question: String
     var photos: [QuestionPhoto] = []

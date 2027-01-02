@@ -12,7 +12,6 @@ export const routes = route({
   questions: get('/games/:game/questions'),
   gameSettings: get('/games/:game/settings'),
   answer: get('/games/:game/answers/:answer'),
-  rate: post('/games/:game/answers/:answer/rating'),
   ask: post('/games/:game/ask'),
   /** A recording becomes a question, and a line is said. */
   hear: post('/games/:game/hear'),

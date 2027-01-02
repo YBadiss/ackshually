@@ -17,6 +17,8 @@ struct RuleButton: View {
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
+        // The mic's red, the same in the dark: white reads on it, not on the dark tint.
+        .tint(theme.colors.recordButton)
         .fontWeight(.semibold)
         .accessibilityIdentifier("seeRule")
     }

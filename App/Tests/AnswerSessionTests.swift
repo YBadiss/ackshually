@@ -154,8 +154,6 @@ final class AnswerSessionTests: XCTestCase {
         provider.send(contentsOf: ScriptedProvider.events(for: battery))
         await until { session.phase == .done }
         let first = session.answer?.id
-        session.rate(true)
-        XCTAssertEqual(session.currentRating, true)
 
         await ask(viewer, "And with two Batteries?", provider)
         XCTAssertEqual(provider.requests.count, 2)
@@ -164,18 +162,9 @@ final class AnswerSessionTests: XCTestCase {
         XCTAssertEqual(follow.history.map(\.question), [batteryQuestion], "Core replays the earlier turn")
         XCTAssertEqual(follow.history.first?.rawAssistantText, "{raw}")
         XCTAssertNotEqual(session.answer?.id, first)
-        XCTAssertNil(session.currentRating, "feedback is per answer")
         provider.send(contentsOf: ScriptedProvider.events(for: battery))
         await until { session.phase == .done }
         XCTAssertEqual(session.turns.count, 2)
-    }
-
-    func testFeedbackToggles() {
-        viewer.present(LiveAnswer(question: "q", answer: battery), phase: .done)
-        session.rate(false)
-        XCTAssertEqual(session.currentRating, false)
-        session.rate(false)
-        XCTAssertNil(session.currentRating, "tapping the same thumb again clears it")
     }
 }
 

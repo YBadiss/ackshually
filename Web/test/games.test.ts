@@ -59,7 +59,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     const r = await v.json(`${page}/ask`, { id, question, aloud: false, follows: null, ...more })
     assert.equal(r.status, 200)
     assert.equal(r.body.at(-1).type, 'completed')
-    await v.json(`${page}/answers/${id}/rating`, { rating: null })
+    while ((await v.json(`${page}/answers/${id}`)).status === 202);
     return id
   }
   const turn = async (id: string) => (await library()).turns.find((t: { id: string }) => t.id === id)
@@ -72,7 +72,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     const [session, id] = [randomUUID(), randomUUID()]
     await save(api, token, {
       sessions: [{ id: session, game, started: back(hours), ended: back(hours), language: 'en', books: [book(core, 'Core rules', 'core'), book(expansion, 'Night Shift', 'add_on')].filter((b) => books.includes(b.id)) }],
-      turns: [{ id, session, asked: back(hours), question: 'Before?', answer: answerOf(PLANTS), rawText: '{}', books, rating: null, ...more }],
+      turns: [{ id, session, asked: back(hours), question: 'Before?', answer: answerOf(PLANTS), rawText: '{}', books, ...more }],
     })
     return { session, id }
   }
@@ -144,7 +144,7 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
   it('takes old addresses to the answer', async () => {
     const { session, id } = await saved(50)
     const other = randomUUID()
-    await save(api, token, { turns: [{ id: other, session, asked: back(49), question: 'Last?', answer: answerOf(PLANTS), rawText: '{}', books: [core], rating: null }] })
+    await save(api, token, { turns: [{ id: other, session, asked: back(49), question: 'Last?', answer: answerOf(PLANTS), rawText: '{}', books: [core] }] })
     const old = `${page}/sessions/${session}`
     assert.equal((await v.go(old)).to, `${page}?answer=${other}`)
     assert.equal((await v.go(`${old}?night`)).to, `${page}?answer=${other}`)
@@ -152,13 +152,12 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal((await v.go(`${page}/sessions/${randomUUID()}`)).to, page)
   })
 
-  it('lists every question of the game, the good ones on top', async () => {
-    const good = await saved(60, [core], { question: 'Good?', rating: true, answer: { ...answerOf(PLANTS), restated_question: 'Good?' } })
+  it('lists every question of the game, latest first', async () => {
+    const middle = await saved(60, [core], { question: 'Middle?', answer: { ...answerOf(PLANTS), restated_question: 'Middle?' } })
     const late = await saved(1, [core], { question: 'Late?', answer: { ...answerOf(PLANTS), restated_question: 'Late?' } })
     const early = await saved(80, [core, expansion], { question: 'Early?', answer: { ...answerOf(PLANTS), restated_question: 'Early?' } })
     const { html } = await v.go(`${page}/questions`)
-    assert.deepEqual([...html.matchAll(/\?answer=([0-9a-f-]+)/g)].map((m) => m[1]), [good.id, late.id, early.id])
-    assert.match(html, /Good Answers/)
+    assert.deepEqual([...html.matchAll(/\?answer=([0-9a-f-]+)/g)].map((m) => m[1]), [late.id, middle.id, early.id])
   })
 
   it('changes what is played with at once', async () => {
@@ -207,9 +206,9 @@ describe('games on the web', { skip: !postgres && 'no Postgres here' }, () => {
     assert.equal(asked.status, 200)
     assert.deepEqual([asked.body[0].type, ids(asked.body[0].books), asked.body[0].books[0].sizes.length], ['books', [core], 4], 'the books come first')
     const live = asked.body.find((e: { type: string }) => e.type === 'highlight').outcome.match
-    assert.equal((await v.json(`${page}/answers/${id}/rating`, { rating: true })).status, 200)
-    const { answer, books, rating } = (await v.json(`${page}/answers/${id}`)).body
-    assert.deepEqual([answer.verdict, answer.spoken, answer.assumptions, rating, ids(books)], [PLANTS.verdict, `Right. ${PLANTS.verdict}`, PLANTS.assumptions, true, [core]])
+    while ((await v.json(`${page}/answers/${id}`)).status === 202);
+    const { answer, books } = (await v.json(`${page}/answers/${id}`)).body
+    assert.deepEqual([answer.verdict, answer.spoken, answer.assumptions, ids(books)], [PLANTS.verdict, `Right. ${PLANTS.verdict}`, PLANTS.assumptions, [core]])
     assert.deepEqual(answer.steps[0].quotes, [{ page: 2, rects: live.rects, note: null }])
     assert.equal((await v.json(`${page}/answers/${randomUUID()}`)).status, 202, 'not there yet')
   })

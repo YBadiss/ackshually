@@ -53,8 +53,8 @@ const RUSH = randomUUID()
 const games = Object.fromEntries(Object.keys(NAMES).map((k) => [k, randomUUID()]))
 const rushBooks = [book(plants!, 'Core rules'), book(night!, 'Night Shift', 'add_on')]
 const [rushNow, rushPast] = [randomUUID(), randomUUID()]
-const turn = (session: string, days: number, question: string, rating: boolean | null = null, books = [plants, night]) => ({ id: randomUUID(), session, asked: ago(days), question, answer: { ...answerOf(PLANTS), restated_question: question }, rawText: '{}', books, rating })
-const good = turn(rushNow, 0.01, 'Can I own a fourth plant?', true)
+const turn = (session: string, days: number, question: string, books = [plants, night]) => ({ id: randomUUID(), session, asked: ago(days), question, answer: { ...answerOf(PLANTS), restated_question: question }, rawText: '{}', books })
+const good = turn(rushNow, 0.01, 'Can I own a fourth plant?')
 await save(api, token, {
   games: [
     ...Object.entries(NAMES).map(([k, title], i) => ({ id: games[k], title, added: ago(9), lastOpened: ago(i + 1), books: [book(real[i]!, title)] })),
@@ -76,15 +76,15 @@ for (let day = 0; day < 28; day++) {
   if (day % 9 === 2) spend(api, 'server:index', 'read', 0.11, day)
   if (day % 6 === 0) spend(api, who(3), 'find', 0.01, day)
 }
-const reviewed = (session: string, day: number, question: string, note = '', rating: boolean | null = null, confidence = 'stated') => ({ ...turn(session, day, question, rating), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
+const reviewed = (session: string, day: number, question: string, note = '', confidence = 'stated') => ({ ...turn(session, day, question), answer: { ...answerOf(PLANTS), restated_question: question, confidence }, note })
 const [foxes, harbour] = [randomUUID(), randomUUID()]
 const reviewTurns = [
-  reviewed(foxes, 1, 'Can a fox move through another fox?', 'Rated wrong: the quote is about foxes sharing a den, not about moving.', false),
+  reviewed(foxes, 1, 'Can a fox move through another fox?', 'The quote is about foxes sharing a den, not about moving.'),
   reviewed(foxes, 1, 'So can it cross a den with a fox in it?', 'Asks the previous question again in other words: the first answer may not have helped.'),
   reviewed(foxes, 1, 'Who starts?'),
-  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', null, 'not_covered'),
+  reviewed(harbour, 1, 'Combien de cartes en main au début ?', 'Says the rules don’t cover the starting hand, which a rulebook normally gives.', 'not_covered'),
   reviewed(foxes, 2, 'Do dens count at the end?'),
-  reviewed(harbour, 2, 'Can I keep a boat for later?', '', true),
+  reviewed(harbour, 2, 'Can I keep a boat for later?'),
   ...[3, 4, 5, 6].map((d) => reviewed(harbour, d, 'Can I trade twice?', d === 4 ? 'The verdict says yes, but the second step says once per turn.' : '')),
 ]
 await save(api, token, {
@@ -328,7 +328,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await fits(c, 'The game')
       await shot(c, `game-${s.name}`)
       await click(c, 'a[href$="/questions"]')
-      await says(c, 'Good Answers')
+      await says(c, 'Do switched-off plants')
       await fits(c, 'Past questions')
       await shot(c, `questions-${s.name}`)
       await barStays(c, `questions-scrolled-${s.name}`)
@@ -568,11 +568,6 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await r.see()
       await sleep(900)
       await r.quoteCentred('a saved answer')
-      assert.equal(await c.eval(`document.querySelector('[data-thumbs] button').ariaPressed`), 'true')
-      await click(c, '[data-thumbs] button:last-child')
-      await c.until(`document.querySelector('[data-thumbs] button:last-child').ariaPressed === 'true'`)
-      await click(c, '[data-thumbs] button:first-child')
-      await c.until(`document.querySelector('[data-thumbs] button').ariaPressed === 'true'`)
       await shot(c, `past-rule-${s.name}`)
     },
   },

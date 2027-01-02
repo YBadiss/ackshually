@@ -39,10 +39,10 @@ final class GameSettingsLayoutTests: XCTestCase {
         }
     }
 
-    func testGoodAnswersAreOnTopOfTheQuestions() async throws {
+    func testTheQuestionsAreByDay() async throws {
         let h = await hosted { PastQuestionsView(content: GameFixtures.questions, onSelect: { _ in }, onClose: {}).themed() }
         defer { h.close() }
-        let headers = ["Good Answers", "Tonight", "Saturday"].map { t in h.elements.first { $0.label == t }?.frame.minY ?? -1 }
+        let headers = ["Tonight", "Saturday"].map { t in h.elements.first { $0.label == t }?.frame.minY ?? -1 }
         XCTAssertFalse(headers.contains(-1), "\(h.elements.map(\.label))")
         XCTAssertEqual(headers, headers.sorted())
         let empty = await hosted { PastQuestionsView(content: PastQuestionsContent(), onSelect: { _ in }, onClose: {}).themed() }

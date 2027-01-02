@@ -61,7 +61,7 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertTrue(storage.loadSessions().isEmpty)
     }
 
-    func testAnswersAndRatingsAreSavedAsTheyHappen() async throws {
+    func testAnswersAreSavedAsTheyHappen() async throws {
         let v = try open()
         await answer(v)
         let turn = try XCTUnwrap(log.answers.first?.turn)
@@ -71,14 +71,9 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertEqual(turn.rawAssistantText, "{raw}")
         XCTAssertEqual(turn.books, [id])
         XCTAssertEqual(turn.model, "scripted")
-        v.session.rate(true)
-        XCTAssertEqual(log.answers.first?.turn.rating, true)
-        v.session.rate(true)
-        XCTAssertNil(log.answers.first?.turn.rating, "tapping 👍 again clears it")
-        v.session.rate(false)
 
         relaunch()
-        XCTAssertEqual(log.answers.map(\.turn.rating), [false])
+        XCTAssertEqual(log.answers.map(\.turn.id), [turn.id])
     }
 
     // MARK: Opening the game again
@@ -137,8 +132,6 @@ final class SessionsModelTests: XCTestCase {
         library.showAnswer(old.id, in: id)
         XCTAssertEqual(v.session.answer?.id, old.id)
         XCTAssertEqual(v.asking.content.state, .answered)
-        v.session.rate(true)
-        XCTAssertEqual(log.session(of: old.id)?.turn(old.id)?.rating, true)
         await answer(v, "about the old one")
         XCTAssertEqual(providers.provider.requests.last?.history.map(\.question), ["the old one"])
         XCTAssertEqual(log.session(of: old.id)?.turns.count, 2)
@@ -156,18 +149,17 @@ final class SessionsModelTests: XCTestCase {
         XCTAssertEqual(log.answers.count, 3, "nothing is lost")
     }
 
-    func testTheListHasGoodAnswersFirstThenTheOthersByDay() {
+    func testTheListIsByDayNewestFirst() {
         let now = Date.now
-        func turn(_ q: String, daysAgo: Double, rating: Bool? = nil) -> SessionTurn {
+        func turn(_ q: String, daysAgo: Double) -> SessionTurn {
             var a = battery
             a.restatedQuestion = q
-            return SessionTurn(asked: now - daysAgo * 86_400, question: q, answer: a, rawAssistantText: "", books: [id], rating: rating)
+            return SessionTurn(asked: now - daysAgo * 86_400, question: q, answer: a, rawAssistantText: "", books: [id])
         }
         var log = SessionLog(gameID: id)
-        let turns = [turn("liked", daysAgo: 9, rating: true), turn("old", daysAgo: 8), turn("yesterday 1", daysAgo: 1.001), turn("yesterday 2", daysAgo: 1)]
+        let turns = [turn("old", daysAgo: 8), turn("yesterday 1", daysAgo: 1.001), turn("yesterday 2", daysAgo: 1)]
         for t in turns { log.record(t, in: UUID(), books: []) }
-        let list = PastQuestionsContent(log, current: turns[1].id, now: now)
-        XCTAssertEqual(list.good.map(\.question), ["liked"])
+        let list = PastQuestionsContent(log, current: turns[0].id, now: now)
         XCTAssertEqual(list.days.map { $0.questions.map(\.question) }, [["yesterday 2", "yesterday 1"], ["old"]])
         XCTAssertEqual(list.days.first?.title, "Yesterday")
         XCTAssertEqual(list.days.flatMap(\.questions).filter(\.isCurrent).map(\.question), ["old"])

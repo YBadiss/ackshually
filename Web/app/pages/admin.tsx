@@ -33,7 +33,6 @@ export function AdminPage(handle: Handle<{ clock: Clock; email: string; view: Vi
           <dl class="tiles">
             <Tile name="Active people" value={i.active} detail={`of ${i.people} signed in`} />
             <Tile name="Questions" value={i.questions} detail={`in ${i.sessions} ${i.sessions === 1 ? 'conversation' : 'conversations'}`} />
-            <Tile name="Thumbs down" value={i.bad} detail={`of ${i.rated} rated${share(i.bad, i.rated)}`} />
             <Tile name="“The rules don’t say”" value={i.notCovered} detail={`of ${i.questions} answers${share(i.notCovered, i.questions)}`} />
           </dl>
           <section>
@@ -297,7 +296,7 @@ function Reviews(handle: Handle<{ days: ReviewDay[] }>) {
 function Review(handle: Handle<{ day: ReviewDay; today: string }>) {
   return () => {
     const { day: d, today } = handle.props
-    const counts = ([[d.asked, 'asked'], [d.bad, 'rated wrong'], [d.notCovered, 'not covered'], [d.failed, 'failed'], [d.slow, 'slow']] as const).filter(([n]) => n)
+    const counts = ([[d.asked, 'asked'], [d.notCovered, 'not covered'], [d.failed, 'failed'], [d.slow, 'slow']] as const).filter(([n]) => n)
     const unread = d.read === null ? (d.asked ? (d.day === today ? 'read tonight' : 'not read') : '') : d.read < d.asked ? `${d.read} read` : ''
     return (
       <article class="day">

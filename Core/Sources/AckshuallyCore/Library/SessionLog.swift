@@ -1,8 +1,8 @@
 import Foundation
 
 /// One question of a session and what came back (S12): the full answer (verdict, steps with their evidence pages,
-/// branches, assumptions), the raw model text replayed as conversation context, the books it was asked with, and
-/// its rating. Follow-ups are just later turns of the same session.
+/// branches, assumptions), the raw model text replayed as conversation context, and the books it was asked with.
+/// Follow-ups are just later turns of the same session.
 public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
     public var asked: Date
@@ -14,13 +14,11 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     /// The rulebook files of the document it was asked about, in order. Its evidence pages are pages of that document,
     /// so only turns asked with the same files can be replayed as context.
     public var books: [String]
-    /// 👍 (true) / 👎 (false), nil when unrated.
-    public var rating: Bool?
     public var model: String?
     public var usage: TokenUsage?
 
     public init(id: UUID = UUID(), asked: Date = .now, question: String, photos: [String]? = nil, answer: Answer, rawAssistantText: String,
-                books: [String], rating: Bool? = nil, model: String? = nil, usage: TokenUsage? = nil) {
+                books: [String], model: String? = nil, usage: TokenUsage? = nil) {
         self.id = id
         self.asked = asked
         self.question = question
@@ -28,7 +26,6 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
         self.answer = answer
         self.rawAssistantText = rawAssistantText
         self.books = books
-        self.rating = rating
         self.model = model
         self.usage = usage
     }
@@ -37,7 +34,7 @@ public struct SessionTurn: Codable, Equatable, Sendable, Identifiable {
     public var conversationTurn: Turn { Turn(question: question, photos: photos, answer: answer, rawAssistantText: rawAssistantText) }
 }
 
-/// One conversation about a game: its books and every answer with its rating. A question follows the answer on screen,
+/// One conversation about a game: its books and every answer. A question follows the answer on screen,
 /// or starts a new one (decision 2027-01-02-one-ask-screen); nobody starts or ends one by hand.
 public struct GameSession: Codable, Equatable, Sendable, Identifiable {
     public var id: UUID
@@ -127,12 +124,6 @@ public struct SessionLog: Codable, Equatable, Sendable {
             }
             sessions[i].ended = nil
             if let j = sessions[i].turns.firstIndex(where: { $0.id == turn.id }) { sessions[i].turns[j] = turn } else { sessions[i].turns.append(turn) }
-        }
-    }
-
-    public mutating func rate(_ turnID: UUID, _ rating: Bool?) {
-        for i in sessions.indices {
-            if let j = sessions[i].turns.firstIndex(where: { $0.id == turnID }) { sessions[i].turns[j].rating = rating }
         }
     }
 

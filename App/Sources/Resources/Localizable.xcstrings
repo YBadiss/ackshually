@@ -540,16 +540,6 @@
         }
       }
     },
-    "Bad answer": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mauvaise réponse"
-          }
-        }
-      }
-    },
     "Bad roll": {
       "localizations": {
         "fr": {
@@ -1027,16 +1017,6 @@
         }
       }
     },
-    "Did that settle it?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ça règle le débat ?"
-          }
-        }
-      }
-    },
     "Didn't catch that. Hold the button while you talk.": {
       "comment": "Asking out loud: nothing was heard",
       "localizations": {
@@ -1296,26 +1276,6 @@
         }
       }
     },
-    "Good Answers": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonnes réponses"
-          }
-        }
-      }
-    },
-    "Good answer": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonne réponse"
-          }
-        }
-      }
-    },
     "Hands off the board, I'm checking.": {
       "comment": "Spoken while the answer comes",
       "localizations": {
@@ -1463,16 +1423,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si %1$@ : %2$@"
-          }
-        }
-      }
-    },
-    "If…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si…"
           }
         }
       }

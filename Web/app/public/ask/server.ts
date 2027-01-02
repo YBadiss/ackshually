@@ -5,7 +5,7 @@ import type { Book } from '../viewer/book.ts'
 export class Refused extends Error {}
 
 /** An answer and the books it was asked with. */
-export type Shown = { id: string; answer: Answer; books: Book[]; /** Undefined: not saved, so it can't be rated. */ rating?: boolean | null }
+export type Shown = { id: string; answer: Answer; books: Book[] }
 /** `follows`: the answer on screen. The server knows which books are in play, so it says whether the question continues it. */
 export type Question = { id: string; question: string; photos: string[]; aloud: boolean; follows: string | null }
 /** The books come first, then the answer's events. */
@@ -44,11 +44,6 @@ export class GameServer {
   /** Told apart from a lost connection: this answer isn't finished, nor saved. */
   stop(id: string): void {
     void post(this.stopHref, { id }, { keepalive: true }).catch(() => {})
-  }
-
-  async rate(id: string, rating: boolean | null): Promise<boolean> {
-    const response = await post(`${this.href}/answers/${id}/rating`, { rating }).catch(() => null)
-    return !!response?.ok
   }
 
   /** The words of a recording; '' when nobody spoke. */

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The questions asked about a game, its good answers on top. A tap brings one back.
+/// The questions asked about a game, by day. A tap brings one back.
 struct PastQuestionsView: View {
     var content: PastQuestionsContent
     var onSelect: (UUID) -> Void
@@ -27,9 +27,6 @@ struct PastQuestionsView: View {
             ContentUnavailableView("No Arguments Yet", systemImage: "text.bubble", description: Text("Your questions and answers show up here."))
         } else {
             List {
-                if !content.good.isEmpty {
-                    Section("Good Answers") { rows(content.good) }
-                }
                 ForEach(content.days) { day in
                     Section(day.title) { rows(day.questions) }
                 }
@@ -40,7 +37,7 @@ struct PastQuestionsView: View {
 
     private func rows(_ questions: [PastQuestionsContent.Question]) -> some View {
         ForEach(questions) { q in
-            AnswerRow(verdict: q.verdict, question: q.question, rating: q.rating, isCurrent: q.isCurrent) { onSelect(q.id) }
+            AnswerRow(verdict: q.verdict, question: q.question, isCurrent: q.isCurrent) { onSelect(q.id) }
                 .accessibilityIdentifier("question-\(q.id)")
         }
         .listRowBackground(theme.colors.card)

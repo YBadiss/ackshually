@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Which system haptic each event plays (#30, HIG › Playing haptics: the system feedback for the matching
 /// event, sparingly). Views attach them with `.sensoryFeedback(trigger:)`; they respect the System Haptics
-/// setting by themselves. 👍/👎 (selection) is a plain trigger at its view.
+/// setting by themselves.
 enum Haptics {
     /// The verdict landing after the wait (success) or the answer failing (error). Nothing when a stored answer
     /// is shown again, a branch is picked, or the answer is cleared.

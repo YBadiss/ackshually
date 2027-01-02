@@ -8,7 +8,7 @@ import SwiftUI
 /// moving together with the sheet instead of after it settles.
 ///
 /// The detent heights hold still while an answer streams: they are taken from the first layout
-/// (header + loading card + thumbs, all laid out from the first token) and frozen until the
+/// (header + loading card, both laid out from the first token) and frozen until the
 /// answer is done; then they fit the finished content once (late branch rows in, the loading
 /// card's reserved height out), animated. Re-measuring on every streamed event made the sheet shrink under the
 /// verdict and grow back each time (owner, 2026-11-22: "the panel hides and reappears").
@@ -19,8 +19,8 @@ struct AnswerSheet: View {
     var model: ViewerModel
     /// Window height, for capping the detents.
     var containerHeight: CGFloat
-    /// The window's bottom safe area (home indicator, without the keyboard). Content heights don't include it, so
-    /// the collapsed detent cut off the proof line without it. The window's and not the sheet's own: on iOS 26 the
+    /// The window's bottom safe area (home indicator, without the keyboard). The system adds it under every detent, so the
+    /// detents leave it out, and what the sheet covers counts it. The window's and not the sheet's own: on iOS 26 the
     /// sheet's changes while it moves, and as part of the detent heights it moved the sheet again, for ever (#134).
     var bottomInset: CGFloat
     /// Height of the selected detent, from the window bottom: what the sheet covers once settled
@@ -94,7 +94,7 @@ struct AnswerSheet: View {
     /// Fallback before the first measurement.
     private static let unmeasuredFraction: CGFloat = 0.22
 
-    /// Detent heights are whole points. Measured heights drift in their last bits as the keyboard and the
+    /// Heights from the window's bottom edge, in whole points. Measured heights drift in their last bits as the keyboard and the
     /// sheet move the content (141.0484363383815, then 141.04843633838152), and each value is a new `.height`
     /// detent: SwiftUI logged "A presentation preference is rapidly switching between values" and dropped the
     /// update (console check, 2026-11-24). Rounded up so the content still fits.
@@ -114,9 +114,9 @@ struct AnswerSheet: View {
         return min(metrics.medium + barHeight + bottomInset, containerHeight * theme.layout.sheetMediumMaxFraction).rounded(.up)
     }
 
-    private var short: PresentationDetent { .height(shortDetentHeight) }
-    private var collapsed: PresentationDetent { .height(collapsedHeight) }
-    private var medium: PresentationDetent { .height(mediumHeight) }
+    private var short: PresentationDetent { .height(shortDetentHeight - bottomInset) }
+    private var collapsed: PresentationDetent { .height(collapsedHeight - bottomInset) }
+    private var medium: PresentationDetent { .height(mediumHeight - bottomInset) }
 
     /// The large detent hides the PDF: keep it framed for medium, where the sheet comes back to,
     /// instead of re-centering it into the sliver above a full-height sheet.

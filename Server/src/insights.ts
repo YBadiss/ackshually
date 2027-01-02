@@ -14,9 +14,6 @@ export interface Insights {
   people: number
   sessions: number
   questions: number
-  /** Answers with a thumb, and those with a thumb down. */
-  rated: number
-  bad: number
   /** Answers saying the rules don't cover it. */
   notCovered: number
   /** Every day of the period in `zone`, today last. */
@@ -56,9 +53,9 @@ export async function insights(pg: Postgres, query: URLSearchParams, o: { now: n
     const counted = `WITH people AS (SELECT * FROM users WHERE NOT email = ANY($1::text[])),
       asked AS (SELECT t.* FROM turns t JOIN people p ON p.id = t.user_id)`
 
-    const totals = await one<{ questions: number; sessions: number; rated: number; bad: number; not_covered: number }>(
-      `${counted} SELECT count(*)::int AS questions, count(DISTINCT (user_id, session_id))::int AS sessions, count(rating)::int AS rated,
-         (count(*) FILTER (WHERE NOT rating))::int AS bad, (count(*) FILTER (WHERE answer->>'confidence' = 'not_covered'))::int AS not_covered
+    const totals = await one<{ questions: number; sessions: number; not_covered: number }>(
+      `${counted} SELECT count(*)::int AS questions, count(DISTINCT (user_id, session_id))::int AS sessions,
+         (count(*) FILTER (WHERE answer->>'confidence' = 'not_covered'))::int AS not_covered
        FROM asked WHERE asked >= $2 AND asked <= $3`,
       [without, since, now],
     )
@@ -103,8 +100,6 @@ export async function insights(pg: Postgres, query: URLSearchParams, o: { now: n
       people: start.signed_in,
       sessions: totals.sessions,
       questions: totals.questions,
-      rated: totals.rated,
-      bad: totals.bad,
       notCovered: totals.not_covered,
       perDay,
       start: { invited: start.accounts + start.links, signedIn: start.signed_in, added: start.added, asked: start.asked, cameBack: start.came_back },

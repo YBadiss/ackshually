@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import AckshuallyCore
 
 /// Game Settings → Export Game (S11): one JSON file with the game, its books and every session (books, questions,
-/// full answers and raw model output, model, tokens, ratings). Shared with `ShareLink`.
+/// full answers and raw model output, model, tokens). Shared with `ShareLink`.
 struct GameExport: Codable, Equatable, Transferable {
     var exported: Date
     var game: LibraryEntry

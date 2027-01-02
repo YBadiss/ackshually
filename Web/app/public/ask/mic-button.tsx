@@ -18,6 +18,7 @@ export function MicButton(handle: Handle<{ state: AskState; sends: boolean; leve
         // With text it is the form's own button, so Return and a click do the same.
         type={sends ? 'submit' : 'button'}
         data-mic
+        data-theme="light"
         aria-label={label}
         mix={[
           on('pointerdown', (e) => {

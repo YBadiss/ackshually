@@ -148,7 +148,6 @@ struct Theme: Sendable, Equatable {
         var sectionHeader = Font.headline
         var field = Font.body
         var waiting = Font.subheadline.weight(.semibold)
-        var feedback = Font.title3
         /// My Games and past questions rows: the name or verdict, and "Opened …" or the question.
         var gameTitle = Font.body.weight(.semibold)
         var gameDetail = Font.subheadline

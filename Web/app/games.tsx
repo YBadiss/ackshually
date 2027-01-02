@@ -165,7 +165,7 @@ async function placed(p: Person, library: Library, g: Game, turn: Turn): Promise
   const gone = sizes.indexOf(null)
   const reach = gone < 0 ? Infinity : sizes.slice(0, gone).reduce((n, x) => n + x!.length, 0)
   const quotes = evidence.map((e, i) => (e.page > reach ? { page: 1, rects: [], note: 'missing' as const } : quoteFrom(e, outcomes[i] ?? null)))
-  return { id: turn.id, answer: fromSaved(turn.question, turn.answer, quotes, turn.photos ?? []), books: onScreen(books, sizes), rating: turn.rating }
+  return { id: turn.id, answer: fromSaved(turn.question, turn.answer, quotes, turn.photos ?? []), books: onScreen(books, sizes) }
 }
 
 /** An answer just read: the server saves it right after it has sent it. */
@@ -175,15 +175,6 @@ async function justSaved(p: Person, game: string, id: string): Promise<Turn | un
     if (turn) return turn
     await new Promise((r) => setTimeout(r, 400 * (i + 1)))
   }
-}
-
-export async function rate(c: Ctx & Params<'game' | 'answer'>): Promise<Response> {
-  const { rating } = (await c.request.json()) as { rating?: unknown }
-  if (rating !== null && typeof rating !== 'boolean') return Response.json({ error: 'rating' }, { status: 400 })
-  const turn = await justSaved(person(c), c.params.game, c.params.answer)
-  if (!turn) return Response.json({ error: 'not_found' }, { status: 404 })
-  await saveChanges(person(c), { turns: [{ id: turn.id, rating }] })
-  return Response.json({})
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/

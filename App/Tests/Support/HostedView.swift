@@ -84,7 +84,10 @@ final class HostedView {
     }
 
     /// Every accessibility element under the window, depth first, with its frame in window points.
-    var elements: [Element] {
+    var elements: [Element] { Self.elements(in: window) }
+
+    static func elements(in window: UIWindow) -> [Element] {
+        enableAccessibility
         var out: [Element] = []
         var seen = Set<ObjectIdentifier>()
         func visit(_ object: NSObject) {

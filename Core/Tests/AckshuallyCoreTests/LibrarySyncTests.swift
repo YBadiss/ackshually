@@ -15,14 +15,12 @@ final class LibrarySyncTests: XCTestCase {
         let game = a.addGame("Root", books: [book("a"), book("b", .addOn)], at: t0)
         let session = a.start(game, at: t0 + 10)
         a.ask("Can I move twice?", in: session, of: game, at: t0 + 20)
-        a.rate(true, in: session, of: game)
         try sync(&a)
         try sync(&b)
         XCTAssertEqual(b.content.games.map(\.title), ["Root"])
         XCTAssertEqual(b.content.games[0].books, a.content.games[0].books)
         let turn = try XCTUnwrap(b.content.logs[game]?.session(session)?.turns.first)
         XCTAssertEqual([turn.question, turn.answer.verdict, turn.rawAssistantText], ["Can I move twice?", "Yes", "{}"])
-        XCTAssertEqual(turn.rating, true)
         XCTAssertEqual(turn.answer.steps.first?.evidence.first?.box, NormalizedBox(x: 0.1, y: 0.25, w: 1 / 3, h: 0.5))
         // In step: nothing left to send, either way, also once saved to disk and read again.
         for d in [a, b] {
@@ -198,10 +196,8 @@ final class LibrarySyncTests: XCTestCase {
         let game = a.addGame("Root", books: [book("a"), book("b", .addOn)], at: t0)
         let session = a.start(game, at: t0 + 10)
         for i in 0..<450 { a.ask("Q\(i) 🐀", in: session, of: game, at: t0 + 20 + Double(i)) }
-        a.rate(true, in: session, of: game)
         try await sync(&a); try await sync(&b)
         b.edit(game) { $0.title = "Root!"; $0.playLanguage = "fr" }
-        b.rate(nil, in: session, of: game)
         let second = b.start(game, at: t0 + 1000)
         try await sync(&b); try await sync(&a)
         // As saved on disk (whole seconds).
@@ -262,11 +258,6 @@ private struct Device {
         let books = content.logs[game]!.session(session)!.books.map(\.fileName)
         content.logs[game]?.record(SessionTurn(asked: date, question: question, answer: answer, rawAssistantText: "{}", books: books, model: "m",
                                                usage: TokenUsage(inputTokens: 3)), in: session)
-    }
-
-    mutating func rate(_ rating: Bool?, in session: UUID, of game: String) {
-        let turn = content.logs[game]!.session(session)!.turns[0].id
-        content.logs[game]?.rate(turn, rating)
     }
 
     mutating func edit(_ game: String, _ change: (inout LibraryEntry) -> Void) {

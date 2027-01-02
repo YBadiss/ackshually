@@ -67,7 +67,7 @@ describe('the starter game', { skip: !postgres && 'no Postgres here' }, () => {
     const [session, id] = ['7f3a0000-0000-4000-8000-000000000003', '7f3a0000-0000-4000-8000-000000000001']
     await save(api, token, {
       sessions: [{ id: session, game: STARTER_GAME, started: new Date().toISOString(), books: chess.books }],
-      turns: [{ id, session, asked: new Date().toISOString(), question: 'Is stalemate a win?', answer: answerOf(PLANTS), rawText: '{}', books: [chess.books[0].id], rating: null }],
+      turns: [{ id, session, asked: new Date().toISOString(), question: 'Is stalemate a win?', answer: answerOf(PLANTS), rawText: '{}', books: [chess.books[0].id] }],
     })
     const { html } = await v.go(`${page}?ask=1`)
     assert.equal(asks(html), 'null')

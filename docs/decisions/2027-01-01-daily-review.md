@@ -3,7 +3,7 @@
 **Decision** (1 January 2027, owner: "Claude reads them"): each night Claude Haiku reads the day's questions and answers and
 lists the few worth a look. `/admin` shows the list, a day at a time.
 
-- **Shown:** how many were asked, rated wrong, not covered, failed (ended in an error) and slow (over 15 seconds before the
+- **Shown:** how many were asked, not covered, failed (ended in an error) and slow (over 15 seconds before the
   verdict), then at most six questions with their game and what looks doubtful. A day with nothing has only its counts.
 - **Leads, not proof:** it sees the passages an answer quotes, not the whole rulebook, so it says what looks doubtful, never
   that an answer is wrong.

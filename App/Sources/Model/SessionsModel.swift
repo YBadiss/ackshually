@@ -3,7 +3,7 @@ import Observation
 import AckshuallyCore
 
 /// Every game's conversations, saved through `LibraryStorage` as one log per game: records what open games report
-/// (`SessionEvent`: answers and ratings). Owned by `LibraryModel`, which does the navigation.
+/// (`SessionEvent`). Owned by `LibraryModel`, which does the navigation.
 @MainActor
 @Observable
 final class SessionsModel {
@@ -38,7 +38,6 @@ final class SessionsModel {
             switch event {
             case .photo: break
             case .answered(let turn): log.record(turn, in: conversation, books: game.books(turn.books), language: game.playLanguage)
-            case .rated(let turn, let rating): log.rate(turn, rating)
             }
         }
     }

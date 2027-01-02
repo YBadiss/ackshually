@@ -11,11 +11,10 @@
 <section class="screen" id="s12"><div>
   <h3>S12 · Your Questions <span class="mtag">M3</span></h3>
   <p>Everything asked about a game, in one list, from the clock on every screen (<a href="../../decisions/2027-01-02-one-ask-screen.md">decision</a>).</p>
-  <ul><li><b>Good Answers</b> first: the 👍 ones. Then the others by day, newest first ("Tonight", "Yesterday", "Saturday", "14 Nov"), with their verdict and 👍/👎. The one on screen has a checkmark.</li>
+  <ul><li><b>By day</b>, newest first ("Tonight", "Yesterday", "Saturday", "14 Nov"), with their verdict. The one on screen has a checkmark.</li>
   <li><b>Tap one</b> and its short answer is back on the screen underneath, not said by itself. The next question follows it.</li>
   <li><b>An answer about other books</b> (an add-on that isn’t in play tonight) shows with the books it was about; the next question is about those in play, and follows nothing.</li>
-  <li><b>👍 is the ruling signal:</b> "this was right, remember it". There is no separate action to keep a ruling.</li>
-  <li><b>What is kept</b> with each: the books in play, the full answer (verdict, steps with their evidence pages, branches, assumptions, the raw model output, model and tokens), the rating. Every answer keeps a stable id. Questions that follow each other are one conversation (<code>GameSession</code>), which the model gets as context when the books are the same. Nobody sees or ends one.</li>
+  <li><b>What is kept</b> with each: the books in play, the full answer (verdict, steps with their evidence pages, branches, assumptions, the raw model output, model and tokens). Every answer keeps a stable id. Questions that follow each other are one conversation (<code>GameSession</code>), which the model gets as context when the books are the same. Nobody sees or ends one.</li>
   <li>Stored per game as a JSON file next to the library index (<code>Application Support/Rulebooks/Sessions</code>), and synced with the account.</li></ul>
 </div><div class="shot" data-screen="s12"></div></section>
 <section class="onweb"><h3>On the web</h3>

@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// An answer from before, as a row: the verdict, then its rating and the question, with a disclosure chevron.
+/// An answer from before, as a row: the verdict, then the question, with a disclosure chevron.
 struct AnswerRow: View {
     var verdict: String
     var question: String
-    /// 👍 / 👎 (nil: unrated).
-    var rating: Bool? = nil
     /// The answer on screen: a checkmark instead of the chevron.
     var isCurrent = false
     var action: () -> Void
@@ -18,16 +16,9 @@ struct AnswerRow: View {
                     Text(verdict)
                         .font(theme.font.gameTitle)
                         .foregroundStyle(theme.colors.label)
-                    HStack(alignment: .firstTextBaseline, spacing: theme.spacing.xs) {
-                        if let rating {
-                            Image(systemName: rating ? "hand.thumbsup.fill" : "hand.thumbsdown.fill")
-                                .foregroundStyle(theme.colors.tint)
-                                .accessibilityLabel(rating ? "Good answer" : "Bad answer")
-                        }
-                        Text(question)
-                    }
-                    .font(theme.font.gameDetail)
-                    .foregroundStyle(theme.colors.secondaryLabel)
+                    Text(question)
+                        .font(theme.font.gameDetail)
+                        .foregroundStyle(theme.colors.secondaryLabel)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: isCurrent ? "checkmark" : "chevron.forward")
@@ -46,12 +37,12 @@ struct AnswerRow: View {
 #Preview("States") {
     List {
         AnswerRow(verdict: "Keep 2 energy, discard 1.", question: "3 energy and a Battery at end of turn") {}
-        AnswerRow(verdict: "Keep 2 energy, discard 1.", question: "3 energy and a Battery at end of turn", rating: true, isCurrent: true) {}
-        AnswerRow(verdict: "No: plants can't be traded.", question: "Can I trade a plant?", rating: false) {}
+        AnswerRow(verdict: "Keep 2 energy, discard 1.", question: "3 energy and a Battery at end of turn", isCurrent: true) {}
+        AnswerRow(verdict: "No: plants can't be traded.", question: "Can I trade a plant?") {}
     }
     .themed()
 }
 #Preview("AX5, dark") {
-    List { AnswerRow(verdict: "Keep 2 energy, discard 1.", question: "3 energy and a Battery", rating: true) {} }
+    List { AnswerRow(verdict: "Keep 2 energy, discard 1.", question: "3 energy and a Battery") {} }
         .themed().dynamicTypeSize(.accessibility5).preferredColorScheme(.dark)
 }

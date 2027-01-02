@@ -14,7 +14,7 @@ export type Kept = { shown: Shown | null; waiting: Waiting | null; follows: stri
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** The answer on screen and the question being asked: streams it, finds it again after a lost connection, stops it, rates it. */
+/** The answer on screen and the question being asked: streams it, finds it again after a lost connection, stops it. */
 export class Conversation {
   /** Asked, and no word of the answer yet: the previous answer stays until then. */
   waiting: Waiting | null = null
@@ -29,7 +29,7 @@ export class Conversation {
 
   constructor(
     public shown: Shown | null,
-    private readonly server: Pick<GameServer, 'ask' | 'answer' | 'stop' | 'rate'>,
+    private readonly server: Pick<GameServer, 'ask' | 'answer' | 'stop'>,
     private readonly t: Words,
     /** Waited for before the next event, so the page moves one thing at a time. */
     private readonly changed: (event?: StreamEvent) => Promise<void>,
@@ -69,7 +69,7 @@ export class Conversation {
         if (!this.shown) continue
         this.shown = { ...this.shown, answer: apply(this.shown.answer, event) }
         done = event.type === 'completed'
-        if (done) this.finished({ ...this.shown, rating: null })
+        if (done) this.finished(this.shown)
         await this.changed(event)
       }
       if (!done && !abort.signal.aborted) throw new Error('The connection was lost')
@@ -132,21 +132,6 @@ export class Conversation {
       if (abort.signal.aborted) return
     }
     this.fail(this.t('The answer got lost. Check your connection and try again.'))
-  }
-
-  /** The same thumb again takes it back. */
-  async rate(rating: boolean): Promise<boolean> {
-    const rated = this.shown
-    if (rated?.rating === undefined) return true
-    const set = (to: boolean | null) => {
-      if (this.shown?.id === rated.id) this.shown = { ...this.shown, rating: to }
-      void this.changed()
-    }
-    const to = rated.rating === rating ? null : rating
-    set(to)
-    if (await this.server.rate(rated.id, to)) return true
-    set(rated.rating)
-    return false
   }
 
   // A reload

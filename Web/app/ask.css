@@ -23,7 +23,7 @@
 [data-add-photo]:disabled { opacity: .4 }
 [data-listening] { background: color-mix(in srgb, var(--tint) 30%, var(--card)) }
 [data-let-go] { flex: 1; align-self: center; padding: 0 14px; font-weight: 600 }
-/* A bit taller than the bar, over its end. Needed: holding it never scrolls, selects or opens a menu. */
+/* A bit taller than the bar, over its end; always in the light colours: white on red. Needed: holding it never scrolls, selects or opens a menu. */
 [data-viewer] [data-mic] { position: absolute; right: -2px; bottom: -5px; display: grid; place-items: center; width: var(--mic); height: var(--mic); padding: 0; border: 0; border-radius: 50%; background: var(--tint); color: var(--on-tint); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
 [data-mic] .icon { width: 28px; height: 28px }
 [data-mic]:focus-visible { outline-color: var(--label) }

@@ -11,7 +11,6 @@ export type AnswerActions = {
   more(index: number): void
   branch(index: number | null): void
   height(by: 1 | -1 | 'tap'): void
-  rate(rating: boolean): void
   stop(): void
   close(): void
   photos(): void
@@ -27,8 +26,6 @@ type Props = {
   card: number
   height: Height
   column: boolean
-  /** Undefined: not saved, so it can't be rated. */
-  rating: boolean | null | undefined
   label: (page: number) => string
   meeple: string
   /** The game's settings, where books are added. */
@@ -43,7 +40,7 @@ type Props = {
  */
 export function AnswerSheet(handle: Handle<Props>) {
   return () => {
-    const { answer, branch, card, height, column, rating, label, meeple, settings, t, actions } = handle.props
+    const { answer, branch, card, height, column, label, meeple, settings, t, actions } = handle.props
     if (!answer) {
       return (
         <section data-sheet data-height={height} inert aria-label={t('Answer')}>
@@ -135,16 +132,6 @@ export function AnswerSheet(handle: Handle<Props>) {
               <span data-dots aria-hidden="true">
                 {!list && steps.length > 1 && (steps.length > MOST_DOTS ? `${card + 1} / ${steps.length}` : steps.map((_, i) => <i key={i} data-on={i === card ? '' : undefined} />))}
               </span>
-              {!busy && rating !== undefined && (
-                <span data-thumbs>
-                  <button type="button" aria-label={t('Good answer')} aria-pressed={rating === true} mix={on('click', () => actions.rate(true))}>
-                    <Icon name="up" />
-                  </button>
-                  <button type="button" aria-label={t('Bad answer')} aria-pressed={rating === false} mix={on('click', () => actions.rate(false))}>
-                    <Icon name="down" />
-                  </button>
-                </span>
-              )}
             </div>
             {!busy && (branch !== null || answer.branches.length > 0) && (
               <div data-branches>

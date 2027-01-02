@@ -16,8 +16,6 @@ export interface Insights {
   people: number
   sessions: number
   questions: number
-  rated: number
-  bad: number
   notCovered: number
   perDay: { day: string; questions: number }[]
   start: { invited: number; signedIn: number; added: number; asked: number; cameBack: number }

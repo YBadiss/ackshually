@@ -28,7 +28,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Your library:</b> your games, the rulebooks you add (the PDF files), your sessions, questions, the photos you add to them, answers and ratings. A photo loses its location and date before it is sent.</li>
 <li><b>Technical records:</b> when requests are made, what they cost, errors, and IP addresses. Not your questions or answers.</li>
 </ul>
-<p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, how the answers are rated, and when someone was last here.</p>
+<p>To improve Ackshually we also count how it is used: how many questions each person asks, about which games, and when someone was last here.</p>
 <p>Each night, Claude also reads the day's questions and answers and lists those where the answer may have gone wrong. It isn't told who asked. The person who runs Ackshually reads that list, with the questions in it but not who asked them, to improve the answers.</p>
 <p>When you ask out loud in the iPhone app, Apple's speech recognition turns it into text, and we never receive the recording. On the web, the recording goes through our server to Google, which turns it into text. We don't keep it.</p>
 <h2>Who else handles it</h2>
@@ -57,7 +57,7 @@ h1{font-size:23px;line-height:1.25}h2{margin-top:28px;font-size:18px}hr{margin:0
 <li><b>Ta ludothèque :</b> tes jeux, les livrets de règles que tu ajoutes (les fichiers PDF), tes parties, tes questions, les photos que tu y ajoutes, les réponses et tes évaluations. Une photo perd son lieu et sa date avant d'être envoyée.</li>
 <li><b>Des données techniques :</b> le moment et le coût des requêtes, les erreurs et les adresses IP. Pas tes questions ni les réponses.</li>
 </ul>
-<p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, comment les réponses sont évaluées, et la date de sa dernière visite.</p>
+<p>Pour améliorer Ackshually, nous comptons aussi son utilisation : combien de questions chaque personne pose, sur quels jeux, et la date de sa dernière visite.</p>
 <p>Chaque nuit, Claude relit aussi les questions et les réponses du jour et dresse la liste de celles dont la réponse semble douteuse. Il ne sait pas qui a posé les questions. La personne qui gère Ackshually lit cette liste, avec les questions qui y figurent mais sans savoir qui les a posées, pour améliorer les réponses.</p>
 <p>Quand tu poses une question à voix haute dans l'app iPhone, la reconnaissance vocale d'Apple la transcrit, et nous ne recevons jamais l'enregistrement. Sur le web, l'enregistrement passe par notre serveur puis va à Google, qui le transcrit. Nous ne le conservons pas.</p>
 <h2>Qui d'autre les traite</h2>

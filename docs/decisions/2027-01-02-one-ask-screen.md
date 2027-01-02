@@ -19,7 +19,7 @@ three empty sessions after trying the buttons.
   points were counted and See the Steps for a long list of steps; there is no button when the answer only asks for something missing.
 - **The rulebook:** the meeple is small, inside the panel on the left, never over the page. Asking from here puts the next short answer
   in the panel; the page doesn't move until See the Rule.
-- **Past questions:** every question of the game, newest first, by day, the 👍 ones on top.
+- **Past questions:** every question of the game, newest first, by day.
 - **Game settings:** add-ons, rulebook language, books (add, rename, core or add-on, remove), rename, export, delete.
 
 ## The rules behind
@@ -33,7 +33,7 @@ three empty sessions after trying the buttons.
 
 - **What a question follows:** the conversation up to the answer on screen, not what was asked after it. Going back to an older
   answer and asking from there starts again from that answer.
-- **On the web** the same, and: the space bar holds the mic, My Games has no Continue card, 👍 shows only under Good Answers.
+- **On the web** the same, and: the space bar holds the mic, My Games has no Continue card.
 
 **Given up:** the rulebook as the first thing on screen, and dictating into the text field with our own mic (the keyboard's still does it).
 Distilling a session's memories when it ends (#51) has no ending to hook on to any more.

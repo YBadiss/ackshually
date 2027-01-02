@@ -15,7 +15,7 @@ const WHOLE: AskEvent[] = [
   { type: 'step', index: 0, step: { title: 'T', text: 'Text', evidence: [] } },
   { type: 'completed' },
 ]
-const before: Shown = { id: 'before', answer: { ...newAnswer('Before?'), phase: 'done', verdict: 'Yes.' }, books: BOOKS, rating: null }
+const before: Shown = { id: 'before', answer: { ...newAnswer('Before?'), phase: 'done', verdict: 'Yes.' }, books: BOOKS }
 
 /** A conversation whose answers stop where `script` does: `hold` waits there, an error is thrown. */
 function talk(shown: Shown | null, script: (AskEvent | 'hold' | Error)[]) {
@@ -41,7 +41,6 @@ function talk(shown: Shown | null, script: (AskEvent | 'hold' | Error)[]) {
       },
       answer: async (id) => ({ ...before, id }),
       stop: (id) => void stopped.push(id),
-      rate: async () => false,
     },
     words('en'),
     async () => {},
@@ -53,7 +52,7 @@ function talk(shown: Shown | null, script: (AskEvent | 'hold' | Error)[]) {
 it('follows the answer on screen, with the books each was asked with', async () => {
   const { c, asked } = talk(null, WHOLE)
   await c.ask('One?', [], false)
-  assert.deepEqual([c.shown!.answer.verdict, c.shown!.books, c.shown!.rating], ['No.', BOOKS, null])
+  assert.deepEqual([c.shown!.answer.verdict, c.shown!.books], ['No.', BOOKS])
   await c.ask('Two?', [], true)
   assert.deepEqual(asked.map((q) => [q.follows, q.aloud]), [[null, false], [asked[0]!.id, true]])
 })
@@ -71,12 +70,12 @@ it('stopped before its first step: the answer before is back, with the photos, a
   }
 })
 
-it('stopped later: its steps stay, but it isn’t saved, so it can’t be rated or followed', async () => {
+it('stopped later: its steps stay, but it isn’t saved, so it can’t be followed', async () => {
   const { c, asked, back, held } = talk(before, [...WHOLE.slice(0, 4), 'hold'])
   void c.ask('One?', [], false)
   await held
   c.stop()
-  assert.deepEqual([c.shown!.answer.phase, c.shown!.rating, back], ['stopped', undefined, []])
+  assert.deepEqual([c.shown!.answer.phase, back], ['stopped', []])
   void c.ask('Two?', [], false)
   assert.equal(asked[1]!.follows, 'before')
 })
@@ -91,12 +90,4 @@ it('finds the answer again after a lost connection', async () => {
   const { c, asked } = talk(null, WHOLE.slice(0, 3))
   await c.ask('One?', [], false)
   assert.deepEqual([c.shown!.id, c.shown!.answer.phase, c.waiting], [asked[0]!.id, 'done', null])
-})
-
-it('takes a thumb back when it couldn’t be saved', async () => {
-  const { c } = talk(before, [])
-  const saving = c.rate(true)
-  assert.equal(c.shown!.rating, true)
-  assert.equal(await saving, false)
-  assert.equal(c.shown!.rating, null)
 })

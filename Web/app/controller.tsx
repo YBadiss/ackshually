@@ -33,7 +33,6 @@ export default createController(routes, {
     gameSettings: games.gameSettings,
     oldSession: games.oldSession,
     answer: games.answer,
-    rate: games.rate,
     ask: games.ask,
     hear: voice.hear,
     say: voice.say,

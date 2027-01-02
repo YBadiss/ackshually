@@ -85,7 +85,6 @@ final class AnswerLayoutTests: XCTestCase {
             // Medium shows the step cards; expanded unfolds them into the step list.
             let steps = try unwrap(h, detent == .medium ? "stepCard" : "stepRow-0")
             XCTAssertGreaterThanOrEqual(steps.minX, edge, "steps margin (\(detent))")
-            XCTAssertGreaterThanOrEqual(width - (try unwrap(h, "thumbsDown")).maxX, edge, "thumbs margin (\(detent))")
             h.close()
         }
     }
@@ -99,7 +98,7 @@ final class AnswerLayoutTests: XCTestCase {
         let h = await column(presented(), .sheet(.collapsed)) { metrics = $0 }
         let proof = try unwrap(h, "proofLine")
         XCTAssertGreaterThanOrEqual(metrics.collapsed, proof.maxY, "the collapsed detent cuts through the proof line")
-        for hidden in ["stepCard", "cardDots", "thumbsUp", "branch-0"] {
+        for hidden in ["stepCard", "cardDots", "branch-0"] {
             XCTAssertNil(h.frame(hidden), "\(hidden) shows on the collapsed sheet")
         }
     }
@@ -107,7 +106,7 @@ final class AnswerLayoutTests: XCTestCase {
     /// Medium (S5) ends on a content boundary: the sheet is the medium height plus the home-indicator
     /// inset, and the scroll content draws under the indicator, so whatever follows the branch rows
     /// ("Assumes", the demo note) must be hidden at medium, not left half-cut by the sheet's edge
-    /// (13 mini and 18 Pro, 2026-11-28: the top of "ASSUMES" showed under the If… row).
+    /// (13 mini and 18 Pro, 2026-11-28: the top of "ASSUMES" showed under the branch row).
     func testMediumDetentEndsAfterTheBranchRows() async throws {
         let homeIndicator: CGFloat = 34
         for size in [CGSize(width: 375, height: 812), Self.phone] {
@@ -133,13 +132,6 @@ final class AnswerLayoutTests: XCTestCase {
         // Expanded still shows them.
         let h = await column(presented(), .sheet(.expanded))
         XCTAssertNotNil(h.frame("assumptions"), "expanded shows Assumes")
-    }
-
-    /// Medium (S5): the thumbs sit under the shelf, once.
-    func testThumbsSitUnderTheShelf() async throws {
-        let h = await column(presented(), .sheet(.medium))
-        XCTAssertEqual(h.frames("thumbsUp").count, 1)
-        XCTAssertGreaterThanOrEqual(try unwrap(h, "thumbsUp").minY, try unwrap(h, "carousel").maxY)
     }
 
     // MARK: Over the rulebook
@@ -174,7 +166,7 @@ final class AnswerLayoutTests: XCTestCase {
     }
 
     /// Expanded (S9): the cards unfold into the step list in place, and each part shows once (the
-    /// carousel and thumbs used to appear again further down). A branch whose verdict
+    /// carousel used to appear again further down). A branch whose verdict
     /// is a whole sentence puts it under the condition instead of one letter per line beside it.
     func testExpandedShowsEachPartOnceAndLongBranchVerdictStacks() async throws {
         let a = answer(verdict: "Unused energy is lost.", steps: [("Rule", "Unused energy is discarded."), ("Timing", "At the end of the round.")],
@@ -184,7 +176,6 @@ final class AnswerLayoutTests: XCTestCase {
         let h = await column(presented(a), .sheet(.expanded))
         XCTAssertNotNil(h.frame("stepRow-1"))
         XCTAssertNil(h.frame("carousel"), "expanded shows the step list instead of the cards")
-        XCTAssertEqual(h.frames("thumbsUp").count, 1)
         let branch = try unwrap(h, "branch-0")
         // Stacked: condition (2 lines) + verdict (about 3); a one-letter column ran to 20+ lines.
         XCTAssertLessThan(branch.height, branch.width * 0.75, "branch row \(branch)")
@@ -196,7 +187,7 @@ final class AnswerLayoutTests: XCTestCase {
         for placement in [AnswerPlacement.sheet(.expanded), .inspector] {
             let h = await column(presented(), placement)
             let headers = h.elements.filter { $0.traits.contains(.header) }.map(\.label)
-            let expected = ["Steps", "If…", "Assumes"]
+            let expected = ["Steps", "Assumes"]
             for title in expected {
                 XCTAssertTrue(headers.contains(title), "\(title) in \(headers) (\(placement))")
             }

@@ -6,14 +6,13 @@ import { words } from '../public/words.ts'
 import { routes } from '../routes.ts'
 import { Document } from './document.tsx'
 
-/** Every question of a game: the good answers on top, the others by day, latest first. */
+/** Every question of a game: by day, latest first. */
 export function QuestionsPage(handle: Handle<{ game: Game; questions: Turn[]; clock: Clock; email: string }>) {
   return () => {
     const { game, questions, clock, email } = handle.props
     const t = words(clock.language)
-    const good = questions.filter((q) => q.rating === true)
     const days: { name: string; questions: Turn[] }[] = []
-    for (const q of questions.filter((x) => x.rating !== true)) {
+    for (const q of questions) {
       const name = dayText(q.asked, clock, t)
       if (days.at(-1)?.name === name) days.at(-1)!.questions.push(q)
       else days.push({ name, questions: [q] })
@@ -24,7 +23,6 @@ export function QuestionsPage(handle: Handle<{ game: Game; questions: Turn[]; cl
         <GameBar title={t('Your Questions')} detail={game.title} back={{ label: game.title, to: back }} account={{ email, href: routes.settings.href() }} t={t} />
         <main class="page settings">
           {questions.length === 0 && <p class="hint">{t('No arguments yet')}</p>}
-          {good.length > 0 && <Questions title={t('Good Answers')} questions={good} href={back} />}
           {days.map((d) => (
             <Questions key={d.name} title={d.name} questions={d.questions} href={back} />
           ))}

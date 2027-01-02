@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// The whole answer in one scrolling column, wired to the injected `ViewerModel`. The sheet
-/// reveals it top-down (collapsed → header, medium → + step cards, thumbs and branches, large →
+/// reveals it top-down (collapsed → header, medium → + step cards and branches, large →
 /// the cards unfold into the step list, + assumptions); the inspector shows all of it.
 /// Margins are the scroll view's content margins (`spacing.sheetMargin` at the sides,
 /// `spacing.sheetTop` under the sheet's grabber); only the step shelf runs edge to edge.
-/// While an answer streams, the shelf (a loading card) and the thumbs are laid out from
-/// the first token, so the sheet can be sized once and the content fills in place.
+/// While an answer streams, the shelf (a loading card) is laid out from the
+/// first token, so the sheet can be sized once and the content fills in place.
 struct AnswerContent: View {
     var model: ViewerModel
     var placement: AnswerPlacement
@@ -16,14 +16,14 @@ struct AnswerContent: View {
 
     private nonisolated static let space = "answerContent"
     private var answered: Bool { model.navigator.header?.state == .answered }
-    /// Shelf and thumbs: once answered, and as placeholders while the answer streams.
+    /// Once answered, and as a placeholder while the answer streams.
     private var showsShelf: Bool { answered || model.session.isBusy }
     private var topMargin: CGFloat { placement == .inspector ? theme.spacing.xl : theme.spacing.sheetTop }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: theme.spacing.xl) {
+                VStack(alignment: .leading, spacing: theme.spacing.l) {
                     if let h = model.navigator.header {
                         AnswerHeader(content: h, showsQuestion: placement.isExpanded,
                                      onStop: stop, onRetry: model.asking.retry,
@@ -44,13 +44,6 @@ struct AnswerContent: View {
                                 .padding(.horizontal, -theme.spacing.sheetMargin)
                                 .revealed(!placement.isCollapsed)
                         }
-                    }
-                    // On the sheet; the inspector has them in the full sections below.
-                    if placement != .inspector, model.session.isBusy || isRatable {
-                        FeedbackButtons(rating: model.session.currentRating, onRate: model.session.rate)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .disabled(!isRatable)
-                            .revealed(!placement.isCollapsed)
                     }
                     if answered, !model.navigator.branchRows.isEmpty {
                         BranchRows(rows: model.navigator.branchRows, onSelect: selectBranch)
@@ -95,8 +88,6 @@ struct AnswerContent: View {
         // The verdict landing after the wait, or the answer failing (#30).
         .sensoryFeedback(trigger: model.navigator.header?.state) { Haptics.answer(from: $0, to: $1) }
     }
-
-    private var isRatable: Bool { answered && !model.session.isBusy }
 
     /// The expanded sheet shows the step list where the cards were (so nothing appears twice).
     private var listsSteps: Bool { answered && placement == .sheet(.expanded) }

@@ -71,12 +71,11 @@ enum GameFixtures {
 
     // MARK: Questions
 
-    static let questions = PastQuestionsContent(good: [
-        .init(id: id("a1"), question: "3 energy and a Battery at end of turn", verdict: "Keep 2 energy on the Battery, discard 1.", rating: true),
-    ], days: [
+    static let questions = PastQuestionsContent(days: [
         .init(title: "Tonight", questions: [
             .init(id: id("a3"), question: "When does step 3 start?", verdict: "When the Step 3 card is drawn.", isCurrent: true),
-            .init(id: id("a2"), question: "Can I trade a power plant?", verdict: "No: plants can't be traded.", rating: false),
+            .init(id: id("a1"), question: "3 energy and a Battery at end of turn", verdict: "Keep 2 energy on the Battery, discard 1."),
+            .init(id: id("a2"), question: "Can I trade a power plant?", verdict: "No: plants can't be traded."),
         ]),
         .init(title: "Saturday", questions: [
             .init(id: id("b1"), question: "Can I buy a second Battery?", verdict: "Yes, but only one Battery per player."),

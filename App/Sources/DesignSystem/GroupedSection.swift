@@ -5,8 +5,8 @@ import SwiftUI
 /// Used on the answer sheet instead of a `List` so the sheet can measure its detents in one
 /// coordinate space and the shelf's peeking cards can span the full width.
 struct GroupedSection<Content: View>: View {
-    var title: LocalizedStringKey?
-    var footer: LocalizedStringKey?
+    var title: LocalizedStringKey? = nil
+    var footer: LocalizedStringKey? = nil
     @ViewBuilder var content: Content
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
@@ -49,7 +49,7 @@ struct GroupedSection<Content: View>: View {
 #Preview {
     ScrollView {
         VStack(spacing: 24) {
-            GroupedSection(title: "If…") {
+            GroupedSection {
                 ValueRow(title: "Without a Battery", systemImage: "arrow.triangle.branch", value: "Discard all 3.")
                 ValueRow(title: "Two Batteries", systemImage: "arrow.triangle.branch", value: "Keep all 3.", accessory: .checkmark)
             }
@@ -65,7 +65,7 @@ struct GroupedSection<Content: View>: View {
 
 #Preview("AX5, dark") {
     ScrollView {
-        GroupedSection(title: "If…") {
+        GroupedSection {
             ValueRow(title: "Without a Battery", systemImage: "arrow.triangle.branch", value: "Discard all 3.")
         }
         .padding()

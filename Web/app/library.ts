@@ -40,7 +40,6 @@ export interface Turn {
   /** The ids of the photos asked with. */
   photos?: string[] | null
   books: string[]
-  rating: boolean | null
   deleted: boolean
 }
 export interface Changes {
