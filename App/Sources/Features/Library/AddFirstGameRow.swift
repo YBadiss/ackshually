@@ -39,10 +39,10 @@ struct AddFirstGameRow: View {
     }
 }
 
-#Preview("Under Chess") { LibraryScreen(library: LibraryFixtures.newAccount(), voice: AskController()).themed() }
+#Preview("Under Chess") { LibraryScreen(library: LibraryFixtures.newAccount()).themed() }
 #Preview("Under Chess, dark") {
-    LibraryScreen(library: LibraryFixtures.newAccount(), voice: AskController()).themed().preferredColorScheme(.dark)
+    LibraryScreen(library: LibraryFixtures.newAccount()).themed().preferredColorScheme(.dark)
 }
 #Preview("Under Chess, French, AX5") {
-    LibraryScreen(library: LibraryFixtures.newAccount(), voice: AskController()).themed().dynamicTypeSize(.accessibility5).previewInFrench()
+    LibraryScreen(library: LibraryFixtures.newAccount()).themed().dynamicTypeSize(.accessibility5).previewInFrench()
 }

@@ -4,7 +4,7 @@ import AckshuallyCore
 /// Answer header (S4/S5): bold verdict, then one proof line. Text hierarchy, no chips.
 /// The restated question shows only while arriving, when `showsQuestion` (expanded / inspector) and beside its photos;
 /// otherwise the verdict is capped at `layout.verdictMaxLines`.
-/// Trailing: Stop while streaming, otherwise the standard close button.
+/// Leading: the meeple, small. Trailing: Stop while streaming, otherwise the standard close button.
 struct AnswerHeader: View {
     var content: HeaderContent
     var showsQuestion = false
@@ -18,6 +18,7 @@ struct AnswerHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: theme.spacing.l) {
+            SmallMeeple()
             VStack(alignment: .leading, spacing: theme.spacing.xs) {
                 switch content.state {
                 case .arriving: arriving
@@ -89,13 +90,7 @@ struct AnswerHeader: View {
             .controlSize(.large)
             .accessibilityIdentifier("stop")
         } else {
-            Button(role: .close, action: onClose) {
-                Label("Close", systemImage: "xmark").labelStyle(.iconOnly)
-            }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .accessibilityIdentifier("closeAnswer")
+            CloseAnswerButton(action: onClose)
         }
     }
 }

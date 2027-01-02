@@ -11,7 +11,7 @@ enum AddGameFixtures {
         FoundRulebook(id: "c", title: "Tile Garden, summer edition", site: "shop.example", pages: 1, language: nil, rank: 3),
     ]
 
-    static let page = GamePageFixtures.madeUpCover("Tile Garden", color: 0x2F5E8C)
+    static let page = GameFixtures.madeUpCover("Tile Garden", color: 0x2F5E8C)
 
     static func searched(_ finder: ScriptedFinder = ScriptedFinder(found)) -> AddGameModel {
         let m = AddGameModel(finder: finder, name: "Tile Garden", language: "en")
@@ -56,7 +56,7 @@ final class ScriptedFinder: RulebookFinding {
     }
 
     func page(id: String, large: Bool) async throws -> Data {
-        await GamePageFixtures.madeUpCover("Tile Garden", color: 0x2F5E8C).jpegData(compressionQuality: 0.8) ?? Data()
+        await GameFixtures.madeUpCover("Tile Garden", color: 0x2F5E8C).jpegData(compressionQuality: 0.8) ?? Data()
     }
 
     func take(id: String) async throws -> (pdf: Data, language: String?) {

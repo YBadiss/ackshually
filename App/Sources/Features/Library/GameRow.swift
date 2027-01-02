@@ -9,6 +9,8 @@ struct GameRow: View {
     /// nil: a game that came with the account (Chess), not opened yet: "On the house".
     var lastOpened: Date?
     var cover: UIImage?
+    /// Tapped, and its books aren't ready yet.
+    var isOpening = false
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -39,6 +41,10 @@ struct GameRow: View {
                     .foregroundStyle(theme.colors.secondaryLabel)
                     .accessibilityIdentifier("gameOpened")
             }
+            if isOpening {
+                Spacer(minLength: 0)
+                ProgressView().accessibilityLabel("Opening the rulebooks")
+            }
         }
         .padding(.vertical, theme.spacing.xs)
     }
@@ -48,14 +54,14 @@ struct GameRow: View {
     List {
         GameRow(title: "Power Plant Rush", lastOpened: .now.addingTimeInterval(-90), cover: LibraryFixtures.cover)
         GameRow(title: "Chess", books: "2 rulebooks", lastOpened: nil, cover: nil)
-        GameRow(title: "Azul", lastOpened: .now.addingTimeInterval(-86_400 * 2), cover: nil)
+        GameRow(title: "Azul", lastOpened: .now.addingTimeInterval(-86_400 * 2), cover: nil, isOpening: true)
         GameRow(title: "Woodland Court", books: "7 rulebooks", lastOpened: .now.addingTimeInterval(-86_400 * 9), cover: nil)
         GameRow(title: "Root: The Law of Root, Learning to Play edition", lastOpened: .now.addingTimeInterval(-86_400 * 40), cover: nil)
     }
     .themed()
 }
 #Preview("AX5, in the list") {
-    LibraryScreen(library: LibraryFixtures.model(), voice: AskController()).themed().dynamicTypeSize(.accessibility5)
+    LibraryScreen(library: LibraryFixtures.model()).themed().dynamicTypeSize(.accessibility5)
 }
 #Preview("AX5") {
     List { GameRow(title: "Power Plant Rush", books: "2 rulebooks", lastOpened: .now.addingTimeInterval(-3600), cover: LibraryFixtures.cover) }

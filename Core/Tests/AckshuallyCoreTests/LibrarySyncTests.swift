@@ -266,7 +266,7 @@ private struct Device {
 
     mutating func rate(_ rating: Bool?, in session: UUID, of game: String) {
         let turn = content.logs[game]!.session(session)!.turns[0].id
-        content.logs[game]?.rate(turn, rating, in: session)
+        content.logs[game]?.rate(turn, rating)
     }
 
     mutating func edit(_ game: String, _ change: (inout LibraryEntry) -> Void) {

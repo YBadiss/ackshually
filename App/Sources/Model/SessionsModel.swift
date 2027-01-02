@@ -2,9 +2,8 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// Every game's sessions (S12), saved through `LibraryStorage` as one log per game. Keeps the one rule (one
-/// ongoing session per game, in `SessionLog`), answers the game page, and records what
-/// open viewers report (`SessionEvent`: answers and ratings). Owned by `LibraryModel`, which does the navigation.
+/// Every game's conversations, saved through `LibraryStorage` as one log per game: records what open games report
+/// (`SessionEvent`: answers and ratings). Owned by `LibraryModel`, which does the navigation.
 @MainActor
 @Observable
 final class SessionsModel {
@@ -30,41 +29,16 @@ final class SessionsModel {
 
     func log(_ gameID: String) -> SessionLog { logs[gameID] ?? SessionLog(gameID: gameID) }
 
-    func ongoing(_ gameID: String) -> GameSession? { logs[gameID]?.ongoing }
-
-    func session(_ gameID: String, _ id: UUID) -> GameSession? { logs[gameID]?.session(id) }
-
-    // MARK: Starting and ending
-
-    /// Let's Play with the game's books in play (core + ticked add-ons of its `playLanguage`), in that language.
-    /// The ongoing one, if any, ends.
-    @discardableResult
-    func start(_ game: LibraryEntry, at date: Date = .now) -> GameSession {
-        var started: GameSession!
-        change(game.id) { started = $0.start(books: game.booksInPlay, language: game.playLanguage, at: date) }
-        return started
-    }
-
-    /// End Session: the session moves to Past Sessions. The one place a session ends on purpose, so the hook for
-    /// processing it later (#51: distil it into memories for the game). Nothing else happens yet.
-    func end(_ gameID: String, _ id: UUID, at date: Date = .now) {
-        change(gameID) { $0.end(id, at: date) }
-    }
-
-    /// Resume Session: a past session is ongoing again; the game's other ongoing session, if any, ends.
-    func resume(_ gameID: String, _ id: UUID, at date: Date = .now) {
-        change(gameID) { $0.resume(id, at: date) }
-    }
-
     // MARK: Recording
 
-    func record(_ event: SessionEvent, gameID: String, session id: UUID) {
+    /// `conversation` starts here if this is its first answer, so nothing empty is ever saved.
+    func record(_ event: SessionEvent, in conversation: UUID, of game: LibraryEntry) {
         if case .photo(let photo) = event { return storage.keep(photo) }
-        change(gameID) { log in
+        change(game.id) { log in
             switch event {
             case .photo: break
-            case .answered(let turn): log.record(turn, in: id)
-            case .rated(let turn, let rating): log.rate(turn, rating, in: id)
+            case .answered(let turn): log.record(turn, in: conversation, books: game.books(turn.books), language: game.playLanguage)
+            case .rated(let turn, let rating): log.rate(turn, rating)
             }
         }
     }

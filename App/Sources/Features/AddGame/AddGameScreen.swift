@@ -64,10 +64,10 @@ struct AddGameScreen: View {
 }
 
 extension View {
-    /// Add a Game over My Games or a game's page, while `library.adding` is set.
-    func addGameSheet(_ library: LibraryModel) -> some View {
+    /// Add a Game while `library.adding` is set, over My Games or an open game: the view in front (`active`) presents it.
+    func addGameSheet(_ library: LibraryModel, active: Bool = true) -> some View {
         @Bindable var library = library
-        return sheet(item: $library.adding, onDismiss: { library.addGameDismissed() }) { model in
+        return sheet(item: active ? $library.adding : .constant(nil), onDismiss: { library.addGameDismissed() }) { model in
             AddGameScreen(model: model, onFiles: { library.addInstead(files: $0) }, onScan: { library.addInstead(scan: $0) })
                 .themed()
         }

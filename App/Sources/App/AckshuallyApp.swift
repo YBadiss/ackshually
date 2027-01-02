@@ -8,7 +8,6 @@ struct AckshuallyApp: App {
     @State private var library: LibraryModel
     @State private var account: AccountModel
     @State private var sync: SyncModel
-    @State private var voice = AskController()
     /// Settings → Appearance, applied to the whole window (sheets and the PDF viewer follow it).
     @State private var appearance: AppearanceModel
     @Environment(\.scenePhase) private var scenePhase
@@ -27,7 +26,7 @@ struct AckshuallyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootScreen(library: library, voice: voice, account: account)
+            RootScreen(library: library, account: account)
                 .environment(\.dependencies, dependencies)
                 .environment(appearance)
                 .environment(sync)

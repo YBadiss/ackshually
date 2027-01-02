@@ -26,7 +26,7 @@ struct LiveAnswer: Identifiable {
     var restated: String?
     var verdict: String?
     var confidence: Confidence?
-    /// The why, to say after the verdict (Game Night).
+    /// The short answer, written to be read at a glance or heard.
     var spokenAnswer: String?
     var branches: [Branch] = []
     var assumptions: [String] = []

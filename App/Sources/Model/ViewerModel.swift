@@ -2,8 +2,9 @@ import Foundation
 import Observation
 import AckshuallyCore
 
-/// One session's viewer (created by `LibraryModel` for a game's session, S12, or a file; kept when you go back). A thin
-/// coordinator over its parts, which views use directly:
+/// One open game: its questions and its rulebook (created by `LibraryModel`, kept when you go back). A thin coordinator
+/// over its parts, which views use directly:
+/// - `asking` (`AskModel`): the ask bar and the short answer, on both screens;
 /// - `session` (`AnswerSession`): asking, streaming, stop/retry, follow-ups, failures, feedback;
 /// - `navigator` (`CardNavigator`): cards, branches, the quote pager, "More";
 /// - `highlights` (`HighlightStore`): quote → highlight, resolved once off the main thread;
@@ -14,9 +15,10 @@ import AckshuallyCore
 @MainActor
 @Observable
 final class ViewerModel {
-    /// What My Games pushed for this session (nil in previews and tests).
-    let route: GameRoute?
+    /// The game or file it is for (nil in previews and tests).
+    let place: GameRoute.Place?
     let session: AnswerSession
+    let asking: AskModel
     let navigator: CardNavigator
     let highlights: HighlightStore
     let pdfFocus = PDFFocusModel()
@@ -31,24 +33,30 @@ final class ViewerModel {
     var detent: SheetDetent = .medium
     /// The reader closed the answer (header ✕, Hide Answer). The only stored input of `sheetVisible`.
     private(set) var sheetClosed = false
-    /// Game Night (S18) is on screen instead of the rulebook. Only for an ongoing session.
-    private(set) var isGameNight = false
+    /// The whole answer is open (See the Rule): verdict, steps, and the page they're on. Until then the panel over the
+    /// rulebook has the short answer, and the page stays where it is.
+    private(set) var seesRule = false
 
     /// The set of books last handed to `session.stage` (`Library.signature`), so it is staged once.
     @ObservationIgnored var stagedSignature: String?
     /// Unit tests' placer, kept when the books in play change.
     @ObservationIgnored private let placeOverride: HighlightStore.Placer?
 
-    init(rulebook: LoadedRulebook, providers: any AnswerProviderFactory, route: GameRoute? = nil,
-         place: HighlightStore.Placer? = nil, preparation: (any BookPreparation)? = nil) {
-        self.route = route
+    init(rulebook: LoadedRulebook, providers: any AnswerProviderFactory, place: GameRoute.Place? = nil,
+         ear: any SpeechListening = SpeechInput(), voice: any SpeechOutput = SystemVoice(),
+         placer: HighlightStore.Placer? = nil, preparation: (any BookPreparation)? = nil) {
+        self.place = place
         self.preparation = BookPreparationModel(preparation: preparation ?? ScriptedPreparation())
         self.providers = providers
-        placeOverride = place
+        placeOverride = placer
         session = AnswerSession(rulebook: rulebook, providers: providers)
         navigator = CardNavigator(session: session)
-        highlights = place.map(HighlightStore.init(place:)) ?? HighlightStore(matcher: rulebook.matcher)
-        session.onChange = { [unowned self] in self.sessionChanged($0) }
+        highlights = placer.map(HighlightStore.init(place:)) ?? HighlightStore(matcher: rulebook.matcher)
+        asking = AskModel(session: session, ear: ear, voice: voice)
+        session.onChange = { [unowned self] in
+            self.sessionChanged($0)
+            self.asking.answerChanged()
+        }
         navigator.onCardChange = { [unowned self] in
             self.pdfFocus.followEvidence()
             self.refocus()
@@ -61,21 +69,12 @@ final class ViewerModel {
 
     // MARK: Sheet
 
-    /// When the answer (sheet, inspector or column) is on screen. Spec S4: not while waiting for the first
-    /// token (the ask bar shows progress), always while streaming (it never hides or jumps under the reader:
-    /// closing it stops the answer), and once done or failed until the reader closes it.
-    var sheetVisible: Bool {
-        guard session.answer != nil, !isGameNight else { return false }
-        switch session.phase {
-        case .waiting: return false
-        case .streaming: return true
-        case .done, .failed: return !sheetClosed
-        }
-    }
+    /// When the answer (sheet or column) is over the rulebook: from the question on, until the reader closes it.
+    var sheetVisible: Bool { session.answer != nil && !sheetClosed }
 
     func dismissSheet() {
-        if session.isBusy { session.stop() }
         sheetClosed = true
+        seesRule = false
         pdfFocus.clear()
     }
 
@@ -85,15 +84,17 @@ final class ViewerModel {
         refocus()
     }
 
-    func openGameNight() {
-        if !session.isReadOnly { isGameNight = true }
-    }
-
-    /// Back to the rulebook, with the last answer if there is one ("Show Me").
-    func closeGameNight() {
-        isGameNight = false
+    /// See the Rule: the whole answer, and the page it's on.
+    func seeRule() {
+        guard session.answer != nil else { return }
+        seesRule = true
+        detent = .medium
+        pdfFocus.followEvidence()
         showSheet()
     }
+
+    /// The short answer again, over the page as it is.
+    func seeShortAnswer() { seesRule = false }
 
     /// "More" on a truncated card: the expanded answer, scrolled to that step's full text.
     func showMore(_ card: CardID) {
@@ -101,16 +102,19 @@ final class ViewerModel {
         detent = .expanded
     }
 
-    /// The ⋯ menu's "Demo answers: no access token set".
-    var showsDemoNote: Bool { session.isDemo || providers.claudeRoute == nil }
-
     private func sessionChanged(_ change: AnswerSession.Change) {
         switch change {
         case .started:
+            // The page stays where it is, without the last answer's highlight.
             navigator.reset()
-            pdfFocus.followEvidence()
+            pdfFocus.clear()
+            seesRule = false
             sheetClosed = false
             detent = .medium
+        case .cleared:
+            navigator.reset()
+            pdfFocus.clear()
+            seesRule = false
         case .needsCredential:
             presentation.settings = true
         case .rulebookChanged:
@@ -145,7 +149,7 @@ final class ViewerModel {
     /// empty overlay: an empty glass container over the PDF made UIKit re-lay out the screen in a loop
     /// ("Observation tracking feedback loop detected", ~45 per second).
     var highlightChrome: HighlightChrome? {
-        guard sheetVisible, pdfFocus.focus != nil else { return nil }
+        guard sheetVisible, seesRule, pdfFocus.focus != nil else { return nil }
         let h = currentHighlight
         // Scanned pages not read yet (S2): the whole page, and why.
         let wholePageNote = preparation.progress != nil ? Self.readingNote : HighlightPlacer.notFoundNote
@@ -188,12 +192,12 @@ final class ViewerModel {
     }
 
     private func refocus() {
-        guard let e = navigator.currentEvidence else { return }  // branch cards keep the PDF where it is
+        guard seesRule, let e = navigator.currentEvidence else { return }  // branch cards keep the PDF where it is
         if let h = highlights[e] { pdfFocus.show(h) } else if !serverPlaces { highlights.resolve(e) }
     }
 
     /// The answer on screen comes from the server, which sends each evidence item's placement. Past answers
-    /// (a session read back: no route) and the demo are matched on the device.
+    /// (a saved one: no route) and the demo are matched on the device.
     private var serverPlaces: Bool { session.route == .server }
 
     // MARK: Answer Details
@@ -219,12 +223,13 @@ final class ViewerModel {
         #endif
     }
 
-    // MARK: Session (S12)
+    // MARK: Saved answers
 
-    /// A recorded answer of the session, on the sheet again (opening a session, ⋯ → Questions, a good answer).
-    func show(_ turn: SessionTurn) {
+    /// A saved answer on screen again, its short version first. `document`: the books it was asked about, when they
+    /// aren't the ones open.
+    func show(_ turn: SessionTurn, of conversation: GameSession, with document: LoadedRulebook? = nil) {
+        session.resume(conversation, with: document)
         present(LiveAnswer(turn), phase: .done, route: nil)
-        detent = .medium
     }
 
     // MARK: Previews / screenshots
@@ -232,7 +237,11 @@ final class ViewerModel {
     /// Shows an answer without streaming (previews, `-present`, a recorded answer). Highlights are placed synchronously.
     func present(_ live: LiveAnswer, phase: AnswerPhase, route: AnswerRoute.Kind? = .demo) {
         session.present(live, phase: phase, route: route)
+        asking.shown()
+        pdfFocus.clear()
+        seesRule = false
         sheetClosed = false
+        detent = .medium
         for e in (live.steps + live.branches.flatMap(\.steps)).flatMap(\.evidence) {
             if let h = highlights.placeNow(e) { logMatch(e, h) }
         }
