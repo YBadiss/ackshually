@@ -10,14 +10,15 @@
 <p class="crumb"><a href="../screens.html">2 · Screens</a></p>
 <section class="screen" id="s2"><div>
   <h3>S2 · New game, preparing <span class="mtag">M2 · OCR on the server: #56</span></h3>
-  <ul><li>The PDF is <b>readable and askable immediately</b>.</li>
+  <ul><li>The PDF is <b>readable immediately</b>, and askable once the server has read it.</li>
   <li>A book is uploaded when it is imported (S14), and again when its viewer opens if the server has forgotten it (only if the server doesn't have it). The server checks every page; pages with no real text layer (scans, photos, outlined text, mis-mapped glyphs) are OCR'd in the background, the book on screen first.</li>
-  <li>A thin progress line above the ask field says "Reading scanned pages 3/8" ("Waiting to read scanned pages" while another book goes first), only while pages are being read.</li>
-  <li><b>Asking before the pages are read</b> answers at once (the model still sees the page images); highlights on pages not read yet show the whole page, with "Still reading scanned pages: the whole page for now."</li>
+  <li><b>A book is read before its first question</b> (<a href="../../decisions/2027-01-02-read-first.md">decision</a>): its index is built and its scanned pages are recognized, once per book. Meanwhile the meeple flips through a little rulebook in Talk: "283 pages! Let me read it first.", about how long is left ("Scanned pages: 3 of 8." for a scan) and "Only this once.", with a new line every 4 seconds. The microphone is grey; in Rules the bar says "Reading the rules…" and the book can be read.</li>
+  <li><b>When it’s done</b> the phone knocks and the game can be asked about. Couldn’t be read: the meeple says which book, with Try Again.</li>
   <li>Once read, the OCR'd copy replaces the book in the library: search and selection work on the phone, and the server never reads it again. Removing a book stops its OCR.</li></ul>
 </div><div class="shot" data-screen="s2"></div></section>
 <section class="onweb"><h3>On the web</h3>
-  <p>Same rules, without the progress line for now: questions work, and a quote on a page not read yet shows the whole page.</p>
+  <p>The same wait, the same words.</p>
+  <iframe class="web" src="../../design/web/screen.html?s2" title="Web: s2" loading="lazy"></iframe>
 </section>
 
 </main>

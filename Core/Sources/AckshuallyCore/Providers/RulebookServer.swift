@@ -5,6 +5,23 @@ import CryptoKit
 /// is uploaded, for pages without a real text layer, and writes the words into a copy of the PDF as an invisible
 /// text layer; answers then read and highlight those pages like any other.
 public struct ServerOCRStatus: Codable, Equatable, Sendable {
+    /// Whether the book can be asked about: the server answers only once it has read all of it (its index, and the
+    /// words of its scanned pages).
+    public struct Reading: Codable, Equatable, Sendable {
+        public enum State: String, Codable, Sendable { case reading, ready, failed }
+
+        public var state: State
+        public var pages: Int
+        /// About how long is left.
+        public var seconds: Int
+
+        public init(state: State, pages: Int = 0, seconds: Int = 0) {
+            self.state = state
+            self.pages = pages
+            self.seconds = seconds
+        }
+    }
+
     public enum State: String, Codable, Sendable {
         /// The server hasn't checked the pages yet.
         case checking
@@ -37,13 +54,17 @@ public struct ServerOCRStatus: Codable, Equatable, Sendable {
     /// The book's language as the server detected it from its text (#102): ISO 639-1, "multi", or nil while unknown
     /// (no text yet) or from an older server. Not part of the server's `ocr` object: `status` fills it in.
     public var language: String?
+    /// nil from an older server, which answers at any time. Like `language`, filled in by `status`.
+    public var reading: Reading?
 
-    public init(state: State, pages: Int = 0, done: Int = 0, firstPages: String? = nil, language: String? = nil) {
+    public init(state: State, pages: Int = 0, done: Int = 0, firstPages: String? = nil, language: String? = nil,
+                reading: Reading? = nil) {
         self.state = state
         self.pages = pages
         self.done = done
         self.firstPages = firstPages
         self.language = language
+        self.reading = reading
     }
 
     /// Still working: checking, queued or reading.
@@ -176,13 +197,20 @@ public struct RulebookServer: Sendable {
         let (data, resp) = try await data("v1/rulebooks/\(id)", method: "GET")
         if (resp as? HTTPURLResponse)?.statusCode == 404 { return nil }
         try Self.check(data, resp)
-        struct Reply: Decodable { var present: Bool; var ocr: ServerOCRStatus?; var language: String? }
+        struct Reply: Decodable { var present: Bool; var ocr: ServerOCRStatus?; var language: String?; var reading: ServerOCRStatus.Reading? }
         let r = try JSONDecoder().decode(Reply.self, from: data)
         guard r.present else { return nil }
         // An older server (no OCR) says nothing: nothing to read.
         var status = r.ocr ?? ServerOCRStatus(state: .off)
         status.language = r.language
+        status.reading = r.reading
         return status
+    }
+
+    /// A book the server couldn't read: once more.
+    public func readAgain(id: String) async throws {
+        let (data, resp) = try await data("v1/rulebooks/\(id)/read", method: "POST")
+        try Self.check(data, resp, ok: [200, 202, 204])
     }
 
     /// The book as the server's engine reads it: once OCR is done, the copy with the invisible text layer.

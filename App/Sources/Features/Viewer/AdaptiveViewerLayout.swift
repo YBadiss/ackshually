@@ -157,16 +157,8 @@ struct AdaptiveViewerLayout: View {
     // MARK: Floating chrome
 
     private var floatingControls: some View {
-        VStack(spacing: theme.spacing.m) {
-            // S2: while the server reads scanned pages, just above the ask bar (or the sheet).
-            if let p = model.preparation.progress {
-                ScanProgressLine(done: p.done, total: p.total, waiting: p.waiting)
-                    .frame(maxWidth: theme.layout.askMaxWidth)
-                    .padding(.horizontal, theme.spacing.xl)
-                    .transition(.opacity)
-            }
+        Group {
             if showsAskBar {
-                if let note = model.asking.content.note { AskNote(text: note).padding(.horizontal, theme.spacing.xl) }
                 GameAskBar(model: model, surface: .glass)
                     .frame(maxWidth: theme.layout.askMaxWidth)
                     .padding(.horizontal, theme.spacing.xl)
@@ -175,10 +167,7 @@ struct AdaptiveViewerLayout: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        // Above the sheet's top edge (the sheet is a separate presentation, not in this stack).
-        .padding(.bottom, sheetPresented ? max(covered - container.safeBottom, 0) + theme.spacing.m : 0)
         .animation(theme.sheetAnimation, value: showsAskBar)
-        .animation(.smooth, value: model.preparation.progress == nil)
     }
 }
 
@@ -193,7 +182,6 @@ struct AdaptiveViewerLayout: View {
 #Preview("Dark") { ViewerPreview().themed().preferredColorScheme(.dark) }
 #Preview("Streaming") { ViewerPreview(state: .streaming).themed() }
 #Preview("Branch") { ViewerPreview(state: .branch).themed() }
-#Preview("Short answer") { ViewerPreview(seesRule: false).themed() }
 #Preview("Collapsed") { ViewerPreview(detent: .collapsed).themed() }
 #Preview("Expanded") { ViewerPreview(detent: .expanded).themed() }
 #Preview("Idle") { ViewerPreview(state: .idle).themed() }

@@ -1,8 +1,8 @@
 import XCTest
 
-/// My Games → a game's ask screen → its rulebook, and back, on the running app. Adding, deleting, what is saved and what a
+/// My Games → a game, in Talk and in Rules, and back, on the running app. Adding, deleting, what is saved and what a
 /// relaunch shows are unit-tested (`LibraryModelTests`, `SessionsModelTests`), the screens' layout in-process
-/// (`AskScreenLayoutTests`).
+/// (`TalkLayoutTests`).
 final class LibraryUITests: UITestCase {
     private static let sampleRow = "game-power-plant-rush.pdf"
 
@@ -13,8 +13,8 @@ final class LibraryUITests: UITestCase {
 
     private var listBar: XCUIElement { app.navigationBars["My Games"] }
     private var sampleRow: XCUIElement { app.buttons[Self.sampleRow] }
-    private var askScreen: XCUIElement { any("askScreen") }
-    private var rulebook: XCUIElement { app.buttons["rulebook"] }
+    private var talkScreen: XCUIElement { any("talkScreen") }
+    private var switchMode: XCUIElement { app.buttons["switchMode"] }
     private var shortAnswer: XCUIElement { any("shortAnswer") }
 
     /// The navigation bar's Back button, whatever it is titled.
@@ -31,63 +31,67 @@ final class LibraryUITests: UITestCase {
         from.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))
     }
 
-    private func onMyGames() -> Bool { app.buttons["addRulebook"].waitForExistence(timeout: 3) && !askScreen.exists }
+    private func onMyGames() -> Bool { app.buttons["addRulebook"].waitForExistence(timeout: 3) && !switchMode.exists }
 
     private func openGame() {
         XCTAssertTrue(sampleRow.waitForExistence(timeout: 5))
         sampleRow.tap()
-        XCTAssertTrue(askScreen.waitForExistence(timeout: 5), "a tap is enough to ask")
+        XCTAssertTrue(talkScreen.waitForExistence(timeout: 5), "a tap is enough to ask")
     }
 
+    /// Typed, in Rules: there is no microphone to hold on the Simulator.
     private func ask() {
+        switchMode.tap()
         let field = app.textFields["askField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("what happens to my energy at end of turn if I have the battery")
-        app.buttons["talk"].tap()
-        XCTAssertTrue(shortAnswer.waitForExistence(timeout: 8))
+        app.buttons["sendQuestion"].tap()
+        XCTAssertTrue(verdict.waitForExistence(timeout: 8))
     }
 
-    /// #47: Back and the edge swipe go back one screen, from the questions and from the rulebook; the book button goes back
-    /// too.
+    /// #47: Back and the edge swipe leave the game, in Talk and in Rules alike (the user, 2027-01-02: Back in the rules went to
+    /// the microphone).
     func testBackByButtonAndEdgeSwipe() {
         launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
-        openGame()
-        XCTAssertFalse(app.sheets.firstMatch.exists)
-        back()
-        XCTAssertTrue(onMyGames(), "Back returns to My Games")
-        openGame()
-        edgeSwipeBack()
-        XCTAssertTrue(onMyGames(), "the edge swipe returns to My Games")
-
-        openGame()
-        for goBack in [back, edgeSwipeBack, { self.rulebook.tap() }] {
-            rulebook.tap()
-            XCTAssertTrue(pdf.waitForExistence(timeout: 5))
+        for goBack in [back, edgeSwipeBack] {
+            openGame()
             goBack()
-            XCTAssertTrue(wait(pdf, "exists == false", timeout: 3), "the rulebook is gone")
-            XCTAssertTrue(askScreen.exists, "back on the questions")
+            XCTAssertTrue(onMyGames(), "from Talk")
         }
+        openGame()
+        switchMode.tap()
+        XCTAssertTrue(pdf.waitForExistence(timeout: 5))
+        back()
+        XCTAssertTrue(onMyGames(), "from Rules")
+        sampleRow.tap()
+        XCTAssertTrue(pdf.waitForExistence(timeout: 5), "it opens in the mode used last")
         edgeSwipeBack()
         XCTAssertTrue(onMyGames())
     }
 
-    /// #69 (owner, on device): going back from the rulebook left the answer sheet, a separate presentation, on screen for a
-    /// few seconds after the pop. It must leave with it, by Back and by the edge swipe.
-    func testPoppingTheRulebookTakesTheAnswerSheetWithIt() {
+    /// #69 (owner, on device): leaving the rulebook left the answer sheet, a separate presentation, on screen for a few seconds.
+    /// It must leave with it: to Talk, and back to the games.
+    func testLeavingTheRulesTakesTheAnswerSheetWithIt() {
         launch(["-emptyLibrary", "YES", "-seedSample", "YES"])
         openGame()
         ask()
         let close = app.buttons["closeAnswer"]
-        for pop in [back, edgeSwipeBack] {
-            app.buttons["seeRule"].tap()
+        for _ in 0..<2 {
+            switchMode.tap()
+            XCTAssertTrue(talkScreen.waitForExistence(timeout: 5))
+            XCTAssertFalse(close.exists, "the answer sheet left with the rulebook")
+            XCTAssertTrue(shortAnswer.exists, "the same answer, short")
+            switchMode.tap()
             XCTAssertTrue(close.waitForExistence(timeout: 5), "the whole answer, over its rule")
             XCTAssertTrue(verdict.exists)
-            // The pop returns once the app is idle (the transition done): nothing of the sheet may be left then.
+        }
+        for pop in [back, edgeSwipeBack] {
             pop()
-            XCTAssertTrue(askScreen.exists)
-            XCTAssertFalse(close.exists, "the answer sheet left with the rulebook")
-            XCTAssertTrue(shortAnswer.exists, "the short answer is still there")
+            XCTAssertTrue(onMyGames())
+            XCTAssertFalse(close.exists)
+            sampleRow.tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 5))
         }
     }
 
@@ -102,13 +106,15 @@ final class LibraryUITests: UITestCase {
         XCTAssertTrue(onMyGames())
         XCTAssertTrue(sampleRow.label.contains("Opened"), "row shows when it was last used: \(sampleRow.label)")
         shot("02-list")
-        openGame()
-        XCTAssertTrue(shortAnswer.waitForExistence(timeout: 3), "the answer is still there")
+        sampleRow.tap()
+        XCTAssertTrue(verdict.waitForExistence(timeout: 5), "the answer is still there")
+        switchMode.tap()
+        XCTAssertTrue(shortAnswer.waitForExistence(timeout: 3), "the same one in Talk")
         app.buttons["questions"].tap()
         let question = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "question-")).firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 3))
         question.tap()
-        XCTAssertTrue(waitHittable(app.buttons["seeRule"], timeout: 5), "the list closes on the answer")
+        XCTAssertTrue(waitHittable(verdict, timeout: 5), "the list closes on the whole answer, in Rules")
     }
 
     /// #55: a PDF shared to the app while the viewer shows an answer (`-shareSample`: a copy in Documents/Inbox,

@@ -66,18 +66,26 @@ export interface Model {
   sorts: number
   /** 1: as slow as a real answer, as is a question that says "slowly"; 0: at once. */
   pace: number
+  /** Reading a long book (120 pages) waits for this. */
+  reads: Promise<void>
   /** Refuses with this status instead. */
   fail: number
   stop(): void
 }
 
 export async function startModel(pace = 0): Promise<Model> {
-  const model: Model = { base: '', asked: [], sorts: 0, pace, fail: 0, stop: () => server.close() }
+  const model: Model = { base: '', asked: [], sorts: 0, pace, fail: 0, reads: Promise.resolve(), stop: () => server.close() }
   const server = http.createServer(async (req, res) => {
     let body = ''
     for await (const c of req) body += c
     if (model.fail) return void res.writeHead(model.fail, { 'content-type': 'application/json' }).end('{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
     const { messages, stream } = JSON.parse(body) as { stream: boolean; messages: { content: string | { type: string; text?: string }[] }[] }
+    const schema = (JSON.parse(body) as { output_config?: { format?: { schema?: { properties: object } } } }).output_config?.format?.schema?.properties ?? {}
+    if (!stream && ('pages' in schema || 'glossary' in schema)) {
+      if ('pages' in schema && body.includes(', 120 pages.')) await model.reads
+      if (model.fail) return void res.writeHead(400, { 'content-type': 'application/json' }).end('{}')
+      return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"pages":[],"glossary":[]}' }], usage: {} }))
+    }
     if (!stream) {
       model.sorts++
       await sleep(3000 * model.pace)
@@ -85,7 +93,8 @@ export async function startModel(pace = 0): Promise<Model> {
       return void res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 900, output_tokens: 60 } }))
     }
     const last = messages.at(-1)!.content
-    const question = typeof last === 'string' ? last : last.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
+    // The question comes last, after the rulebook's text.
+    const question = typeof last === 'string' ? last : (last.filter((c) => c.type === 'text').at(-1)?.text ?? '')
     const pace = question.includes('slowly') ? 1 : model.pace
     const photos = messages.flatMap((m) => (typeof m.content === 'string' ? [] : m.content)).filter((c) => c.type === 'image').length
     const spoken = body.includes('spoken_answer')

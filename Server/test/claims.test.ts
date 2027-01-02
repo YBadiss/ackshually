@@ -163,6 +163,8 @@ describe('who has each book', () => {
     it(`having the book is recorded by ${{ head: 'HEAD', poll: 'GET', upload: 'PUT', ask: 'a question' }[use]}`, async () => {
       await start()
       await ana.upload()
+      // A question waits for the book to be read.
+      if (use === 'ask') await until(() => existsSync(join(dir, `${id}.index.json`)))
       assert.equal(await ben[use](), 200)
       await ana.remove()
       assert.ok(onDisk())

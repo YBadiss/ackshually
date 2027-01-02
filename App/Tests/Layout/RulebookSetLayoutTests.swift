@@ -28,7 +28,7 @@ final class RulebookSetLayoutTests: XCTestCase {
         for _ in 0..<200 where library.current == nil { try await Task.sleep(for: .milliseconds(10)) }
         let model = try XCTUnwrap(library.current)
         let h = await hosted {
-            NavigationStack { ViewerScreen(model: model, windowSize: Self.phone) }.environment(library)
+            NavigationStack { GameScreen(viewer: model, library: library, windowSize: Self.phone) }.environment(library)
         }
         XCTAssertTrue(h.elements.contains { $0.label.contains("Power plant rush") }, "the game is the title")
         XCTAssertTrue(h.elements.contains { $0.label.contains("Solar Expansion") }, "the add-ons in play are the subtitle")

@@ -1,5 +1,7 @@
 # One screen to ask, one short answer
 
+**Superseded by [2027-01-02-talk-and-rules.md](2027-01-02-talk-and-rules.md)** for the screens; "The rules behind" stay.
+
 **Decision (owner, 2027-01-02):** opening a game goes straight to a screen where you ask. Typed or asked out loud, the answer is
 the same short one, told by the meeple, and See the Rule is one tap behind it. Sessions, Let's Play and Game Night are gone from
 what people see. iPhone, iPad and web alike. Mockup: [one-ask-screen.html](../design/explorations/one-ask-screen.html).

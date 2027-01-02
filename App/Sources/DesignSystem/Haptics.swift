@@ -14,13 +14,15 @@ enum Haptics {
         }
     }
 
-    /// The microphone goes on (impact), the question goes out (success), it can't be answered (error).
+    /// The microphone goes on (impact), the question goes out (success), it can't be answered (error), a new book is read (success).
     static func asking(from old: AskContent.State, to new: AskContent.State) -> SensoryFeedback? {
         switch new {
         case .listening: { if case .listening = old { nil } else { .impact(weight: .medium) } }()
         case .checking: old == .speaking || old == .answered ? nil : .success
         case .failed: .error
-        case .ready, .speaking, .answered: nil
+        // The book is read: you can ask.
+        case .ready: if case .reading(.underway) = old { .success } else { nil }
+        case .reading, .speaking, .answered: nil
         }
     }
 

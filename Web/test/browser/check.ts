@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { assemblePDF } from '../../../Engine/src/pdf/pdfium.ts'
 import { STARTER_GAME } from '../../app/starter.ts'
 import { hasTool, OWNER, postgres, review, save, spend, startApi, startWeb, upload } from '../support/api.ts'
 import { conversations } from '../support/conversations.ts'
@@ -40,7 +41,7 @@ const search = await startSearch(
   hasTool,
 )
 const google = await startGoogle(1.5)
-const api = await startApi(model, search, google)
+const api = await startApi(model, search, google, { INDEX_BOOKS: '1' })
 const web = await startWeb(api)
 const token = (await api.signIn(OWNER)).token
 const made = new Uint8Array(readFileSync('../evals/fixtures/fake-rulebook.pdf'))
@@ -106,7 +107,20 @@ async function newGame(of: string, more: ReturnType<typeof book>[] = []): Promis
   await save(api, token, { games: [{ id: game, title: NAMES[of] ?? 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books, deleted: false }] })
   return `/games/${game}`
 }
+/** A game whose 120-page rulebook arrives now; the model starts reading it once `read` is called. */
+async function unreadGame(name: string): Promise<{ href: string; read(): void }> {
+  let read = () => {}
+  model.reads = Promise.all([model.reads, new Promise<void>((r) => (read = r))]).then(() => {})
+  const long = await assemblePDF(Array.from({ length: 30 }, () => ({ pdf: made, pages: [1, 2, 3, 4] })))
+  const [id] = await upload(api, token, [new Uint8Array([...long, ...new TextEncoder().encode(`\n%${name}`)])])
+  const game = randomUUID()
+  await save(api, token, { games: [{ id: game, title: 'Power Plant Rush', added: ago(1), lastOpened: ago(30), books: [book(id!, 'Core rules')], deleted: false }] })
+  return { href: `/games/${game}`, read }
+}
 /** The whole answer is there, over the rulebook. */
+/** The page's script runs. */
+const READY = `history.state?.game`
+const WAITS = `document.querySelector('[data-turn=checking]')`
 const DONE = `document.querySelector('[data-header] [data-close]') && !document.querySelector('[aria-busy=true]')`
 
 const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not within ${by} of ${b}`)
@@ -114,10 +128,11 @@ const near = (a: number, b: number, by: number, what: string) => assert.ok(Math.
 class Reader {
   private asked = 0
   constructor(readonly c: Chrome, readonly s: Screen, private readonly book = 'azul') {}
-  /** A new game, on a new tab: the Ask screen. */
-  static async open(c: Chrome, s: Screen, book: string): Promise<Reader> {
+  /** A new game, on a new tab, in the mode used last. */
+  static async open(c: Chrome, s: Screen, book: string, mode: 'talk' | 'rules' = 'rules'): Promise<Reader> {
+    c.cookies = [...c.cookies.filter((x) => x.name !== 'mode'), { name: 'mode', value: mode, url: web.base }]
     await c.tab(s, web.base + (await newGame(book)))
-    await c.until(`document.querySelector('[data-stage]') && history.state?.layer === 0`)
+    await c.until(`document.querySelector('[data-mode=${mode}]') && ${READY}`)
     await sleep(300)
     return new Reader(c, s, book)
   }
@@ -132,16 +147,11 @@ class Reader {
     const turns = conversations[this.book]!
     await this.c.eval(`document.querySelector('textarea').focus()`)
     await this.c.type(turns[this.asked++ % turns.length]!.question + how)
-    await this.press('[data-mic]')
-  }
-  /** The short answer is there, and what's behind it. */
-  async see(): Promise<void> {
-    await this.c.until(`document.querySelector('[data-see]')`)
-    await this.press('[data-see]')
+    await this.press('[data-send]')
+    await sleep(60)
   }
   async ask(): Promise<void> {
     await this.send()
-    await this.see()
     await this.c.until(DONE)
     await sleep(500)
   }
@@ -258,18 +268,18 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       if (s.name === 'small') await click(chrome, `a[href="${chess}?ask=${which}"]`)
       else {
         await click(chrome, `a[href="${chess}"]`)
-        await chrome.until(`document.querySelectorAll('[data-to-try] button').length === 3 && history.state?.layer === 0`)
+        await chrome.until(`document.querySelectorAll('[data-to-try] button').length === 3 && ${READY}`)
         await fits(chrome, 'Chess')
         await sleep(300)
         await shot(chrome, `chess-${s.name}`)
         await click(chrome, `[data-to-try] li:nth-child(${which + 1}) button`)
       }
-      await chrome.until(`document.querySelector('[data-see]')`)
+      await chrome.until(`document.querySelector('[data-voice]')`)
       assert.equal(await chrome.eval('location.search'), '')
       await sleep(600)
       // Opened again: the evening goes on with its answer.
       await chrome.go(web.base + chess)
-      await chrome.until(`document.querySelector('[data-see]') && document.querySelector('[data-asked]').textContent.includes(${JSON.stringify(question)})`)
+      await chrome.until(`document.querySelector('[data-voice]') && document.querySelector('[data-asked]').textContent.includes(${JSON.stringify(question)})`)
       assert.equal(asked(), 1, 'asked once')
       await chrome.go(web.base)
       await chrome.until(`document.querySelectorAll('.to-try li').length === 2`)
@@ -323,7 +333,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await click(c, 'dialog[open] [command=close]')
       await c.until(`!document.querySelector('dialog[open]')`)
       await click(c, `a[href="/games/${RUSH}"]`)
-      await c.until(`document.querySelector('[data-see]') && [...document.images].every((i) => !i.checkVisibility() || (i.complete && i.naturalWidth))`)
+      await c.until(`document.querySelector('[data-voice]') && [...document.images].every((i) => !i.checkVisibility() || (i.complete && i.naturalWidth))`)
       assert.match(await c.eval(`document.querySelector('[data-asked]').textContent`), /switched-off plants/, 'the last answer of the evening')
       await fits(c, 'The game')
       await shot(c, `game-${s.name}`)
@@ -360,8 +370,8 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`document.querySelector('[name=language][value=fr]')?.ariaPressed === 'true'`)
       // The French rulebook is what's open now.
       await click(c, '[data-back]')
-      await c.until(`document.querySelector('[data-open-rulebook]') && history.state?.layer === 0`)
-      await click(c, '[data-open-rulebook]')
+      await c.until(`document.querySelector('[data-switch]') && ${READY}`)
+      await click(c, '[data-switch]')
       await c.until(`document.querySelector('[data-page="1"] img')?.src.includes('${real[0]}')`)
     },
   },
@@ -562,10 +572,8 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     async run(c, s) {
       await c.tab(s, `${web.base}/games/${RUSH}/questions`)
       await click(c, `a[href$="${good.id}"]`)
-      await c.until(`document.querySelector('[data-see]') && history.state?.layer === 0`)
-      await shot(c, `past-${s.name}`)
+      await c.until(`${DONE} && ${READY}`)
       const r = new Reader(c, s)
-      await r.see()
       await sleep(900)
       await r.quoteCentred('a saved answer')
       await shot(c, `past-rule-${s.name}`)
@@ -605,16 +613,15 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await c.until(`document.querySelectorAll('[data-added-photos] img').length === 2 && [...document.querySelectorAll('[data-added-photos] img')].every((i) => i.naturalWidth)`)
       await sleep(200)
       await shot(c, `photo-1-${s.name}`)
-      await r.press('[data-mic]')
+      await r.press('[data-send]')
       // Stopped before its answer: the question comes back with its photo.
-      await c.until(`document.querySelector('[data-bubble] [data-stop]')`)
-      await r.press('[data-bubble] [data-stop]')
+      await c.until(WAITS)
+      await r.settled()
+      await r.press('[data-header] [data-stop]')
       await c.until(`document.querySelector('[data-added-photos] img') && document.querySelector('textarea').value`)
-      await r.press('[data-mic]')
-      await c.until(`document.querySelector('[data-see]') && document.querySelector('[data-asked] [data-photo] img')?.naturalWidth`)
-      await sleep(300)
+      await r.press('[data-send]')
+      await c.until(`${WAITS} && document.querySelector('[data-foot] [data-photo] img')?.naturalWidth`)
       await shot(c, `photo-asked-${s.name}`)
-      await r.see()
       await c.until(`${DONE} && document.querySelector('[data-foot] [data-photo] img')?.naturalWidth`)
       await sleep(700)
       assert.ok(!(await r.has('[data-added-photos]')))
@@ -640,12 +647,11 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     async run(c, s) {
       // The connection goes in the middle of an answer: the server finishes it, and it shows.
       const r = await Reader.open(c, s, 'azul')
-      await r.send()
-      await c.until(`document.querySelector('[data-see]')`)
+      await r.send(' (slowly)')
+      await c.until(`document.querySelector('[data-card]:not([data-loading])')`)
       await c.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
       await sleep(400)
       await c.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
-      await r.see()
       await c.until(`${DONE} && document.querySelectorAll('[data-card]').length === 3`)
       c.errors.length = 0 // The lost connection itself.
     },
@@ -654,24 +660,23 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     screens: ALL,
     async run(c, s) {
       const r = await Reader.open(c, s, 'powergrid')
-      await shot(c, `ask-${s.name}`)
+      await shot(c, `nothing-asked-${s.name}`)
       await r.send(' (slowly)')
-      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
-      await sleep(300)
+      await c.until(WAITS)
+      await sleep(500)
       await shot(c, `checking-${s.name}`)
-      await c.until(`document.querySelector('[data-see]')`)
+      await c.until(`document.querySelector('[data-card]:not([data-loading])')`)
       await sleep(300)
-      await shot(c, `short-${s.name}`)
-      await r.see()
-      await sleep(700)
       await shot(c, `arriving-${s.name}`)
       await c.until(DONE)
       await sleep(1500)
       await shot(c, `answer-${s.name}`)
-      await r.press('[data-header] [data-close]')
-      await sleep(600)
-      await shot(c, `book-${s.name}`)
-      if (s.width < s.height) assert.ok(await r.has('[data-reopen]'))
+      if (s.width < s.height) {
+        await r.press('[data-header] [data-close]')
+        await sleep(600)
+        await shot(c, `book-${s.name}`)
+        assert.ok(await r.has('[data-reopen]'))
+      }
       if (s.name !== 'iphone') return
       await r.press('[data-reopen]')
       await sleep(600)
@@ -825,41 +830,42 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
     async run(c, s) {
       const r = await Reader.open(c, s, 'azul')
       await r.send(' (slowly)')
-      await r.see()
-      await c.until(`document.querySelector('[data-header]').offsetHeight > 50`)
-      await sleep(100)
+      await c.until(WAITS)
+      await sleep(450)
       const parts = ['[data-sheet]', '[data-header]', '[data-verdict]', '[data-proof]', '[data-shelf]', '[data-card]', '[data-dock]']
       const moved = await r.stillness(parts, () => c.until(`document.querySelectorAll('[data-card]').length === 4 && document.querySelector('[data-loading]')`))
       for (const part of parts) near(moved[part]!, 0, 0.5, `${part} while the answer arrives`)
       await c.until(DONE)
       await sleep(400) // It settles once, when it's done.
       await r.settled()
-      // The next question, from here: its short answer comes above the bar, and the page doesn't move until it is asked to.
-      const still = await r.stillness(['[data-page="3"]'], async () => {
-        await r.send()
-        await c.until(`document.querySelector('[data-short-panel][data-state=checking]')`)
-        await sleep(150)
-        await shot(c, `short-panel-checking-${s.name}`)
-        await c.until(`document.querySelector('[data-short-panel] [data-see]')`)
-        await sleep(500)
+      // The next question, from here: the same sheet waits at the same height, and nothing moves until the answer is written.
+      const page = await r.page()
+      const sheetTop = await r.sheetTop()
+      await r.send(' (slowly)')
+      await c.until(WAITS)
+      await sleep(350)
+      near(await r.sheetTop(), sheetTop, 0.5, 'the sheet, when the next question is asked')
+      near((await r.page()).top, page.top, 0.5, 'the page, when the next question is asked')
+      const still = await r.stillness(['[data-page="3"]', '[data-sheet]', '[data-header]', '[data-dock]', '[data-switch]'], async () => {
+        assert.match(await c.eval(`document.querySelector('[data-question]').textContent`), /slowly/, 'their question')
+        assert.ok(!(await r.has('[data-spotlight]')), 'the line of the answer before')
+        await shot(c, `again-${s.name}`)
+        await c.until(`!${WAITS}`)
       })
-      near(still['[data-page="3"]']!, 0, 0.5, 'the rulebook while the next question is asked')
-      await shot(c, `short-panel-${s.name}`)
-      await r.see()
+      for (const [part, moved] of Object.entries(still)) near(moved, 0, 0.5, `${part} while the next answer arrives`)
       await c.until(DONE)
       await sleep(600)
       await r.quoteCentred('the next rule')
       // Stop before the first word gives the question back; later, it keeps the steps that arrived.
       await r.send(' (slowly)')
-      await c.until(`document.querySelector('[data-short-panel] [data-stop]')`)
+      await c.until(WAITS)
       await sleep(200)
-      await r.press('[data-short-panel] [data-stop]')
+      await r.press('[data-header] [data-stop]')
       await sleep(300)
       assert.ok((await c.eval<string>(`document.querySelector('textarea').value`)).length > 10, 'the question is back in the bar')
-      assert.ok(await r.has('[data-short-panel] [data-see]'), 'and the answer before is back')
-      await r.press('[data-mic]')
-      await c.until(`document.querySelector('[data-short-panel][data-state=checking]')`)
-      await r.see()
+      assert.ok(await r.has('[data-spotlight]'), 'and the answer before is back')
+      await r.press('[data-send]')
+      await c.until(WAITS)
       await c.until(`document.querySelectorAll('[data-card]:not([data-loading]), [data-list] button').length >= 1`)
       await r.press('[data-header] [data-stop]')
       await sleep(1500)
@@ -875,9 +881,7 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       // Headless Chrome has no keyboard on screen: the visual viewport says there is one, as Android and iPhone do.
       const keyboard = (h: number) => c.eval(`(() => { const v = visualViewport; Object.defineProperty(v, 'height', { configurable: true, get: () => innerHeight - ${h} }); v.dispatchEvent(new Event('resize')) })()`)
       const type = async (text: string) => {
-        const page = ['[data-content]']
-        const over = await r.has('[data-content]')
-        const moved = await r.stillness(over ? page : [], async () => {
+        const moved = await r.stillness(['[data-content]'], async () => {
           await r.press('textarea')
           await keyboard(280)
           await sleep(450)
@@ -887,20 +891,22 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
           assert.ok(field.y + field.h <= top && top - field.y - field.h < 24, `the field sits on the keyboard (${field.y + field.h} of ${top})`)
           await c.type(text)
           await sleep(100)
-          assert.ok((await c.box(over ? '[data-verdict]' : '[data-bubble]')).y >= 40, 'what it says stays on screen')
-          if (!over) await shot(c, `keyboard-${s.name}`)
+          if (await r.has('[data-verdict]')) assert.ok((await c.box('[data-verdict]')).y >= 40, 'what it says stays on screen')
+          await shot(c, `keyboard-${s.name}`)
         })
-        if (over) near(moved['[data-content]']!, 0, 0.5, 'the rulebook while typing')
+        near(moved['[data-content]']!, 0, 0.5, 'the rulebook while typing')
         await c.key('Enter')
         await keyboard(0)
       }
       await type('Is a finished column worth points?')
-      await r.see()
+      await sleep(60)
       await c.until(DONE)
       assert.match(await c.eval(`document.querySelector('[data-verdict]').textContent`), /7 points/)
       await sleep(500)
       await type('What if my floor line is full already?')
-      await c.until(`/cost you nothing/.test(document.querySelector('[data-short-panel] [data-short]')?.textContent)`)
+      await sleep(60)
+      await c.until(DONE)
+      assert.match(await c.eval(`document.querySelector('[data-sheet]').textContent`), /floor line/)
     },
   },
   turning: {
@@ -948,14 +954,16 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
         const game = await newGame(book)
         await c.go(web.base)
         await c.eval(`document.querySelector('a[href="${game}"]').click()`)
-        await c.until(`document.querySelector('[data-stage]') && history.state?.layer === 0`)
+        await c.until(`document.querySelector('[data-viewer]') && ${READY}`)
         await sleep(500)
         return new Reader(c, s, book)
       }
       const left = `document.querySelector('.games')`
-      const onAsk = `document.querySelector('[data-screen=ask] [data-see]')`
       await c.tab(s, web.base)
+      // Talk the first time; the button goes to the rules, and the game remembers it.
       let r = await enter('powergrid')
+      assert.ok(await r.has('[data-mode=talk] [data-stage]'))
+      await r.press('[data-switch]')
       await r.ask()
       await c.key('ArrowRight')
       await sleep(600)
@@ -966,7 +974,8 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
         await c.reload()
         await sleep(600)
         assert.deepEqual([await r.height(), await c.eval(`document.querySelector('[data-list] [aria-current]').closest('[data-row]').dataset.row`)], ['full', '1'], 'a reload keeps the full sheet and the step')
-        await c.back()
+        await r.press('[data-handle]')
+        await sleep(600)
         assert.equal(await r.height(), 'medium')
       }
       const before = await r.page()
@@ -977,25 +986,27 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       near(after.top, before.top, 2, 'and the place in the rulebook')
       near(after.width, before.width, 2, 'and the zoom')
       await c.back()
-      assert.ok(await c.eval(`!!${onAsk}`), 'Back closes the rulebook')
-      await c.back()
       await c.until(left)
-      // Closing by hand leaves nothing for Back to close.
+      // The arrow leaves the game from both modes, and never goes from one to the other.
       r = await enter('azul')
+      assert.ok(await r.has('[data-mode=rules] [data-page]'), 'the mode used last')
       await r.ask()
       await r.press('[data-back]')
-      await sleep(500)
-      assert.ok(await c.eval(`!!${onAsk}`))
-      await c.back()
       await c.until(left)
-      // Reloading in the middle of an answer still ends with the answer.
       r = await enter('azul')
+      await r.press('[data-switch]')
+      await c.until(`document.querySelector('[data-mode=talk]')`)
+      await r.press('[data-back]')
+      await c.until(left)
+      r = await enter('azul')
+      assert.ok(await r.has('[data-mode=talk]'), 'the mode used last')
+      await r.press('[data-switch]')
+      // Reloading in the middle of an answer still ends with the answer.
       await r.send(' (slowly)')
-      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
+      await c.until(WAITS)
       await sleep(300)
       await c.reload()
-      assert.ok(await r.has('[data-stage][data-state=checking]'), 'still at it')
-      await r.see()
+      assert.ok(await r.has('[data-turn=checking]'), 'still at it')
       await c.until(`${DONE} && document.querySelectorAll('[data-card]').length === 3`)
       // And so does leaving the game, and coming back to it.
       await c.go(web.base)
@@ -1038,17 +1049,20 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       google.hears = PLANTS.question
       // One account plays every screen: a new minute for each, so they don't share its limit.
       api.clock += 60_000
-      const state = (x: string, where = 'stage') => c.until(`document.querySelector('[data-${where}]')?.dataset.state === '${x}'`)
+      const state = (x: string) => c.until(`document.querySelector('[data-stage]')?.dataset.state === '${x}'`)
       const look = async (name: string) => {
         await sleep(250)
         await shot(c, `talk-${name}-${s.name}`)
         const out = await c.eval<string[]>(`[...document.querySelectorAll(':is([data-stage], [data-dock], .bar) :is(button, a, p, h1, img)')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) }).map((e) => e.outerHTML.slice(0, 80))`)
         assert.deepEqual(out, [], `${name}: all on screen`)
+        const meeple = await c.box('[data-stage] > [data-meeple]')
+        assert.ok(Math.min(meeple.w, meeple.h) > 60, `${name}: the meeple is there (${meeple.w} × ${meeple.h})`)
       }
       const down = async () => (s.touch ? c.touch('touchStart', [await c.middle('[data-mic]')]) : c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
       const up = () => (s.touch ? c.touch('touchEnd', []) : c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }))
-      const r = await Reader.open(c, s, 'rush')
+      const r = await Reader.open(c, s, 'rush', 'talk')
       await state('ready')
+      assert.ok(!(await r.has('textarea')), 'only the microphone and the camera')
       await look('ready')
       await down()
       await state('listening')
@@ -1066,26 +1080,32 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await look('answered')
       assert.ok(google.heard.at(-1)!.bytes > 1000, 'the recording arrived')
       assert.ok(google.said.includes(`Right. ${PLANTS.verdict}`))
-      // A tap starts too; another one asks. On the rulebook, the answer comes above the bar.
-      await click(c, '[data-open-rulebook]')
-      await c.until(`document.querySelector('[data-page] img')?.complete`)
+      // The book: the voice stops, and that answer is there in full, on its line.
+      await r.press('[data-switch]')
+      await c.until(DONE)
+      await sleep(900)
+      await r.quoteCentred('the answer just heard')
+      assert.ok(!(await r.has('[data-mic]')), 'no microphone over the rules')
+      await shot(c, `talk-rules-${s.name}`)
+      await r.press('[data-switch]')
+      await state('answered')
+      // A tap starts too; another one asks. To the rules before it has answered: the answer comes there, unsaid.
       const n = google.heard.length
       if (s.touch) await c.tap(await c.middle('[data-mic]'))
       else await down(), await up()
-      await state('tapped', 'short-panel')
+      await state('tapped')
       await says(c, 'Tap to ask')
       await sleep(500)
-      await shot(c, `talk-rulebook-${s.name}`)
+      await look('tapped')
       await down()
       await sleep(50)
       await up()
-      await state('speaking', 'short-panel')
+      await state('checking')
+      await r.press('[data-switch]')
+      await c.until(WAITS)
+      await c.until(DONE)
       assert.ok(google.heard.length > n)
-      // See the Rule: the voice stops, and the rulebook shows it.
-      await r.see()
-      await c.until(`document.querySelector('[data-verdict]')?.checkVisibility()`)
-      await sleep(600)
-      await click(c, '[data-back]')
+      await r.press('[data-switch]')
       await state('answered')
       // In French, and the browser asks for the microphone: the longest words.
       await c.send('Network.setExtraHTTPHeaders', { headers: { 'accept-language': 'fr' } })
@@ -1102,15 +1122,17 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       await up()
       await look('blocked-fr')
       await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      await r.press('[data-switch]')
       await c.eval(`document.querySelector('textarea').focus()`)
       await c.type(PLANTS.question)
-      await r.press('[data-mic]')
-      await c.until(`document.querySelector('[data-see]')`)
-      await look('answered-fr')
-      await r.see()
+      await r.press('[data-send]')
+      await sleep(60)
       await c.until(DONE)
       await sleep(900)
       await shot(c, `rule-fr-${s.name}`)
+      await r.press('[data-switch]')
+      await state('answered')
+      await look('answered-fr')
       for (const page of ['questions', 'settings']) {
         await click(c, `a[href$="/${page}"].tool`)
         await c.until(`location.pathname.endsWith('/${page}') && document.readyState === 'complete'`)
@@ -1122,15 +1144,49 @@ const checks: Record<string, { screens: string[]; run: (c: Chrome, s: Screen) =>
       }
     },
   },
+  /** A book is read before its first question: the bar waits, the meeple says how long, and it all opens by itself. */
+  reading: {
+    screens: ['iphone', 'small', 'landscape', 'desktop'],
+    async run(c, s) {
+      const { href, read } = await unreadGame(s.name)
+      await c.tab(s, web.base + href)
+      await c.until(`document.querySelector('[data-stage][data-state=reading] [data-book]')`)
+      const says = () => c.eval<string>(`document.querySelector('[data-short]').textContent`)
+      assert.match(await says(), /^\d+ pages! Let me read it first\.$/)
+      assert.deepEqual(await c.eval(`[...document.querySelectorAll('[data-talk-bar] button')].map(x => x.disabled)`), [true, true])
+      const turned = () => c.eval<string>(`getComputedStyle(document.querySelector('[data-leaf]')).transform`)
+      const seen = new Set<string>()
+      for (let i = 0; i < 8; i++) {
+        seen.add(await turned())
+        await shot(c, `reading-${s.name}-${i}`)
+        await sleep(110)
+      }
+      assert.ok(seen.size > 3, 'the pages turn')
+      const first = await says()
+      await c.until(`document.querySelector('[data-short]').textContent !== ${JSON.stringify(first)}`)
+      await shot(c, `reading-${s.name}-aside`)
+      // The rulebook can be read meanwhile.
+      await c.eval(`document.querySelector('[data-switch]').click()`)
+      await c.until(`document.querySelector('[data-mode=rules] [data-page]')`)
+      assert.deepEqual(await c.eval(`[...document.querySelectorAll('[data-ask-bar] :is(textarea, button)')].map(x => x.disabled)`), [true, true, true])
+      await sleep(300)
+      await shot(c, `reading-${s.name}-rules`)
+      await c.eval(`document.querySelector('[data-switch]').click()`)
+      read()
+      await c.until(`document.querySelector('[data-stage][data-state=ready]')`)
+      assert.equal(await says(), 'Done! What are we arguing about?')
+      assert.equal(await c.eval(`document.querySelectorAll('[data-talk-bar] :disabled').length`), 0)
+      await shot(c, `reading-${s.name}-done`)
+    },
+  },
   calm: {
     screens: ['iphone'],
     async run(c, s) {
       const r = await Reader.open(c, s, 'azul')
       await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
-      await r.send()
-      await c.until(`document.querySelector('[data-stage][data-state=checking]')`)
-      assert.equal(await c.eval(`document.querySelector('[data-meeple]').getAnimations().length`), 0, 'the meeple stays still')
-      await r.see()
+      await r.send(' (slowly)')
+      await c.until(WAITS)
+      assert.equal(await c.eval(`document.querySelector('[data-meeple]').getAnimations({ subtree: true }).length`), 0, 'the meeple stays still')
       await c.until(DONE)
       await sleep(300)
       await c.drag(await c.middle('[data-verdict]'), { x: 0, y: 90 }, 70)

@@ -27,16 +27,25 @@ final class AnswerSheetMotionTests: XCTestCase {
         var live = LiveAnswer(question: "battery", answer: Fixtures.answer)
         live.branches = []
         model.present(live, phase: .done)
-        model.seeRule()
         try await assertGoesStraight(from: start)
     }
 
-    func testSeeTheRuleRaisesTheSheetInOneMove() async throws {
-        let model = Fixtures.model(seesRule: false)
+    /// Asked again in Rules (the user's recording, 2027-01-02: "very jumpy"): the sheet stays exactly where it is.
+    func testAskingAgainMovesNothing() async throws {
+        let providers = ScriptedProviders()
+        let model = ViewerModel(rulebook: Fixtures.rulebook(), providers: providers)
+        model.enter(.rules)
+        model.present(LiveAnswer(question: batteryQuestion, answer: Fixtures.answer), phase: .done)
         try await show(model)
         let start = try sheetTop()
-        model.seeRule()
-        try await assertGoesStraight(from: start)
+        model.asking.ask("and with two?")
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(16))
+            XCTAssertEqual(try sheetTop(), start, accuracy: 1)
+        }
+        XCTAssertEqual(model.header?.state, .arriving)
+        XCTAssertEqual(model.header?.question, "and with two?")
+        XCTAssertFalse(model.header?.waitingLine.isEmpty ?? true)
     }
 
     private func assertGoesStraight(from start: CGFloat) async throws {

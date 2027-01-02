@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The answer on compact screens, a system sheet. The short answer has one height, its own. After See the Rule (S5/S7/S9),
-/// three detents sized from the content (collapsed = verdict + proof line, medium = + step cards and branches, large = all),
+/// The answer on compact screens, a system sheet (S5/S7/S9): three detents sized from the content (collapsed = verdict + proof line, medium = + step cards and branches, large = all),
 /// background interaction up to medium so the PDF stays pinchable and pannable under it, and no
 /// swipe-to-dismiss (the header's close button closes). Reports the height of the detent it is
 /// on (or heading to) so the PDF can center evidence in the part of the page that stays visible,
@@ -34,26 +33,21 @@ struct AnswerSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The detents the sheet is moving away from.
     @State private var departed: Set<PresentationDetent> = []
-    @State private var shortHeight: CGFloat = 0
     @State private var barHeight: CGFloat = 0
 
     var body: some View {
         AnswerPanel(model: model, placement: .sheet(model.detent),
-                    onShortHeight: { h in moving { shortHeight = h } },
                     onMetrics: { m in
                         // The question line only shows when expanded; keep the smaller detents' sizes.
                         if model.detent != .expanded, m != measured { measured = m; resize() }
                     },
                     onBarHeight: { h in moving { barHeight = h } })
-        .onChange(of: model.session.isBusy) { resize() }
+        .onChange(of: model.session.phase) { old, new in resize(starts: old == .waiting && new == .streaming) }
+        .onChange(of: model.isBusy) { resize() }
         .onChange(of: typeSize) { metrics = measured }
-        // The next whole answer is measured afresh; until it is, the sheet keeps the short one's height.
-        .onChange(of: model.seesRule) { _, sees in
-            if !sees { moving { measured = AnswerMetrics(); metrics = measured } }
-        }
         .onChange(of: isMeasured ? coveredHeight : nil, initial: true) { _, h in onCoveredChange(h) }
         .presentationDetents(detents, selection: selection)
-        .presentationBackgroundInteraction(.enabled(upThrough: showsWhole ? medium : short))
+        .presentationBackgroundInteraction(.enabled(upThrough: medium))
         .presentationBackground(theme.colors.sheet)
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(.resizes)
@@ -67,8 +61,8 @@ struct AnswerSheet: View {
         .viewerDialogs(model: model, active: true)
     }
 
-    private func resize() {
-        moving { metrics = metrics.next(measured: measured, streaming: model.session.isBusy) }
+    private func resize(starts: Bool = false) {
+        moving { metrics = metrics.next(measured: measured, streaming: model.isBusy, starts: starts) }
     }
 
     /// A change of height: the sheet moves from the detent it is on.
@@ -78,13 +72,10 @@ struct AnswerSheet: View {
         if selected != before { departed.insert(before) }
     }
 
-    /// The whole answer, once it has been laid out.
-    private var showsWhole: Bool { model.seesRule && metrics.isSized }
-    private var isMeasured: Bool { showsWhole || shortHeight > 0 }
+    private var isMeasured: Bool { metrics.collapsed > 0 }
 
     private var selected: PresentationDetent {
-        guard showsWhole else { return short }
-        return switch model.detent {
+        switch model.detent {
         case .collapsed: collapsed
         case .medium: medium
         case .expanded: .large
@@ -99,38 +90,33 @@ struct AnswerSheet: View {
     /// detent: SwiftUI logged "A presentation preference is rapidly switching between values" and dropped the
     /// update (console check, 2026-11-24). Rounded up so the content still fits.
     private var collapsedHeight: CGFloat {
-        (min(metrics.collapsed + theme.spacing.s, containerHeight * theme.layout.sheetCollapsedMaxFraction) + barHeight + bottomInset)
+        guard isMeasured else { return (containerHeight * Self.unmeasuredFraction).rounded(.up) }
+        return (min(metrics.collapsed + theme.spacing.s, containerHeight * theme.layout.sheetCollapsedMaxFraction) + barHeight + bottomInset)
             .rounded(.up)
     }
 
-    private var shortDetentHeight: CGFloat {
-        guard shortHeight > 0 else { return containerHeight * Self.unmeasuredFraction }
-        return min(shortHeight + theme.spacing.s + barHeight + bottomInset, containerHeight * theme.layout.sheetMediumMaxFraction).rounded(.up)
-    }
-
-    /// Same as collapsed until there is more than the header (S4: before the cards arrive).
+    /// Only the header when there is nothing else (a failure, what's missing to answer).
     private var mediumHeight: CGFloat {
-        guard metrics.medium > metrics.collapsed + theme.spacing.xl else { return collapsedHeight }
-        return min(metrics.medium + barHeight + bottomInset, containerHeight * theme.layout.sheetMediumMaxFraction).rounded(.up)
+        guard isMeasured else { return collapsedHeight }
+        let content = metrics.medium > metrics.collapsed + theme.spacing.xl ? metrics.medium : metrics.collapsed + theme.spacing.s
+        return min(content + barHeight + bottomInset, containerHeight * theme.layout.sheetMediumMaxFraction).rounded(.up)
     }
 
-    private var short: PresentationDetent { .height(shortDetentHeight - bottomInset) }
     private var collapsed: PresentationDetent { .height(collapsedHeight - bottomInset) }
     private var medium: PresentationDetent { .height(mediumHeight - bottomInset) }
 
     /// The large detent hides the PDF: keep it framed for medium, where the sheet comes back to,
     /// instead of re-centering it into the sliver above a full-height sheet.
     private var coveredHeight: CGFloat {
-        !showsWhole ? shortDetentHeight : model.detent == .collapsed ? collapsedHeight : mediumHeight
+        model.detent == .collapsed ? collapsedHeight : mediumHeight
     }
 
     private var detents: Set<PresentationDetent> {
-        departed.union(showsWhole ? [collapsed, medium, .large] : [short])
+        departed.union([collapsed, medium, .large])
     }
 
     private var selection: Binding<PresentationDetent> {
         Binding { selected } set: { d in
-            guard showsWhole else { return }
             if d == .large { model.detent = .expanded } else if d == medium { model.detent = .medium } else if d == collapsed { model.detent = .collapsed }
         }
     }
@@ -147,7 +133,6 @@ private struct AnswerSheetPreview: View {
     }
 }
 
-#Preview("Short") { AnswerSheetPreview(model: Fixtures.model(seesRule: false)).themed() }
 #Preview("Medium") { AnswerSheetPreview(model: Fixtures.model()).themed() }
 #Preview("Streaming") { AnswerSheetPreview(model: Fixtures.model(.streaming)).themed() }
 #Preview("Collapsed") { AnswerSheetPreview(model: Fixtures.model(detent: .collapsed)).themed() }

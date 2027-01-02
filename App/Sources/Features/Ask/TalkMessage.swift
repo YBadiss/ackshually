@@ -1,21 +1,20 @@
 import SwiftUI
 
 /// What the meeple has to say right now: an invitation, what it hears, why it takes a moment, the short answer, or what
-/// went wrong. In its bubble on the ask screen, in the panel over a rulebook; `AskMessageActions` goes under it.
-struct AskMessage: View {
+/// went wrong. `TalkMessageActions` goes under it.
+struct TalkMessage: View {
     var content: AskContent
     /// Chess's questions to tap, before the first one.
     var suggestions: [String] = []
-    /// The ask screen's bigger words.
-    var isLarge = false
-    var actions: AskActions
+    var actions: TalkActions
     @Environment(\.theme) private var theme
 
-    private var words: Font { isLarge ? theme.font.says : theme.font.verdict }
+    private var words: Font { theme.font.says }
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.m) {
             switch content.state {
+            case .reading(let reading): self.reading(reading)
             case .ready: ready
             case .listening: listening
             case .checking: checking
@@ -27,7 +26,7 @@ struct AskMessage: View {
         .foregroundStyle(theme.colors.label)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("askMessage")
+        .accessibilityIdentifier("talkMessage")
     }
 
     @ViewBuilder private var ready: some View {
@@ -35,7 +34,7 @@ struct AskMessage: View {
         if let note = content.note {
             footnote(Text(note))
         } else {
-            footnote(Text("Hold the mic, or type."))
+            footnote(Text("Hold the mic, or tap it."))
         }
         ForEach(suggestions, id: \.self) { question in
             Button { actions.send(question) } label: {
@@ -47,12 +46,21 @@ struct AskMessage: View {
         }
     }
 
+    @ViewBuilder private func reading(_ reading: BookReading) -> some View {
+        Text(content.waitingLine).font(words).accessibilityAddTraits(.isHeader).accessibilityIdentifier("readingLine")
+        footnote(Text(reading.hint)).accessibilityIdentifier("readingHint")
+    }
+
     @ViewBuilder private var listening: some View {
         Group {
             if content.question.isEmpty { Text("Go on, I'm listening.") } else { Text(content.question) }
         }
         .font(words)
         .accessibilityIdentifier("heard")
+        Group {
+            if content.state == .listening(tapToSend: true) { footnote(Text("Tap to ask")) } else { footnote(Text("Let go to ask")) }
+        }
+        .accessibilityIdentifier("listening")
     }
 
     @ViewBuilder private var checking: some View {
@@ -95,13 +103,13 @@ struct AskMessage: View {
 #Preview("States") {
     ScrollView {
         VStack(spacing: 28) {
-            ForEach(AskFixtures.all, id: \.self) { AskMessage(content: AskFixtures.content($0), actions: .none) }
+            ForEach(AskFixtures.all, id: \.self) { TalkMessage(content: AskFixtures.content($0), actions: .none) }
         }
         .padding()
     }
     .themeBackground(\.sheet).themed()
 }
 #Preview("French, AX5") {
-    ScrollView { AskMessage(content: AskFixtures.content(.answered), isLarge: true, actions: .none).padding() }
+    ScrollView { TalkMessage(content: AskFixtures.content(.answered), actions: .none).padding() }
         .themed().dynamicTypeSize(.accessibility5).previewInFrench()
 }

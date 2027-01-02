@@ -3,8 +3,8 @@ import XCTest
 /// One pass over every screen for the console check (`App/TestPlans/console-check.sh` runs Smoke and fails on
 /// any app log line that isn't known system noise), so this test only has to visit each screen and state once:
 /// launch, My Games with a cover, a game with an add-on (both books joined), its settings (the add-on out, a rename), a
-/// question typed (keyboard up), the answer said, the photo menu, the past questions, See the Rule, Go to Book in the title
-/// menu, the sheet at each detent, a question asked over the rulebook, back to My Games, Add a Game, Settings.
+/// question typed in Rules (keyboard up), its answer said in Talk, the photo menu, the past questions, back to Rules, Go to
+/// Book in the title menu, the sheet at each detent, a question asked over the last answer, back to My Games, Add a Game, Settings.
 final class ConsoleTourUITests: UITestCase {
     private var row: XCUIElement { app.buttons["game-power-plant-rush.pdf"] }
     private var field: XCUIElement { app.textFields["askField"] }
@@ -25,7 +25,7 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(question + "\n")
-        XCTAssertTrue(app.buttons["seeRule"].waitForExistence(timeout: 10), "the short answer")
+        XCTAssertTrue(wait(verdict, "exists == true", timeout: 10), "the answer")
     }
 
     private func close(_ id: String) {
@@ -33,11 +33,11 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(wait(app.buttons[id], "exists == false", timeout: 5), "\(id) closes")
     }
 
-    /// The ask screen is dark, its bar too: a game whose books were joined first opened with a black title (2027-01-02).
+    /// Talk is dark, its bar too: a game whose books were joined first opened with a black title (2027-01-02).
     private func assertTheTitleIsLight() {
         sleep(1)  // the push
         let bar = app.navigationBars.firstMatch, image = bar.screenshot().image
-        let left = app.buttons["BackButton"].firstMatch.frame.maxX + 8, right = app.buttons["rulebook"].frame.minX - 16
+        let left = app.buttons["BackButton"].firstMatch.frame.maxX + 8, right = app.buttons["switchMode"].frame.minX - 16
         let scale = image.scale
         guard let title = image.cgImage?.cropping(to: CGRect(x: (left - bar.frame.minX) * scale, y: 0, width: (right - left) * scale,
                                                              height: bar.frame.height * scale)) else { return XCTFail("no title") }
@@ -57,7 +57,7 @@ final class ConsoleTourUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("2 rulebooks"), row.label)
         row.tap()
-        XCTAssertTrue(any("askScreen").waitForExistence(timeout: 10), "both books joined")
+        XCTAssertTrue(any("talkScreen").waitForExistence(timeout: 10), "both books joined")
         assertTheTitleIsLight()
 
         // Its settings: the add-on out and back in, a book's menu, the rename alert.
@@ -72,8 +72,13 @@ final class ConsoleTourUITests: UITestCase {
         tap("Cancel", "the alert")
         close("closeGameSettings")
 
-        // A question, its answer said (the phone's voice: no server here).
+        // A question, typed in Rules; its answer said in Talk (the phone's voice: no server here).
+        tap("switchMode")
+        XCTAssertTrue(pdf.waitForExistence(timeout: 10))
         ask("what happens to my energy at end of turn if I have the battery")
+        tap("switchMode")
+        XCTAssertTrue(any("shortAnswer").waitForExistence(timeout: 5))
+        assertTheTitleIsLight()
         tap("say")
         XCTAssertTrue(wait(app.buttons["talk"], "label == %@", "Stop"))
         app.buttons["talk"].tap()
@@ -92,8 +97,8 @@ final class ConsoleTourUITests: UITestCase {
         tap("questions")
         close("closeQuestions")
 
-        // See the Rule: the whole answer over the rulebook; Go to Book in the title menu.
-        tap("seeRule")
+        // The whole answer over the rulebook; Go to Book in the title menu.
+        tap("switchMode")
         XCTAssertTrue(pdf.waitForExistence(timeout: 10))
         XCTAssertTrue(waitForCard("Step 1 of 3"))
         openTitleMenu()
@@ -111,15 +116,12 @@ final class ConsoleTourUITests: UITestCase {
         dragUntil(0.05) { any("stepRow-0").exists }
         XCTAssertTrue(any("stepRow-0").exists, "expanded")
 
-        // The next question, from there: its short answer in the panel, then closed.
+        // The next question, from there, then closed.
         ask("and with two batteries")
-        XCTAssertTrue(wait(any("stepRow-0"), "exists == false"))
         close("closeAnswer")
         XCTAssertTrue(waitHittable(field), "the bar stays")
 
         // Back to My Games, Add a Game (keyboard up), Settings.
-        back()
-        XCTAssertTrue(any("askScreen").waitForExistence(timeout: 3))
         back()
         tap("addRulebook")
         XCTAssertTrue(app.textFields["gameName"].waitForExistence(timeout: 3))

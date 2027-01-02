@@ -1,8 +1,9 @@
 import { type Answer, isBusy } from '../viewer/answer-state.ts'
 import type { Words } from '../words.ts'
+import { type ReadingWatch, readingWords } from './reading.ts'
 import { WaitingLines } from './waiting-lines.ts'
 
-// Asking, typed or out loud, on every screen of a game: one microphone, one voice, the same short answer. The iPhone app's
+// Asking, out loud (Talk) or typed (Rules): one conversation, one microphone, one voice. The iPhone app's
 // rules (`AskModel.swift`): hold to talk and let go to ask; a tap starts too, and another one asks. A press while it checks
 // or talks hushes it (a tap does only that). The microphone and the voice are never on together.
 
@@ -12,6 +13,8 @@ const TAP_MS = 350
 const TAIL_MS = 300
 /** A tap started it and nobody ended it. */
 const LONGEST_MS = 45_000
+/** The meeple says something else this often while it checks or reads: it isn't stuck. */
+const NEXT_LINE_MS = 4000
 
 /** The browser said no, or has no microphone. */
 export class NoMicrophone extends Error {
@@ -52,7 +55,8 @@ export interface Table {
   hear(recording: Blob, signal: AbortSignal): Promise<string>
 }
 
-export type AskState = 'ready' | 'listening' | 'tapped' | 'checking' | 'speaking' | 'answered' | 'failed'
+/** `reading`: a book in play isn't read yet, so nothing can be asked. */
+export type AskState = 'reading' | 'ready' | 'listening' | 'tapped' | 'checking' | 'speaking' | 'answered' | 'failed'
 /** What the meeple says. */
 export type AskContent = { state: AskState; question: string; text: string; hint: string; retry: boolean }
 type Question = { text: string; aloud: boolean }
@@ -68,6 +72,9 @@ export class Asking {
   private hearing: AbortController | null = null
   /** What covers the wait. */
   private line = ''
+  /** Lines said while it reads a book. */
+  private asides = 0
+  private nextLine: ReturnType<typeof setTimeout> | undefined
   /** Its short answer isn't here yet. */
   private awaiting: Question | null = null
   /** Asked while the last answer was still being written: it goes once that one is done, so it can follow up on it. */
@@ -79,6 +86,8 @@ export class Asking {
   private readonly lines: WaitingLines
   /** The browser will ask for the microphone. */
   willAskForMic = false
+  /** Rules: nothing is said. */
+  private silent = false
 
   constructor(
     private readonly table: Table,
@@ -86,8 +95,37 @@ export class Asking {
     private readonly voice: Voice,
     private readonly t: Words,
     private readonly changed: () => void,
+    private readonly books: Pick<ReadingWatch, 'now' | 'justDone' | 'again'> = { now: null, justDone: false, again: async () => {} },
   ) {
     this.lines = new WaitingLines(t)
+  }
+
+  /** A few words to cover the wait, and others after them until it's over. */
+  private cover(): void {
+    this.line = this.lines.next()
+    this.keepTalking()
+  }
+
+  private keepTalking(): void {
+    clearTimeout(this.nextLine)
+    this.nextLine = setTimeout(() => {
+      const { state } = this
+      if (state === 'reading') this.asides++
+      else if (state === 'checking') this.line = this.lines.next()
+      else return
+      this.keepTalking()
+      this.changed()
+    }, NEXT_LINE_MS)
+  }
+
+  /** In the browser, not when the server draws the page. */
+  begin(): void {
+    if (this.books.now) this.keepTalking()
+  }
+
+  leave(): void {
+    this.quiet()
+    clearTimeout(this.nextLine)
   }
 
   private isPending(): boolean {
@@ -99,13 +137,24 @@ export class Asking {
   resume(): void {
     const { question, answer } = this.table.now()
     if (!this.isPending() || (answer && !this.table.now().waiting && shortAnswer(answer))) return
-    this.line = this.lines.next()
+    this.cover()
     this.awaiting = { text: question, aloud: false }
+  }
+
+  /** What covers the wait now. */
+  get waitingLine(): string {
+    return this.line
+  }
+
+  /** A question on its way that the conversation doesn't have yet. */
+  get isAskingNext(): boolean {
+    return this.mic === 'ending' || !!this.hearing || !!this.next
   }
 
   // The screen
 
   get state(): AskState {
+    if (this.books.now) return 'failed' in this.books.now ? 'failed' : 'reading'
     if (this.mic === 'on') return this.tapToSend ? 'tapped' : 'listening'
     if (this.mic === 'ending' || this.hearing || this.next || this.awaiting) return 'checking'
     if (this.failure) return 'failed'
@@ -116,14 +165,16 @@ export class Asking {
   get content(): AskContent {
     const { t, state } = this
     const { question, answer, error } = this.table.now()
+    const unread = this.books.now
+    if (unread) return { state, question: '', ...readingWords(unread, this.asides, t), retry: state === 'failed' }
     const say = (text: string, hint = '', about = '') => ({ state, question: about, text, hint, retry: state === 'failed' && !!this.failure?.question })
     if (this.mic === 'opening' && this.willAskForMic) return say(t('Say yes to the microphone, and I’m all ears.'))
-    if (state === 'listening' || state === 'tapped') return say(t('Go on, I’m listening.'))
+    if (state === 'listening' || state === 'tapped') return say(t('Go on, I’m listening.'), state === 'tapped' ? t('Tap to ask') : t('Let go to ask'))
     if (state === 'checking') return say(this.line, '', this.mic === 'ending' || this.hearing ? '' : (this.next?.text ?? question))
     if (state === 'failed') return say(this.failure!.message, this.failure!.note, this.failure!.question?.text)
     const hint = this.nothingHeard ? t('Didn’t catch that. Hold the mic while you talk.') : error
     if (answer) return say(shortAnswer(answer), hint, question)
-    return say(t('What are we arguing about?'), hint || t('Hold the mic, or type.'))
+    return say(this.books.justDone ? t('Done! What are we arguing about?') : t('What are we arguing about?'), hint || t('Hold the mic, or tap it.'))
   }
 
   /** Their voice, from 0 to 1. */
@@ -134,7 +185,7 @@ export class Asking {
   // The button
 
   press(): void {
-    if (this.pressedAt !== null) return
+    if (this.pressedAt !== null || this.books.now) return
     this.pressedAt = performance.now()
     this.interrupted = false
     this.pressSends = this.mic === 'on'
@@ -200,7 +251,7 @@ export class Asking {
       this.mic = 'off'
       if (!(e instanceof NoMicrophone)) console.warn(e)
       const missing = e instanceof NoMicrophone && e.why === 'missing'
-      const note = missing ? this.t('There’s no microphone here. You can still type.') : this.t('Allow the microphone for this page in your browser’s settings. Or just type.')
+      const note = missing ? this.t('There’s no microphone here. You can still type: tap the book.') : this.t('Allow the microphone for this page in your browser’s settings. Or type: tap the book.')
       this.failure = { message: this.t('I can’t hear you.'), note }
       return this.changed()
     }
@@ -225,7 +276,7 @@ export class Asking {
     const n = ++this.attempt
     clearTimeout(this.longest)
     this.mic = 'ending'
-    this.line = this.lines.next()
+    this.cover()
     this.changed()
     await new Promise((resolve) => setTimeout(resolve, TAIL_MS))
     if (n !== this.attempt) return
@@ -236,14 +287,14 @@ export class Asking {
     const hearing = new AbortController()
     this.hearing = hearing
     // Said at once: it covers the time the question takes to be written down, too.
-    this.voice.speak(this.line)
+    this.say(this.line)
     this.changed()
     try {
       const text = await this.table.hear(recording, hearing.signal)
       if (hearing.signal.aborted) return
       this.hearing = null
       if (!text) return this.missed()
-      this.ask({ text, aloud: true })
+      this.ask({ text, aloud: !this.silent })
     } catch (e) {
       if (hearing.signal.aborted) return
       this.hearing = null
@@ -259,13 +310,17 @@ export class Asking {
 
   // Asking
 
-  /** Typed, or tapped (Chess's questions). */
-  type(question: string): void {
+  /** Typed, or tapped (Chess's questions). `aloud`: only in a tap, or the browser refuses to make a sound. */
+  type(question: string, aloud = !this.silent): void {
     const text = question.trim()
-    if (!text) return
+    if (!text || this.books.now) return
     this.hush()
-    this.line = this.lines.next()
-    this.ask({ text, aloud: false })
+    this.cover()
+    if (aloud) {
+      this.voice.unlock()
+      this.say(this.line)
+    }
+    this.ask({ text, aloud })
   }
 
   private ask(question: Question): void {
@@ -282,13 +337,18 @@ export class Asking {
   }
 
   retry(): void {
+    if (this.books.now) {
+      this.asides = 0
+      void this.books.again().then(() => this.keepTalking())
+      return
+    }
     const question = this.failure?.question
     if (!question) return
     this.hush()
-    this.line = this.lines.next()
+    this.cover()
     if (question.aloud) {
       this.voice.unlock()
-      this.voice.speak(this.line)
+      this.say(this.line)
     }
     this.ask(question)
   }
@@ -314,14 +374,14 @@ export class Asking {
     const short = answer && shortAnswer(answer)
     if (!short && answer && isBusy(answer)) return
     this.awaiting = null
-    if (short && question.aloud) this.voice.speak(short)
+    if (short && question.aloud) this.say(short)
     this.changed()
   }
 
   private fail(message: string, aloud: boolean, question?: Question): void {
     this.awaiting = null
     this.failure = { message, question }
-    if (aloud) this.voice.speak(message)
+    if (aloud) this.say(message)
     this.changed()
   }
 
@@ -334,7 +394,25 @@ export class Asking {
     this.changed()
   }
 
-  /** The microphone and the voice are off (the rule is read now, another tab is open). An answer still comes, unsaid. */
+  private say(text: string): void {
+    if (!this.silent) this.voice.speak(text)
+  }
+
+  /** To Rules, and back: the voice stops, a microphone still listening is given up, and a question already asked (or being
+   *  written down) gets its answer there, unsaid. */
+  silence(on: boolean): void {
+    this.silent = on
+    if (!on) return
+    this.pressedAt = null
+    if (this.next) this.next.aloud = false
+    if (this.awaiting) this.awaiting.aloud = false
+    if (!this.failure?.question) this.failure = null
+    this.nothingHeard = false
+    this.voice.stop()
+    if (this.mic === 'on' || this.mic === 'opening') this.stopListening()
+  }
+
+  /** The microphone and the voice are off (another tab is open). An answer still comes, unsaid. */
   quiet(): void {
     this.pressedAt = null
     this.hearing?.abort()
@@ -348,3 +426,6 @@ export class Asking {
 
 /** The words written to be read at a glance or heard; an answer from before them has its verdict. */
 export const shortAnswer = (a: Answer): string => a.spoken || (isBusy(a) ? '' : a.verdict)
+
+/** The meeple looks something up in a rulebook, or reads it for the first time. */
+export const isReading = (s: AskState): boolean => s === 'checking' || s === 'reading'

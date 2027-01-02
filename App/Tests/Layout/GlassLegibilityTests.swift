@@ -74,7 +74,7 @@ final class GlassLegibilityTests: XCTestCase {
     private static let maxShowThrough = 2.0
 
     func testAskBarIsLegibleOverABusyPage() async throws {
-        try await assertLegible("ask bar", id: "askField") { AskFixtures.bar(.ready, surface: .glass) }
+        try await assertLegible("ask bar", id: "askField") { AskFixtures.bar(surface: .glass) }
     }
 
     func testNoteIsLegibleOverABusyPage() async throws {

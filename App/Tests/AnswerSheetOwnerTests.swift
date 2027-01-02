@@ -2,7 +2,7 @@ import XCTest
 @testable import Ackshually
 
 /// #69: a viewer that is no longer on top of the stack (Back, the edge swipe) hides its answer sheet at once
-/// (the system only dismisses the sheet after the pop); See the Rule shows it again.
+/// (the system only dismisses the sheet after the pop), and so does one in Talk.
 @MainActor
 final class AnswerSheetOwnerTests: XCTestCase {
     func testAPoppedViewerHidesItsSheet() throws {
@@ -16,13 +16,14 @@ final class AnswerSheetOwnerTests: XCTestCase {
         v.present(LiveAnswer(question: batteryQuestion, answer: battery), phase: .done)
         XCTAssertTrue(v.presentation.sheetLeaving, "the sheet is the rulebook's")
 
-        library.openRulebook(.game(id: id))
+        library.switchMode(v)
         XCTAssertFalse(v.presentation.sheetLeaving)
-        library.navigationPath = [.game(id)]
-        XCTAssertTrue(v.presentation.sheetLeaving, "Back: the sheet shows nothing while the system dismisses it")
-        library.openRulebook(.game(id: id))
-        XCTAssertFalse(v.presentation.sheetLeaving, "the answer shows again")
+        library.switchMode(v)
+        XCTAssertTrue(v.presentation.sheetLeaving, "Talk: nothing of it while the system dismisses it")
+        library.switchMode(v)
         library.navigationPath = []
-        XCTAssertTrue(v.presentation.sheetLeaving)
+        XCTAssertTrue(v.presentation.sheetLeaving, "Back: the same")
+        library.navigationPath = [.game(id)]
+        XCTAssertFalse(v.presentation.sheetLeaving, "opened again in Rules")
     }
 }

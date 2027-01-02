@@ -31,7 +31,7 @@
 [data-handle] { display: block; width: 100%; height: 24px; padding: 0; border: 0; background: none }
 [data-handle]::after { content: ''; display: block; width: 38px; height: 5px; margin: 0 auto; border-radius: 3px; background: light-dark(#0003, #fff4) }
 [data-header-row] { display: flex; gap: 12px; align-items: flex-start }
-[data-header-row] > [data-meeple] { flex: none; width: 50px; height: 50px; margin: 2px -2px 0 -6px; object-fit: contain }
+[data-header-row] > [data-meeple] { flex: none; width: 50px; height: 50px; margin: 2px -2px 0 -6px }
 /* Needed: Stop turns into ✕ without the verdict wrapping again. */
 [data-header-row] > button { width: 68px; min-height: 40px; padding: 0; flex: none; border: 0; border-radius: 11px; background: var(--field-fill); font-size: 14px; font-weight: 600 }
 [data-header-row] > [data-close] { width: 40px; margin-left: 28px; display: grid; place-items: center; color: var(--secondary-label) }
@@ -54,13 +54,19 @@
 [data-sheet]:not([data-height='full']) [data-question] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 [data-sheet]:not([data-height='full']) [data-verdict] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 
+/* What went wrong is told in full, and nothing waits for the lines of an answer. */
+[data-sheet][data-turn=said][data-turn] :is([data-verdict], [data-question]) { min-height: 0 }
+[data-sheet][data-turn=said][data-turn] :is([data-verdict], [data-question]) { -webkit-line-clamp: unset }
+[data-turn=said] [data-proof] span { white-space: normal }
+[data-sheet] [data-retry] { display: block; margin: 4px auto 14px }
+
 /* Needed: below full height only the cards scroll (sideways); up and down belongs to the sheet. */
 [data-scroll] { flex: 1; min-height: 0; overflow: clip; overscroll-behavior: contain; padding-bottom: calc(var(--dock, 0px) + var(--keyboard, 0px)); touch-action: pan-x }
 [data-height='full'] [data-scroll] { overflow: hidden auto; touch-action: pan-y }
 [data-shelf] { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 3px 8% 0; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x }
 [data-card] { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; height: 9.6rem; padding: 13px 15px; border-radius: var(--radius-card); background: var(--card); position: relative; user-select: none; -webkit-user-select: none }
 /* Written: as tall as the longest card's text, so nothing under them waits for room they don't use. */
-[data-sheet]:not([aria-busy=true]) [data-card] { height: auto }
+[data-sheet]:not([aria-busy=true]) [data-card], [data-waits] [data-card] { height: auto }
 [data-card][aria-current] { box-shadow: inset 0 0 0 2px var(--tint) }
 [data-caption] { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--secondary-label); margin-bottom: 4px }
 [data-caption] strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -104,9 +110,10 @@
   [data-sheet] [data-scroll] { overflow: hidden auto; touch-action: pan-y }
   /* Needed: a narrow column can take three lines for the verdict, so they are kept from the start. */
   [data-sheet][data-sheet] [data-verdict] { font-size: 22px; min-height: 3lh; -webkit-line-clamp: unset }
-  [data-sheet][data-sheet] [data-question] { white-space: normal; min-height: 2lh }
-  [data-screen=rulebook] [data-dock] { left: auto; width: var(--column); padding-left: 13px; padding-right: max(12px, env(safe-area-inset-right)); background: var(--sheet) }
-  [data-viewer]:not([data-answer]) [data-sheet] { visibility: hidden }
+  [data-sheet][data-sheet] [data-question] { white-space: normal; min-height: 2lh; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+  [data-mode=rules] [data-dock] { left: auto; width: var(--column); padding-left: 13px; padding-right: max(12px, env(safe-area-inset-right)); background: var(--sheet) }
+  /* Its answer is always there: nothing to hide. */
+  [data-sheet] [data-close] { visibility: hidden }
 }
 @media (min-width: 640px) and (orientation: landscape) and (max-height: 500px) {
   [data-sheet][data-sheet] [data-verdict] { font-size: 18px }

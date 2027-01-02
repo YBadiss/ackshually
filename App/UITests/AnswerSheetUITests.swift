@@ -11,12 +11,9 @@ final class AnswerSheetUITests: UITestCase {
     func testSheetStaysPutWhileAnswerStreams() {
         // A slower stream (3×) so the sheet can be sampled many times between events.
         launchSample(["-ask", "what happens to my energy at end of turn if I have the battery", "-rulebook", "YES"], pace: 3)
-        let seeRule = app.buttons["seeRule"]
-        XCTAssertTrue(seeRule.waitForExistence(timeout: 20), "the short answer first")
-        seeRule.tap()
         let sheet = any("answerSheet")
         let close = app.buttons["closeAnswer"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20))
         let appeared = Date()
         var streaming: [(t: TimeInterval, exists: Bool, top: CGFloat)] = []
         var after: [(exists: Bool, top: CGFloat)] = []

@@ -1,5 +1,6 @@
 import type { Answer, StreamEvent } from '../viewer/answer-state.ts'
 import type { Book } from '../viewer/book.ts'
+import type { Reading } from './reading.ts'
 
 /** The server said no, and why, in words for the reader. */
 export class Refused extends Error {}
@@ -39,6 +40,16 @@ export class GameServer {
     if (response.status === 202) return null
     if (!response.ok) throw new Error(`The server answered ${response.status}`)
     return (await response.json()) as Shown
+  }
+
+  /** What is left to read of the books in play; null when they can be asked about. */
+  reading = (): Promise<Reading | null> => this.look()
+  readAgain = (): Promise<Reading | null> => this.look({ method: 'POST' })
+
+  private async look(how?: RequestInit): Promise<Reading | null> {
+    const response = await fetch(`${this.href}/reading`, how)
+    if (!response.ok) throw await refusal(response)
+    return ((await response.json()) as { reading: Reading | null }).reading
   }
 
   /** Told apart from a lost connection: this answer isn't finished, nor saved. */

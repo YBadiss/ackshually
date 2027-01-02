@@ -24,7 +24,7 @@ final class LocalizationTests: XCTestCase {
 
     func testFrenchStrings() {
         XCTAssertEqual(fr("My Games"), "Mes jeux")
-        XCTAssertEqual(fr("See the Rule"), "Voir la règle")
+        XCTAssertEqual(fr("Read the Rules"), "Lire les règles")
         XCTAssertEqual(fr("p.\(14)"), "p. 14")
         XCTAssertEqual(fr("Add a Game"), "Ajouter un jeu")
     }

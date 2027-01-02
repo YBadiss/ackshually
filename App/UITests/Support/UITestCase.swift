@@ -33,9 +33,9 @@ class UITestCase: XCTestCase {
     var dots: XCUIElement { any("cardDots") }
     var pdf: XCUIElement { any("pdfView") }
 
-    /// The rulebook's title is a menu, left of the three buttons.
+    /// The rulebook's title is a menu, left of the buttons.
     func openTitleMenu() {
-        let bar = app.navigationBars.firstMatch.frame, buttons = app.buttons["rulebook"].firstMatch.frame
+        let bar = app.navigationBars.firstMatch.frame, buttons = app.buttons["switchMode"].firstMatch.frame
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: (bar.minX + 60 + buttons.minX) / 2, dy: buttons.midY)).tap()
     }
 

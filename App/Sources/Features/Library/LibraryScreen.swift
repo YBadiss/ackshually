@@ -1,8 +1,8 @@
 import SwiftUI
 import AckshuallyCore
 
-/// Root of the app (S1 · My Games): the games in a `NavigationStack`, under an inline title (#70). A game row pushes its
-/// ask screen, See the Rule its rulebook above it; Back returns. The same stack on every size: on wide screens the
+/// Root of the app (S1 · My Games): the games in a `NavigationStack`, under an inline title (#70). A game row pushes
+/// it, in Talk or in Rules; Back returns. The same stack on every size: on wide screens the
 /// rulebook already uses a trailing column for the answer, so a sidebar for the list would leave the PDF a third of the
 /// window (see m2-notes, My Games).
 struct LibraryScreen: View {
@@ -19,7 +19,7 @@ struct LibraryScreen: View {
         NavigationStack(path: $library.navigationPath) {
             content
                 .undoBar(library)
-                // Inline: a large "My Games" adds nothing on the home screen; it stays the ask screen's back label.
+                // Inline: a large "My Games" adds nothing on the home screen; it stays a game's back label.
                 .navigationTitle("My Games")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -28,11 +28,8 @@ struct LibraryScreen: View {
                 .themeBackground(\.groupedBackground)
                 .navigationDestination(for: GameRoute.self) { route in
                     // A game is only pushed once it is open, and deleting one pops it: there is always a viewer.
-                    if let viewer = library.viewer(for: route.place) {
-                        switch route {
-                        case .ask: AskScreen(viewer: viewer, library: library)
-                        case .rulebook: ViewerScreen(model: viewer, windowSize: windowSize)
-                        }
+                    if let viewer = library.viewer(for: route) {
+                        GameScreen(viewer: viewer, library: library, windowSize: windowSize)
                     }
                 }
         }

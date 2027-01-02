@@ -9,8 +9,7 @@ import UIKit
 /// developer token), signs `sam@example.com` in with any code (`/v1/auth/email…`), keeps
 /// an empty library for them (`/v1/library/changes`), then `POST /v1/answer` according to the token the session came from:
 ///   fake-ok → the engine's NDJSON stream of `answerJSON`, each quote placed on its page, once a rulebook was
-///   uploaded (before that: 404 `not_found_error`, so the app checks with HEAD and uploads it, as with the real
-///   server) · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
+///   uploaded (before that: 404 `not_found_error`, so the app uploads it, as with the real server), and already read · fake-revoked → 401 · fake-busy → 429 with retry-after 30 · fake-daily → 429 without retry-after
 ///   (the daily cap). Error bodies use Anthropic's shape, like the server. For Add a Game,
 ///   it finds one small generated PDF for any name (`/v1/rulebooks/find`, `/v1/rulebooks/found/…`).
 final class StubServer: @unchecked Sendable {
@@ -106,6 +105,9 @@ final class StubServer: @unchecked Sendable {
         switch (req.method, req.path, token) {
         case ("HEAD", let p, "fake-ok") where p.hasPrefix("/v1/rulebooks/"):
             response = head(uploaded ? 200 : 404, ["content-length": "0"])
+        case ("GET", let p, "fake-ok") where p.hasPrefix("/v1/rulebooks/") && uploaded:
+            let body = #"{"present":true,"language":"en","ocr":{"state":"none","pages":0,"done":0},"reading":{"state":"ready","pages":1,"seconds":0}}"#
+            response = head(200, ["content-type": "application/json", "content-length": "\(body.utf8.count)"]) + body
         case ("PUT", "/v1/rulebooks", "fake-ok"):
             lock.withLock { self.uploaded = true }
             let body = #"{"id":"stub","pages":1}"#

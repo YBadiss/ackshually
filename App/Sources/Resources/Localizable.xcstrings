@@ -222,6 +222,17 @@
         }
       }
     },
+    "%lld pages! Let me read it first.": {
+      "comment": "The meeple, before the first question about a long rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pages ! Je les lis d’abord."
+          }
+        }
+      }
+    },
     "%lld regions": {
       "comment": "VoiceOver: how many areas of the page are spotlit",
       "localizations": {
@@ -310,6 +321,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code à 6 chiffres"
+          }
+        }
+      }
+    },
+    "A few seconds left.": {
+      "comment": "Reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore quelques secondes."
+          }
+        }
+      }
+    },
+    "About %lld minutes left.": {
+      "comment": "Reading a rulebook; 2 or more",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %lld minutes environ."
+          }
+        }
+      }
+    },
+    "About a minute left.": {
+      "comment": "Reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore une minute environ."
           }
         }
       }
@@ -667,16 +711,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
-          }
-        }
-      }
-    },
-    "Close the Rulebook": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fermer le livret"
           }
         }
       }
@@ -1256,6 +1290,17 @@
         }
       }
     },
+    "Give me another go at it.": {
+      "comment": "Under “I couldn't read …”, above Try Again",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisse-moi réessayer."
+          }
+        }
+      }
+    },
     "Go on, I'm listening.": {
       "localizations": {
         "fr": {
@@ -1319,12 +1364,12 @@
         }
       }
     },
-    "Hold the mic, or type.": {
+    "Hold the mic, or tap it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintiens le micro, ou écris."
+            "value": "Maintiens le micro, ou touche-le."
           }
         }
       }
@@ -1345,6 +1390,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "J’ai déjà les règles"
+          }
+        }
+      }
+    },
+    "I couldn't read “%@”.": {
+      "comment": "A rulebook the server couldn't read; its title",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je n’ai pas réussi à lire « %@ »."
           }
         }
       }
@@ -1378,6 +1434,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "J'espérais qu'on me pose la question."
+          }
+        }
+      }
+    },
+    "I'm not skipping the fine print.": {
+      "comment": "The meeple, reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je ne saute pas les petites lignes."
+          }
+        }
+      }
+    },
+    "I'm still reading this one. Try again in a minute.": {
+      "comment": "Answer error: the server hasn't read the whole rulebook yet",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je suis encore en train de lire. Réessaie dans une minute."
           }
         }
       }
@@ -1543,6 +1621,17 @@
         }
       }
     },
+    "Less than a minute left.": {
+      "comment": "Reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore moins d’une minute."
+          }
+        }
+      }
+    },
     "Let go to ask": {
       "localizations": {
         "fr": {
@@ -1582,6 +1671,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je cherche la bonne page."
+          }
+        }
+      }
+    },
+    "Let me read the rules first.": {
+      "comment": "The meeple, before the first question about a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je lis d’abord les règles."
           }
         }
       }
@@ -2116,6 +2216,28 @@
         }
       }
     },
+    "Only this once.": {
+      "comment": "Reading a rulebook before its first question: it's never read again",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juste cette fois."
+          }
+        }
+      }
+    },
+    "Ooh, a table.": {
+      "comment": "The meeple, reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oh, un tableau."
+          }
+        }
+      }
+    },
     "Ooh, good question.": {
       "comment": "Spoken while the answer comes",
       "localizations": {
@@ -2275,19 +2397,12 @@
         }
       }
     },
-    "Reading scanned pages %lld/%lld": {
-      "comment": "Viewer: OCR progress, pages done / total",
+    "Read the Rules": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Reading scanned pages %1$lld/%2$lld"
-          }
-        },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lecture des pages scannées %1$lld/%2$lld"
+            "value": "Lire les règles"
           }
         }
       }
@@ -2308,6 +2423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On lit les règles pour toi…"
+          }
+        }
+      }
+    },
+    "Reading the rules…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je lis les règles…"
           }
         }
       }
@@ -2507,45 +2632,29 @@
         }
       }
     },
+    "Scanned pages: %lld of %lld.": {
+      "comment": "While the server reads scanned pages",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Scanned pages: %1$lld of %2$lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages scannées : %1$lld sur %2$lld."
+          }
+        }
+      }
+    },
     "Search": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Chercher"
-          }
-        }
-      }
-    },
-    "See the Count": {
-      "comment": "Button under a short answer that counted points: opens the details",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir le compte"
-          }
-        }
-      }
-    },
-    "See the Rule": {
-      "comment": "Button under a short answer: opens the rulebook where it's written",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir la règle"
-          }
-        }
-      }
-    },
-    "See the Steps": {
-      "comment": "Button under a short answer to a how-to: opens all its steps",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir les étapes"
           }
         }
       }
@@ -2743,6 +2852,17 @@
         }
       }
     },
+    "So far, so good.": {
+      "comment": "The meeple, reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu’ici, tout va bien."
+          }
+        }
+      }
+    },
     "Some changes aren't in your account yet": {
       "localizations": {
         "fr": {
@@ -2928,17 +3048,6 @@
         }
       }
     },
-    "Still reading scanned pages: the whole page for now.": {
-      "comment": "Note on the PDF while the server OCRs a scanned book",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture des pages scannées en cours : la page entière pour l’instant."
-          }
-        }
-      }
-    },
     "Stop": {
       "localizations": {
         "fr": {
@@ -2975,6 +3084,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prendre une photo"
+          }
+        }
+      }
+    },
+    "Talk": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parler"
           }
         }
       }
@@ -3120,6 +3239,17 @@
         }
       }
     },
+    "This will settle so many arguments.": {
+      "comment": "The meeple, reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça va régler bien des disputes."
+          }
+        }
+      }
+    },
     "Today": {
       "comment": "When questions were asked (a heading)",
       "localizations": {
@@ -3234,13 +3364,13 @@
         }
       }
     },
-    "Waiting to read scanned pages": {
-      "comment": "Viewer: the server OCRs another book first",
+    "Wait, you can do that?": {
+      "comment": "The meeple, reading a rulebook",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente de lecture des pages scannées"
+            "value": "Attends, on a le droit de faire ça ?"
           }
         }
       }
@@ -3302,6 +3432,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les livrets d’où viennent les réponses."
+          }
+        }
+      }
+    },
+    "Who wrote this? I love it.": {
+      "comment": "The meeple, reading a rulebook",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui a écrit ça ? J’adore."
           }
         }
       }

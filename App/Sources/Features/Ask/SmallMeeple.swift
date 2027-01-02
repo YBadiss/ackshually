@@ -12,4 +12,4 @@ struct SmallMeeple: View {
     }
 }
 
-#Preview { HStack { SmallMeeple(); SmallMeeple(mood: .talking) }.padding().themed() }
+#Preview { HStack { SmallMeeple(); SmallMeeple(mood: .reading) }.padding().themed() }

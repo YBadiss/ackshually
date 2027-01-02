@@ -13,6 +13,9 @@ export const routes = route({
   gameSettings: get('/games/:game/settings'),
   answer: get('/games/:game/answers/:answer'),
   ask: post('/games/:game/ask'),
+  /** Whether the books in play are read yet, and trying one again. */
+  reading: get('/games/:game/reading'),
+  readAgain: post('/games/:game/reading'),
   /** A recording becomes a question, and a line is said. */
   hear: post('/games/:game/hear'),
   say: post('/say'),

@@ -261,6 +261,8 @@ export interface IndexAnswerOptions {
    *  the conversation has a photo, to compare it with the book's pictures; otherwise text, half the cost of a first
    *  question and as right (docs/decisions/2026-12-31-books-as-text.md). */
   singleBookAsPDF: 'always' | 'photos' | 'never'
+  /** Books with more pages are never sent whole as PDF, whatever the reason: a 283-page one cost $2.42 a question. */
+  wholePDFPages: number
 }
 
 export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexAnswerOptions => ({
@@ -272,6 +274,7 @@ export const defaultIndexOptions = (o: Partial<IndexAnswerOptions> = {}): IndexA
   widerRetryPages: 28,
   figurePages: 6,
   singleBookAsPDF: 'photos',
+  wholePDFPages: 60,
   ...o,
 })
 

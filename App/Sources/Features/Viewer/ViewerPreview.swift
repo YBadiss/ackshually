@@ -4,7 +4,6 @@ import SwiftUI
 struct ViewerPreview: View {
     var state: Fixtures.ModelState = .answered
     var detent: SheetDetent = .medium
-    var seesRule = true
     @State private var model: ViewerModel?
     @State private var windowSize = CGSize.zero
 
@@ -13,6 +12,6 @@ struct ViewerPreview: View {
             if let model { ViewerScreen(model: model, windowSize: windowSize) }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
-        .onAppear { model = Fixtures.model(state, detent: detent, seesRule: seesRule) }
+        .onAppear { model = Fixtures.model(state, detent: detent) }
     }
 }

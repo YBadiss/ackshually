@@ -72,11 +72,10 @@ final class ServerRouteUITests: UITestCase {
     /// server; Answer Details and Settings both say so.
     func testDevTokenAnswersThroughServer() {
         launch(token: "fake-ok")
-        let seeRule = app.buttons["seeRule"]
-        XCTAssertTrue(seeRule.waitForExistence(timeout: 10))
+        XCTAssertTrue(any("shortAnswer").waitForExistence(timeout: 10))
         XCTAssertEqual(any("shortAnswer").label, "Yes, you may pass.")
         assertSentToServer(token: "fake-ok")
-        seeRule.tap()
+        app.buttons["switchMode"].tap()
         XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 5))
 
         openMenu("Answer Details")
@@ -85,8 +84,8 @@ final class ServerRouteUITests: UITestCase {
         XCTAssertTrue(route.label.hasSuffix("ackshually server · 127.0.0.1"), route.label)
         app.buttons["closeAnswerDetails"].tap()
 
-        // Settings lives on My Games (S1): Back twice, then the gear.
-        for _ in 0..<2 { app.navigationBars.buttons["BackButton"].firstMatch.tap() }
+        // Settings lives on My Games (S1): Back, then the gear.
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["settings"].tap()
         let active = app.staticTexts["activeRoute"]
         XCTAssertTrue(active.waitForExistence(timeout: 3))
@@ -118,11 +117,12 @@ final class ServerRouteUITests: UITestCase {
         XCTAssertTrue(app.buttons["tokenOverrideField.remove"].exists)
         app.buttons["closeSettings"].tap()
 
-        // The question was kept in the ask field: send it.
-        let send = app.buttons["talk"]
-        XCTAssertTrue(wait(send, "label == %@", "Send"))
+        // The question was kept in Rules' field: send it.
+        app.buttons["switchMode"].tap()
+        let send = app.buttons["sendQuestion"]
+        XCTAssertTrue(waitHittable(send))
         send.tap()
-        XCTAssertTrue(any("shortAnswer").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["verdict"].waitForExistence(timeout: 10))
         assertSentToServer(token: "fake-ok")
     }
 
@@ -143,7 +143,7 @@ final class ServerRouteUITests: UITestCase {
         found.tap()
         XCTAssertTrue(app.images["firstPage"].waitForExistence(timeout: 5))
         app.buttons["addFound"].tap()
-        XCTAssertTrue(any("askScreen").waitForExistence(timeout: 10), "ready to ask")
+        XCTAssertTrue(any("talkScreen").waitForExistence(timeout: 10), "ready to ask")
         XCTAssertFalse(app.buttons["addRulebooksConfirm"].exists, "no review")
         XCTAssertFalse(stub.seen.contains { $0.method == "PUT" }, "not uploaded")
 

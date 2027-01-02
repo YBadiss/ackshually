@@ -6,6 +6,7 @@ import AckshuallyCore
 final class InMemorySettings: AppSettings {
     let demoAnswers: Bool
     private let stored: Mutex<AppearanceSetting>
+    private let mode = Mutex(GameMode.talk)
     let demoAnswer: Answer?
     let demoPace: Double
 
@@ -14,6 +15,11 @@ final class InMemorySettings: AppSettings {
         stored = Mutex(appearance)
         self.demoAnswer = demoAnswer
         self.demoPace = demoPace
+    }
+
+    var gameMode: GameMode {
+        get { mode.withLock { $0 } }
+        set { mode.withLock { $0 = newValue } }
     }
 
     var appearance: AppearanceSetting {

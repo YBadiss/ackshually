@@ -344,10 +344,13 @@ describe('OCR queue', () => {
     q.add('a', a)
     q.add('b', b)
     q.want('b')
+    // Checked while the first is being read.
+    await settle()
+    assert.deepEqual(['a', 'b'].map((id) => q.status(id).state), ['queued', 'queued'])
     f.release()
     await settle()
     assert.deepEqual(done, ['first'])
-    // b was asked about (on screen): it is checked and read before a.
+    // b was asked about (on screen): it is read before a.
     await settle()
     assert.equal(q.status('b').state, 'reading')
     assert.notEqual(q.status('a').state, 'reading')
@@ -385,6 +388,26 @@ describe('OCR queue', () => {
     f.release()
     await q.idle()
     assert.equal(q.status('card').firstPages, 'Battery')
+  })
+
+  it('a long scan holds nobody up: a book with text is checked at once, a second scan is read a page in turn', async () => {
+    const f = fakeEngine()
+    const done: string[] = []
+    const q = new OcrQueue({ engine: f.engine, readers: 2, onDone: (id) => done.push(id), log: () => {} })
+    q.add('long', await rasterize(fixture, 72, [1, 2, 3, 4]))
+    await settle()
+    q.add('text', fixture)
+    q.add('short', await rasterize(fixture, 72, [1]))
+    await settle()
+    assert.equal(q.status('text').state, 'none')
+    f.release()
+    f.release()
+    for (let i = 0; i < 50 && !done.length; i++) await settle()
+    assert.deepEqual(done, ['short'])
+    assert.equal(q.status('long').state, 'reading')
+    for (let i = 0; i < 3; i++) f.release()
+    await q.idle()
+    assert.deepEqual(done, ['short', 'long'])
   })
 
   it('is off without an engine', () => {

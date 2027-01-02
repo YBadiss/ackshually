@@ -8,6 +8,7 @@ import { assets } from './assets.ts'
 import { askCode, forgetPending, language, pending, problem, secure } from './code.ts'
 import { serveFile } from './files.ts'
 import * as games from './games.tsx'
+import * as books from './reading.ts'
 import * as invites from './invites.ts'
 import { getApp, onIPhone, openApp, welcome } from './join.tsx'
 import { CodePage, SignInPage } from './pages/sign-in.tsx'
@@ -34,6 +35,8 @@ export default createController(routes, {
     oldSession: games.oldSession,
     answer: games.answer,
     ask: games.ask,
+    reading: books.reading,
+    readAgain: books.readAgain,
     hear: voice.hear,
     say: voice.say,
     stopAnswer: games.stopAnswer,

@@ -1,18 +1,25 @@
 import SwiftUI
 
-/// The same three buttons on every screen of a game: its rulebook (again to come back), the questions asked before, and
-/// its settings. A file outside the library has only the rulebook.
+/// A game's buttons, the same in both modes: the coloured one goes from Talk to Rules (a book) or back (a microphone), then
+/// the questions asked before, and the game's settings. A file outside the library has only the first.
 struct GameToolbar: ToolbarContent {
-    var isOnRulebook: Bool
+    var mode: GameMode
     var isInLibrary: Bool
     var presentation: ViewerPresentation
-    var onRulebook: () -> Void
+    var onSwitch: () -> Void
+    @Environment(\.theme) private var theme
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            Button(isOnRulebook ? "Close the Rulebook" : "Rulebook", systemImage: isOnRulebook ? "book.fill" : "book", action: onRulebook)
-                .accessibilityIdentifier("rulebook")
-            if isInLibrary {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(mode == .talk ? "Read the Rules" : "Talk", systemImage: mode == .talk ? "book" : "mic", action: onSwitch)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glassProminent)
+                .tint(theme.colors.recordButton)
+                .accessibilityIdentifier("switchMode")
+        }
+        if isInLibrary {
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("Your Questions", systemImage: "clock") { presentation.questions = true }
                     .accessibilityIdentifier("questions")
                 Button("Game Settings", systemImage: "slider.horizontal.3") { presentation.gameSettings = true }
@@ -23,9 +30,10 @@ struct GameToolbar: ToolbarContent {
 }
 
 #Preview {
+    @Previewable @State var mode = GameMode.talk
     NavigationStack {
         Color.clear.gameHeading(GameHeading(title: "Power Plant Rush", playing: "With Solar Expansion"))
-            .toolbar { GameToolbar(isOnRulebook: false, isInLibrary: true, presentation: ViewerPresentation()) {} }
+            .toolbar { GameToolbar(mode: mode, isInLibrary: true, presentation: ViewerPresentation()) { mode = mode == .talk ? .rules : .talk } }
     }
     .themed()
 }

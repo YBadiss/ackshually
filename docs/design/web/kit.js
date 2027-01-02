@@ -15,10 +15,10 @@ const page=(w,h,on=2,o={})=>`<div class="pg" style="width:${w}px;height:${h}px;$
 const url=p=>`<div class="url"><i></i><i></i><i></i><span>ackshually.app${p}</span><i style="opacity:0"></i></div>`, murl='<div class="murl"><span>ackshually.app</span></div>';
 const steps=[['1','General rule','p.14','Unused energy is discarded at the end of your turn.'],['2','The exception','p.14','The Battery keeps up to 2 unused energy, so the discard doesn’t touch those.'],['3','Your 3 energy','p.14','2 stay on the Battery. The third goes back to the supply.']];
 const proof=`<div class="pr">${i('ok')} It’s in the rules · p.14</div>`;
-// The ask bar: camera, text, and the round button (the mic, or Send once something is typed), a bit taller than the bar.
-const fld=(t='Ask a question…',o={})=>`<div class="ask${o.cls?' '+o.cls:''}">${o.cls==='hear'?'':i('cam')}<span>${t}</span><b>${i(o.send?'send':'mic')}</b></div>`;
-// The bar of a game: title, add-ons in play under it, then rulebook, past questions, settings and the account.
-const gbar=(t,sub,mid='',on=1)=>`<div class="top g"><span class="lk">${i('back')}</span><span class="tt"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${mid}<span class="ic${on?' on':''}">${i('book')}</span><span class="ic">${i('past')}</span><span class="ic">${i('set')}</span><span class="me">S</span></div>`;
+// The text bar of Rules: camera, text, Send (coloured once something is typed).
+const fld=(t='Ask a question…',o={})=>`<div class="ask${o.cls?' '+o.cls:''}">${i('cam')}<span>${t}</span><b>${i('send')}</b></div>`;
+// The bar of a game: title, add-ons in play under it, then the coloured button to the other mode (a book in Talk, a microphone in Rules), past questions, settings and the account.
+const gbar=(t,sub,mid='',on=1)=>`<div class="top g"><span class="lk">${i('back')}</span><span class="tt"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${mid}<span class="ic go">${i(on?'mic':'book')}</span><span class="ic">${i('past')}</span><span class="ic">${i('set')}</span><span class="me">S</span></div>`;
 const face='<img class="mee" src="logo.png" alt="">';
 const bar=()=>gbar('Power Plant Rush','With Night Shift',`<span class="mu sm">p.14 of 24</span><span class="ic">${i('min')}</span><span class="ic">${i('plus')}</span>`);
 const Q='3 energy left and I have a Battery. What happens at the end of my turn?';

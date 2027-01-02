@@ -3,8 +3,9 @@
 <link rel="icon" href="logo.png"><link rel="stylesheet" href="kit.css"></head><body><div id="r"></div>
 <script src="kit.js"></script><script src="screens.js"></script><script>
 
-mount(`<h2>Ask</h2><p class="n">One bar: camera, text, mic. The meeple gives the short answer, then shows the rule.</p>${pair(asW('answered'),0,'ask',asP('ready'),'ask-phone')}<div class="row" style="margin-top:12px">${fg(390,asP('typing'),'typing-phone','Typing','The mic becomes Send.')}${fg(390,asP('listening'),'listening-phone','Listening','')}${fg(390,asP('checking'),'checking-phone','Checking','')}${fg(390,asP('blocked'),'blocked-phone','No microphone','')}${fg(390,chessP,'chess-phone','Chess','With questions to start.')}</div>
-<h2>Asked over the rulebook</h2><p class="n">The short answer comes first. The page moves only on See the Rule.</p>${pair(overW,0,'asking-rulebook',overP,'asking-rulebook-phone')}
+mount(`<h2>Talk</h2><p class="n">The meeple and a microphone. The book on top goes to Rules.</p>${pair(asW('answered'),0,'talk',asP('ready'),'talk-phone')}<div class="row" style="margin-top:12px">${fg(390,asP('reading'),'reading-phone','A new book','Read once, before the first question.')}${fg(390,asP('listening'),'listening-phone','Listening','')}${fg(390,asP('checking'),'checking-phone','Checking','')}${fg(390,asP('blocked'),'blocked-phone','No microphone','')}${fg(390,chessP,'chess-phone','Chess','Three questions to start with.')}</div>
+<h2>Rules</h2><p class="n">The rulebook and a text bar. The microphone on top goes to Talk.</p>${pair(readW,0,'rules',readP,'rules-phone')}
+<h2>Asked again</h2><p class="n">The sheet stays where it is; only its words change.</p>${pair(againW,0,'asked-again',againP,'asked-again-phone')}
 <h2>An answer arriving</h2><p class="n">The ruling comes first. Grey blocks hold the place of what’s still coming, so nothing moves.</p>${pair(arrW,0,'arriving',arrP,'arriving-phone')}
 <h2>When the rulebook doesn’t say</h2><p class="n">It says so plainly, shows the closest rule, and suggests adding a book. No red outline, because there’s nothing to prove.</p>${pair(ncW,0,'not-covered',ncP,'not-covered-phone')}
 <h2>When the answer is worked out</h2><p class="n">Amber instead of green, and it lists what it assumed.</p>${F(1280,inf,'inferred')}

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The dialogs of an open game. They come from whichever view is in front (`active`): the ask screen, the rulebook, or the
+/// The dialogs of an open game. They come from whichever view is in front (`active`): Talk, the rulebook, or the
 /// answer sheet over it.
 struct ViewerDialogs: ViewModifier {
     @Bindable var presentation: ViewerPresentation

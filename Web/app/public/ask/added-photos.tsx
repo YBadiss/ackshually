@@ -4,7 +4,9 @@ import { Icon } from '../icon.tsx'
 import type { Words } from '../words.ts'
 import { MOST, photoSource } from './photo.ts'
 
-/** The photos waiting in the ask bar for their question. */
+export type PhotoActions = { add(photos: File[]): void; remove(photo: string): void }
+
+/** The photos waiting in the bar for their question. */
 export function AddedPhotos(handle: Handle<{ photos: string[]; t: Words; remove(photo: string): void }>) {
   return () => {
     const { photos, t, remove } = handle.props
@@ -24,12 +26,12 @@ export function AddedPhotos(handle: Handle<{ photos: string[]; t: Words; remove(
 }
 
 /** A phone offers its camera or its photos. */
-export function AddPhoto(handle: Handle<{ count: number; t: Words; add(photos: File[]): void }>) {
+export function AddPhoto(handle: Handle<{ count: number; disabled: boolean; t: Words; add(photos: File[]): void }>) {
   return () => {
-    const { count, t, add } = handle.props
+    const { count, disabled, t, add } = handle.props
     return (
       <>
-        <button type="button" data-add-photo aria-label={t('Add a Photo')} disabled={count >= MOST} mix={on('click', (e) => (e.currentTarget.nextElementSibling as HTMLInputElement).click())}>
+        <button type="button" data-add-photo aria-label={t('Add a Photo')} disabled={disabled || count >= MOST} mix={on('click', (e) => (e.currentTarget.nextElementSibling as HTMLInputElement).click())}>
           <Icon name="camera" />
         </button>
         <input

@@ -60,9 +60,11 @@ const system =
 export interface BuildBookIndexOptions {
   model?: string
   partPages?: number
-  /** Parts larger than this go as page text instead of PDF (request size limit). */
+  /** Parts larger than this are halved, and a single page that is goes as text instead of PDF (request size limit). */
   maxPartBytes?: number
   concurrency?: number
+  /** Waits for a part's turn: books read at the same time share it. */
+  turn?: <T>(part: () => Promise<T>) => Promise<T>
   signal?: AbortSignal
 }
 
@@ -80,41 +82,51 @@ export async function buildBookIndex(
   const size = o.partPages ?? 20
   const ranges: [number, number][] = []
   for (let a = 1; a <= n; a += size) ranges.push([a, Math.min(n, a + size - 1)])
-  const results: IndexedPage[][] = new Array(ranges.length)
+  const results: IndexedPage[] = []
+  const turn = o.turn ?? ((part) => part())
   let usage = emptyUsage()
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < ranges.length) {
-      const i = next++
-      const [a, b] = ranges[i]!
-      const pages = Array.from({ length: b - a + 1 }, (_, k) => a + k)
-      const part = ranges.length === 1 ? pdf : await assemblePDF([{ pdf, pages }])
-      const where =
-        `Rulebook "${title}", ${n} pages. ` +
-        (ranges.length === 1 ? '' : `This part holds rulebook pages ${a}–${b}: its page 1 is rulebook page ${a}. `) +
-        'Number pages as rulebook pages.'
-      const content: unknown[] =
-        part.length <= (o.maxPartBytes ?? 20_000_000)
-          ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(part).toString('base64') } }, { type: 'text', text: where }]
-          : [{ type: 'text', text: `${where}\n${pages.map((p) => `\n=== Page ${p} ===\n${pageTexts[p - 1]!.trim()}`).join('\n')}` }]
-      const r = await claudeJSON<{ pages: IndexedPage[] }>(
-        c,
-        {
-          model,
-          max_tokens: 32000,
-          thinking: { type: 'disabled' },
-          system,
-          output_config: { effort: 'low', format: { type: 'json_schema', schema } },
-          messages: [{ role: 'user', content }],
-        },
-        o.signal,
-      )
-      usage = addUsage(usage, r.usage)
-      results[i] = r.value.pages.filter((p) => p.page >= a && p.page <= b)
+      const range = ranges[next++]!
+      await turn(() => readPart(range))
     }
   }
+  const readPart = async ([a, b]: [number, number]): Promise<void> => {
+    const pages = Array.from({ length: b - a + 1 }, (_, k) => a + k)
+    const all = pages.length === n
+    const part = all ? pdf : await assemblePDF([{ pdf, pages }])
+    const fits = part.length <= (o.maxPartBytes ?? 20_000_000)
+    if (!fits && b > a) {
+      const middle = (a + b) >> 1
+      await readPart([a, middle])
+      return readPart([middle + 1, b])
+    }
+    const where =
+      `Rulebook "${title}", ${n} pages. ` +
+      (all ? '' : `This part holds rulebook pages ${a}–${b}: its page 1 is rulebook page ${a}. `) +
+      'Number pages as rulebook pages.'
+    const content: unknown[] =
+      fits
+        ? [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(part).toString('base64') } }, { type: 'text', text: where }]
+        : [{ type: 'text', text: `${where}\n${pages.map((p) => `\n=== Page ${p} ===\n${pageTexts[p - 1]!.trim()}`).join('\n')}` }]
+    const r = await claudeJSON<{ pages: IndexedPage[] }>(
+      c,
+      {
+        model,
+        max_tokens: 32000,
+        thinking: { type: 'disabled' },
+        system,
+        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        messages: [{ role: 'user', content }],
+      },
+      o.signal,
+    )
+    usage = addUsage(usage, r.usage)
+    results.push(...r.value.pages.filter((p) => p.page >= a && p.page <= b))
+  }
   await Promise.all(Array.from({ length: Math.min(o.concurrency ?? 2, ranges.length) }, worker))
-  const byPage = new Map(results.flat().map((p) => [p.page, p]))
+  const byPage = new Map(results.map((p) => [p.page, p]))
   const pages = Array.from({ length: n }, (_, i) => {
     const p = byPage.get(i + 1)
     return { page: i + 1, topics: p?.topics ?? [], figures: p?.figures ?? [] }

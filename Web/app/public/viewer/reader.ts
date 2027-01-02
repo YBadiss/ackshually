@@ -8,16 +8,15 @@ import { Shelf } from './shelf.ts'
 /** The same as in `viewer.css`: the answer is a column beside the rulebook. */
 const WIDE = '(min-width: 640px) and (orientation: landscape)'
 
-/** What lies over the rulebook: nothing, the short answer, or the whole one with its steps. */
-export type Panel = 'none' | 'short' | 'steps'
 /** What a reload brings back. */
-export type ReaderPlace = { books: Book[] | null; panel: Panel; branch: number | null; card: number; quote: number; height: Height; following: boolean; view: View | null }
+export type ReaderPlace = { books: Book[] | null; open: boolean; branch: number | null; card: number; quote: number; height: Height; following: boolean; view: View | null }
 
 /** Reading a rulebook with an answer: which step and quote is shown, and where the sheet, the cards and the pages stand. */
 export class Reader {
   /** The books on screen; null until the rulebook is needed. */
   books: Book[] | null = null
-  panel: Panel = 'none'
+  /** The sheet is wanted; beside the rulebook it's always there. */
+  private open = false
   branch: number | null = null
   card = 0
   quote = 0
@@ -38,6 +37,8 @@ export class Reader {
 
   constructor(
     private readonly shown: () => Answer | null,
+    /** The sheet has something else to say than that answer: the next one is on its way, or couldn't be had. */
+    private readonly waits: () => boolean,
     /** Renders, then `place`s everything. */
     private readonly show: (animated?: boolean) => Promise<void>,
     private readonly render: () => void,
@@ -85,22 +86,30 @@ export class Reader {
       this.following = true
       this.follow(true)
     }
-    if (this.view) {
-      // Room for it, whatever the answer covers.
-      renderer.setCovered(0, innerHeight)
-      renderer.view = this.view
-      this.view = null
-    }
+    this.applyView()
     const resize = new ResizeObserver(() => void this.show(false))
     resize.observe(scroller)
     signal.addEventListener('abort', () => resize.disconnect())
   }
 
+  private applyView(): void {
+    if (!this.view || !this.renderer) return
+    // Room for it, whatever the answer covers.
+    this.renderer.setCovered(0, innerHeight)
+    this.renderer.view = this.view
+    this.view = null
+  }
+
   // What's shown
+
+  /** The sheet is on screen. */
+  get isOpen(): boolean {
+    return this.column || (this.open && (this.waits() || !!this.shown()))
+  }
 
   /** The answer with its steps, when it is open. */
   get answer(): Answer | null {
-    return this.panel === 'steps' ? this.shown() : null
+    return this.isOpen && !this.waits() ? this.shown() : null
   }
 
   get steps(): Step[] {
@@ -113,7 +122,7 @@ export class Reader {
 
   /** The sheet covers the whole page. */
   get isFull(): boolean {
-    return !!this.answer && this.height === 'full' && !this.column
+    return this.isOpen && this.height === 'full' && !this.column
   }
 
   /** It changes what the page shows: the sheet and the pages move to it. In between, the text fills in and nothing moves. */
@@ -129,16 +138,22 @@ export class Reader {
     this.following = this.close = true
   }
 
-  /** The whole answer, over the books it was asked with. */
-  open(books: Book[]): void {
+  /** The answer, over the books it was asked with; only the books, without one. */
+  read(books: Book[]): void {
     this.books = books
-    this.panel = 'steps'
+    this.open = true
     this.following = this.close = true
+  }
+
+  /** Something was asked: the sheet waits where it is, without covering the page. */
+  wait(): void {
+    this.open = true
+    this.height = 'medium'
   }
 
   /** Puts the sheet, the cards and the pages where the state says. `over`: the rulebook is on screen. */
   place(over: boolean, animated: boolean): void {
-    this.sheet.place(over && this.answer ? this.height : null, this.column, animated)
+    this.sheet.place(over && this.isOpen ? this.height : null, this.column, animated)
     this.shelf?.show(this.card, animated)
     this.markLongCards()
     if (over) this.follow(animated)
@@ -154,7 +169,7 @@ export class Reader {
   private follow(animated: boolean): void {
     // The full sheet leaves nothing of the page to centre a quote in: it waits for the sheet to come down.
     if (!this.renderer || this.isFull) return
-    this.renderer.setCovered(0, this.column ? 0 : this.answer ? this.sheet.heights[this.height] : this.dock.offsetHeight)
+    this.renderer.setCovered(0, this.column ? 0 : this.isOpen ? this.sheet.heights[this.height] : this.dock.offsetHeight)
     const q = this.currentQuote
     if (!q || !this.following) return
     if (this.close) this.renderer.reveal(q.page, q.rects, animated)
@@ -162,7 +177,7 @@ export class Reader {
   }
 
   keyboard(height: number): void {
-    // The Ask screen's meeple makes room, too.
+    // Talk's meeple makes room, too.
     this.root.style.setProperty('--keyboard', `${height}px`)
     this.sheet.setKeyboard(height)
   }
@@ -214,8 +229,9 @@ export class Reader {
 
   /** Only the page is left. */
   hide(): void {
+    if (this.column) return
     const q = this.currentQuote
-    this.panel = 'none'
+    this.open = false
     this.height = 'medium'
     if (q && this.following) this.renderer?.showPage(q.page, q.rects)
     void this.show()
@@ -243,12 +259,14 @@ export class Reader {
   // A reload
 
   get kept(): ReaderPlace {
-    const { books, panel, branch, card, quote, height, following } = this
-    return { books, panel, branch, card, quote, height, following, view: this.renderer?.view ?? null }
+    const { books, open, branch, card, quote, height, following } = this
+    return { books, open, branch, card, quote, height, following, view: this.renderer?.view ?? null }
   }
 
-  restore({ books, panel, branch, card, quote, height, following, view }: ReaderPlace): void {
-    Object.assign(this, { books, panel, branch, card, quote, following, view })
+  restore({ books, open, branch, card, quote, height, following, view }: ReaderPlace): void {
+    const same = this.books?.map((b) => b.id).join() === books?.map((b) => b.id).join()
+    Object.assign(this, { books, open, branch, card, quote, following, view })
     this.height = this.column && height === 'full' ? 'medium' : height
+    if (same) this.applyView()
   }
 }

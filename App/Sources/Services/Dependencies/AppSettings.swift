@@ -8,6 +8,8 @@ protocol AppSettings: Sendable {
     var demoAnswers: Bool { get }
     /// Settings → Appearance (System when never set).
     var appearance: AppearanceSetting { get nonmutating set }
+    /// How a game was asked about last (Talk when never set): the next one opens that way.
+    var gameMode: GameMode { get nonmutating set }
     /// `-demoAnswer /abs/a.json`: the scripted answer the demo streams (spec §4 contract).
     var demoAnswer: Answer? { get }
     /// `-demoPace N`: stretch the demo stream's delays (0 = instant).
@@ -22,6 +24,11 @@ struct UserDefaultsSettings: AppSettings {
     var appearance: AppearanceSetting {
         get { defaults.string(forKey: "appearance").flatMap(AppearanceSetting.init(rawValue:)) ?? .system }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
+    }
+
+    var gameMode: GameMode {
+        get { defaults.string(forKey: "gameMode").flatMap(GameMode.init(rawValue:)) ?? .talk }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "gameMode") }
     }
 
     var demoAnswer: Answer? { defaults.string(forKey: "demoAnswer").flatMap(DemoProvider.answer(fromFile:)) }

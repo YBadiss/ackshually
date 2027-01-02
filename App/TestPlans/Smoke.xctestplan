@@ -13,7 +13,7 @@
       "selectedTests": [
         "ConsoleTourUITests/testTourEveryScreen()",
         "LibraryUITests/testBackByButtonAndEdgeSwipe()",
-        "LibraryUITests/testPoppingTheRulebookTakesTheAnswerSheetWithIt()",
+        "LibraryUITests/testLeavingTheRulesTakesTheAnswerSheetWithIt()",
         "LibraryUITests/testOpenGoBackAndResume()",
         "ServerRouteUITests/testDevTokenAnswersThroughServer()",
         "SignInUITests/testSignInThenOut()"
